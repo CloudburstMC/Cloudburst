@@ -166,6 +166,16 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
         this.closed = true;
     }
 
+    /**
+     * Returns whether registration is closed. Test fixtures use this to close
+     * the shared registry exactly once, regardless of test execution order.
+     *
+     * @return true if {@link #close()} has completed
+     */
+    public boolean isClosed() {
+        return closed;
+    }
+
     private void checkClosed() {
         checkState(!closed, "Registration is already closed");
     }
@@ -175,6 +185,7 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
         registerVanilla(BlockEntityTypes.BARREL, BarrelBlockEntity::new, "Barrel");
         registerVanilla(BlockEntityTypes.BEACON, BeaconBlockEntity::new, "Beacon");
         registerVanilla(BlockEntityTypes.BED, BedBlockEntity::new, "Bed");
+        registerVanilla(BlockEntityTypes.BELL, BellBlockEntity::new, "Bell");
         registerVanilla(BlockEntityTypes.BLAST_FURNACE, BlastFurnaceBlockEntity::new, "BlastFurnace");
         registerVanilla(BlockEntityTypes.BREWING_STAND, BrewingStandBlockEntity::new, "BrewingStand");
         registerVanilla(BlockEntityTypes.CAMPFIRE, CampfireBlockEntity::new, "Campfire");
@@ -197,7 +208,7 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
         registerVanilla(BlockEntityTypes.JUKEBOX, JukeboxBlockEntity::new, "Jukebox");
         registerVanilla(BlockEntityTypes.LECTERN, LecternBlockEntity::new, "Lectern");
         registerVanilla(BlockEntityTypes.MOVING_BLOCK, MovingBlockEntity::new, "MovingBlock");
-        registerVanilla(BlockEntityTypes.NOTEBLOCK, MusicBlockEntity::new, "Music");
+        registerVanilla(BlockEntityTypes.NOTE_BLOCK, NoteBlockEntity::new, "Music");
         registerVanilla(BlockEntityTypes.PISTON, PistonBlockEntity::new, "PistonArm");
         registerVanilla(BlockEntityTypes.SHULKER_BOX, ShulkerBoxBlockEntity::new, "ShulkerBox");
         registerVanilla(BlockEntityTypes.SIGN, SignBlockEntity::new, "Sign");

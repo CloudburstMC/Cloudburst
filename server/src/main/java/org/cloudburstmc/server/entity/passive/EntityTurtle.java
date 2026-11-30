@@ -9,21 +9,21 @@ import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
+import org.cloudburstmc.server.entity.data.CloudTurtleData;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import static com.google.common.base.Preconditions.checkArgument;
-import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.BABY;
 
-public class EntityTurtle extends Animal implements Turtle {
-
-    private int growingAge;
-    private Vector3i homePosition = Vector3i.ZERO;
+public class EntityTurtle extends EntityAgeableAnimal implements Turtle {
 
     public EntityTurtle(EntityType<Turtle> type, Location location) {
-        super(type, location);
+        super(type, location, new CloudTurtleData(), true);
     }
 
     @Override
-    public String getName() {
+    protected String getDefaultName() {
         return "Turtle";
     }
 
@@ -38,72 +38,60 @@ public class EntityTurtle extends Animal implements Turtle {
     }
 
     @Override
-    public void initEntity() {
+    protected void initEntity() {
         super.initEntity();
-        this.setMaxHealth(30);
-        this.homePosition = this.position.toInt();
+        this.setDefaultMaxHealth(30);
+        this.data().setHomePosition(this.position.toInt());
     }
 
     @Override
-    public void loadAdditionalData(NbtMap tag) {
-        super.loadAdditionalData(tag);
-        this.setAge(tag.getInt("Age"));
-        this.homePosition = Vector3i.from(
-                tag.getInt("HomePosX", this.getPosition().getFloorX()),
-                tag.getInt("HomePosY", this.getPosition().getFloorY()),
-                tag.getInt("HomePosZ", this.getPosition().getFloorZ())
-        );
+    protected CloudTurtleData data() {
+        return (CloudTurtleData) super.data();
     }
 
     @Override
-    public void saveAdditionalData(NbtMapBuilder tag) {
-        super.saveAdditionalData(tag);
-        tag.putInt("Age", this.growingAge);
-        Vector3i home = this.homePosition;
+    protected void loadCustom(NbtMap tag) {
+        super.loadCustom(tag);
+        Vector3i loaded = this.position.toInt();
+        this.data().setHomePosition(Vector3i.from(
+                tag.containsKey("HomePosX") ? getInt(tag, "HomePosX", loaded.getX()) : loaded.getX(),
+                tag.containsKey("HomePosY") ? getInt(tag, "HomePosY", loaded.getY()) : loaded.getY(),
+                tag.containsKey("HomePosZ") ? getInt(tag, "HomePosZ", loaded.getZ()) : loaded.getZ()));
+    }
+
+    @Override
+    protected void saveCustom(NbtMapBuilder tag) {
+        super.saveCustom(tag);
+        Vector3i home = this.data().getHomePosition();
         tag.putInt("HomePosX", home.getX());
         tag.putInt("HomePosY", home.getY());
         tag.putInt("HomePosZ", home.getZ());
     }
 
     @Override
-    public int getAge() {
-        return this.growingAge;
-    }
-
-    @Override
-    public void setAge(int age) {
-        boolean baby = this.isBaby();
-        this.growingAge = age;
-        this.data.setFlag(BABY, age < 0);
-        if (baby != this.isBaby()) {
-            this.recalculateBoundingBox();
-        }
+    protected Set<String> customKeys() {
+        Set<String> keys = new HashSet<>(super.customKeys());
+        keys.add("HomePosX");
+        keys.add("HomePosY");
+        keys.add("HomePosZ");
+        return Set.copyOf(keys);
     }
 
     @Override
     public Location getHome() {
-        return Location.from(this.homePosition.toFloat(), 0, 0, this.level);
+        return Location.from(this.data().getHomePosition().toFloat(), 0, 0, this.level);
     }
 
     @Override
     public void setHome(Location home) {
         checkArgument(home.getLevel() == this.level, "Home must be in the turtle's level");
-        this.homePosition = home.getPosition().toInt();
+        this.data().setHomePosition(home.getPosition().toInt());
     }
 
     @Override
-    public boolean entityBaseTick(int tickDiff) {
-        boolean updated = super.entityBaseTick(tickDiff);
-        if (!this.isAlive() || tickDiff <= 0 || this.growingAge == 0) {
-            return updated;
-        }
-
-        boolean baby = this.growingAge < 0;
-        this.setAge(baby ? (int) Math.min(0L, (long) this.growingAge + tickDiff) : (int) Math.max(0L, (long) this.growingAge - tickDiff));
-        if (baby && this.growingAge == 0 && this.level.getGameRules().get(GameRules.DO_MOB_LOOT)) {
+    protected void onMature() {
+        if (this.level.getGameRules().get(GameRules.DO_MOB_LOOT)) {
             this.level.dropItem(this.position, ItemStack.from(ItemTypes.TURTLE_SCUTE));
         }
-
-        return true;
     }
 }

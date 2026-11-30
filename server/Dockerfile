@@ -29,7 +29,7 @@ ARG VERSION=dev
 
 LABEL org.opencontainers.image.title="Cloudburst" \
       org.opencontainers.image.description="Cloudburst Minecraft: Bedrock Edition server" \
-      org.opencontainers.image.source="https://github.com/CloudburstMC/Server" \
+      org.opencontainers.image.source="https://github.com/CloudburstMC/Cloudburst" \
       org.opencontainers.image.licenses="LGPL-3.0-or-later" \
       org.opencontainers.image.version="${VERSION}"
 

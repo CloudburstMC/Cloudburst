@@ -11,8 +11,8 @@ import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.command.CommandSender;
 import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
-import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
+import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.command.argument.resolver.BlockPositionResolver;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -44,7 +44,7 @@ public class SetBlockCommand extends AdvertisedCommand {
     protected int execute(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSender sender = sender(context);
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(Component.translatable("commands.locate.fail.noplayer"));
+            sender.sendMessage(Component.translatable("commands.locate.structure.fail.noplayer"));
             return success();
         }
 

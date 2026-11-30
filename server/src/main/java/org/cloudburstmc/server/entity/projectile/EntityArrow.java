@@ -5,6 +5,7 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.entity.projectile.Arrow;
+import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.event.entity.PotionEffectCause;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
@@ -13,9 +14,8 @@ import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.potion.PotionType;
 import org.cloudburstmc.api.util.BlockHitResult;
 import org.cloudburstmc.nbt.NbtMap;
-import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
-import org.cloudburstmc.server.item.ItemUtils;
+import org.cloudburstmc.server.entity.data.CloudArrowData;
 import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.potion.CloudPotion;
 
@@ -26,36 +26,40 @@ import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.CUST
 
 public class EntityArrow extends EntityAbstractArrow implements Arrow {
 
-    private ItemStack itemStack = ItemStack.from(ItemTypes.ARROW);
-    private int potionGroundTicks;
+    private final CloudArrowData persistenceState;
 
     public EntityArrow(EntityType<Arrow> type, Location location) {
-        super(type, location);
+        CloudArrowData state = new CloudArrowData();
+        super(type, location, state);
+        this.persistenceState = state;
     }
 
     @Override
     protected void initEntity() {
         super.initEntity();
-        this.setItemStack(this.itemStack);
+        this.setItemStack(ItemStack.from(ItemTypes.ARROW));
     }
 
     @Override
-    public void loadAdditionalData(NbtMap tag) {
-        super.loadAdditionalData(tag);
-        tag.listenForCompound("Item", item -> this.setItemStack(ItemUtils.deserializeItem(item)));
-        this.potionGroundTicks = Math.max(0, tag.getInt("PotionGroundTicks"));
+    protected CloudArrowData data() {
+        return this.persistenceState;
     }
 
     @Override
-    public void saveAdditionalData(NbtMapBuilder tag) {
-        super.saveAdditionalData(tag);
-        tag.putCompound("Item", ItemUtils.serializeItem(this.itemStack));
-        tag.putInt("PotionGroundTicks", this.potionGroundTicks);
+    protected void loadCustom(NbtMap tag) {
+        if (tag.containsKey("Item")) {
+            ItemStack item = this.data().getItem();
+            if (item != null) {
+                this.setItemStack(item);
+            }
+        }
+        this.data().setPotionGroundTicks(Math.max(0, getInt(tag, "PotionGroundTicks", 0)));
+        super.loadCustom(tag);
     }
 
     @Override
     public ItemStack getItemStack() {
-        return this.itemStack;
+        return this.data().getItem();
     }
 
     @Override
@@ -67,8 +71,8 @@ public class EntityArrow extends EntityAbstractArrow implements Arrow {
 
         PotionType potion = item.get(ItemDataComponents.POTION_TYPE);
         byte display = potion == null ? 0 : (byte) (NetworkUtils.potionToNetwork(potion) + 1);
-        this.itemStack = item.withCount(1);
-        this.potionGroundTicks = 0;
+        this.data().setItem(item.withCount(1));
+        this.data().setPotionGroundTicks(0);
         this.data.set(CUSTOM_DISPLAY, display);
     }
 
@@ -102,7 +106,8 @@ public class EntityArrow extends EntityAbstractArrow implements Arrow {
         int base = super.getResultDamage();
 
         if (this.isCritical()) {
-            base += ThreadLocalRandom.current().nextInt(base / 2 + 2);
+            long bonus = ThreadLocalRandom.current().nextInt(base / 2 + 2);
+            base = (int) Math.min(base + bonus, Integer.MAX_VALUE);
         }
 
         return base;
@@ -119,7 +124,7 @@ public class EntityArrow extends EntityAbstractArrow implements Arrow {
             return false;
         }
 
-        PotionType potion = this.itemStack.get(ItemDataComponents.POTION_TYPE);
+        PotionType potion = this.getItemStack().get(ItemDataComponents.POTION_TYPE);
         if (potion != null) {
             Entity owner = this.getOwner();
             DamageSource.Builder source = DamageSource.builder(DamageTypes.INDIRECT_MAGIC).directEntity(this);
@@ -140,30 +145,29 @@ public class EntityArrow extends EntityAbstractArrow implements Arrow {
     }
 
     @Override
-    public boolean onUpdate(int currentTick) {
-        if (this.closed) {
+    protected boolean tickEntity(int currentTick, int elapsedTicks) {
+        if (this.isClosed()) {
             return false;
         }
 
-        int tickDiff = Math.max(0, currentTick - this.lastUpdate);
-        boolean hasUpdate = super.onUpdate(currentTick);
+        boolean hasUpdate = super.tickEntity(currentTick, elapsedTicks);
 
-        if (this.isEmbedded() && this.itemStack.has(ItemDataComponents.POTION_TYPE)) {
-            this.potionGroundTicks += tickDiff;
-            if (this.potionGroundTicks >= 600) {
+        if (this.isEmbedded() && this.getItemStack().has(ItemDataComponents.POTION_TYPE)) {
+            this.data().setPotionGroundTicks(this.data().getPotionGroundTicks() + elapsedTicks);
+            if (this.data().getPotionGroundTicks() >= 600) {
                 this.setItemStack(ItemStack.from(ItemTypes.ARROW));
                 hasUpdate = true;
             }
         } else {
-            this.potionGroundTicks = 0;
+            this.data().setPotionGroundTicks(0);
         }
 
-        if (this.onGround || this.hadCollision) {
+        if (this.isOnGround() || this.hadCollision) {
             this.setCritical(false);
         }
 
         if (this.age > 1200) {
-            this.close();
+            this.remove(EntityRemoveCause.DESPAWN);
             hasUpdate = true;
         }
 

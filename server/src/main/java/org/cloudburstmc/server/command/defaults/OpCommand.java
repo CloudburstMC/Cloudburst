@@ -7,11 +7,11 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.cloudburstmc.api.command.CommandSender;
 import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
-import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
+import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.player.OfflinePlayer;
-import org.cloudburstmc.server.command.CommandUtils;
 import org.cloudburstmc.server.command.AdvertisedCommand;
+import org.cloudburstmc.server.command.CommandUtils;
 import org.cloudburstmc.server.command.network.CommandNetworkData;
 
 public class OpCommand extends AdvertisedCommand {
@@ -32,10 +32,6 @@ public class OpCommand extends AdvertisedCommand {
         CommandSender sender = sender(context);
         String name = argumentValue(context, "player");
         OfflinePlayer player = sender.getServer().getOfflinePlayer(name);
-        if (player.getUniqueId() == null) {
-            return failure(context, Component.translatable("commands.generic.player.notFound"));
-        }
-
         player.setOp(true);
 
         CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.op.success",

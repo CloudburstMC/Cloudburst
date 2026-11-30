@@ -10,81 +10,119 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
+import org.cloudburstmc.server.blockentity.data.CloudCauldronData;
 import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.potion.CloudPotionColor;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public class CauldronBlockEntity extends BaseBlockEntity implements Cauldron {
 
-    private CauldronContents contents = CauldronContents.PLAIN;
+    private final CloudCauldronData persistenceState;
 
     public CauldronBlockEntity(BlockEntityType<?> type, Chunk chunk, Vector3i position) {
-        super(type, chunk, position);
+        CloudCauldronData state = new CloudCauldronData();
+        super(type, chunk, position, state);
+        this.persistenceState = state;
     }
 
     @Override
-    public void loadAdditionalData(NbtMap tag) {
-        super.loadAdditionalData(tag);
+    protected CloudCauldronData data() {
+        return this.persistenceState;
+    }
 
-        short potionId = tag.getShort("PotionId", (short) -1);
+    @Override
+    protected void loadCustom(NbtMap tag) {
+        short potionId = readPotionId(tag, "PotionId");
+        short potionType = readPotionId(tag, "PotionType");
+        Integer customColor = tag.get("CustomColor") instanceof Number number ? number.intValue() : null;
         PotionType potion = potionId < 0 ? null : NetworkUtils.potionFromNetwork(potionId);
-        PotionForm form = potion == null ? PotionForm.DRINKABLE : switch (tag.getShort("PotionType", (short) -1)) {
+        PotionForm form = potion == null ? PotionForm.DRINKABLE : switch (potionType) {
             case 1 -> PotionForm.SPLASH;
             case 2 -> PotionForm.LINGERING;
             default -> PotionForm.DRINKABLE;
         };
 
-        Integer color = potion == null && tag.containsKey("CustomColor") ? tag.getInt("CustomColor") & 0xFFFFFF : null;
-        this.contents = new CauldronContents(potion, form, color);
+        Integer color;
+        if (potion != null) {
+            color = null;
+        } else if (customColor != null) {
+            color = customColor & 0xFFFFFF;
+        } else {
+            color = null;
+        }
+
+        data().setContents(new CauldronContents(potion, form, color));
     }
 
     @Override
-    protected void saveClientData(NbtMapBuilder tag) {
-        super.saveClientData(tag);
+    protected void saveCustom(NbtMapBuilder tag) {
+        writeContents(tag);
+        writeItems(tag);
+    }
 
-        PotionType potion = this.contents.potion();
-        short potionId = potion == null ? (short) -1 : NetworkUtils.potionToNetwork(potion);
-        short formId = -1;
-        if (potion != null) {
-            formId = (short) switch (this.contents.form()) {
-                case DRINKABLE -> 0;
-                case SPLASH -> 1;
-                case LINGERING -> 2;
+    @Override
+    protected void saveCustomClient(NbtMapBuilder tag) {
+        writeContents(tag);
+        writeItems(tag);
+    }
+
+    @Override
+    protected Set<String> customKeys() {
+        return Set.of("PotionId", "PotionType", "CustomColor", "Items", "IsSplash");
+    }
+
+    private void writeContents(NbtMapBuilder tag) {
+        CauldronContents contents = data().getContents();
+        PotionType potion = contents.potion();
+        tag.putShort("PotionId", potion == null ? (short) -1 : NetworkUtils.potionToNetwork(potion));
+        short formId;
+        if (potion == null) {
+            formId = -1;
+        } else {
+            formId = switch (contents.form()) {
+                case DRINKABLE -> (short) 0;
+                case SPLASH -> (short) 1;
+                case LINGERING -> (short) 2;
             };
         }
-
-        tag.putShort("PotionId", potionId);
         tag.putShort("PotionType", formId);
-        tag.putList("Items", NbtType.END, List.of());
-        tag.remove("IsSplash");
-
-        Integer color = this.contents.color();
+        Integer color;
         if (potion != null) {
             color = CloudPotionColor.calculateEffects(potion.getEffects()).orElse(0x2828FF);
+        } else {
+            color = contents.color();
         }
 
-        if (color == null) {
-            tag.remove("CustomColor");
-        } else {
+        if (color != null) {
             tag.putInt("CustomColor", 0xFF000000 | color);
         }
     }
 
+    private static short readPotionId(NbtMap tag, String key) {
+        return tag.get(key) instanceof Number number ? number.shortValue() : -1;
+    }
+
+    private void writeItems(NbtMapBuilder tag) {
+        tag.putList("Items", NbtType.END, List.of());
+        tag.remove("IsSplash");
+    }
+
     @Override
     public CauldronContents getContents() {
-        return this.contents;
+        return data().getContents();
     }
 
     @Override
     public void setContents(CauldronContents contents) {
         Objects.requireNonNull(contents, "contents");
 
-        if (!this.contents.equals(contents)) {
-            this.contents = contents;
+        if (!contents.equals(getContents())) {
+            data().setContents(contents);
             this.setDirty();
-            this.spawnToAll();
+            this.queueClientUpdate();
         }
     }
 

@@ -14,6 +14,11 @@ public class BlockTags {
     public static final BlockTagKey BARS = tag("bars");
 
     /**
+     * Blocks that count toward a beacon pyramid.
+     */
+    public static final BlockTagKey BEACON_BASE_BLOCKS = tag("beacon_base_blocks");
+
+    /**
      * Blocks that are beds.
      */
     public static final BlockTagKey BEDS = tag("beds");
@@ -52,6 +57,11 @@ public class BlockTags {
      * Blocks that count toward a conduit's frame.
      */
     public static final BlockTagKey CONDUIT_EFFECT_BLOCK = tag("conduit_effect_block");
+
+    /**
+     * Blocks that can be turned into mud with a water potion.
+     */
+    public static final BlockTagKey CONVERTIBLE_TO_MUD = tag("convertible_to_mud");
 
     /**
      * Living coral blocks on which sea pickles can multiply when fertilized.
@@ -149,6 +159,11 @@ public class BlockTags {
     public static final BlockTagKey INCORRECT_FOR_WOODEN_TOOL = tag("incorrect_for_wooden_tool");
 
     /**
+     * Standing and hanging lanterns, including soul and copper variants.
+     */
+    public static final BlockTagKey LANTERNS = tag("lanterns");
+
+    /**
      * Blocks that are leaves.
      */
     public static final BlockTagKey LEAVES = tag("leaves");
@@ -222,6 +237,11 @@ public class BlockTags {
      * Blocks that are planks.
      */
     public static final BlockTagKey PLANKS = tag("planks");
+
+    /**
+     * Plants that can be placed in flower pots.
+     */
+    public static final BlockTagKey POTTABLE_PLANTS = tag("pottable_plants");
 
     /**
      * Blocks that are pressure plates.
@@ -339,7 +359,7 @@ public class BlockTags {
     public static final BlockTagKey SUPPORTS_CHORUS_PLANT = tag("supports_chorus_plant");
 
     /**
-     * Blocks on which dry vegetation may survive.
+     * Blocks on which dead bushes and dry grasses may survive.
      */
     public static final BlockTagKey SUPPORTS_DRY_VEGETATION = tag("supports_dry_vegetation");
 

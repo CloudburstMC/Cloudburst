@@ -8,27 +8,26 @@ import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import lombok.extern.log4j.Log4j2;
+import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.AttackBlockHandler;
 import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.Lectern;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
 import org.cloudburstmc.api.entity.misc.ExperienceOrb;
-import org.cloudburstmc.api.event.block.LecternPageChangeEvent;
 import org.cloudburstmc.api.event.entity.PotionEffectCause;
-import org.cloudburstmc.api.event.inventory.InventoryCloseEvent;
+import org.cloudburstmc.api.event.inventory.InventoryCloseReason;
 import org.cloudburstmc.api.event.player.*;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.item.component.GetBlockStateHandler;
 import org.cloudburstmc.api.item.component.StabHandler;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Ability;
 import org.cloudburstmc.api.player.ExhaustionReason;
-import org.cloudburstmc.api.player.KickReason;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.registry.GlobalRegistry;
 import org.cloudburstmc.api.util.Direction;
@@ -47,14 +46,17 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerId;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.InventoryActionData;
 import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.InventorySource;
-import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.InventoryTransactionType;
 import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.ItemUseTransaction;
 import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.protocol.common.PacketSignal;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.block.BlockPlacementResult;
+import org.cloudburstmc.server.blockentity.BannerBlockEntity;
 import org.cloudburstmc.server.blockentity.BaseBlockEntity;
+import org.cloudburstmc.server.blockentity.LecternBlockEntity;
+import org.cloudburstmc.server.blockentity.ShulkerBoxBlockEntity;
+import org.cloudburstmc.server.container.screen.CloudLecternContainerScreen;
 import org.cloudburstmc.server.container.screen.CloudPlayerInventoryScreen;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.entity.projectile.EntityArrow;
@@ -62,9 +64,8 @@ import org.cloudburstmc.server.entity.vehicle.EntityAbstractMinecart;
 import org.cloudburstmc.server.entity.vehicle.EntityBoat;
 import org.cloudburstmc.server.entity.vehicle.EntityChestBoat;
 import org.cloudburstmc.server.event.server.DataPacketReceiveEvent;
-import org.cloudburstmc.server.form.CustomForm;
-import org.cloudburstmc.server.form.Form;
-import org.cloudburstmc.server.item.ItemUtils;
+import org.cloudburstmc.server.item.BookEditor;
+import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.item.ToolUtils;
 import org.cloudburstmc.server.item.component.ArmorItemHandlers;
 import org.cloudburstmc.server.level.CloudLevel;
@@ -77,21 +78,26 @@ import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.player.ItemPickController;
 import org.cloudburstmc.server.player.RespawnConfig;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-import static org.cloudburstmc.server.player.CloudPlayer.DEFAULT_SPEED;
 
 /**
  * Handles all incoming packets from a connected player.
  */
 @Log4j2
 public class PlayerPacketHandler implements BedrockPacketHandler {
+
+    private static final Set<PlayerAuthInputData> ACTIVE_INPUTS = EnumSet.of(
+            PlayerAuthInputData.JUMP_DOWN, PlayerAuthInputData.SNEAK_DOWN, PlayerAuthInputData.SPRINT_DOWN,
+            PlayerAuthInputData.WANT_UP, PlayerAuthInputData.WANT_DOWN,
+            PlayerAuthInputData.PERFORM_ITEM_INTERACTION, PlayerAuthInputData.PERFORM_BLOCK_ACTIONS,
+            PlayerAuthInputData.PERFORM_ITEM_STACK_REQUEST, PlayerAuthInputData.MISSED_SWING,
+            PlayerAuthInputData.START_USING_ITEM
+    );
+
     private final CloudPlayer player;
 
     protected Vector3i lastRightClickPos = Vector3i.ZERO;
@@ -102,14 +108,16 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Inject
     private GlobalRegistry globalRegistry;
-    private Vector3i lastBreakPosition = Vector3i.ZERO;
     private @Nullable Vector3i completedInstantBreakPosition;
     private @Nullable BlockBreakSession blockBreakSession;
-    private @Nullable Vector3i blockBreakAnimationPosition;
     private boolean awaitingRespawnCompletion;
 
     public PlayerPacketHandler(CloudPlayer player) {
         this.player = player;
+    }
+
+    public boolean isBreakingBlock() {
+        return this.blockBreakSession != null;
     }
 
     @Override
@@ -164,8 +172,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         Set<PlayerAuthInputData> inputData = packet.getInputData();
 
+        player.setScaffoldDescentInput(inputData.contains(PlayerAuthInputData.DESCEND_BLOCK));
         processInputFlags(inputData);
         processContinuousInputState(inputData);
+        if (isActiveInput(packet)) {
+            player.resetLastActionTime();
+        }
 
         processMovement(packet);
         player.applyInputMovement();
@@ -173,7 +185,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         if (inputData.contains(PlayerAuthInputData.PERFORM_BLOCK_ACTIONS)) {
             processBlockActions(packet);
         } else {
-            refreshBlockBreak();
+            refreshBlockBreak(packet.getTick());
         }
 
         if (inputData.contains(PlayerAuthInputData.PERFORM_ITEM_INTERACTION)) {
@@ -188,10 +200,25 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         }
 
         if (inputData.contains(PlayerAuthInputData.PERFORM_ITEM_STACK_REQUEST) && packet.getItemStackRequest() != null) {
-            player.getItemStackNetManager().handleSingleRequest(packet.getItemStackRequest());
+            player.getInventoryRequestQueue().handleSingleRequest(packet.getItemStackRequest());
         }
 
         return PacketSignal.HANDLED;
+    }
+
+    private static boolean isActiveInput(PlayerAuthInputPacket packet) {
+        Vector2f move = packet.getRawMoveVector();
+        if (move != null && (move.getX() != 0 || move.getY() != 0)) {
+            return true;
+        }
+
+        for (PlayerAuthInputData input : packet.getInputData()) {
+            if (ACTIVE_INPUTS.contains(input)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void processContinuousInputState(Set<PlayerAuthInputData> inputData) {
@@ -234,9 +261,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         boolean horizontalCollision = packet.getInputData().contains(PlayerAuthInputData.HORIZONTAL_COLLISION);
         boolean onGround = verticalCollision && delta.getY() <= 0;
 
-        player.isCollidedVertically = verticalCollision;
-        player.isCollidedHorizontally = horizontalCollision;
-        player.setOnGround(onGround);
+        player.updateCollisionContact(horizontalCollision, onGround, null);
 
         Vector3f newPos = rawPos.sub(0, player.getBaseOffset(), 0);
         Vector3f currentPos = player.getPosition();
@@ -245,6 +270,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         float pitch = rawRot.getX() % 360;
         if (yaw < 0) {
             yaw += 360;
+        }
+
+        final float rotationEpsilon = 0.001f;
+        boolean rotationChanged = Math.abs(yaw - player.getYaw()) >= rotationEpsilon || Math.abs(pitch - player.getPitch()) >= rotationEpsilon;
+        if (rotationChanged) {
+            player.setRotation(yaw, pitch);
         }
 
         float maxDelta = player.getServer().getConfig().getMovement().getMaxPositionDelta();
@@ -263,16 +294,11 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         player.acceptInputMotion(delta);
 
-        final float ROT_EPSILON = 0.001f;
-        boolean posUnchanged = newPos.equals(currentPos);
-        boolean rotUnchanged = Math.abs(yaw - player.getYaw()) < ROT_EPSILON && Math.abs(pitch - player.getPitch()) < ROT_EPSILON;
-        if (posUnchanged && rotUnchanged) {
+        if (newPos.equals(currentPos) && !rotationChanged) {
             return;
         }
 
-        player.setRotation(yaw, pitch);
         player.setNewPosition(newPos);
-        player.setForceMovement(null);
 
     }
 
@@ -283,7 +309,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         player.setRotation(packet.getRotation().getY() % 360, packet.getRotation().getX() % 360);
         if (player.getVehicle() instanceof EntityAbstractMinecart minecart) {
-            minecart.setInputMotionY(readForwardInput(packet));
+            minecart.handleRiderInput(player, readMinecartInput(packet));
         } else if (player.getVehicle() instanceof EntityBoat boat && boat.isControlling(player)) {
             Set<PlayerAuthInputData> input = packet.getInputData();
             Vector2f rotation = packet.getVehicleRotation();
@@ -324,21 +350,19 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         }
     }
 
-    private float readForwardInput(PlayerAuthInputPacket packet) {
+    private static Vector2f readMinecartInput(PlayerAuthInputPacket packet) {
         InputMode inputMode = packet.getInputMode();
-        boolean isMobileClassic = inputMode == InputMode.TOUCH && packet.getInputInteractionModel() == InputInteractionModel.CLASSIC;
-        if (inputMode == InputMode.MOUSE || isMobileClassic) {
-            Set<PlayerAuthInputData> inputData = packet.getInputData();
-            if (inputData.contains(PlayerAuthInputData.UP)) {
-                return 1.0f;
-            } else if (inputData.contains(PlayerAuthInputData.DOWN)) {
-                return -1.0f;
-            }
-
-            return 0.0f;
+        boolean classicTouch = inputMode == InputMode.TOUCH && packet.getInputInteractionModel() == InputInteractionModel.CLASSIC;
+        if (inputMode != InputMode.MOUSE && !classicTouch) {
+            return packet.getAnalogMoveVector();
         }
 
-        return packet.getAnalogMoveVector().getY();
+        Set<PlayerAuthInputData> input = packet.getInputData();
+        boolean forward = input.contains(PlayerAuthInputData.UP) || input.contains(PlayerAuthInputData.UP_LEFT) || input.contains(PlayerAuthInputData.UP_RIGHT);
+        boolean backward = input.contains(PlayerAuthInputData.DOWN) || input.contains(PlayerAuthInputData.DOWN_LEFT) || input.contains(PlayerAuthInputData.DOWN_RIGHT);
+        boolean left = input.contains(PlayerAuthInputData.LEFT) || input.contains(PlayerAuthInputData.UP_LEFT) || input.contains(PlayerAuthInputData.DOWN_LEFT);
+        boolean right = input.contains(PlayerAuthInputData.RIGHT) || input.contains(PlayerAuthInputData.UP_RIGHT) || input.contains(PlayerAuthInputData.DOWN_RIGHT);
+        return Vector2f.from(left == right ? 0 : left ? 1 : -1, forward == backward ? 0 : forward ? 1 : -1);
     }
 
     private void processBlockActions(PlayerAuthInputPacket packet) {
@@ -348,7 +372,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             Vector3i blockPos = actionData.getBlockPosition();
 
             switch (actionData.getAction()) {
-                case START_BREAK -> handleStartBreak(blockPos, Direction.fromIndex(actionData.getFace()));
+                case START_BREAK -> handleStartBreak(blockPos, Direction.fromIndex(actionData.getFace()), packet.getTick());
                 case ABORT_BREAK, STOP_BREAK -> handleStopBreak(blockPos);
                 case CONTINUE_BREAK, BLOCK_CONTINUE_DESTROY -> {
                     if (index + 1 < actions.size()) {
@@ -359,12 +383,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     }
 
                     if (!blockPos.equals(this.completedInstantBreakPosition)) {
-                        handleContinueBreak(blockPos, Direction.fromIndex(actionData.getFace()));
+                        handleContinueBreak(blockPos, Direction.fromIndex(actionData.getFace()), packet.getTick());
                     }
                 }
                 case BLOCK_PREDICT_DESTROY -> {
                     if (!acknowledgeInstantBreak(blockPos)) {
-                        handleBlockPredictDestroy(blockPos, Direction.fromIndex(actionData.getFace()));
+                        handleBlockPredictDestroy(blockPos, Direction.fromIndex(actionData.getFace()), packet.getTick());
                     }
                 }
                 default -> {}
@@ -372,18 +396,29 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         }
     }
 
-    private void handleStartBreak(Vector3i blockPos, Direction face) {
-        long currentBreak = System.currentTimeMillis();
-        if ((lastBreakPosition.equals(blockPos) && (currentBreak - player.lastBreak) < 10) || player.getPosition().distanceSquared(blockPos.toFloat()) > 100) {
+    private void handleStartBreak(Vector3i blockPos, Direction face, long inputTick) {
+        CloudLevel level = player.getLevel();
+        if (player.isSpectator() || !player.canInteractWithBlock(blockPos)) {
             return;
         }
 
+        Block target = getLoadedMiningBlock(blockPos);
+        if (target == null) {
+            return;
+        }
+
+        BlockState targetState = target.getState();
+        ItemStack tool = player.getInventory().getSelectedItem();
+        BlockBreakSession session = this.blockBreakSession;
+        if (session != null && session.matches(blockPos, targetState, tool)) {
+            return;
+        }
+
+        clearBlockBreak();
         this.completedInstantBreakPosition = null;
 
-        Block target = player.getLevel().getBlock(blockPos);
-        BlockState targetState = target.getState();
-
-        PlayerInteractEvent playerInteractEvent = new PlayerInteractEvent(player, player.getInventory().getSelectedItem(), target, face, targetState == BlockStates.AIR ? PlayerInteractEvent.Action.LEFT_CLICK_AIR : PlayerInteractEvent.Action.LEFT_CLICK_BLOCK);
+        PlayerInteractAction action = targetState == BlockStates.AIR ? PlayerInteractAction.LEFT_CLICK_AIR : PlayerInteractAction.LEFT_CLICK_BLOCK;
+        PlayerInteractEvent playerInteractEvent = new PlayerInteractEvent(player, tool, target, face, action);
         player.getServer().getEventManager().fire(playerInteractEvent);
         if (playerInteractEvent.isCancelled()) {
             if (player.isCreative()) {
@@ -397,8 +432,6 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         player.interruptBlocking();
         AttackBlockHandler attackHandler = target.getComponent(BlockComponents.ATTACK);
         if (attackHandler != null && attackHandler.execute(target, player, face)) {
-            player.breakingBlock = null;
-            this.blockBreakSession = null;
             this.completedInstantBreakPosition = blockPos;
             restorePredictedBlock(blockPos);
             return;
@@ -407,159 +440,153 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         Block block = target.getSide(face);
         if (block.getState().getType() == BlockTypes.FIRE) {
             block.set(BlockStates.AIR, true);
-            player.getLevel().addLevelSoundEvent(block.getPosition(), SoundEvent.EXTINGUISH_FIRE);
+            level.addLevelSoundEvent(block.getPosition(), SoundEvent.EXTINGUISH_FIRE);
             return;
         }
 
-        player.lastBreak = currentBreak;
-        lastBreakPosition = blockPos;
+        if (targetState == BlockStates.AIR || !targetState.equals(level.getBlockState(blockPos))) {
+            return;
+        }
 
-        if (player.isCreative()) {
-            completeInstantBreak(blockPos);
-        } else {
-            int breakTicks = ToolUtils.getBreakTicks(player, player.getInventory().getSelectedItem(), targetState);
-            if (breakTicks > 0) {
-                startBlockBreakAnimation(blockPos, targetState);
-                sendBlockBreakParticle(blockPos, targetState, face);
-                this.blockBreakSession = new BlockBreakSession(blockPos, targetState, face, getDestroyProgress(targetState));
-                sendBlockBreakEvent(LevelEvent.BLOCK_UPDATE_BREAK, blockPos, encodeBreakEventData(targetState));
-            } else {
-                this.blockBreakSession = null;
+        tool = player.getInventory().getSelectedItem();
+        double progress = ToolUtils.getDestroyProgress(player, tool, targetState);
+        if (!player.isCreative() && progress > 0D) {
+            target.requireComponent(BlockComponents.ON_START_MINING).execute(target, player);
+            if (!targetState.equals(level.getBlockState(blockPos))) {
+                restorePredictedBlock(blockPos);
+                return;
             }
-            player.breakingBlock = target;
+            tool = player.getInventory().getSelectedItem();
+            progress = ToolUtils.getDestroyProgress(player, tool, targetState);
+        }
+
+        if (player.isCreative() || progress >= 1D) {
+            this.completedInstantBreakPosition = blockPos;
+            finishBlockBreak(blockPos, tool, null);
+        } else if (progress > 0D) {
+            this.blockBreakSession = new BlockBreakSession(blockPos, targetState, tool, face, progress, inputTick);
+            sendBlockBreakEvent(LevelEvent.BLOCK_START_BREAK, blockPos, encodeBreakEventData(progress));
+            sendBlockBreakParticle(blockPos, targetState, face);
         }
     }
 
     private void handleStopBreak(Vector3i blockPos) {
-        stopBlockBreakAnimation(blockPos);
-        player.breakingBlock = null;
-        this.blockBreakSession = null;
-    }
-
-    private void handleContinueBreak(Vector3i blockPos, Direction face) {
-        if (!player.isBreakingBlock() || this.blockBreakSession == null) {
-            handleStartBreak(blockPos, face);
-            return;
-        }
-
-        if (!this.blockBreakSession.matches(blockPos)) {
-            handleStopBreak(this.blockBreakSession.position());
-            handleStartBreak(blockPos, face);
-            return;
-        }
-
-        Block block = player.getLevel().getBlock(blockPos);
-        BlockState state = block.getState();
-        if (!state.equals(this.blockBreakSession.state())) {
-            handleStopBreak(blockPos);
-            handleStartBreak(blockPos, face);
-            return;
-        }
-
-        sendBlockBreakParticle(blockPos, state, face);
-
-        int breakTicks = ToolUtils.getBreakTicks(player, player.getInventory().getSelectedItem(), state);
-        if (breakTicks > 0) {
-            this.blockBreakSession = this.blockBreakSession.advance(face, getDestroyProgress(state));
-            sendBlockBreakEvent(LevelEvent.BLOCK_UPDATE_BREAK, blockPos, encodeBreakEventData(state));
+        if (this.blockBreakSession != null && this.blockBreakSession.matches(blockPos)) {
+            clearBlockBreak();
         }
     }
 
-    private void refreshBlockBreak() {
-        if (!player.isBreakingBlock() || this.blockBreakSession == null) {
-            return;
-        }
-
-        Vector3i blockPos = this.blockBreakSession.position();
-        BlockState state = player.getLevel().getBlock(blockPos).getState();
-        if (!state.equals(this.blockBreakSession.state())) {
-            handleStopBreak(blockPos);
-            return;
-        }
-
-        int breakTicks = ToolUtils.getBreakTicks(player, player.getInventory().getSelectedItem(), state);
-        if (breakTicks > 0) {
-            this.blockBreakSession = this.blockBreakSession.advance(this.blockBreakSession.face(), getDestroyProgress(state));
-            if (player.getServer().getTick() % 5 == 0) {
-                sendBlockBreakParticle(blockPos, state, this.blockBreakSession.face());
-            }
-            sendBlockBreakEvent(LevelEvent.BLOCK_UPDATE_BREAK, blockPos, encodeBreakEventData(state));
-        }
-    }
-
-    private void handleBlockPredictDestroy(Vector3i blockPos, Direction face) {
-        if (!player.spawned || !player.isAlive()) {
-            return;
-        }
-
-        Block predictedBlock = player.getLevel().getBlock(blockPos);
-        BlockState predictedState = predictedBlock.getState();
-        boolean hasMatchingSession = this.blockBreakSession != null
-                && this.blockBreakSession.matches(blockPos)
-                && this.blockBreakSession.state().equals(predictedState);
-
-        if (!hasMatchingSession) {
-            handleStartBreak(blockPos, face);
-            if (acknowledgeInstantBreak(blockPos)) {
-                return;
-            }
-        } else {
-            this.blockBreakSession = this.blockBreakSession.advance(face, getDestroyProgress(predictedState));
-        }
-
+    private void handleContinueBreak(Vector3i blockPos, Direction face, long inputTick) {
         BlockBreakSession session = this.blockBreakSession;
-        Boolean fastBreak = getPredictedFastBreak(blockPos, predictedState);
-
-        ItemStack selectedItem = player.getInventory().getSelectedItem();
-        ItemStack oldItem = selectedItem;
-
-        if (player.canInteractWithBlock(blockPos)) {
-            if (Boolean.TRUE.equals(fastBreak)) {
-                restorePredictedBlock(blockPos);
-                return;
-            }
-
-            selectedItem = player.getLevel().breakBlockPredicted(blockPos, selectedItem, player, true, fastBreak, this::resetBlockBreakAnimation);
-            if (selectedItem != null) {
-                if (player.isSurvival() || player.isAdventure()) {
-                    player.addExhaustion(0.005f, ExhaustionReason.BLOCK_MINED);
-                    if (!selectedItem.equals(oldItem) || selectedItem.getCount() != oldItem.getCount()) {
-                        player.getInventory().setSelectedItem(selectedItem);
-                    }
-                }
-
-                Block remaining = player.getLevel().getBlock(blockPos);
-                this.blockBreakSession = player.isCreative() || session == null || !session.matches(blockPos) ? null : session.continueAfterBreak(remaining.getState());
-                player.breakingBlock = this.blockBreakSession == null ? null : remaining;
-                if (this.blockBreakSession != null) {
-                    sendBlockBreakParticle(blockPos, remaining.getState(), face);
-                    sendBlockBreakEvent(LevelEvent.BLOCK_UPDATE_BREAK, blockPos, encodeBreakEventData(remaining.getState()));
-                }
-
-                sendAuthoritativeBlock(blockPos);
-                return;
-            }
+        if (session == null || !session.matches(blockPos)) {
+            handleStartBreak(blockPos, face, inputTick);
+            return;
         }
 
-        player.breakingBlock = null;
-        this.blockBreakSession = null;
-        stopBlockBreakAnimation(blockPos);
-        restorePredictedBlock(blockPos);
+        Block target = getLoadedMiningBlock(blockPos);
+        ItemStack tool = player.getInventory().getSelectedItem();
+        if (target == null || !session.matches(blockPos, target.getState(), tool)) {
+            clearBlockBreak();
+            handleStartBreak(blockPos, face, inputTick);
+            return;
+        }
+
+        updateBlockBreak(session, face, inputTick, true);
     }
 
-    private void completeInstantBreak(Vector3i blockPos) {
-        this.blockBreakSession = null;
-        player.breakingBlock = null;
+    private void refreshBlockBreak(long inputTick) {
+        BlockBreakSession session = this.blockBreakSession;
+        if (session == null) {
+            return;
+        }
 
-        ItemStack selectedItem = player.getInventory().getSelectedItem();
-        ItemStack result = player.getLevel().breakBlock(blockPos, selectedItem, player, true);
-        if (result == null) {
+        Vector3i blockPos = session.position();
+        Block target = getLoadedMiningBlock(blockPos);
+        ItemStack tool = player.getInventory().getSelectedItem();
+        if (target == null || !session.matches(blockPos, target.getState(), tool) || !player.canInteractWithBlock(blockPos)) {
+            clearBlockBreak();
+            return;
+        }
+
+        updateBlockBreak(session, session.face(), inputTick, player.getServer().getTick() % 5 == 0);
+    }
+
+    private void updateBlockBreak(BlockBreakSession session, Direction face, long inputTick, boolean particles) {
+        double progress = ToolUtils.getDestroyProgress(player, session.tool(), session.state());
+        BlockBreakSession advanced = session.advance(face, progress, inputTick);
+        if (advanced == session) {
+            return;
+        }
+
+        this.blockBreakSession = advanced;
+        if (particles) {
+            sendBlockBreakParticle(session.position(), session.state(), face);
+        }
+        sendBlockBreakEvent(LevelEvent.BLOCK_UPDATE_BREAK, session.position(), encodeBreakEventData(progress));
+    }
+
+    private void handleBlockPredictDestroy(Vector3i blockPos, Direction face, long inputTick) {
+        BlockBreakSession session = this.blockBreakSession;
+        Block target = getLoadedMiningBlock(blockPos);
+        ItemStack tool = player.getInventory().getSelectedItem();
+        if (session == null || target == null || !session.matches(blockPos, target.getState(), tool)
+                || !player.canInteractWithBlock(blockPos)) {
+            handleStopBreak(blockPos);
             restorePredictedBlock(blockPos);
             return;
         }
 
-        this.completedInstantBreakPosition = blockPos;
+        double progress = ToolUtils.getDestroyProgress(player, tool, session.state());
+        session = session.advance(face, progress, inputTick);
+        this.blockBreakSession = session;
+        if (!session.canConfirmPrediction()) {
+            restorePredictedBlock(blockPos);
+            return;
+        }
+
+        finishBlockBreak(blockPos, tool, session);
+    }
+
+    private void finishBlockBreak(Vector3i blockPos, ItemStack tool, @Nullable BlockBreakSession session) {
+        CloudLevel level = player.getLevel();
+        ItemStack result = level.breakBlock(blockPos, tool, player, true);
+        if (result == null) {
+            clearBlockBreak();
+            restorePredictedBlock(blockPos);
+            return;
+        }
+
+        if (player.isSurvival() || player.isAdventure()) {
+            player.addExhaustion(0.005f, ExhaustionReason.BLOCK_MINED);
+            if (!result.equals(tool)) {
+                player.getInventory().setSelectedItem(result);
+            }
+        }
+
         sendAuthoritativeBlock(blockPos);
+        clearBlockBreak();
+        if (session == null) {
+            return;
+        }
+
+        BlockState remainingState = level.getBlockState(blockPos);
+        ItemStack heldTool = player.getInventory().getSelectedItem();
+        BlockBreakSession continued = session.continueAfterBreak(remainingState, heldTool);
+        if (continued != null) {
+            double progress = ToolUtils.getDestroyProgress(player, heldTool, remainingState);
+            if (progress > 0D) {
+                this.blockBreakSession = continued;
+                sendBlockBreakEvent(LevelEvent.BLOCK_START_BREAK, blockPos, encodeBreakEventData(progress));
+            }
+        }
+    }
+
+    private void clearBlockBreak() {
+        BlockBreakSession session = this.blockBreakSession;
+        this.blockBreakSession = null;
+        if (session != null) {
+            sendBlockBreakEvent(LevelEvent.BLOCK_STOP_BREAK, session.position(), 0);
+        }
     }
 
     private boolean acknowledgeInstantBreak(Vector3i blockPos) {
@@ -577,34 +604,24 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     private void sendAuthoritativeBlock(Vector3i blockPos) {
-        Block target = player.getLevel().getBlock(blockPos);
-        BlockEntity blockEntity = player.getLevel().getLoadedBlockEntity(blockPos);
+        Block target = getLoadedMiningBlock(blockPos);
+        if (target == null) {
+            return;
+        }
+
         player.getLevel().sendBlocks(new CloudPlayer[]{player}, new Block[]{target}, UpdateBlockPacket.FLAG_ALL_PRIORITY);
 
-        if (blockEntity != null && blockEntity.isSpawnable()) {
-            blockEntity.spawnTo(player);
+        if (player.getLevel().getLoadedBlockEntity(blockPos) instanceof BaseBlockEntity blockEntity && blockEntity.isSpawnable()) {
+            player.getLevel().sendBlockEntityUpdate(blockEntity, player);
         }
     }
 
-    private void startBlockBreakAnimation(Vector3i blockPos, BlockState state) {
-        if (this.blockBreakAnimationPosition != null && !this.blockBreakAnimationPosition.equals(blockPos)) {
-            stopBlockBreakAnimation(this.blockBreakAnimationPosition);
+    private @Nullable Block getLoadedMiningBlock(Vector3i blockPos) {
+        CloudLevel level = player.getLevel();
+        if (level.isOutsideBuildHeight(blockPos.getY())) {
+            return null;
         }
-
-        sendBlockBreakEvent(LevelEvent.BLOCK_START_BREAK, blockPos, encodeBreakEventData(state));
-        this.blockBreakAnimationPosition = blockPos;
-    }
-
-    private void stopBlockBreakAnimation(Vector3i blockPos) {
-        sendBlockBreakEvent(LevelEvent.BLOCK_STOP_BREAK, blockPos, 0);
-        if (blockPos.equals(this.blockBreakAnimationPosition)) {
-            this.blockBreakAnimationPosition = null;
-        }
-    }
-
-    private void resetBlockBreakAnimation(Block block) {
-        stopBlockBreakAnimation(block.getPosition());
-        startBlockBreakAnimation(block.getPosition(), block.getState());
+        return level.getLoadedBlock(blockPos);
     }
 
     private void sendBlockBreakEvent(LevelEvent event, Vector3i blockPos, int data) {
@@ -631,24 +648,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         CloudServer.broadcastPacket(viewers.toArray(Player[]::new), packet);
     }
 
-    private @Nullable Boolean getPredictedFastBreak(Vector3i blockPos, BlockState state) {
-        if (this.blockBreakSession == null || !this.blockBreakSession.matches(blockPos) || !this.blockBreakSession.state().equals(state)) {
-            return null;
-        }
-
-        return this.blockBreakSession.progress() < 0.7D;
-    }
-
-    private int encodeBreakEventData(BlockState state) {
-        double progress = getDestroyProgress(state);
-        if (progress <= 0 || !Double.isFinite(progress)) {
-            return 0;
-        }
-        return Math.max(1, (int) (65535 * progress));
-    }
-
-    private double getDestroyProgress(BlockState state) {
-        return ToolUtils.getDestroyProgress(player, player.getInventory().getSelectedItem(), state);
+    private static int encodeBreakEventData(double progress) {
+        return progress > 0D ? Math.clamp((int) (65535 * progress), 1, 65535) : 0;
     }
 
     /**
@@ -657,8 +658,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
      * inventory resynchronized to avoid ghost items.
      */
     private boolean isHeldItemDesynced(@Nullable ItemData clientItemData) {
-        ItemStack clientItem = clientItemData == null ? ItemStack.EMPTY : ItemUtils.fromNetwork(clientItemData);
-        ItemStack serverItem = player.getInventory().getSelectedItem();
+        ItemStack serverItem = this.player.getInventory().getSelectedItem();
+        if (clientItemData != null && clientItemData.isUsingNetId() && !serverItem.isEmpty() && this.player.getItemStackNetworkIds().matches(serverItem, clientItemData.getNetId())) {
+            return false;
+        }
+
+        ItemStack clientItem = clientItemData == null ? ItemStack.EMPTY : ItemStackPacketCodec.fromNetwork(clientItemData);
         if (!serverItem.isSimilar(clientItem)) {
             return true;
         }
@@ -799,7 +804,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         }
 
         Vector3f directionVector = player.getDirectionVector();
-        PlayerInteractEvent interactEvent = new PlayerInteractEvent(player, useItem, directionVector, face, PlayerInteractEvent.Action.RIGHT_CLICK_AIR);
+        PlayerInteractEvent interactEvent = new PlayerInteractEvent(player, useItem, directionVector, face, PlayerInteractAction.RIGHT_CLICK_AIR);
         player.getServer().getEventManager().fire(interactEvent);
 
         if (interactEvent.isCancelled()) {
@@ -824,17 +829,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     private void reconcilePlacementPrediction(Vector3i clicked, Vector3i adjacent, Vector3i placed) {
-        Vector3i unplaced = placed.equals(clicked) ? adjacent : clicked;
-        if (unplaced.equals(placed)) {
-            return;
-        }
-
-        CloudLevel level = player.getLevel();
-        if (!level.isOutsideBuildHeight(unplaced.getY())) {
-            Block block = level.getLoadedBlock(unplaced);
-            if (block != null) {
-                level.sendBlocks(new CloudPlayer[]{player}, new Block[]{block}, UpdateBlockPacket.FLAG_ALL_PRIORITY);
-            }
+        if (placed.equals(clicked)) {
+            sendBlockCorrections(List.of(adjacent));
+        } else if (placed.equals(adjacent)) {
+            sendBlockCorrections(List.of(clicked));
+        } else {
+            sendBlockCorrections(List.of(clicked, adjacent));
         }
     }
 
@@ -850,17 +850,24 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         ItemStack item = player.getInventory().getSelectedItem();
         if (!item.isEmpty()) {
-            Object value = CloudItemRegistry.get().requireComponent(item.getType(), ItemBehaviors.GET_BLOCK).execute(item);
-            if (value instanceof Optional<?> state && state.orElse(null) instanceof BlockState placement && placement.getType().getTraits().contains(BlockTraits.IS_UPPER_BLOCK)) {
+            GetBlockStateHandler blockState = CloudItemRegistry.get()
+                    .requireComponent(item.getType(), ItemBehaviors.GET_BLOCK);
+            BlockState placement = blockState.execute(item).orElse(null);
+            if (placement != null && placement.getType().getTraits().contains(BlockTraits.IS_UPPER_BLOCK)) {
                 positions.add(blockPos.add(0, 1, 0));
                 positions.add(adjacent.add(0, 1, 0));
             }
         }
 
+        sendBlockCorrections(positions);
+        player.sendHeldItemSlot();
+    }
+
+    private void sendBlockCorrections(Collection<Vector3i> positions) {
         CloudLevel level = player.getLevel();
         List<Block> blocks = new ArrayList<>(positions.size());
         for (Vector3i position : positions) {
-            if (position.getY() >= level.getMinHeight() && position.getY() < level.getMaxHeight()) {
+            if (!level.isOutsideBuildHeight(position.getY())) {
                 Block block = level.getLoadedBlock(position);
                 if (block != null) {
                     blocks.add(block);
@@ -868,8 +875,9 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             }
         }
 
-        level.sendBlocks(new CloudPlayer[]{player}, blocks.toArray(Block[]::new), UpdateBlockPacket.FLAG_ALL_PRIORITY);
-        player.sendHeldItemSlot();
+        if (!blocks.isEmpty()) {
+            level.sendBlocks(new CloudPlayer[]{player}, blocks.toArray(Block[]::new), UpdateBlockPacket.FLAG_ALL_PRIORITY);
+        }
     }
 
     private void processInputFlags(Set<PlayerAuthInputData> inputData) {
@@ -1002,7 +1010,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     break;
                 case START_FLYING:
                     if (!player.getServer().getAllowFlight() && !player.getAbilities().get(org.cloudburstmc.api.player.Ability.MAY_FLY)) {
-                        player.kick(KickReason.FLYING_DISABLED, "Flying is not enabled on player server");
+                        player.kick(Component.translatable("cloudburst.disconnect.flying"), KickCause.FLYING_PLAYER);
                     } else {
                         PlayerToggleFlightEvent flightEvent = new PlayerToggleFlightEvent(player, true);
                         player.getServer().getEventManager().fire(flightEvent);
@@ -1042,11 +1050,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     }
                     break;
                 case STOP_GLIDING:
-                    if (player.isGliding()) {
-                        player.stopGliding();
-                    } else {
-                        player.sendFlags(player);
-                    }
+                    player.stopGliding();
                     break;
                 default:
                     break;
@@ -1094,6 +1098,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         if (!player.isSpawned()) {
             return PacketSignal.HANDLED;
         }
+
+        player.resetLastActionTime();
         if (packet.getRuntimeEntityId() != player.getRuntimeId()) {
             log.warn("{} sent EmotePacket with invalid entity id: {} != {}", player.getName(), packet.getRuntimeEntityId(), player.getRuntimeId());
             return PacketSignal.HANDLED;
@@ -1116,13 +1122,15 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return PacketSignal.HANDLED;
         }
 
+        player.resetLastActionTime();
+
         if (packet.getContainerId() != ContainerId.INVENTORY) {
             return PacketSignal.HANDLED;
         }
 
         int newSlot = packet.getHotbarSlot();
         if (newSlot < 0 || newSlot > 8) {
-            player.sendHeldItemSlot();
+            player.sendHotbarSelection();
             return PacketSignal.HANDLED;
         }
 
@@ -1138,7 +1146,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         PlayerItemHeldEvent event = new PlayerItemHeldEvent(player, heldItem, slot);
         player.getServer().getEventManager().fire(event);
         if (event.isCancelled()) {
-            player.sendHeldItemSlot();
+            player.sendHotbarSelection();
             return;
         }
         player.acknowledgeHotbarSlot(slot);
@@ -1154,7 +1162,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return null;
         }
 
-        player.closeInventory(InventoryCloseEvent.Reason.DEATH);
+        player.closeInventory(InventoryCloseReason.DEATH);
         resetInteractionState();
         player.stopSleep();
 
@@ -1194,18 +1202,17 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         player.getAbilities().set(Ability.FLYING, false);
         player.getData().set(EntityDataTypes.AIR_SUPPLY, (short) 400);
         player.deadTicks = 0;
-        player.noDamageTicks = 60;
+        player.setNoDamageTicks(60);
         player.clearActivePotionEffects(PotionEffectCause.DEATH);
         player.setHealth(player.getMaxHealth());
         player.getFoodData().reset();
-        player.setMovementSpeed(DEFAULT_SPEED);
 
         player.recalculateBoundingBox();
         player.sendAttributes();
         player.sendData(player);
         player.getAbilities().update();
         player.getInventoryManager().sendAllInventories();
-        player.spawnToAll();
+        player.refreshViewers();
         player.scheduleUpdate();
 
         PlayerPostRespawnEvent postRespawnEvent = new PlayerPostRespawnEvent(player, respawnLocation, bedSpawn, anchorSpawn);
@@ -1238,10 +1245,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         this.lastRightClickFace = null;
         this.usingItemOnBlock = false;
         this.blockItemActivationTick = Integer.MIN_VALUE;
-        this.lastBreakPosition = Vector3i.ZERO;
         this.completedInstantBreakPosition = null;
-        this.blockBreakSession = null;
-        player.breakingBlock = null;
+        clearBlockBreak();
         player.setUsingItem(false);
     }
 
@@ -1250,6 +1255,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         if (!player.spawned || (!player.isAlive() && packet.getAction() != PlayerActionType.RESPAWN)) {
             return PacketSignal.HANDLED;
         }
+
+        player.resetLastActionTime();
 
         packet.setRuntimeEntityId(player.getRuntimeId());
 
@@ -1279,44 +1286,13 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     @Override
-    public PacketSignal handle(ModalFormResponsePacket packet) {
-        if (!player.spawned || !player.isAlive()) {
-            return PacketSignal.HANDLED;
-        }
-
-        Form<?> window = player.removeFormWindow(packet.getFormId());
-
-        if (window == null) {
-            if (player.getServerSettings() != null && player.getServerSettingsId() == packet.getFormId()) {
-                window = player.getServerSettings();
-            } else {
-                return PacketSignal.HANDLED;
-            }
-        }
-
-        try {
-            JsonNode response = new JsonMapper().readTree(packet.getFormData());
-
-            if (response.isNull()) {
-                window.close(player);
-            } else {
-                try {
-                    window.handleResponse(player, response);
-                } catch (Exception e) {
-                    log.error("Error while handling form response", e);
-                    window.error(player);
-                }
-            }
-        } catch (JacksonException e) {
-            log.debug("Received corrupted form json data");
-        }
-        return PacketSignal.HANDLED;
-    }
-
-    @Override
     public PacketSignal handle(InteractPacket packet) {
         if (!player.spawned || !player.isAlive()) {
             return PacketSignal.HANDLED;
+        }
+
+        if (packet.getAction() != InteractPacket.Action.MOUSEOVER) {
+            player.resetLastActionTime();
         }
 
         // player.getCraftingInventory().resetCraftingGrid();
@@ -1328,7 +1304,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         }
 
         if (targetEntity instanceof DroppedItem || targetEntity instanceof EntityArrow || targetEntity instanceof ExperienceOrb) {
-            player.kick(KickReason.INVALID_PVE, "Attempting to interact with an invalid entity");
+            player.kick(Component.translatable("cloudburst.disconnect.invalidEntityAttacked"), KickCause.INVALID_ENTITY_ATTACKED);
             log.warn(player.getServer().getLanguage().translate("cloudburst.player.invalidEntity", player.getName()));
             return PacketSignal.HANDLED;
         }
@@ -1349,13 +1325,9 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 player.dismount(player.getVehicle(), true, exitPosition);
                 break;
             case OPEN_INVENTORY:
-                if (targetEntity instanceof EntityChestBoat chestBoat) {
-                    chestBoat.openInventory(player);
-                    break;
-                }
-
-                if (targetEntity == player && player.getVehicle() instanceof EntityChestBoat chestBoat) {
-                    chestBoat.openInventory(player);
+                Entity storageTarget = targetEntity == player ? player.getVehicle() : targetEntity;
+                if (storageTarget instanceof EntityChestBoat chestBoat) {
+                    chestBoat.openStorage(player);
                     break;
                 }
 
@@ -1389,6 +1361,14 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         }
 
         boolean includeData = player.isCreative() && packet.isAddUserData();
+        if (includeData) {
+            switch (level.getLoadedBlockEntity(position)) {
+                case ShulkerBoxBlockEntity box -> item = box.asItem();
+                case BannerBlockEntity banner -> item = banner.asItem(true);
+                case null, default -> {}
+            }
+        }
+
         int sourceSlot = player.getInventory().first(item);
         int targetSlot = ItemPickController.getTargetSlot(player.getInventory(), sourceSlot);
 
@@ -1409,7 +1389,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         Entity entity = player.getLevel().getEntityByRuntimeId(packet.getRuntimeEntityId());
         if (entity == null || entity.isClosed() || !entity.isAlive()
-                || !entity.getViewers().contains(player) || !player.canInteractWithEntity(entity)) {
+                || !entity.getViewers().contains(player) || player.isEntityOutOfReach(entity)) {
             return PacketSignal.HANDLED;
         }
 
@@ -1437,12 +1417,16 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return PacketSignal.HANDLED;
         }
 
-        PlayerAnimationEvent.Type animationType = switch (packet.getAction()) {
-            case NO_ACTION -> PlayerAnimationEvent.Type.NO_ACTION;
-            case SWING_ARM -> PlayerAnimationEvent.Type.SWING_ARM;
-            case WAKE_UP -> PlayerAnimationEvent.Type.WAKE_UP;
-            case CRITICAL_HIT -> PlayerAnimationEvent.Type.CRITICAL_HIT;
-            case MAGIC_CRITICAL_HIT -> PlayerAnimationEvent.Type.MAGIC_CRITICAL_HIT;
+        if (packet.getAction() == AnimatePacket.Action.SWING_ARM) {
+            player.resetLastActionTime();
+        }
+
+        PlayerAnimationType animationType = switch (packet.getAction()) {
+            case NO_ACTION -> PlayerAnimationType.NO_ACTION;
+            case SWING_ARM -> PlayerAnimationType.SWING_ARM;
+            case WAKE_UP -> PlayerAnimationType.WAKE_UP;
+            case CRITICAL_HIT -> PlayerAnimationType.CRITICAL_HIT;
+            case MAGIC_CRITICAL_HIT -> PlayerAnimationType.MAGIC_CRITICAL_HIT;
             default -> null;
         };
 
@@ -1456,7 +1440,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return PacketSignal.HANDLED;
         }
 
-        if (animationEvent.getAnimationType() == PlayerAnimationEvent.Type.SWING_ARM) {
+        if (animationEvent.getAnimationType() == PlayerAnimationType.SWING_ARM) {
             player.interruptBlocking();
         }
 
@@ -1506,6 +1490,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return PacketSignal.HANDLED;
         }
 
+        player.resetLastActionTime();
+
         CommandOriginData origin = packet.getCommandOriginData();
         if (origin == null || origin.getOrigin() != CommandOriginType.PLAYER) {
             return PacketSignal.HANDLED;
@@ -1532,6 +1518,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         if (!player.spawned || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
+
+        player.resetLastActionTime();
 
         if (packet.getType() == TextPacket.Type.CHAT) {
             player.chat(packet.getMessage(CharSequence.class).toString());
@@ -1576,7 +1564,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         BaseBlockEntity blockEntity = (BaseBlockEntity) player.getLevel().getLoadedBlockEntity(blockPos);
         if (blockEntity != null && blockEntity.isSpawnable()) {
             if (!blockEntity.updateFromClient(packet.getData(), player)) {
-                blockEntity.spawnTo(player);
+                player.getLevel().sendBlockEntityUpdate(blockEntity, player);
             }
         }
         return PacketSignal.HANDLED;
@@ -1611,7 +1599,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(ItemStackRequestPacket packet) {
-        this.player.getItemStackNetManager().handlePacket(packet);
+        this.player.resetLastActionTime();
+        this.player.getInventoryRequestQueue().handlePacket(packet);
         return PacketSignal.HANDLED;
     }
 
@@ -1622,22 +1611,25 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return PacketSignal.HANDLED;
         }
 
-        int packetHotbarSlot = packet.getHotbarSlot();
-        if (packetHotbarSlot >= 0 && packetHotbarSlot <= 8 && player.getSelectedHotbarSlot() != packetHotbarSlot) {
-            applyClientHotbarSlot(packetHotbarSlot);
-        }
+        player.resetLastActionTime();
 
-        if (packet.getTransactionType() == InventoryTransactionType.NORMAL && packet.getActions().size() == 3) {
-            InventoryActionData bookAction = packet.getActions().get(0);
-            if (bookAction.getSource().getType() == InventorySource.Type.CONTAINER
-                    && player.getSelectedHotbarSlot() == bookAction.getSlot()
-                    && ItemUtils.fromNetwork(bookAction.getFromItem()).getType() == ItemTypes.WRITABLE_BOOK) {
-                return PacketSignal.HANDLED;
+        switch (packet.getTransactionType()) {
+            case ITEM_USE, ITEM_USE_ON_ENTITY, ITEM_RELEASE -> {
+                int slot = packet.getHotbarSlot();
+                if (slot >= 0 && slot <= 8 && player.getSelectedHotbarSlot() != slot) {
+                    applyClientHotbarSlot(slot);
+                }
+            }
+            default -> {
             }
         }
 
         switch (packet.getTransactionType()) {
             case NORMAL:
+                if (BookEditor.isInventoryPrediction(packet.getActions())) {
+                    return PacketSignal.HANDLED;
+                }
+
                 if (packet.getActions().size() == 2) {
                     InventoryActionData worldAction = null;
                     InventoryActionData containerAction = null;
@@ -1675,7 +1667,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                         return PacketSignal.HANDLED;
                     }
                 }
-                log.debug("Received NORMAL inventory transaction from {} - currently not handled", player.getName());
+                log.debug("Ignoring unsupported normal inventory transaction from {} ({} actions)", player.getName(), packet.getActions().size());
                 return PacketSignal.HANDLED;
             case INVENTORY_MISMATCH:
                 player.getInventoryManager().sendAllInventories();
@@ -1684,7 +1676,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 handleItemUse(new ItemInteraction(packet.getActionType(), packet.getBlockPosition(),
                         Direction.fromIndex(packet.getBlockFace()), packet.getClickPosition(), packet.getItemInHand(),
                         packet.getTriggerType() == ItemUseTransaction.TriggerType.SIMULATION_TICK));
-                player.getItemStackNetManager().acknowledgeLegacyTransaction(packet.getLegacyRequestId(), packet.getLegacySlots());
+                player.getInventoryRequestQueue().acknowledgeLegacyTransaction(packet.getLegacyRequestId(), packet.getLegacySlots());
                 return PacketSignal.HANDLED;
             case ITEM_USE_ON_ENTITY: {
                 ItemStack heldItem = player.getInventory().getSelectedItem();
@@ -1701,19 +1693,23 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     break;
                 }
 
-                if (!player.canInteractWithEntity(target)) {
+                if (player.isEntityOutOfReach(target)) {
                     break;
                 }
 
                 Vector3f clickPos = packet.getClickPosition();
                 switch (packet.getActionType()) {
                     case 0: { // interact with entity
+                        if (!(target instanceof CloudEntity entity)) {
+                            break;
+                        }
+
                         PlayerInteractEntityEvent interactEntityEvent = new PlayerInteractEntityEvent(player, target, heldItem, clickPos);
                         player.getServer().getEventManager().fire(interactEntityEvent);
                         if (interactEntityEvent.isCancelled()) {
                             break;
                         }
-                        target.onInteract(player, heldItem, clickPos);
+                        entity.handleInteraction(player, heldItem, clickPos);
                         break;
                     }
                     case 1: { // attack entity
@@ -1739,25 +1735,6 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             default:
                 player.getInventoryManager().sendAllInventories();
                 break;
-        }
-        return PacketSignal.HANDLED;
-    }
-
-    @Override
-    public PacketSignal handle(ServerSettingsRequestPacket packet) {
-        CustomForm settings = player.getServerSettings();
-
-        if (settings == null) {
-            return PacketSignal.HANDLED;
-        }
-
-        try {
-            ServerSettingsResponsePacket re = new ServerSettingsResponsePacket();
-            re.setFormId(player.getServerSettingsId());
-            re.setFormData(new JsonMapper().writeValueAsString(settings));
-            player.sendPacket(re);
-        } catch (JacksonException e) {
-            log.error("Error while writing form data", e);
         }
         return PacketSignal.HANDLED;
     }
@@ -1793,23 +1770,48 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     @Override
-    public PacketSignal handle(LecternUpdatePacket packet) {
-        Vector3i blockPosition = packet.getBlockPosition();
+    public PacketSignal handle(BookEditPacket packet) {
+        if (!BookEditor.edit(this.player, packet)) {
+            this.player.sendInventoryContents();
+        }
+        return PacketSignal.HANDLED;
+    }
 
-        BlockEntity blockEntity = player.getLevel().getBlockEntity(blockPosition);
-        if (blockEntity instanceof Lectern lectern) {
-            LecternPageChangeEvent lecternPageChangeEvent = new LecternPageChangeEvent(player, lectern, packet.getPage());
-            player.getServer().getEventManager().fire(lecternPageChangeEvent);
-            if (!lecternPageChangeEvent.isCancelled()) {
-                lectern.setPage(lecternPageChangeEvent.getNewRawPage());
-                lectern.spawnToAll();
-                Block block = lectern.getBlock();
-                BlockState state = block.getState();
-                if (state.getType() == BlockTypes.LECTERN) {
-                    block.requireComponent(BlockComponents.ON_REDSTONE_UPDATE).execute(block);
+    @Override
+    public PacketSignal handle(LecternUpdatePacket packet) {
+        if (!(this.player.getInventoryManager().getScreen() instanceof CloudLecternContainerScreen screen) || !screen.getBlock().getPosition().equals(packet.getBlockPosition())) {
+            return PacketSignal.HANDLED;
+        }
+
+        if (!screen.isAvailable()) {
+            this.player.getInventoryManager().closeScreen(InventoryCloseReason.CANT_USE);
+            return PacketSignal.HANDLED;
+        }
+
+        LecternBlockEntity lectern = screen.lecternEntity();
+        int oldPage = lectern.getPage();
+        if (packet.getPage() == oldPage) {
+            screen.closeByReader();
+            return PacketSignal.HANDLED;
+        }
+
+        int requested = Math.clamp(packet.getPage(), Math.max(0, oldPage - 1), Math.min(oldPage + 1, lectern.lastPage()));
+        if (requested != oldPage) {
+            PlayerLecternPageChangeEvent event = new PlayerLecternPageChangeEvent(this.player, screen, lectern, requested);
+            this.player.getServer().getEventManager().fire(event);
+            if (this.player.getInventoryManager().getScreen() != screen || !screen.isAvailable()) {
+                return PacketSignal.HANDLED;
+            }
+
+            if (!event.isCancelled() && lectern.getBook().equals(event.getBook()) && lectern.getPage() == oldPage) {
+                lectern.setPage(event.getNewPage());
+                if (lectern.getPage() != oldPage) {
+                    return PacketSignal.HANDLED;
                 }
             }
         }
+
+        this.player.getLevel().sendBlockEntityUpdate(lectern, this.player);
         return PacketSignal.HANDLED;
     }
 

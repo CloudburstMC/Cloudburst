@@ -5,7 +5,7 @@ import lombok.NoArgsConstructor;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.block.trait.BooleanBlockTrait;
-import org.cloudburstmc.api.entity.Projectile;
+import org.cloudburstmc.api.entity.projectile.Projectile;
 import org.cloudburstmc.api.event.block.BlockGrowEvent;
 import org.cloudburstmc.api.event.block.BlockSpreadEvent;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
@@ -55,7 +55,8 @@ public class ChorusBlockHandlers {
 
     public static final TickBlockHandler FLOWER_RANDOM_TICK = ChorusBlockHandlers::randomTickFlower;
 
-    public static final EntityBlockHandler FLOWER_PROJECTILE_HIT = (block, entity) -> {
+    public static final ProjectileHitBlockHandler FLOWER_PROJECTILE_HIT = (hit, entity) -> {
+        Block block = hit.block();
         if (!(entity instanceof Projectile projectile)) {
             return;
         }

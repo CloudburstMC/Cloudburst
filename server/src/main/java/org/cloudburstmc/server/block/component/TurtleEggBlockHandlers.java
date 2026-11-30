@@ -5,7 +5,7 @@ import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityTypes;
-import org.cloudburstmc.api.entity.Living;
+import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.passive.Turtle;
 import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.event.block.BlockFadeEvent;
@@ -13,9 +13,11 @@ import org.cloudburstmc.api.event.block.BlockGrowEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnReason;
 import org.cloudburstmc.api.event.entity.EntityInteractEvent;
+import org.cloudburstmc.api.event.player.PlayerInteractAction;
 import org.cloudburstmc.api.event.player.PlayerInteractEvent;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.api.level.WorldClock;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.particle.ParticleTypes;
 import org.cloudburstmc.api.level.sound.SoundType;
@@ -134,9 +136,9 @@ public class TurtleEggBlockHandlers {
                 return;
             }
 
-            interaction = new PlayerInteractEvent(player, null, block, null, PlayerInteractEvent.Action.PHYSICAL);
+            interaction = new PlayerInteractEvent(player, null, block, null, PlayerInteractAction.PHYSICAL);
         } else {
-            if (!(entity instanceof Living) || !level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+            if (!(entity instanceof LivingEntity) || !level.getGameRules().get(GameRules.MOB_GRIEFING)) {
                 return;
             }
 
@@ -157,7 +159,8 @@ public class TurtleEggBlockHandlers {
     private static boolean canTrampleOnLanding(Entity entity) {
         return entity.getType() != EntityTypes.ZOMBIE && entity.getType() != EntityTypes.HUSK
                 && entity.getType() != EntityTypes.DROWNED && entity.getType() != EntityTypes.ZOMBIE_VILLAGER
-                && entity.getType() != EntityTypes.DEPRECATED_ZOMBIE_VILLAGER && entity.getType() != EntityTypes.ZOMBIE_PIGMAN;
+                && entity.getType() != EntityTypes.DEPRECATED_ZOMBIE_VILLAGER
+                && entity.getType() != EntityTypes.ZOMBIFIED_PIGLIN;
     }
 
     private static void decreaseEggs(Block block, boolean particles) {
@@ -182,8 +185,9 @@ public class TurtleEggBlockHandlers {
             return;
         }
 
-        long time = level.getTime();
-        boolean dawn = level.hasDaylightCycle() && time >= 21062 && time < 21905;
+        WorldClock clock = level.getDefaultClock();
+        int time = clock == null ? 0 : clock.getTimeOfDay();
+        boolean dawn = time >= 21062 && time < 21905;
         if (random.nextFloat() >= (dawn ? 1f : 0.002f)) {
             return;
         }

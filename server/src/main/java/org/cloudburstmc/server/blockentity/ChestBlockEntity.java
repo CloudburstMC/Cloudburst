@@ -1,217 +1,265 @@
 package org.cloudburstmc.server.blockentity;
 
-import org.cloudburstmc.api.blockentity.BlockEntity;
+import org.checkerframework.checker.nullness.qual.NonNull;
+import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.block.BlockLayer;
+import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Chest;
-import org.cloudburstmc.server.container.ContainerListener;
-import org.cloudburstmc.api.inventory.view.BlockStorageView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
+import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
-import org.cloudburstmc.nbt.NbtType;
+import org.cloudburstmc.server.block.component.ChestBlockHandlers;
+import org.cloudburstmc.server.blockentity.data.CloudChestData;
 import org.cloudburstmc.server.container.CloudContainer;
-import org.cloudburstmc.server.item.ItemUtils;
+import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
+import org.cloudburstmc.server.registry.VanillaChestBlocks;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
+import java.util.Set;
 
-/**
- * Block entity implementation for a chest: a 27-slot storage container. Two adjacent chests can be
- * paired to form a double chest backed by a shared combined container.
- */
-public class ChestBlockEntity extends ContainerBlockEntity implements Chest, BlockStorageView {
+public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
 
-    private CloudContainer combinedContainer = null;
-    private Vector3i pairPosition;
-    private boolean pairlead;
-    private boolean findable;
+    private static final String PAIR_X = "pairx";
+    private static final String PAIR_Z = "pairz";
+    private static final String PAIR_LEAD = "pairlead";
+    private static final Set<String> PAIR_KEYS = Set.of(PAIR_X, PAIR_Z, PAIR_LEAD);
+
+    private final CloudChestData persistenceState;
+    private final ChestLid lid = new ChestLid(this);
+    private @Nullable PairedChestStorage pairedInventory;
 
     public ChestBlockEntity(BlockEntityType<?> type, Chunk chunk, Vector3i position) {
-        super(type, chunk, position, new CloudContainer(27));
+        CloudChestData state = new CloudChestData();
+        super(type, chunk, position, state);
+        this.persistenceState = state;
+        state.setItems(new ChestStorage(this));
     }
 
     @Override
-    public SlotGroupType<? extends SlotGroup> getSlotGroupType() {
-        return SlotGroupTypes.CHEST;
+    public BlockState getBlockState() {
+        Vector3i pos = this.getPosition();
+        return this.getChunk().getBlockState(pos.getX() & 15, pos.getY(), pos.getZ() & 15, BlockLayer.PRIMARY);
     }
 
     @Override
-    public void loadAdditionalData(NbtMap tag) {
-        super.loadAdditionalData(tag);
-
-        tag.listenForList("Items", NbtType.COMPOUND, tags -> {
-            for (NbtMap itemTag : tags) {
-                ItemStack item = ItemUtils.deserializeItem(itemTag);
-                this.setItem(itemTag.getByte("Slot"), item);
-            }
-        });
-        if (tag.containsKey("pairx") && tag.containsKey("pairz")) {
-            this.pairPosition = Vector3i.from(tag.getInt("pairx"), this.getPosition().getY(), tag.getInt("pairz"));
-        }
-        tag.listenForBoolean("pairlead", this::setPairlead);
-        tag.listenForBoolean("Findable", this::setFindable);
+    public CloudContainer getBlockInventory() {
+        return this.storage();
     }
 
     @Override
-    protected void saveClientData(NbtMapBuilder tag) {
-        super.saveClientData(tag);
-        if (this.pairPosition != null && this.pairlead) {
-            tag.putInt("pairx", this.pairPosition.getX());
-            tag.putInt("pairz", this.pairPosition.getZ());
-            tag.putBoolean("pairlead", this.pairlead);
-        }
-    }
-
-    @Override
-    public void saveAdditionalData(NbtMapBuilder tag) {
-        super.saveAdditionalData(tag);
-
-        List<NbtMap> items = new ArrayList<>();
-        this.container.forEachSlot((itemStack, slot) -> items.add(ItemUtils.serializeItem(itemStack, slot)));
-        tag.putList("Items", NbtType.COMPOUND, items);
-        tag.putBoolean("Findable", this.findable);
-    }
-
-    public void setPairlead(boolean pairlead) {
-        this.pairlead = pairlead;
-    }
-
-    public boolean isFindable() {
-        return findable;
-    }
-
-    public void setFindable(boolean findable) {
-        this.findable = findable;
-    }
-
-    @Override
-    public void close() {
-        if (!closed) {
-            for (ContainerListener listener : new HashSet<>(this.getContainer().getListeners())) {
-                if (listener instanceof CloudPlayer) {
-                    ((CloudPlayer) listener).closeInventory();
-                }
-            }
-
-//            for (InventoryListener listener : new HashSet<>(this.getInventory().getListeners())) {
-//                listener.removeWindow(this.getRealInventory());
-//            }
-            super.close();
-        }
-    }
-
-    @Override
-    public void onBreak() {
-        if (this.isPaired()) {
-            unpair();
-        }
-        for (ItemStack content : container.getContents()) {
-            this.dropItemOnBreak(content);
-        }
-        container.clear(); // Stop items from being moved around by another player in the inventory
+    public ItemContainer getInventory() {
+        return this.getContainer();
     }
 
     @Override
     public CloudContainer getContainer() {
-        if (this.combinedContainer == null && this.isPaired()) {
-            this.checkPairing();
+        ChestBlockEntity pair = this.getPair();
+        if (pair == null) {
+            this.discardInvalidPair();
+            return this.getBlockInventory();
         }
 
-        return this.combinedContainer != null ? this.combinedContainer : this.container;
+        if (this.pairedInventory == null) {
+            this.joinInventories(pair);
+        }
+
+        return this.pairedInventory;
     }
 
-    protected void checkPairing() {
-        ChestBlockEntity pair = this.getPair();
+    @Override
+    protected ItemContainer items() {
+        return this.data().getItems();
+    }
 
-        if (pair != null) {
-            if (!pair.isPaired()) {
-                pair.createPair(this);
-                pair.checkPairing();
-            }
-
-            if (pair.combinedContainer != null) {
-                this.combinedContainer = pair.combinedContainer;
-            } else if (this.combinedContainer == null) {
-                if (((pair.pairPosition.getX() + pair.pairPosition.getZ()) << 15) >
-                        ((this.pairPosition.getX() + this.pairPosition.getZ()) << 15)) {
-                    this.combinedContainer = new CloudContainer(pair.container, this.container);
-                } else {
-                    this.combinedContainer = new CloudContainer(this.container, pair.container);
-                }
-            }
-        } else {
-            if (this.pairPosition != null && this.getLevel().isChunkLoaded(this.pairPosition)) {
-                this.combinedContainer = null;
-                this.pairPosition = null;
-                this.pairlead = false;
-            }
-        }
+    private ChestStorage storage() {
+        return (ChestStorage) this.items();
     }
 
     public boolean isPaired() {
-        return this.pairPosition != null;
+        return this.data().getPairPosition() != null;
     }
 
-    public ChestBlockEntity getPair() {
-        if (this.isPaired()) {
-            BlockEntity blockEntity = this.getLevel().getLoadedBlockEntity(this.pairPosition);
-            if (blockEntity instanceof ChestBlockEntity) {
-                return (ChestBlockEntity) blockEntity;
-            }
+    public boolean isPairLead() {
+        return this.data().isPairLead();
+    }
+
+    public boolean isNorthOrWestOf(ChestBlockEntity other) {
+        Vector3i position = this.getPosition();
+        Vector3i otherPosition = other.getPosition();
+        return position.getX() < otherPosition.getX() || position.getZ() < otherPosition.getZ();
+    }
+
+    @Override
+    public @Nullable ChestBlockEntity getPair() {
+        if (this.isClosed()) {
+            return null;
         }
 
+        ChestBlockEntity pair = this.findPairedEntity();
+        if (pair == null || pair.isClosed() || this.isIncompatiblePartner(pair)) {
+            return null;
+        }
+
+        return this.getPosition().equals(pair.data().getPairPosition()) ? pair : null;
+    }
+
+    public boolean pairWithPlacedChest(ChestBlockEntity placed) {
+        if (this.cannotFormPair(placed)) {
+            return false;
+        }
+
+        this.lid.closeViewers();
+        placed.lid.closeViewers();
+
+        // Closing an inventory can fire events that change either chest.
+        if (this.cannotFormPair(placed)) {
+            return false;
+        }
+
+        boolean lead = VanillaChestBlocks.usesPlacementOrder(this.getBlockState().getType()) || this.isNorthOrWestOf(placed);
+        this.data().setPairPosition(placed.getPosition());
+        this.data().setPairLead(lead);
+        placed.data().setPairPosition(this.getPosition());
+        placed.data().setPairLead(!lead);
+        this.joinInventories(placed);
+        this.pairChanged();
+        placed.pairChanged();
+        return true;
+    }
+
+    public void unpair() {
+        if (!this.isPaired()) {
+            return;
+        }
+
+        ChestBlockEntity other = this.findPairedEntity();
+        this.lid.closeViewers();
+        this.clearPair();
+        this.pairChanged();
+
+        if (other != null && this.getPosition().equals(other.data().getPairPosition())) {
+            other.lid.closeViewers();
+            other.clearPair();
+            other.pairChanged();
+        }
+    }
+
+    private boolean cannotFormPair(ChestBlockEntity other) {
+        return this.isClosed() || other.isClosed() || this.isPaired() || other.isPaired() || this.isIncompatiblePartner(other);
+    }
+
+    private boolean isIncompatiblePartner(ChestBlockEntity other) {
+        if (this == other || this.getChunk().getLevel() != other.getChunk().getLevel()) {
+            return true;
+        }
+
+        BlockState state = this.getBlockState();
+        if (!ChestBlockHandlers.canJoin(state, other.getBlockState())) {
+            return true;
+        }
+
+        Direction facing = state.ensureTrait(BlockTraits.CARDINAL_DIRECTION).toDirection();
+        Vector3i pos = this.getPosition();
+        return !facing.rotateClockwise().relative(pos).equals(other.getPosition()) && !facing.rotateCounterClockwise().relative(pos).equals(other.getPosition());
+    }
+
+    private @Nullable ChestBlockEntity findPairedEntity() {
+        Vector3i position = this.data().getPairPosition();
+        CloudChunk chunk = position == null ? null : this.getPairChunk(position);
+        if (chunk != null && chunk.getBlockEntity(position.getX() & 15, position.getY(), position.getZ() & 15) instanceof ChestBlockEntity pair) {
+            return pair;
+        }
         return null;
     }
 
-    public boolean pairWith(Chest chest) {
-        if (this.isPaired() || chest.isPaired() || this.getBlockState().getType() != chest.getBlockState().getType()) {
-            return false;
+    private @Nullable CloudChunk getPairChunk(Vector3i position) {
+        CloudChunk ownChunk = this.getChunk();
+        if (ownChunk.getX() == (position.getX() >> 4) && ownChunk.getZ() == (position.getZ() >> 4)) {
+            return ownChunk;
         }
-
-        this.createPair((ChestBlockEntity) chest);
-        this.pairlead = true;
-
-        chest.spawnToAll();
-        this.spawnToAll();
-        this.checkPairing();
-
-        return true;
+        return this.getLevel() == null ? null : this.getLevel().getLoadedChunk(position);
     }
 
-    private void createPair(ChestBlockEntity chest) {
-        this.pairPosition = chest.getPosition();
-        chest.pairPosition = this.getPosition();
+    private void discardInvalidPair() {
+        Vector3i position = this.data().getPairPosition();
+        if (position != null && this.getPairChunk(position) != null) {
+            this.clearPair();
+            this.pairChanged();
+        }
     }
 
-    public boolean unpair() {
-        if (!this.isPaired()) {
-            return false;
+    private void joinInventories(ChestBlockEntity other) {
+        ChestBlockEntity first = this.isPairLead() ? this : other;
+        ChestBlockEntity second = first == this ? other : this;
+        PairedChestStorage inventory = new PairedChestStorage(first.storage(), second.storage());
+        this.pairedInventory = inventory;
+        other.pairedInventory = inventory;
+    }
+
+    private void clearPair() {
+        this.data().setPairPosition(null);
+        this.data().setPairLead(false);
+        this.pairedInventory = null;
+    }
+
+    private void pairChanged() {
+        this.setDirty();
+        this.queueClientUpdate();
+        this.updateComparator();
+    }
+
+    private void onInventoryChanged() {
+        this.setDirty();
+        this.updateComparator();
+        ChestBlockEntity pair = this.getPair();
+        if (pair != null) {
+            pair.updateComparator();
         }
+    }
 
-        ChestBlockEntity chest = this.getPair();
-
-        this.combinedContainer = null;
-        this.pairPosition = null;
-
-        this.spawnToAll();
-
-        if (chest != null) {
-            chest.pairPosition = null;
-            chest.combinedContainer = null;
-            chest.pairlead = false;
-            chest.checkPairing();
-            chest.spawnToAll();
+    private void updateComparator() {
+        if (this.getLevel() != null && !this.isClosed()) {
+            this.getLevel().updateComparatorOutputLevel(this.getPosition());
         }
-        this.checkPairing();
+    }
 
-        return true;
+    @Override
+    public boolean isBlocked() {
+        ChestBlockEntity pair = this.getPair();
+        return ChestBlockHandlers.isBlocked(this.getBlock()) || pair != null && ChestBlockHandlers.isBlocked(pair.getBlock());
+    }
+
+    @Override
+    public boolean isLidOpen() {
+        return this.lid.isOpen();
+    }
+
+    @Override
+    public void setLidOpen(boolean open) {
+        this.lid.setOpen(open);
+    }
+
+    public int getRedstoneSignal() {
+        return this.lid.signal();
+    }
+
+    public boolean hasViewers() {
+        return this.lid.hasViewers();
+    }
+
+    public void startOpen(CloudPlayer player) {
+        this.lid.startOpen(player);
+    }
+
+    public void stopOpen(CloudPlayer player) {
+        this.lid.stopOpen(player);
     }
 
     @Override
@@ -220,21 +268,152 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest, Blo
     }
 
     @Override
-    public boolean onUpdate() {
-        super.onUpdate();
-        if (this.pairlead) {
-            if (this.pairPosition != null) {
-                ChestBlockEntity other = getPair();
-                if (other == null) {
-                    return true;
-                }
-                if (!other.isPaired()) {
-                    other.pairPosition = this.getPosition();
-                    checkPairing();
-                    other.checkPairing();
-                }
+    public void applyPlacementItem(ItemStack item) {
+        this.setCustomName(item.get(ItemDataComponents.CUSTOM_NAME));
+    }
+
+    @Override
+    public void onBreak() {
+        this.unpair();
+        this.lid.closeViewers();
+        CloudContainer inventory = this.getBlockInventory();
+        for (ItemStack item : inventory.getContents()) {
+            this.dropItemOnBreak(item);
+        }
+        inventory.clear();
+    }
+
+    @Override
+    public void close() {
+        if (!this.isClosed()) {
+            ChestBlockEntity pair = this.getPair();
+            this.lid.closeViewers();
+            this.pairedInventory = null;
+            if (pair != null) {
+                pair.pairedInventory = null;
+            }
+            super.close();
+        }
+    }
+
+    public boolean isFindable() {
+        return this.data().isFindable();
+    }
+
+    public @Nullable String getLootTable() {
+        return this.data().getLootTable();
+    }
+
+    public @Nullable Integer getLootTableSeed() {
+        return this.data().getLootTableSeed();
+    }
+
+    @Override
+    protected CloudChestData data() {
+        return this.persistenceState;
+    }
+
+    @Override
+    protected void loadCustom(NbtMap tag) {
+        if (tag.containsKey(PAIR_X) && tag.containsKey(PAIR_Z)) {
+            Vector3i position = Vector3i.from(tag.getInt(PAIR_X), this.getPosition().getY(), tag.getInt(PAIR_Z));
+            this.data().setPairPosition(position);
+            this.data().setPairLead(tag.getBoolean(PAIR_LEAD));
+        } else {
+            this.clearPair();
+        }
+        this.pairedInventory = null;
+    }
+
+    @Override
+    protected void saveCustom(NbtMapBuilder tag) {
+        this.writePair(tag, true);
+    }
+
+    @Override
+    protected void saveCustomClient(NbtMapBuilder tag) {
+        this.writePair(tag, false);
+        String name = this.getCustomName();
+        if (name != null) {
+            tag.putString("CustomName", name);
+        }
+    }
+
+    @Override
+    protected Set<String> customKeys() {
+        return PAIR_KEYS;
+    }
+
+    private void writePair(NbtMapBuilder tag, boolean includeNonLeadFlag) {
+        Vector3i position = this.data().getPairPosition();
+        if (position == null) {
+            return;
+        }
+
+        tag.putInt(PAIR_X, position.getX());
+        tag.putInt(PAIR_Z, position.getZ());
+        if (includeNonLeadFlag || this.isPairLead()) {
+            tag.putBoolean(PAIR_LEAD, this.isPairLead());
+        }
+    }
+
+    private static class ChestStorage extends CloudContainer {
+
+        private final ChestBlockEntity owner;
+
+        private ChestStorage(ChestBlockEntity owner) {
+            super(CloudChestData.SIZE);
+            this.owner = owner;
+        }
+
+        @Override
+        protected void onSlotChange(int slot, ItemStack previous) {
+            this.owner.onInventoryChanged();
+            super.onSlotChange(slot, previous);
+            PairedChestStorage pair = this.owner.pairedInventory;
+            if (pair != null) {
+                pair.childSlotChanged(this, slot, previous);
             }
         }
-        return false;
+
+        private void pairedSlotChanged(int slot, ItemStack previous) {
+            this.owner.onInventoryChanged();
+            super.onSlotChange(slot, previous);
+        }
+    }
+
+    private static class PairedChestStorage extends CloudContainer {
+
+        private final ChestStorage first;
+        private final ChestStorage second;
+
+        private PairedChestStorage(ChestStorage first, ChestStorage second) {
+            super(first, second);
+            this.first = first;
+            this.second = second;
+        }
+
+        @Override
+        public void setItem(int slot, @NonNull ItemStack item) {
+            if (this.first.owner.pairedInventory != this || this.second.owner.pairedInventory != this) {
+                throw new IllegalStateException("Double chest is no longer paired");
+            }
+            super.setItem(slot, item);
+        }
+
+        @Override
+        protected void onSlotChange(int slot, ItemStack previous) {
+            int split = this.first.size();
+            if (slot < split) {
+                this.first.pairedSlotChanged(slot, previous);
+            } else {
+                this.second.pairedSlotChanged(slot - split, previous);
+            }
+            super.onSlotChange(slot, previous);
+        }
+
+        private void childSlotChanged(ChestStorage child, int slot, ItemStack previous) {
+            super.onSlotChange(child == this.first ? slot : this.first.size() + slot, previous);
+        }
     }
 }

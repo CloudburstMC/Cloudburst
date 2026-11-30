@@ -8,9 +8,9 @@ import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.nbt.*;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
 import org.cloudburstmc.server.level.chunk.CloudChunkLoadTask;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 import org.iq80.leveldb.DB;
@@ -119,7 +119,7 @@ public class EntitySerializer {
 
                     Identifier identifier = Identifier.parse(entityTag.getString("identifier"));
                     CloudEntityRegistry registry = CloudEntityRegistry.get();
-                    EntityType<?> type = registry.getOrCreateUnknownType(identifier);
+                    EntityType<?> type = registry.resolveSavedType(identifier);
 
                     try {
                         CloudEntity entity = (CloudEntity) registry.newEntity(type, location);

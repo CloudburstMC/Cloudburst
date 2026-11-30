@@ -32,6 +32,7 @@ import org.cloudburstmc.api.event.block.BlockPhysicsEvent;
 import org.cloudburstmc.api.event.block.BlockPlaceEvent;
 import org.cloudburstmc.api.event.entity.ExplosionPrimeEvent;
 import org.cloudburstmc.api.event.level.*;
+import org.cloudburstmc.api.event.player.PlayerInteractAction;
 import org.cloudburstmc.api.event.player.PlayerInteractEvent;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemBehaviors;
@@ -61,18 +62,19 @@ import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.block.*;
+import org.cloudburstmc.server.block.component.ComparatorBlockHandlers;
 import org.cloudburstmc.server.block.component.LiquidBlockHandlers;
 import org.cloudburstmc.server.block.util.BlockShapeTransitions;
 import org.cloudburstmc.server.blockentity.BaseBlockEntity;
 import org.cloudburstmc.server.blockentity.UnknownBlockEntity;
 import org.cloudburstmc.server.configuration.LevelConfiguration;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.entity.misc.EntityExperienceOrb;
 import org.cloudburstmc.server.entity.misc.EntityFallingBlock;
 import org.cloudburstmc.server.entity.projectile.EntityArrow;
 import org.cloudburstmc.server.item.ToolUtils;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.level.chunk.CloudChunkSection;
-import org.cloudburstmc.server.level.chunk.SectionTickList;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 import org.cloudburstmc.server.level.collision.CollisionEngine;
 import org.cloudburstmc.server.level.gamerule.CloudGameRules;
@@ -117,7 +119,6 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     // Lower values use less memory
     public static final int MAX_BLOCK_CACHE = 512;
-    private static final double MINIMUM_PREDICTED_BREAK_PROGRESS = 0.7D;
 
     private final Set<BlockEntity> blockEntities = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -135,6 +136,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     private final EntityTickList updateEntities = new EntityTickList();
 
     private final Long2ObjectOpenHashMap<Deque<BedrockPacket>> chunkPackets = new Long2ObjectOpenHashMap<>();
+    private final Set<BaseBlockEntity> pendingBlockEntitySync = new LinkedHashSet<>();
     private final Set<Vector3i> batchedNeighbourUpdates = new LinkedHashSet<>();
     private int blockUpdateBatchDepth;
 
@@ -186,6 +188,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     private final LevelChunkManager chunkManager;
     private final LightScheduler lightScheduler;
     private final CloudLevelData levelData;
+    private final @Nullable CloudWorldClock daylightClock;
     private final CollisionEngine collisionEngine;
     private final EndFightManager endFight;
 
@@ -212,6 +215,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         this.autoSave = server.getAutoSave();
         this.provider = levelProvider;
         this.levelData = levelData;
+        this.daylightClock = levelData.getDimension() == DIMENSION_OVERWORLD ? new CloudWorldClock(this, levelData.getClock()) : null;
 
         this.generator = generatorRegistry.getGeneratorFactory(this.levelData.getGenerator()).create(this.getSeed(), this.levelData.getGeneratorOptions());
 
@@ -460,12 +464,28 @@ public class CloudLevel implements Level, BlockStateRegion {
         return this.getGameRules().get(GameRules.DO_WEATHER_CYCLE);
     }
 
-    public void sendTime(Player... players) {
-        CloudServer.broadcastPacket(players, LevelTimePacketFactory.time(this));
+    public void sendTime(CloudPlayer player) {
+        if (player.isConnected()) {
+            player.sendPacket(LevelTimePacketFactory.time(player));
+        }
     }
 
     public void sendTime() {
-        sendTime(this.players.values().toArray(new Player[0]));
+        for (CloudPlayer player : this.players.values()) {
+            this.sendTime(player);
+        }
+    }
+
+    public void synchronizeDaylightTime() {
+        this.updateSkyBrightness();
+        this.sendTime();
+    }
+
+    public void synchronizeDaylightSettings() {
+        for (CloudPlayer player : this.players.values()) {
+            player.sendPacket(LevelTimePacketFactory.daylightRule(player));
+        }
+        this.sendTime();
     }
 
     @Override
@@ -490,12 +510,49 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
     }
 
+    public void queueBlockEntitySync(BaseBlockEntity entity) {
+        Preconditions.checkArgument(entity.getLevel() == this, "BlockEntity is not in this level");
+        this.pendingBlockEntitySync.add(entity);
+    }
+
+    public void sendBlockEntityUpdate(BaseBlockEntity entity, CloudPlayer player) {
+        if (!entity.isClosed() && entity.getLevel() == this && player.getLevel() == this) {
+            player.sendPacket(entity.createUpdatePacket());
+        }
+    }
+
+    private void flushBlockEntitySync() {
+        if (this.pendingBlockEntitySync.isEmpty()) {
+            return;
+        }
+
+        List<BaseBlockEntity> entities = List.copyOf(this.pendingBlockEntitySync);
+        this.pendingBlockEntitySync.clear();
+        for (BaseBlockEntity entity : entities) {
+            if (entity.isClosed()) {
+                continue;
+            }
+
+            Vector3i position = entity.getPosition();
+            Set<CloudPlayer> viewers = this.getChunkPlayers(position.getX() >> 4, position.getZ() >> 4);
+            if (viewers.isEmpty() || !entity.isValid()) {
+                continue;
+            }
+
+            for (CloudPlayer viewer : viewers) {
+                if (viewer.spawned) {
+                    this.sendBlockEntityUpdate(entity, viewer);
+                }
+            }
+        }
+    }
+
     public void doTick(int currentTick) {
         this.updateQueuedLight();
 
         this.levelData.tick();
 
-        if (this.getGameTime() % 20 == 0 || this.hasDaylightCycle() && !this.isTimePaused() && this.getTimeRate() != 1 && this.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE)) {
+        if (this.getGameTime() % 20 == 0 || this.daylightClock != null && !this.daylightClock.isPaused() && this.daylightClock.getRate() != 1 && this.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE)) {
             this.sendTime();
         }
 
@@ -545,7 +602,7 @@ public class CloudLevel implements Level, BlockStateRegion {
 
         if (!this.updateEntities.isEmpty()) {
             this.updateEntities.forEach(entity -> {
-                if (entity.isClosed() || !entity.onUpdate(currentTick)) {
+                if (!(entity instanceof CloudEntity tickingEntity) || !tickingEntity.tick(currentTick)) {
                     this.updateEntities.remove(entity);
                 }
             });
@@ -589,6 +646,8 @@ public class CloudLevel implements Level, BlockStateRegion {
             }
         }
 
+        this.flushBlockEntitySync();
+
         synchronized (chunkPackets) {
             for (long index : this.chunkPackets.keySet()) {
                 CloudChunk chunk = this.getLoadedChunk(index);
@@ -607,8 +666,9 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         if (this.levelData.getGameRules().isDirty()) {
-            GameRulesChangedPacket packet = LevelTimePacketFactory.gameRules(this);
-            CloudServer.broadcastPacket(players.values().toArray(new CloudPlayer[0]), packet);
+            for (CloudPlayer player : this.players.values()) {
+                player.sendPacket(LevelTimePacketFactory.gameRules(player));
+            }
             this.sendTime();
             this.levelData.getGameRules().markClean();
         }
@@ -632,7 +692,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     public void checkSleep() {
-        if (!this.hasDaylightCycle() || this.players.isEmpty()) {
+        if (this.daylightClock == null || this.players.isEmpty()) {
             return;
         }
 
@@ -655,8 +715,8 @@ public class CloudLevel implements Level, BlockStateRegion {
 
         boolean wakePlayers = true;
         if (this.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE)) {
-            long morning = DayCycle.atOrAfter(this.getFullTime(), 0);
-            wakePlayers = this.skipTime(morning - this.getFullTime(), TimeSkipReason.NIGHT_SKIP);
+            long untilMorning = DayCycle.TICKS_PER_DAY - this.daylightClock.getTimeOfDay();
+            wakePlayers = this.daylightClock.skipTicks(untilMorning, TimeSkipReason.NIGHT_SKIP);
         }
 
         if (wakePlayers) {
@@ -789,7 +849,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     private void tickChunks() {
         LevelConfiguration.ChunkTicking settings = this.getConfiguration().getChunkTicking();
         int chunksPerTick = settings.getPerTick();
-        int tickRadius = Math.min(this.server.getViewDistance(), Math.max(1, settings.getTickRadius()));
+        int tickRadius = Math.min(this.server.getViewDistance(), this.server.getSimulationDistance());
 
         if (chunksPerTick <= 0 || this.players.isEmpty()) {
             this.chunkTickList.clear();
@@ -861,31 +921,22 @@ public class CloudLevel implements Level, BlockStateRegion {
                     }
 
                     for (int sectionIdx = 0; sectionIdx < sections.length; sectionIdx++) {
-                        ChunkSection section = sections[sectionIdx];
-                        if (section == null) {
+                        CloudChunkSection section = (CloudChunkSection) sections[sectionIdx];
+                        if (section == null || !section.isRandomlyTicking()) {
                             continue;
                         }
-
-                        CloudChunkSection cs = (CloudChunkSection) section;
-                        if (!cs.isRandomlyTicking()) {
-                            continue;
-                        }
-
-                        SectionTickList tickList = cs.getTickingList();
-                        int tickingBlocks = tickList.size();
 
                         int sectionBaseY = (sectionIdx << 4) + minHeight;
                         for (int i = 0; i < tickSpeed; ++i) {
-                            if (rng.nextInt(4096) >= tickingBlocks) {
+                            int blockIndex = rng.nextInt(CloudChunkSection.SIZE);
+                            int lx = blockIndex >>> 8;
+                            int ly = blockIndex & 15;
+                            int lz = (blockIndex >>> 4) & 15;
+
+                            BlockState state = section.getRandomTickingState(lx, ly, lz);
+                            if (state == null) {
                                 continue;
                             }
-
-                            int idx = rng.nextInt(tickingBlocks);
-
-                            BlockState state = tickList.getState(idx);
-                            int lx = tickList.getX(idx);
-                            int ly = tickList.getY(idx);
-                            int lz = tickList.getZ(idx);
 
                             int worldX = baseWorldX + lx;
                             int worldY = sectionBaseY + ly;
@@ -923,25 +974,20 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
     }
 
-    public void updateComparatorOutputLevel(Vector3i v) {
+    public void updateComparatorOutputLevel(Vector3i position) {
         for (Direction face : Direction.Plane.HORIZONTAL) {
-            Vector3i pos = face.relative(v);
+            Block adjacent = this.getLoadedBlock(face.relative(position));
+            if (adjacent == null) {
+                continue;
+            }
 
-            if (this.isChunkLoaded(pos)) {
-                Block block = this.getBlock(pos);
-
-                ComponentMap behaviors = block.getComponents();
-                // FIXME: Needs reimplementation
-//                if (BlockBehaviorRedstoneDiode.isDiode(behavior)) {
-//                    behavior.onUpdate(block, BLOCK_UPDATE_REDSTONE);
-//                } else if (behavior.isNormalBlock(block)) {
-//                    pos = face.getOffset(pos);
-//                    block = this.getBlock(pos);
-//
-//                    if (BlockBehaviorRedstoneDiode.isDiode(behavior)) {
-//                        behavior.onUpdate(block, BLOCK_UPDATE_REDSTONE);
-//                    }
-//                }
+            if (ComparatorBlockHandlers.isComparator(adjacent)) {
+                ComparatorBlockHandlers.SCHEDULE_UPDATE.execute(adjacent);
+            } else if (adjacent.requireComponent(BlockComponents.CONDUCTS_REDSTONE).execute(adjacent.getState())) {
+                Block through = this.getLoadedBlock(face.relative(adjacent.getPosition()));
+                if (through != null && ComparatorBlockHandlers.isComparator(through)) {
+                    ComparatorBlockHandlers.SCHEDULE_UPDATE.execute(through);
+                }
             }
         }
     }
@@ -1242,7 +1288,8 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     private void updateSkyBrightness() {
-        this.skyDarkness = SkyLightEngine.skyDarkness(this.getFullTime(), this.levelData.getRainLevel(), this.levelData.getLightningLevel());
+        long daylightTicks = this.daylightClock == null ? 0 : this.daylightClock.getTotalTicks();
+        this.skyDarkness = SkyLightEngine.skyDarkness(daylightTicks, this.levelData.getRainLevel(), this.levelData.getLightningLevel());
     }
 
     public int getFullLight(Vector3i pos) {
@@ -1705,7 +1752,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     @Override
     public DroppedItem dropItem(Vector3f source, ItemStack item, @Nullable Vector3f motion, boolean dropAround, int delay) {
         DroppedItem droppedItem = this.createDroppedItem(source, item, motion, dropAround, delay);
-        droppedItem.spawnToAll();
+        droppedItem.spawn();
         return droppedItem;
     }
 
@@ -1732,33 +1779,53 @@ public class CloudLevel implements Level, BlockStateRegion {
         DroppedItem droppedItem = this.entityRegistry.newEntity(EntityTypes.ITEM, Location.from(source, this));
         droppedItem.setPosition(source);
         droppedItem.setMotion(motion);
-        droppedItem.setHealth(5);
         droppedItem.setItem(item);
         droppedItem.setPickupDelay(delay);
         return droppedItem;
     }
 
     public void dropBlockItem(Vector3i position, ItemStack item) {
+        if (this.getGameRules().get(GameRules.DO_TILE_DROPS)) {
+            this.dropBlockContents(position, item);
+        }
+    }
+
+    public void dropBlockContents(Vector3i position, ItemStack item) {
         checkNotNull(position, "position");
         checkNotNull(item, "item");
         checkArgument(!item.isEmpty(), "item must not be empty");
+
         float x = position.getX() + 0.5f + this.random.nextFloat(-0.25f, 0.25f);
         float y = position.getY() + 0.375f + this.random.nextFloat(-0.25f, 0.25f);
         float z = position.getZ() + 0.5f + this.random.nextFloat(-0.25f, 0.25f);
-        this.dropBlockItem(Vector3f.from(x, y, z), item);
+
+        Vector3f dropPosition = Vector3f.from(x, y, z);
+        if (this.capturedBlockDrops != null) {
+            this.capturedBlockDrops.add(this.createDroppedItem(dropPosition, item, null, false, 10));
+            return;
+        }
+
+        this.dropItem(dropPosition, item);
     }
 
-    private void dropBlockItem(Vector3f position, ItemStack item) {
-        if (!this.getGameRules().get(GameRules.DO_TILE_DROPS)) {
-            return;
+    @Override
+    public boolean explode(Vector3f position, ExplosionSettings settings) {
+        ExplosionSettings primed = this.primeExplosion(settings);
+        return primed != null && new Explosion(this, position, primed).explode();
+    }
+
+    /**
+     * Returns the approved explosion settings, or null if priming was canceled.
+     */
+    public @Nullable ExplosionSettings primeExplosion(ExplosionSettings settings) {
+        if (settings.sourceEntity() == null) {
+            return settings;
         }
 
-        if (this.capturedBlockDrops != null) {
-            this.capturedBlockDrops.add(this.createDroppedItem(position, item, null, false, 10));
-            return;
-        }
-
-        this.dropItem(position, item);
+        ExplosionPrimeEvent event = new ExplosionPrimeEvent(settings.sourceEntity(), settings.radius(), settings.blockInteraction());
+        event.setCausesFire(settings.causesFire());
+        this.server.getEventManager().fire(event);
+        return event.isCancelled() ? null : new ExplosionSettings(event.getRadius(), event.getBlockInteraction(), event.causesFire(), settings.sourceEntity(), null);
     }
 
     public ItemStack breakBlock(Vector3i pos) {
@@ -1774,41 +1841,12 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     public ItemStack breakBlock(Vector3i pos, ItemStack item, Player player, boolean createParticles) {
-        return breakBlock(pos, item, player, createParticles, false, null);
-    }
-
-    @Override
-    public boolean explode(Vector3f position, ExplosionSettings settings) {
-        if (settings.sourceEntity() != null) {
-            ExplosionPrimeEvent prime = new ExplosionPrimeEvent(settings.sourceEntity(), settings.radius(), settings.blockInteraction());
-            prime.setCausesFire(settings.causesFire());
-            this.server.getEventManager().fire(prime);
-            if (prime.isCancelled()) {
-                return false;
-            }
-
-            settings = new ExplosionSettings(prime.getRadius(), prime.getBlockInteraction(), prime.causesFire(), settings.sourceEntity(), null);
-        }
-
-        return new Explosion(this, position, settings).explode();
-    }
-
-    public ItemStack breakBlockPredicted(Vector3i pos, ItemStack item, Player player, boolean createParticles, @Nullable Boolean fastBreakOverride, Consumer<Block> beforeDestruction) {
-        boolean fastBreak = fastBreakOverride != null ? fastBreakOverride : isBreakingTooFast(pos, item, player);
-        return breakBlock(pos, item, player, createParticles, fastBreak, Objects.requireNonNull(beforeDestruction, "beforeDestruction"));
-    }
-
-    private ItemStack breakBlock(Vector3i pos, ItemStack item, Player player, boolean createParticles, boolean fastBreak, @Nullable Consumer<Block> beforeDestruction) {
         if (player != null && player.getGameMode() == GameMode.SPECTATOR) {
             return null;
         }
 
         if (item == null || item.isEmpty()) {
             item = ItemStack.EMPTY;
-        }
-
-        if (player != null && fastBreak) {
-            return null;
         }
 
         Block target = this.getBlock(pos);
@@ -1850,8 +1888,6 @@ public class CloudLevel implements Level, BlockStateRegion {
                 return null;
             }
 
-            ((CloudPlayer) player).lastBreak = System.currentTimeMillis();
-
             dropItems = ev.isDropItems();
             dropExp = ev.getExpToDrop();
 
@@ -1859,12 +1895,17 @@ public class CloudLevel implements Level, BlockStateRegion {
             if (target.getState() == BlockStates.AIR) {
                 return item;
             }
+
             targetBehaviors = target.getComponents();
             correctForDrops = ToolUtils.isCorrectForDrops(item, target.getState());
-            drops = !player.isCreative() && correctForDrops
-                    ? targetBehaviors.require(BlockComponents.GET_LOOT)
-                            .execute(target, lootContext).toArray(ItemStack[]::new)
-                    : new ItemStack[0];
+
+            if (player.isCreative()) {
+                drops = targetBehaviors.require(BlockComponents.GET_CREATIVE_LOOT).execute(target, lootContext)
+                        .toArray(ItemStack[]::new);
+            } else {
+                drops = correctForDrops ? targetBehaviors.require(BlockComponents.GET_LOOT).execute(target, lootContext)
+                        .toArray(ItemStack[]::new) : new ItemStack[0];
+            }
         } else if (!targetBehaviors.require(BlockComponents.IS_BREAKABLE).execute(target, item)) {
             return null;
         } else {
@@ -1887,10 +1928,6 @@ public class CloudLevel implements Level, BlockStateRegion {
                 }
             }
 
-            if (beforeDestruction != null) {
-                beforeDestruction.accept(target);
-            }
-
             if (createParticles) {
                 this.addBlockDestroyParticle(target, player);
             }
@@ -1907,7 +1944,7 @@ public class CloudLevel implements Level, BlockStateRegion {
                 item = itemBehaviors.require(ItemBehaviors.MINE_BLOCK).execute(item, target, player);
             }
 
-            if (doBlockDrops && player != null && !player.isCreative() && dropItems) {
+            if (doBlockDrops && player != null && dropItems) {
                 for (ItemStack drop : drops) {
                     if (drop != null && !drop.isEmpty() && drop.getCount() > 0) {
                         this.dropBlockItem(pos, drop);
@@ -1938,7 +1975,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             if (!dropEvent.isCancelled()) {
                 for (DroppedItem drop : capturedDrops) {
                     if (drop != null && !drop.getItem().isEmpty() && drop.getItem().getCount() > 0) {
-                        drop.spawnToAll();
+                        drop.spawn();
                     }
                 }
             } else {
@@ -1951,18 +1988,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         return item;
-    }
-
-    private boolean isBreakingTooFast(Vector3i position, ItemStack item, Player player) {
-        if (player.isCreative()) {
-            return false;
-        }
-
-        ItemStack tool = item == null || item.isEmpty() ? ItemStack.EMPTY : item;
-        BlockState state = this.getBlockState(position);
-        long breakTimeMillis = Math.round(ToolUtils.getBreakTicks(player, tool, state)
-                * 50L * MINIMUM_PREDICTED_BREAK_PROGRESS);
-        return ((CloudPlayer) player).lastBreak + breakTimeMillis > System.currentTimeMillis();
     }
 
     @Override
@@ -1998,9 +2023,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     public void dropExpOrb(Vector3f source, int exp, @Nullable Vector3f motion, int delay) {
-        for (int split : ExperienceOrb.splitIntoOrbSizes(exp)) {
-            this.spawnExperienceOrb(source, split, motion, delay);
-        }
+        EntityExperienceOrb.forEachOrbValue(exp, value -> this.spawnExperienceOrb(source, value, motion, delay));
     }
 
     public void spawnExperienceOrb(Vector3f source, int experience, @Nullable Vector3f motion, int pickupDelay) {
@@ -2016,7 +2039,7 @@ public class CloudLevel implements Level, BlockStateRegion {
                 (random.nextDouble() * 0.2 - 0.1) * 2,
                 random.nextDouble() * 0.4,
                 (random.nextDouble() * 0.2 - 0.1) * 2) : motion);
-        orb.spawnToAll();
+        orb.spawn();
     }
 
     /**
@@ -2028,7 +2051,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     public BlockInteractionResult interactWithBlock(Block target, Direction face, Vector3f clickPosition, ItemStack item, Player player) {
         ComponentMap targetBehaviors = target.getComponents();
         if (player != null) {
-            PlayerInteractEvent ev = new PlayerInteractEvent(player, item, target, face, PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK);
+            PlayerInteractEvent ev = new PlayerInteractEvent(player, item, target, face, PlayerInteractAction.RIGHT_CLICK_BLOCK);
             if (player.getGameMode() == GameMode.SPECTATOR) {
                 ev.setCancelled();
             }
@@ -2076,7 +2099,7 @@ public class CloudLevel implements Level, BlockStateRegion {
      *
      * @return the updated ItemStack if the item was consumed/used, or null if not handled
      */
-    public ItemStack tryUseItem(Block target, Direction face, Vector3f clickPos, ItemStack item, Player player) {
+    public @Nullable ItemStack tryUseItem(Block target, Direction face, Vector3f clickPos, ItemStack item, Player player) {
         ComponentMap itemBehaviors = this.itemRegistry.requireComponents(item.getType());
 
         UseOnHandler useOnHandler = itemBehaviors.get(ItemBehaviors.USE_ON);
@@ -2084,8 +2107,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             return null;
         }
 
-        ItemStack result = useOnHandler.execute(item, player, target.getPosition(), face, clickPos);
-        return Objects.requireNonNullElse(result, item);
+        return useOnHandler.execute(item, player, target.getPosition(), face, clickPos);
     }
 
     /**
@@ -2116,8 +2138,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     public @Nullable BlockPlacementResult tryPlaceBlock(Block target, Block side, Direction face, Vector3f clickPos, ItemStack item, Player player, boolean playSound) {
         ComponentMap itemBehaviors = this.itemRegistry.requireComponents(item.getType());
 
-        @SuppressWarnings("unchecked")
-        BlockState hand = ((Optional<BlockState>) itemBehaviors.require(ItemBehaviors.GET_BLOCK).execute(item)).orElse(null);
+        BlockState hand = itemBehaviors.require(ItemBehaviors.GET_BLOCK).execute(item).orElse(null);
         if (hand == null) {
             return null;
         }
@@ -2151,7 +2172,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         VoxelShape handShape = handBehaviors.require(BlockComponents.GET_COLLISION_SHAPE)
-                .execute(hand, BlockShapeContext.at(this, blockPos), CollisionContext.of(player))
+                .execute(hand, BlockShapeContext.at(this, blockPos), CollisionContext.forPlacement(player))
                 .move(blockPos.getX(), blockPos.getY(), blockPos.getZ());
 
         if (!handShape.isEmpty()) {
@@ -2202,6 +2223,10 @@ public class CloudLevel implements Level, BlockStateRegion {
 
         if (!handBehaviors.require(BlockComponents.ON_PLACE).execute(hand, player, block.getPosition(), placementFace, clickPos)) {
             return null;
+        }
+
+        if (this.getLoadedBlockEntity(blockPos) instanceof BaseBlockEntity entity && entity.getBlockState().getType() == hand.getType()) {
+            entity.applyPlacementItem(item);
         }
 
         if (player != null && !player.isCreative()) {
@@ -2628,6 +2653,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         Preconditions.checkArgument(entity.getLevel() == this, "BlockEntity is not in this level");
         blockEntities.remove(entity);
         updateBlockEntities.remove(entity);
+        this.pendingBlockEntitySync.remove(entity);
     }
 
     public Location getSafeSpawn() {
@@ -2772,38 +2798,8 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     @Override
-    public long getTime() {
-        return DayCycle.timeOfDay(this.getFullTime());
-    }
-
-    @Override
-    public void setTime(long time) {
-        this.setFullTime(DayCycle.atOrAfter(this.getFullTime(), time));
-    }
-
-    @Override
-    public long getFullTime() {
-        return this.hasDaylightCycle() ? this.levelData.getClock().getTotalTicks() : 0;
-    }
-
-    @Override
-    public void setFullTime(long time) {
-        this.skipTime(Math.subtractExact(time, this.getFullTime()), TimeSkipReason.CUSTOM);
-    }
-
-    public boolean skipTime(long amount, TimeSkipReason reason) {
-        this.requireDaylightCycle();
-        long previous = this.getFullTime();
-        TimeSkipEvent event = new TimeSkipEvent(this, reason, amount);
-        this.server.getEventManager().fire(event);
-        if (event.isCancelled() || this.getFullTime() != previous) {
-            return false;
-        }
-
-        this.levelData.getClock().setTotalTicks(Math.addExact(previous, event.getSkipAmount()));
-        this.updateSkyBrightness();
-        this.sendTime();
-        return true;
+    public @Nullable CloudWorldClock getDefaultClock() {
+        return this.daylightClock;
     }
 
     @Override
@@ -2812,53 +2808,13 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     @Override
-    public boolean hasDaylightCycle() {
-        return this.getDimension() == DIMENSION_OVERWORLD;
-    }
-
-    @Override
     public boolean isDayTime() {
-        return this.hasDaylightCycle() && this.skyDarkness < 4;
+        return this.daylightClock != null && this.skyDarkness < 4;
     }
 
     @Override
     public boolean isNightTime() {
-        return this.hasDaylightCycle() && this.skyDarkness >= 4;
-    }
-
-    @Override
-    public boolean isTimePaused() {
-        return !this.hasDaylightCycle() || this.levelData.getClock().isPaused();
-    }
-
-    @Override
-    public void setTimePaused(boolean paused) {
-        this.requireDaylightCycle();
-        this.levelData.getClock().setPaused(paused);
-        this.synchronizeClock();
-    }
-
-    @Override
-    public float getTimeRate() {
-        return this.hasDaylightCycle() ? this.levelData.getClock().getRate() : 0;
-    }
-
-    @Override
-    public void setTimeRate(float rate) {
-        this.requireDaylightCycle();
-        this.levelData.getClock().setRate(rate);
-        this.synchronizeClock();
-    }
-
-    private void requireDaylightCycle() {
-        if (!this.hasDaylightCycle()) {
-            throw new IllegalStateException("This level has no daylight cycle");
-        }
-    }
-
-    private void synchronizeClock() {
-        CloudServer.broadcastPacket(this.players.values().toArray(new Player[0]), LevelTimePacketFactory.gameRules(this));
-        this.sendTime();
+        return this.daylightClock != null && this.skyDarkness >= 4;
     }
 
     @Override
@@ -3057,7 +3013,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         this.levelData.setDifficulty(difficulty);
 
         SetDifficultyPacket packet = new SetDifficultyPacket();
-        packet.setDifficulty(difficulty.getId());
+        packet.setDifficulty(difficulty.getValue());
         for (CloudPlayer player : this.players.values()) {
             player.sendPacket(packet);
         }

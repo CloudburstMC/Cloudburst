@@ -9,6 +9,7 @@ import org.cloudburstmc.api.entity.damage.DamageType;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.VoxelShape;
@@ -125,7 +126,7 @@ public class DefaultBlockHandlers {
     };
 
     public static final EntityInsideBlockHandler CACTUS_ENTITY_INSIDE = (block, entity, precise) ->
-            entity.damage(1, blockDamageSource(DamageTypes.CACTUS, block));
+            CloudEntity.applyDamage(entity, 1, blockDamageSource(DamageTypes.CACTUS, block));
 
     public static final EntityInsideBlockHandler FIRE_ENTITY_INSIDE = (block, entity, precise) -> {
         if (entity instanceof CloudEntity cloudEntity && cloudEntity.fireProof) {
@@ -133,7 +134,7 @@ public class DefaultBlockHandlers {
         }
 
         entity.setOnFire(8);
-        entity.damage(1, blockDamageSource(DamageTypes.IN_FIRE, block));
+        CloudEntity.applyDamage(entity, 1, blockDamageSource(DamageTypes.IN_FIRE, block));
     };
 
     public static final EntityInsideBlockHandler LAVA_ENTITY_INSIDE = (block, entity, precise) -> {
@@ -143,16 +144,19 @@ public class DefaultBlockHandlers {
         }
 
         entity.setOnFire(15);
-        entity.damage(4, blockDamageSource(DamageTypes.LAVA, block));
+        CloudEntity.applyDamage(entity, 4, blockDamageSource(DamageTypes.LAVA, block));
     };
 
-    public static final EntityInsideBlockHandler WEB_ENTITY_INSIDE = (block, entity, precise) ->
-            entity.makeStuckInBlock(block.getState(), Vector3f.from(0.25f, 0.05f, 0.25f));
+    public static final EntityInsideBlockHandler WEB_ENTITY_INSIDE = (block, entity, precise) -> {
+        if (entity instanceof CloudEntity target) {
+            target.makeStuckInBlock(Vector3f.from(0.25f, 0.05f, 0.25f));
+        }
+    };
 
     public static final FallOnBlockHandler ON_FALL_ON = (block, entity, fallDistance) ->
             ((CloudEntity) entity).applyFallDamage(fallDistance);
 
-    public static final EntityBlockHandler ON_PROJECTILE_HIT = (block, entity) -> {
+    public static final ProjectileHitBlockHandler ON_PROJECTILE_HIT = (_, _) -> {
     };
 
     public static final ComplexBlockHandler ON_LIGHTNING_HIT = (block) -> {
@@ -192,7 +196,9 @@ public class DefaultBlockHandlers {
     };
 
     public static final BlockLootHandler GET_EXPLOSION_LOOT = (block, context) ->
-            block.getComponents().require(BlockComponents.GET_LOOT).execute(block, context);
+            block.getLevel().getGameRules().get(GameRules.DO_TILE_DROPS)
+                    ? block.getComponents().require(BlockComponents.GET_LOOT).execute(block, context)
+                    : List.of();
 
     public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, cause, sourceBlock) -> true;
 

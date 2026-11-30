@@ -20,6 +20,11 @@ class VanillaBlockTags {
     private static final Map<BlockTagKey, BlockTag> RESOLVED = new IdentityHashMap<>();
 
     static {
+        tag(LANTERNS, LANTERN, SOUL_LANTERN);
+        tag(LANTERNS, VanillaCopperBlocks.family(COPPER_LANTERN).toArray(BlockType[]::new));
+        inherit(MINEABLE_WITH_PICKAXE, LANTERNS);
+        tag(BEACON_BASE_BLOCKS, IRON_BLOCK, GOLD_BLOCK, EMERALD_BLOCK, DIAMOND_BLOCK, NETHERITE_BLOCK);
+        tag(CONVERTIBLE_TO_MUD, DIRT, COARSE_DIRT, DIRT_WITH_ROOTS);
         initReplaceable();
         initSnowloggable();
         initSolid();
@@ -111,6 +116,12 @@ class VanillaBlockTags {
                 DANDELION, POPPY, BLUE_ORCHID, ALLIUM, AZURE_BLUET, RED_TULIP, ORANGE_TULIP, WHITE_TULIP,
                 PINK_TULIP, OXEYE_DAISY, CORNFLOWER, LILY_OF_THE_VALLEY, WITHER_ROSE, TORCHFLOWER,
                 OPEN_EYEBLOSSOM, CLOSED_EYEBLOSSOM, GOLDEN_DANDELION);
+        tag(POTTABLE_PLANTS, DANDELION, GOLDEN_DANDELION, POPPY, BLUE_ORCHID, ALLIUM, AZURE_BLUET,
+                RED_TULIP, ORANGE_TULIP, WHITE_TULIP, PINK_TULIP, OXEYE_DAISY, CORNFLOWER, LILY_OF_THE_VALLEY,
+                WITHER_ROSE, TORCHFLOWER, CLOSED_EYEBLOSSOM, OPEN_EYEBLOSSOM, AZALEA, FLOWERING_AZALEA,
+                OAK_SAPLING, SPRUCE_SAPLING, BIRCH_SAPLING, JUNGLE_SAPLING, ACACIA_SAPLING, DARK_OAK_SAPLING,
+                CHERRY_SAPLING, PALE_OAK_SAPLING, POPLAR_SAPLING, MANGROVE_PROPAGULE, DEADBUSH, FERN, CACTUS,
+                BAMBOO, BROWN_MUSHROOM, RED_MUSHROOM, CRIMSON_FUNGUS, WARPED_FUNGUS, CRIMSON_ROOTS, WARPED_ROOTS);
         inherit(SUPPORTS_DRY_VEGETATION, SUPPORTS_VEGETATION);
         tag(SUPPORTS_DRY_VEGETATION, BlockTypes.SAND, RED_SAND, HARDENED_CLAY,
                 BLACK_TERRACOTTA, BLUE_TERRACOTTA, BROWN_TERRACOTTA, CYAN_TERRACOTTA,
@@ -401,6 +412,7 @@ class VanillaBlockTags {
                 DARK_OAK_TRAPDOOR,
                 DARK_OAK_WOOD,
                 DAYLIGHT_DETECTOR,
+                DAYLIGHT_DETECTOR_INVERTED,
                 DEAD_BRAIN_CORAL_BLOCK,
                 DEAD_BUBBLE_CORAL_BLOCK,
                 DEAD_FIRE_CORAL_BLOCK,
@@ -1649,6 +1661,7 @@ class VanillaBlockTags {
                 ANCIENT_DEBRIS,
                 ANDESITE,
                 BASALT,
+                BLAST_FURNACE,
                 BLUE_ICE,
                 BREWING_STAND,
                 BRICK_BLOCK,
@@ -1685,14 +1698,25 @@ class VanillaBlockTags {
                 GOLD_BLOCK,
                 GOLD_ORE,
                 GRANITE,
+                GRINDSTONE,
                 HEAVY_WEIGHTED_PRESSURE_PLATE,
                 ICE,
+                INFESTED_CHISELED_STONE_BRICKS,
+                INFESTED_COBBLESTONE,
+                INFESTED_CRACKED_STONE_BRICKS,
+                INFESTED_DEEPSLATE,
+                INFESTED_MOSSY_STONE_BRICKS,
+                INFESTED_STONE,
+                INFESTED_STONE_BRICKS,
                 IRON_BLOCK,
                 IRON_DOOR,
                 IRON_ORE,
                 LAPIS_BLOCK,
                 LAPIS_ORE,
                 LIGHT_WEIGHTED_PRESSURE_PLATE,
+                LIT_BLAST_FURNACE,
+                LIT_FURNACE,
+                LIT_SMOKER,
                 MOSSY_COBBLESTONE,
                 MOSSY_STONE_BRICKS,
                 NETHERITE_BLOCK,
@@ -1715,6 +1739,7 @@ class VanillaBlockTags {
                 RESPAWN_ANCHOR,
                 SANDSTONE,
                 SANDSTONE_STAIRS,
+                SMOKER,
                 STONE,
                 STONE_BRICKS,
                 STONE_BRICK_STAIRS,
@@ -1722,6 +1747,9 @@ class VanillaBlockTags {
                 TUFF
         );
         inherit(MINEABLE_WITH_PICKAXE, WALLS);
+        for (BlockType chest : VanillaCopperBlocks.family(COPPER_CHEST)) {
+            tag(MINEABLE_WITH_PICKAXE, chest);
+        }
     }
 
     private static void initMineableWithAxe() {
@@ -1748,6 +1776,7 @@ class VanillaBlockTags {
                 CRAFTING_TABLE,
                 CREAKING_HEART,
                 DAYLIGHT_DETECTOR,
+                DAYLIGHT_DETECTOR_INVERTED,
                 FLETCHING_TABLE,
                 GLOW_LICHEN,
                 JUKEBOX,

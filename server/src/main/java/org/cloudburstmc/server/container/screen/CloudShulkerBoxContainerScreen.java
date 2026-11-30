@@ -13,7 +13,7 @@ import org.cloudburstmc.server.player.CloudPlayer;
 /**
  * Shulker-box screen that owns the viewer lifecycle driving its lid animation.
  */
-public class CloudShulkerBoxContainerScreen extends CloudChestContainerScreen {
+public class CloudShulkerBoxContainerScreen extends CloudBlockStorageScreen {
 
     private boolean lifecycleStarted;
 
@@ -23,7 +23,7 @@ public class CloudShulkerBoxContainerScreen extends CloudChestContainerScreen {
 
     public static @Nullable CloudShulkerBoxContainerScreen create(CloudPlayer player, Block block) {
         BlockEntity blockEntity = block.getLevel().getBlockEntity(block.getPosition());
-        if (!(blockEntity instanceof ShulkerBoxBlockEntity shulkerBox) || !shulkerBox.canOpen()) {
+        if (!(blockEntity instanceof ShulkerBoxBlockEntity shulkerBox) || shulkerBox.isOpeningBlocked()) {
             return null;
         }
 
@@ -32,10 +32,15 @@ public class CloudShulkerBoxContainerScreen extends CloudChestContainerScreen {
 
     @Override
     public void open() {
+        ShulkerBoxBlockEntity box = (ShulkerBoxBlockEntity) this.storageEntity;
+        if (box.isClosed() || box.isOpeningBlocked() || this.block.getLevel().getBlockEntity(this.block.getPosition()) != box) {
+            throw new IllegalStateException("Shulker box is no longer available");
+        }
+
         super.open();
 
         if (!this.player.isSpectator()) {
-            ((ShulkerBoxBlockEntity) this.chestEntity).startOpen();
+            box.startOpen();
             this.lifecycleStarted = true;
         }
     }
@@ -43,7 +48,7 @@ public class CloudShulkerBoxContainerScreen extends CloudChestContainerScreen {
     @Override
     public void close() {
         if (this.lifecycleStarted) {
-            ((ShulkerBoxBlockEntity) this.chestEntity).stopOpen();
+            ((ShulkerBoxBlockEntity) this.storageEntity).stopOpen();
             this.lifecycleStarted = false;
         }
 

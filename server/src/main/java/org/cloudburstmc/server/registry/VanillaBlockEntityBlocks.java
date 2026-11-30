@@ -25,7 +25,7 @@ public class VanillaBlockEntityBlocks {
     private static final Set<BlockType> BREWING_STANDS = Set.of(BREWING_STAND);
     private static final Set<BlockType> CAMPFIRES = Set.of(CAMPFIRE, SOUL_CAMPFIRE);
     private static final Set<BlockType> CAULDRONS = Set.of(CAULDRON);
-    private static final Set<BlockType> CHESTS = Set.of(CHEST, TRAPPED_CHEST);
+    private static final Set<BlockType> CHESTS = VanillaChestBlocks.blocksFor(BlockEntityTypes.CHEST);
     private static final Set<BlockType> COMMAND_BLOCKS = Set.of(COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK);
     private static final Set<BlockType> COMPARATORS = Set.of(UNPOWERED_COMPARATOR, POWERED_COMPARATOR);
     private static final Set<BlockType> CONDUITS = Set.of(CONDUIT);
@@ -36,7 +36,7 @@ public class VanillaBlockEntityBlocks {
     private static final Set<BlockType> ENCHANTING_TABLES = Set.of(ENCHANTING_TABLE);
     private static final Set<BlockType> END_GATEWAYS = Set.of(END_GATEWAY);
     private static final Set<BlockType> END_PORTALS = Set.of(END_PORTAL);
-    private static final Set<BlockType> ENDER_CHESTS = Set.of(ENDER_CHEST);
+    private static final Set<BlockType> ENDER_CHESTS = VanillaChestBlocks.blocksFor(BlockEntityTypes.ENDER_CHEST);
     private static final Set<BlockType> FLOWER_POTS = Set.of(FLOWER_POT);
     private static final Set<BlockType> FURNACES = Set.of(FURNACE, LIT_FURNACE);
     private static final Set<BlockType> HOPPERS = Set.of(HOPPER);
@@ -116,7 +116,7 @@ public class VanillaBlockEntityBlocks {
         index.put(BlockEntityTypes.MOB_SPAWNER, MOB_SPAWNERS);
         index.put(BlockEntityTypes.MOVING_BLOCK, MOVING_BLOCKS);
         index.put(BlockEntityTypes.NETHER_REACTOR, NETHER_REACTORS);
-        index.put(BlockEntityTypes.NOTEBLOCK, NOTE_BLOCKS);
+        index.put(BlockEntityTypes.NOTE_BLOCK, NOTE_BLOCKS);
         index.put(BlockEntityTypes.PISTON, PISTONS);
         index.put(BlockEntityTypes.SHULKER_BOX, SHULKER_BOXES);
         index.put(BlockEntityTypes.SIGN, SIGNS);

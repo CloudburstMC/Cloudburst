@@ -7,18 +7,18 @@ import net.kyori.adventure.text.Component;
 import org.cloudburstmc.api.command.CommandSender;
 import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
-import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
+import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.command.argument.resolver.PositionResolver;
 import org.cloudburstmc.api.command.argument.resolver.RotationResolver;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.player.PlayerTeleportCause;
+import org.cloudburstmc.api.event.entity.TeleportCause;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.GenericMath;
 import org.cloudburstmc.math.vector.Vector3f;
-import org.cloudburstmc.server.command.CommandUtils;
 import org.cloudburstmc.server.command.AdvertisedCommand;
+import org.cloudburstmc.server.command.CommandUtils;
 import org.cloudburstmc.server.command.network.CommandNetworkData;
 
 import java.util.List;
@@ -81,7 +81,7 @@ public class TeleportCommand extends AdvertisedCommand {
         if (hasArgument(context, "position")) {
             Entity target = context.getSource().executor();
             if (target == null) {
-                sender.sendMessage(Component.translatable("commands.locate.fail.noplayer"));
+                sender.sendMessage(Component.translatable("commands.locate.structure.fail.noplayer"));
                 return success();
             }
 
@@ -94,7 +94,7 @@ public class TeleportCommand extends AdvertisedCommand {
         if (hasArgument(context, "player")) {
             Entity origin = context.getSource().executor();
             if (origin == null) {
-                sender.sendMessage(Component.translatable("commands.locate.fail.noplayer"));
+                sender.sendMessage(Component.translatable("commands.locate.structure.fail.noplayer"));
                 return success();
             }
 
@@ -107,7 +107,7 @@ public class TeleportCommand extends AdvertisedCommand {
     }
 
     private static void teleportToEntity(CommandSender sender, Entity origin, Entity target) {
-        origin.teleport(target.getLocation(), PlayerTeleportCause.COMMAND);
+        origin.teleport(target.getLocation(), TeleportCause.COMMAND);
         CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.tp.success",
                 Component.text(origin.getName()), Component.text(target.getName())));
         if (origin instanceof Player player && origin != sender) {
@@ -132,7 +132,7 @@ public class TeleportCommand extends AdvertisedCommand {
             pitch = pitchInput;
         }
 
-        target.teleport(Location.from(position, yaw, pitch, source.level()), PlayerTeleportCause.COMMAND);
+        target.teleport(Location.from(position, yaw, pitch, source.level()), TeleportCause.COMMAND);
         CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.tp.success.coordinates",
                 Component.text(target.getName()),
                 Component.text(String.valueOf(GenericMath.round(position.getX(), 2))),

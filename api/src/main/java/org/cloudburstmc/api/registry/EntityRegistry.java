@@ -26,24 +26,25 @@ public interface EntityRegistry extends ComponentRegistry<EntityType<?>>, KeyedR
     }
 
     /**
-     * Registers an entity factory.
+     * Registers an entity factory with the given priority and spawn egg setting.
      *
      * @param type        entity type
      * @param factory     factory used to create entities of the type
-     * @param priority    priority used when more than one factory is registered for the same type
+     * @param priority    priority used when multiple factories are registered
      * @param hasSpawnEgg whether the type has a spawn egg entry
-     * @param <T>         entity implementation type
-     * @throws RegistryException if registration is closed or the type cannot be registered
+     * @param <T>         entity type
+     * @throws RegistryException if the factory cannot be registered
      */
     <T extends Entity> void register(EntityType<T> type, EntityFactory<T> factory, int priority, boolean hasSpawnEgg) throws RegistryException;
 
     /**
-     * Creates a new entity instance.
+     * Creates an entity without adding it to the level.
+     * Call {@link Entity#spawn()} to add it.
      *
      * @param type     entity type
-     * @param location spawn location
-     * @param <T>      entity implementation type
-     * @return new entity instance
+     * @param location the entity's initial location and rotation
+     * @param <T>      entity type
+     * @return the unspawned entity
      * @throws RegistryException if the type has no registered factory
      */
     <T extends Entity> T create(EntityType<T> type, Location location) throws RegistryException;

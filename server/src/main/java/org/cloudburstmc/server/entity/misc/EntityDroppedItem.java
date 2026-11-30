@@ -1,20 +1,25 @@
 package org.cloudburstmc.server.entity.misc;
 
+import lombok.Setter;
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.LiquidState;
+import org.cloudburstmc.api.block.LiquidTypes;
+import org.cloudburstmc.api.blockentity.Bell;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.damage.DamageTypeTags;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
+import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.event.entity.ItemDespawnEvent;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.item.data.ShulkerBoxContents;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.nbt.NbtMap;
@@ -23,11 +28,12 @@ import org.cloudburstmc.protocol.bedrock.data.entity.EntityEventType;
 import org.cloudburstmc.protocol.bedrock.packet.AddItemEntityPacket;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 import org.cloudburstmc.protocol.bedrock.packet.EntityEventPacket;
-import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.entity.data.CloudDroppedItemData;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.item.ItemDisplayNameResolver;
-import org.cloudburstmc.server.item.ItemUtils;
+import org.cloudburstmc.server.item.ItemStackPacketCodec;
+import org.cloudburstmc.server.item.ShulkerBoxItems;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 
@@ -37,12 +43,38 @@ import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.OWNE
 
 public class EntityDroppedItem extends CloudEntity implements DroppedItem {
 
-    protected ItemStack item;
-    protected int pickupDelay;
+    private static final int LIFETIME_TICKS = 6000;
+    private static final int NEVER_PICK_UP = 32767;
+
+    @Setter
     private boolean fromFishing;
 
+    private final CloudDroppedItemData persistenceState;
+
     public EntityDroppedItem(EntityType<DroppedItem> type, Location location) {
-        super(type, location);
+        CloudDroppedItemData state = new CloudDroppedItemData();
+        super(type, location, state);
+        this.persistenceState = state;
+    }
+
+    @Override
+    protected CloudDroppedItemData data() {
+        return this.persistenceState;
+    }
+
+    @Override
+    public ItemStack getItem() {
+        return this.data().getItem();
+    }
+
+    @Override
+    public int getPickupDelay() {
+        return this.data().getPickupDelay();
+    }
+
+    @Override
+    public void setPickupDelay(int pickupDelay) {
+        this.data().setPickupDelay(Math.clamp(pickupDelay, 0, NEVER_PICK_UP));
     }
 
     @Override
@@ -84,63 +116,78 @@ public class EntityDroppedItem extends CloudEntity implements DroppedItem {
     protected void initEntity() {
         super.initEntity();
 
-        this.setMaxHealth(5);
+        this.setDefaultMaxHealth(5);
     }
 
     @Override
-    public void loadAdditionalData(NbtMap tag) {
-        super.loadAdditionalData(tag);
+    protected void loadCustom(NbtMap tag) {
+        super.loadCustom(tag);
 
+        this.setPickupDelay(this.getPickupDelay());
         tag.listenForShort("Health", this::setHealth);
-        tag.listenForShort("PickupDelay", this::setPickupDelay);
         tag.listenForShort("Age", v -> this.age = v);
         tag.listenForLong("OwnerID", v -> this.data.set(OWNER_EID, v));
-        tag.listenForCompound("Item", itemTag -> this.item = ItemUtils.deserializeItem(itemTag));
     }
 
     @Override
-    public void saveAdditionalData(NbtMapBuilder tag) {
-        super.saveAdditionalData(tag);
+    protected void saveCustom(NbtMapBuilder tag) {
+        super.saveCustom(tag);
 
         tag.putShort("Health", (short) this.getHealth());
-        tag.putShort("PickupDelay", (short) this.pickupDelay);
         tag.putShort("Age", (short) this.age);
         tag.putLong("OwnerID", this.data.require(OWNER_EID));
-        tag.putCompound("Item", ItemUtils.serializeItem(this.item));
     }
 
     @Override
-    protected boolean applyDamage(CloudEntityDamageEvent source) {
-        return (source.getDamageType() == DamageTypes.OUT_OF_WORLD ||
-                source.getDamageType() == DamageTypes.CACTUS ||
-                source.getDamageType() == DamageTypes.ON_FIRE ||
-                source.getDamageType().is(DamageTypeTags.IS_EXPLOSION) &&
-                        !this.isInsideOfWater() && (this.item == null ||
-                        this.item.getType() != ItemTypes.NETHER_STAR)) && super.applyDamage(source);
+    protected boolean applyDamage(CloudEntityDamageEvent event) {
+        boolean alive = this.isAlive();
+        boolean applied = (event.getDamageType() == DamageTypes.OUT_OF_WORLD ||
+                event.getDamageType() == DamageTypes.CACTUS ||
+                event.getDamageType() == DamageTypes.ON_FIRE ||
+                event.getDamageType().is(DamageTypeTags.IS_EXPLOSION) &&
+                        !this.isInsideOfWater() && (this.data().getItem() == null ||
+                        this.data().getItem().getType() != ItemTypes.NETHER_STAR)) && super.applyDamage(event);
+        if (applied && alive && !this.isAlive() && event.getDamageType() != DamageTypes.OUT_OF_WORLD) {
+            this.releaseShulkerContents();
+        }
+
+        return applied;
+    }
+
+    private void releaseShulkerContents() {
+        if (this.data().getItem() == null || !ShulkerBoxItems.TYPES.contains(this.data().getItem().getType())) {
+            return;
+        }
+
+        ShulkerBoxContents contents = this.data().getItem().get(ItemDataComponents.SHULKER_BOX_CONTENTS);
+        if (contents != null) {
+            for (ItemStack stack : contents.items().values()) {
+                this.getLevel().dropItem(this.getPosition(), stack);
+            }
+        }
     }
 
     @Override
-    public boolean onUpdate(int currentTick) {
-        if (this.closed) {
+    protected boolean tickEntity(int currentTick, int elapsedTicks) {
+        if (this.isClosed()) {
             return false;
         }
 
-        int tickDiff = currentTick - this.lastUpdate;
-
-        if (tickDiff <= 0 && !this.justCreated) {
-            return true;
+        ItemStack item = this.getItem();
+        if (item == null || item.isEmpty()) {
+            this.remove(EntityRemoveCause.DESPAWN);
+            return false;
         }
 
-        this.lastUpdate = currentTick;
-
-        if (this.age % 60 == 0 && this.onGround && this.getItem() != null && this.isAlive()) {
+        if (this.age % 60 == 0 && this.isOnGround() && this.isAlive() && !this.hasExpired() && this.getPickupDelay() != NEVER_PICK_UP) {
             if (this.getItem().getCount() < CloudItemRegistry.get().requireComponent(getItem().getType(), ItemBehaviors.GET_MAX_STACK_SIZE).execute(getItem())) {
                 for (Entity entity : this.getLevel().getNearbyEntities(this, getBoundingBox().inflate(1, 1, 1), false)) {
-                    if (entity instanceof EntityDroppedItem) {
-                        if (!entity.isAlive()) {
+                    if (entity instanceof EntityDroppedItem other && other != this) {
+                        if (!other.isAlive() || other.hasExpired() || other.getPickupDelay() == NEVER_PICK_UP) {
                             continue;
                         }
-                        ItemStack closeItem = ((EntityDroppedItem) entity).getItem();
+
+                        ItemStack closeItem = other.getItem();
                         if (closeItem == null || !closeItem.isStackableWith(getItem())) {
                             continue;
                         }
@@ -153,31 +200,36 @@ public class EntityDroppedItem extends CloudEntity implements DroppedItem {
                         if (newAmount > CloudItemRegistry.get().requireComponent(getItem().getType(), ItemBehaviors.GET_MAX_STACK_SIZE).execute(getItem())) {
                             continue;
                         }
-                        entity.close();
-                        this.item = getItem().withCount(newAmount);
+
+                        int pickupDelay = Math.max(this.getPickupDelay(), other.getPickupDelay());
+                        int age = Math.min(this.age, other.age);
+                        other.remove(EntityRemoveCause.MERGE);
+                        this.data().setItem(getItem().withCount(newAmount));
+                        this.setPickupDelay(pickupDelay);
+                        this.age = age;
+
                         EntityEventPacket packet = new EntityEventPacket();
                         packet.setRuntimeEntityId(this.getRuntimeId());
                         packet.setType(EntityEventType.UPDATE_ITEM_STACK_SIZE);
                         packet.setData(newAmount);
-                        CloudServer.broadcastPacket(this.getViewers().toArray(new CloudPlayer[0]), packet);
+                        this.broadcastToViewers(packet);
                     }
                 }
             }
         }
 
-        this.entityBaseTick(tickDiff);
+        this.entityBaseTick(elapsedTicks);
 
-        if (isInsideOfFire()) {
+        if (this.isAlive() && !this.isInvulnerable() && this.isInsideOfFire()) {
             this.kill();
+            this.releaseShulkerContents();
         }
 
         if (this.isAlive()) {
-            if (this.pickupDelay > 0 && this.pickupDelay < 32767) {
-                this.pickupDelay -= tickDiff;
-                if (this.pickupDelay < 0) {
-                    this.pickupDelay = 0;
-                }
-            } else {
+            int pickupDelay = this.getPickupDelay();
+            if (pickupDelay > 0 && pickupDelay != NEVER_PICK_UP) {
+                this.setPickupDelay(Math.max(0, pickupDelay - elapsedTicks));
+            } else if (pickupDelay <= 0) {
                 for (Entity entity : this.level.getNearbyEntities(this, this.boundingBox.inflate(1, 0.5f, 1))) {
                     if (entity instanceof CloudPlayer) {
                         if (((CloudPlayer) entity).pickupEntity(this, true)) {
@@ -196,7 +248,7 @@ public class EntityDroppedItem extends CloudEntity implements DroppedItem {
             }
 
             if (!liquid.isEmpty() && pos.getY() < liquidBlock.getY() + liquidHeight) {
-                boolean water = liquid.getType().isSameFamily(org.cloudburstmc.api.block.LiquidTypes.WATER);
+                boolean water = liquid.getType().isSameFamily(LiquidTypes.WATER);
                 float horizontalDrag = water ? 0.99f : 0.95f;
                 this.motion = Vector3f.from(
                         this.motion.getX() * horizontalDrag,
@@ -212,86 +264,88 @@ public class EntityDroppedItem extends CloudEntity implements DroppedItem {
                 this.moveTowardsClosestSpace(pos);
             }
 
+            boolean wasOnGround = this.isOnGround();
             this.move(this.motion);
+
+            if (!wasOnGround && this.isOnGround() && this.level.getLoadedBlockEntity(this.getLandingBlockPosition()) instanceof Bell bell) {
+                bell.ring(this, null);
+            }
 
             double friction = 1 - this.getDrag();
 
-            if (this.onGround && (Math.abs(this.motion.getX()) > 0.00001 || Math.abs(this.motion.getZ()) > 0.00001)) {
+            if (this.isOnGround() && (Math.abs(this.motion.getX()) > 0.00001 || Math.abs(this.motion.getZ()) > 0.00001)) {
                 BlockState block = this.getLevel().getBlockState(pos.add(0, -1, 0).toInt());
                 friction *= block.getFriction();
             }
 
             this.motion = this.motion.mul(friction, 1 - this.getDrag(), friction);
 
-            if (this.onGround) {
+            if (this.isOnGround()) {
                 this.motion = this.motion.mul(1, -0.5, 1);
             }
 
             this.updateMovement();
 
-            if (this.age > 6000) {
-                ItemDespawnEvent ev = new ItemDespawnEvent(this);
-                this.server.getEventManager().fire(ev);
-                if (ev.isCancelled()) {
-                    this.age = 0;
-                } else {
-                    this.kill();
-                }
+            if (this.hasExpired()) {
+                this.expire();
             }
         }
 
         return this.isAlive();
     }
 
-    @Override
-    public String getName() {
-        if (this.hasNameTag()) {
-            return this.getNameTag();
+    private boolean hasExpired() {
+        return this.age >= LIFETIME_TICKS;
+    }
+
+    private void expire() {
+        ItemDespawnEvent event = new ItemDespawnEvent(this, this.getLocation());
+        this.server.getEventManager().fire(event);
+        if (this.isClosed()) {
+            return;
         }
 
-        String customName = this.item.get(ItemDataComponents.CUSTOM_NAME);
-        return customName != null ? customName : super.getName();
+        if (event.isCancelled()) {
+            this.age = 0;
+            this.markChunkDirty();
+        } else {
+            this.remove(EntityRemoveCause.DESPAWN);
+        }
+    }
+
+    @Override
+    protected String getDefaultName() {
+        String customName = this.data().getItem().get(ItemDataComponents.CUSTOM_NAME);
+        return customName != null ? customName : super.getDefaultName();
     }
 
     @Override
     public Component displayName() {
-        if (this.hasNameTag()) {
-            return Component.text(this.getNameTag());
+        Component name = this.customName();
+        if (name != null) {
+            return name;
         }
 
-        return ItemDisplayNameResolver.resolve(this.item);
-    }
-
-    public ItemStack getItem() {
-        return item;
+        return ItemDisplayNameResolver.resolve(this.data().getItem());
     }
 
     @Override
     public void setItem(@NonNull ItemStack item) {
         checkNotNull(item, "item");
         checkArgument(!item.isEmpty(), "item must not be empty");
-        this.item = item;
+        if (item.equals(this.data().getItem())) {
+            return;
+        }
+        this.data().setItem(item);
+        for (CloudPlayer viewer : this.getViewers()) {
+            this.despawnFrom(viewer);
+            this.spawnTo(viewer);
+        }
     }
 
     @Override
     public boolean canCollideWith(Entity entity) {
         return false;
-    }
-
-    public int getPickupDelay() {
-        return pickupDelay;
-    }
-
-    public void setPickupDelay(int pickupDelay) {
-        this.pickupDelay = pickupDelay;
-    }
-
-    public boolean isFromFishing() {
-        return this.fromFishing;
-    }
-
-    public void setFromFishing(boolean fromFishing) {
-        this.fromFishing = fromFishing;
     }
 
     @Override
@@ -304,12 +358,7 @@ public class EntityDroppedItem extends CloudEntity implements DroppedItem {
         addEntity.setMotion(this.getMotion());
         addEntity.setFromFishing(this.fromFishing);
         addEntity.getMetadata().putAll(this.data.snapshot());
-        addEntity.setItemInHand(ItemUtils.toNetwork(this.getItem()));
+        addEntity.setItemInHand(ItemStackPacketCodec.toNetwork(this.getItem()));
         return addEntity;
-    }
-
-    @Override
-    public boolean canTriggerPressurePlate() {
-        return true;
     }
 }

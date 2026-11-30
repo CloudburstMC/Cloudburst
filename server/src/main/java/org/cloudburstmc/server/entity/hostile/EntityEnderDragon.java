@@ -4,10 +4,10 @@ import net.kyori.adventure.text.Component;
 import org.cloudburstmc.api.boss.BossBar;
 import org.cloudburstmc.api.boss.BossBarColor;
 import org.cloudburstmc.api.boss.BossBarStyle;
-import org.cloudburstmc.api.entity.Attribute;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.EnderDragon;
 import org.cloudburstmc.api.event.entity.EntityDeathEvent;
+import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.particle.ParticleEmitter;
@@ -15,7 +15,6 @@ import org.cloudburstmc.api.level.particle.ParticleEmitterTypes;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.nbt.NbtMap;
-import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.data.AttributeData;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityEventType;
@@ -24,8 +23,9 @@ import org.cloudburstmc.protocol.bedrock.packet.EntityEventPacket;
 import org.cloudburstmc.protocol.bedrock.packet.UpdateAttributesPacket;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.boss.CloudStandaloneBossBar;
+import org.cloudburstmc.server.entity.data.CloudEnderDragonData;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.network.NetworkUtils;
+import org.cloudburstmc.server.network.NetworkEntityAttribute;
 
 import java.util.Arrays;
 import java.util.List;
@@ -35,9 +35,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.STRUCTURAL_INTEGRITY;
 
 public class EntityEnderDragon extends EntityHostile implements EnderDragon {
-
-    private static final String TAG_DRAGON_DEATH_TIME = "DragonDeathTime";
-    private static final String TAG_DRAGON_DEATH_EXPERIENCE = "DragonDeathExperience";
 
     private static final float BOSS_BAR_RANGE = 192;
 
@@ -49,13 +46,16 @@ public class EntityEnderDragon extends EntityHostile implements EnderDragon {
     private static final int AMBIENT_SOUND_DELAY_RANGE = 200;
 
     private BossBar bossBar;
+    private boolean ownsBossBar;
     private boolean dying;
-    private int dragonDeathTime;
-    private int deathExperience;
     private int ambientSoundDelay;
 
+    private final CloudEnderDragonData persistenceState;
+
     public EntityEnderDragon(EntityType<EnderDragon> type, Location location) {
-        super(type, location);
+        CloudEnderDragonData state = new CloudEnderDragonData();
+        super(type, location, state);
+        this.persistenceState = state;
     }
 
     @Override
@@ -74,24 +74,29 @@ public class EntityEnderDragon extends EntityHostile implements EnderDragon {
     }
 
     @Override
-    public void initEntity() {
+    protected void initEntity() {
         super.initEntity();
         this.noPhysics = true;
-        this.setImmobile();
-        this.setMaxHealth(200);
+        this.setImmobile(true);
+        this.setDefaultMaxHealth(200);
         this.setHealth(this.getMaxHealth());
-        this.bossBar = this.getLevel().getDimension() == CloudLevel.DIMENSION_THE_END
-                ? this.getLevel().getEndFight().getBossBar()
-                : new CloudStandaloneBossBar(
+        this.ownsBossBar = this.getLevel().getDimension() != CloudLevel.DIMENSION_THE_END;
+        this.bossBar = this.ownsBossBar
+                ? new CloudStandaloneBossBar(
                         Component.translatable("entity.ender_dragon.name"),
                         BossBarColor.PURPLE,
-                        BossBarStyle.SOLID);
+                        BossBarStyle.SOLID)
+                : this.getLevel().getEndFight().getBossBar();
         this.bossBar.setProgress(1);
         this.ambientSoundDelay = INITIAL_AMBIENT_SOUND_DELAY;
     }
 
     @Override
     public void setHealth(float health) {
+        if (this.dying && health > 0 && Float.isFinite(health)) {
+            return;
+        }
+
         if (health == 0 && this.isAlive() && !this.dying) {
             this.beginDeath();
             return;
@@ -111,7 +116,7 @@ public class EntityEnderDragon extends EntityHostile implements EnderDragon {
     }
 
     @Override
-    public String getName() {
+    protected String getDefaultName() {
         return "EnderDragon";
     }
 
@@ -121,29 +126,39 @@ public class EntityEnderDragon extends EntityHostile implements EnderDragon {
     }
 
     @Override
-    public void loadAdditionalData(NbtMap tag) {
-        super.loadAdditionalData(tag);
-        tag.listenForInt(TAG_DRAGON_DEATH_TIME, dragonDeathTime -> {
-            this.dragonDeathTime = dragonDeathTime;
-            this.dying = dragonDeathTime > 0;
-        });
-        this.deathExperience = tag.getInt(TAG_DRAGON_DEATH_EXPERIENCE, this.getExperienceReward());
+    protected CloudEnderDragonData data() {
+        return this.persistenceState;
     }
 
     @Override
-    public void saveAdditionalData(NbtMapBuilder tag) {
-        super.saveAdditionalData(tag);
-        tag.putInt(TAG_DRAGON_DEATH_TIME, this.dragonDeathTime);
-        tag.putInt(TAG_DRAGON_DEATH_EXPERIENCE, this.deathExperience);
+    protected void loadCustom(NbtMap tag) {
+        if (tag.containsKey("DragonDeathTime")) {
+            this.data().setDragonDeathTime(getInt(tag, "DragonDeathTime", this.data().getDragonDeathTime()));
+        }
+
+        this.dying = this.data().getDragonDeathTime() > 0 || getFloat(tag, "Health", this.getHealth()) == 0f;
+        if (tag.containsKey("DragonDeathExperience")) {
+            this.data().setDragonDeathExperience(getInt(tag, "DragonDeathExperience", this.data().getDragonDeathExperience()));
+        } else {
+            this.data().setDragonDeathExperience(this.getExperienceReward());
+        }
+
+        super.loadCustom(tag);
+
+        if (this.dying) {
+            this.health = 0f;
+            this.data.set(STRUCTURAL_INTEGRITY, 1);
+            this.setHealth(0f);
+        }
     }
 
     @Override
-    public boolean onUpdate(int currentTick) {
+    protected boolean tickEntity(int currentTick, int elapsedTicks) {
         if (this.dying) {
             return tickDeath();
         }
 
-        if (!super.onUpdate(currentTick)) {
+        if (!super.tickEntity(currentTick, elapsedTicks)) {
             return false;
         }
 
@@ -190,21 +205,22 @@ public class EntityEnderDragon extends EntityHostile implements EnderDragon {
 
     @Override
     protected void dropDeathExperience(int experience) {
-        this.deathExperience = experience;
+        this.data().setDragonDeathExperience(experience);
     }
 
     private int getExperienceReward() {
-        return this.getLevel().getDimension() == CloudLevel.DIMENSION_THE_END
-                ? this.getLevel().getEndFight().getDragonExperienceReward() : 500;
+        CloudLevel level = this.getLevel();
+        return level != null && level.getDimension() == CloudLevel.DIMENSION_THE_END
+                ? level.getEndFight().getDragonExperienceReward() : 500;
     }
 
     private void beginDeath() {
         EntityDeathEvent event = this.createDeathEvent();
-        if (!this.prepareDeath(event)) {
+        if (this.shouldAbortDeath(event)) {
             return;
         }
 
-        this.deathExperience = event.getDroppedExperience();
+        this.data().setDragonDeathExperience(event.getDroppedExperience());
         this.dying = true;
         this.health = 0;
         this.data.set(STRUCTURAL_INTEGRITY, 1);
@@ -214,35 +230,55 @@ public class EntityEnderDragon extends EntityHostile implements EnderDragon {
     }
 
     private boolean tickDeath() {
-        this.dragonDeathTime++;
-        if (this.dragonDeathTime == 1) {
+        this.data().setDragonDeathTime(this.data().getDragonDeathTime() + 1);
+        int deathTime = this.data().getDragonDeathTime();
+        int deathExperience = this.data().getDragonDeathExperience();
+        if (deathTime == 1) {
             this.getLevel().addLevelSoundEvent(this.getPosition(), SoundEvent.DEATH, -1, this.getType(), false, false);
         }
 
         if (this.getLevel().getGameRules().get(GameRules.DO_MOB_LOOT)
-                && this.dragonDeathTime > EXPERIENCE_START_TICK
-                && this.dragonDeathTime % EXPERIENCE_INTERVAL == 0) {
-            this.getLevel().dropExpOrb(this.getPosition(), (int) Math.floor(this.deathExperience * 0.08));
+                && deathTime > EXPERIENCE_START_TICK
+                && deathTime % EXPERIENCE_INTERVAL == 0) {
+            this.getLevel().dropExpOrb(this.getPosition(), (int) Math.floor(deathExperience * 0.08));
         }
 
-        if (this.getLevel().getGameRules().get(GameRules.DO_MOB_LOOT) && this.dragonDeathTime == DEATH_DURATION) {
-            this.getLevel().dropExpOrb(this.getPosition(), (int) Math.floor(this.deathExperience * 0.2));
+        if (this.getLevel().getGameRules().get(GameRules.DO_MOB_LOOT) && deathTime == DEATH_DURATION) {
+            this.getLevel().dropExpOrb(this.getPosition(), (int) Math.floor(deathExperience * 0.2));
         }
 
-        if (this.dragonDeathTime < DEATH_DURATION) {
+        if (deathTime < DEATH_DURATION) {
             return true;
         }
 
         this.bossBar.setProgress(0);
-        this.bossBar.removeAll();
+
+        if (!this.ownsBossBar) {
+            this.bossBar.removeAll();
+        }
 
         if (this.getLevel().getDimension() == CloudLevel.DIMENSION_THE_END) {
             this.getLevel().getEndFight().onDragonKilled(this);
         }
 
         this.despawnFromAll();
-        this.close();
+        this.remove(EntityRemoveCause.DEATH);
         return false;
+    }
+
+    @Override
+    public void remove(EntityRemoveCause cause) {
+        if (this.isClosed()) {
+            return;
+        }
+
+        try {
+            super.remove(cause);
+        } finally {
+            if (this.ownsBossBar) {
+                this.bossBar.removeAll();
+            }
+        }
     }
 
     private void tickAmbientSound() {
@@ -272,11 +308,7 @@ public class EntityEnderDragon extends EntityHostile implements EnderDragon {
     }
 
     private AttributeData createHealthAttribute() {
-        Attribute health = Attribute.getAttribute(Attribute.MAX_HEALTH)
-                .setMaxValue(this.getMaxHealth())
-                .setDefaultValue(this.getMaxHealth())
-                .setValue(this.getHealth());
-        return NetworkUtils.attributeToNetwork(health);
+        return NetworkEntityAttribute.encodeHealth(this.getHealth(), this.getMaxHealth());
     }
 
     private void broadcastHealth() {

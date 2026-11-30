@@ -34,7 +34,9 @@ The compiled JAR can be found in the `server/build/libs` directory.
 
 ## Running
 
-Simply run `java -jar Cloudburst.jar`.
+Cloudburst requires Java 25. Run `java -jar Cloudburst.jar`.
+
+Run `java -jar Cloudburst.jar --help` to list the launch options, such as `--language`, `--data-dir` and `--log-level`.
 
 ## Plugin API
 
@@ -48,7 +50,7 @@ Run from the repo root:
 docker compose -f server/docker-compose.yml up -d
 ```
 
-The default language is `en_US`. To change it, append `--language <locale>` to the command.
+The server first starts in `en_US`, which sets the language of the configuration it creates. To pick another language or pass other launch options, set `command` for the `cloudburst` service in `server/docker-compose.yml`, such as `command: ["--language", "de_DE"]`.
 
 Server data is persisted in the `cloudburst-data` named volume. To access the interactive console after starting:
 
@@ -56,9 +58,20 @@ Server data is persisted in the `cloudburst-data` named volume. To access the in
 docker attach cloudburst
 ```
 
+## Translations
+
+Cloudburst is translated on [Weblate](https://translate.opencollab.dev/projects/cloudburst/).
+To translate, sign in there and pick a language. Translation changes reach `develop` through a pull request from the `weblate` branch.
+
+Translations live in `server/src/main/resources/locale/cloudburst`:
+
+- `texts` holds server messages and `configs` holds comments for the generated configuration files.
+- `en_US.lang` in each folder is the source. Add or change English text there in a pull request.
+- Change other languages on Weblate only. Edits to them in the repository conflict with Weblate.
+
 ## Contributing
 
-Please read the [CONTRIBUTING](.github/CONTRIBUTING.md) guide before submitting any issue. Issues with insufficient information or in the wrong format will be closed and will not be reviewed.
+Read the [contributing guide](.github/CONTRIBUTING.md) before opening an issue or pull request.
 
 ## Licence
 

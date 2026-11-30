@@ -127,6 +127,11 @@ public class BlockComponents {
     public static final ComponentType<ColorBlockHandler> GET_COLOR = ComponentType.of("get_color", ColorBlockHandler.class);
 
     /**
+     * Reads a block's analog output independently of its normal redstone signal.
+     */
+    public static final ComponentType<ComparatorOutputHandler> GET_COMPARATOR_OUTPUT = ComponentType.of("get_comparator_output", ComparatorOutputHandler.class);
+
+    /**
      * TODO: Implement block description queries.
      */
     public static final ComponentType<DescriptionBlockHandler> GET_DESCRIPTION_ID = ComponentType.of("get_description_id", DescriptionBlockHandler.class);
@@ -148,9 +153,14 @@ public class BlockComponents {
     public static final ComponentType<BlockExperienceHandler> GET_EXPERIENCE = ComponentType.of("get_experience", BlockExperienceHandler.class);
 
     /**
-     * Resolves item drops for explosions using the supplied loot context. Does not spawn items.
+     * Resolves explosion drops, including applicable game rules, without spawning items.
      */
     public static final ComponentType<BlockLootHandler> GET_EXPLOSION_LOOT = ComponentType.of("get_explosion_loot", BlockLootHandler.class);
+
+    /**
+     * Whether explosion yield reduces this block's loot.
+     */
+    public static final ComponentType<BooleanBlockHandler> EXPLOSION_LOOT_DECAYS = ComponentType.of("explosion_loot_decays", BooleanBlockHandler.class);
 
     /**
      * Resolves the damage source used when a falling entity carrying this block lands on another entity.
@@ -185,6 +195,11 @@ public class BlockComponents {
     public static final ComponentType<BlockLootHandler> GET_LOOT = ComponentType.of("get_loot", BlockLootHandler.class);
 
     /**
+     * Returns the loot that survives breaking the block in creative mode.
+     */
+    public static final ComponentType<BlockLootHandler> GET_CREATIVE_LOOT = ComponentType.of("get_creative_loot", BlockLootHandler.class);
+
+    /**
      * Resolves the color used to render this block on a map.
      */
     public static final ComponentType<MapColorHandler> GET_MAP_COLOR = ComponentType.of("get_map_color", MapColorHandler.class);
@@ -205,6 +220,16 @@ public class BlockComponents {
     public static final ComponentType<RedstoneSignalHandler> GET_REDSTONE_SIGNAL = ComponentType.of("get_redstone_signal", RedstoneSignalHandler.class);
 
     /**
+     * The ordinary block type an infested block reverts to.
+     */
+    public static final ComponentType<BlockType> INFESTATION_HOST = ComponentType.of("infestation_host", BlockType.class);
+
+    /**
+     * The block type a compatible host becomes when infested.
+     */
+    public static final ComponentType<BlockType> INFESTED_VARIANT = ComponentType.of("infested_variant", BlockType.class);
+
+    /**
      * Checks whether the supplied item is allowed to break a block. This is separate from mining speed and loot eligibility.
      */
     public static final ComponentType<CanBreakBlockHandler> IS_BREAKABLE = ComponentType.of("is_breakable", CanBreakBlockHandler.class);
@@ -219,6 +244,11 @@ public class BlockComponents {
      * This does not require a full collision cube or a sturdy face.
      */
     public static final ComponentType<BooleanBlockStateHandler> IS_SOLID_SUPPORT = ComponentType.of("is_solid_support", BooleanBlockStateHandler.class);
+
+    /**
+     * Selects the instrument this block contributes when placed above or below a note block.
+     */
+    public static final ComponentType<NoteBlockInstrument> NOTE_BLOCK_INSTRUMENT = ComponentType.of("note_block_instrument", NoteBlockInstrument.class);
 
     /**
      * TODO: Implement block pick eligibility checks.
@@ -296,7 +326,7 @@ public class BlockComponents {
     /**
      * Handles a projectile hitting a block.
      */
-    public static final ComponentType<EntityBlockHandler> ON_PROJECTILE_HIT = ComponentType.of("on_projectile_hit", EntityBlockHandler.class);
+    public static final ComponentType<ProjectileHitBlockHandler> ON_PROJECTILE_HIT = ComponentType.of("on_projectile_hit", ProjectileHitBlockHandler.class);
 
     /**
      * Handles a randomly selected tick for a block type with {@link #CAN_RANDOM_TICK} enabled.
@@ -323,6 +353,11 @@ public class BlockComponents {
      * TODO: Implement entity standing callbacks.
      */
     public static final ComponentType<EntityBlockHandler> ON_STAND_ON = ComponentType.of("on_stand_on", EntityBlockHandler.class);
+
+    /**
+     * Handles the start of mining. Creative instant breaking does not call this handler.
+     */
+    public static final ComponentType<EntityBlockHandler> ON_START_MINING = ComponentType.of("on_start_mining", EntityBlockHandler.class);
 
     /**
      * TODO: Implement entity step-off callbacks.

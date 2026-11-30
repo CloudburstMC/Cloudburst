@@ -1,32 +1,33 @@
 package org.cloudburstmc.server.entity.misc;
 
-import lombok.Setter;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockChange;
 import org.cloudburstmc.api.block.BlockComponents;
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.block.component.FallingBlockDropHandler;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
+import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.entity.misc.FallingBlock;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
+import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.event.entity.EntitySpawnEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.sound.SoundType;
+import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
-import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.block.BlockStateCodec;
 import org.cloudburstmc.server.block.component.FallingBlockHandlers;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.entity.data.CloudFallingBlockData;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 
 import java.util.List;
@@ -38,31 +39,43 @@ import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.MOVING;
 
 public class EntityFallingBlock extends CloudEntity implements FallingBlock {
 
+    public SoundType getLandingSound() {
+        String id = this.data().getLandingSound();
+        return id == null ? null : SoundType.of(Identifier.parse(id));
+    }
+
+    public void setLandingSound(SoundType sound) {
+        this.data().setLandingSound(sound == null ? null : sound.getId().toString());
+    }
+
+    public SoundType getBreakSound() {
+        String id = this.data().getBreakSound();
+        return id == null ? null : SoundType.of(Identifier.parse(id));
+    }
+
+    public void setBreakSound(SoundType sound) {
+        this.data().setBreakSound(sound == null ? null : sound.getId().toString());
+    }
+
     private static final int OUTSIDE_LEVEL_TIMEOUT = 100;
     private static final int MAX_LIFETIME = 600;
     private static final int SETTLED_REMOVAL_DELAY = 3;
 
-    private BlockState blockState = BlockStates.SAND;
-
-    @Setter
-    private SoundType landingSound;
-
-    @Setter
-    private SoundType breakSound;
-
-    private int time;
-    private boolean dropItem = true;
-    private boolean cancelDrop;
-    private boolean hurtEntities;
-    private float damagePerBlock;
-    private int maximumDamage = 40;
-    private boolean autoExpire = true;
-
     private boolean landingPending;
+    private float landingDistance;
     private int settledRemovalDelay;
 
+    private final CloudFallingBlockData persistenceState;
+
     public EntityFallingBlock(EntityType<FallingBlock> type, Location location) {
-        super(type, location);
+        CloudFallingBlockData state = new CloudFallingBlockData();
+        super(type, location, state);
+        this.persistenceState = state;
+    }
+
+    @Override
+    protected CloudFallingBlockData data() {
+        return this.persistenceState;
     }
 
     @Override
@@ -123,120 +136,98 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
     }
 
     @Override
-    protected boolean applyDamage(CloudEntityDamageEvent source) {
-        return source.getDamageType() == DamageTypes.OUT_OF_WORLD && super.applyDamage(source);
+    protected boolean applyDamage(CloudEntityDamageEvent event) {
+        return event.getDamageType() == DamageTypes.OUT_OF_WORLD && super.applyDamage(event);
     }
 
     @Override
-    public void loadAdditionalData(NbtMap tag) {
-        super.loadAdditionalData(tag);
+    protected void loadCustom(NbtMap tag) {
+        super.loadCustom(tag);
 
         if (!tag.containsKey("BlockState")) {
-            this.close();
+            this.remove(EntityRemoveCause.DISCARD);
             return;
         }
 
         this.setBlockState(BlockStateCodec.read(tag.getCompound("BlockState")));
-        this.time = tag.getInt("Time");
-        this.dropItem = !tag.containsKey("DropItem") || tag.getBoolean("DropItem");
-        this.cancelDrop = tag.getBoolean("CancelDrop");
-        this.hurtEntities = tag.getBoolean("HurtEntities");
-        this.damagePerBlock = tag.getFloat("DamagePerBlock");
-        this.maximumDamage = tag.containsKey("MaximumDamage") ? tag.getInt("MaximumDamage") : 40;
-        this.autoExpire = !tag.containsKey("AutoExpire") || tag.getBoolean("AutoExpire");
+        this.data().setTime(tag.getInt("Time"));
+        this.data().setDropItem(!tag.containsKey("DropItem") || tag.getBoolean("DropItem"));
+        this.data().setCancelDrop(tag.getBoolean("CancelDrop"));
+        this.data().setHurtEntities(tag.getBoolean("HurtEntities"));
+        this.data().setDamagePerBlock(tag.getFloat("DamagePerBlock"));
+        this.data().setMaximumDamage(tag.containsKey("MaximumDamage") ? tag.getInt("MaximumDamage") : 40);
+        this.data().setAutoExpire(!tag.containsKey("AutoExpire") || tag.getBoolean("AutoExpire"));
 
         if (tag.containsKey("LandingSound")) {
-            this.landingSound = SoundType.of(Identifier.parse(tag.getString("LandingSound")));
+            this.setLandingSound(SoundType.of(Identifier.parse(tag.getString("LandingSound"))));
         }
 
         if (tag.containsKey("BreakSound")) {
-            this.breakSound = SoundType.of(Identifier.parse(tag.getString("BreakSound")));
-        }
-    }
-
-    @Override
-    public void saveAdditionalData(NbtMapBuilder tag) {
-        super.saveAdditionalData(tag);
-
-        tag.putCompound("BlockState", BlockPalette.INSTANCE.getDefinition(this.blockState).getState());
-        tag.putInt("Time", this.time);
-        tag.putBoolean("DropItem", this.dropItem);
-        tag.putBoolean("CancelDrop", this.cancelDrop);
-        tag.putBoolean("HurtEntities", this.hurtEntities);
-        tag.putFloat("DamagePerBlock", this.damagePerBlock);
-        tag.putInt("MaximumDamage", this.maximumDamage);
-        tag.putBoolean("AutoExpire", this.autoExpire);
-
-        if (this.landingSound != null) {
-            tag.putString("LandingSound", this.landingSound.getId().toString());
-        }
-
-        if (this.breakSound != null) {
-            tag.putString("BreakSound", this.breakSound.getId().toString());
+            this.setBreakSound(SoundType.of(Identifier.parse(tag.getString("BreakSound"))));
         }
     }
 
     @Override
     public BlockState getBlockState() {
-        return this.blockState;
+        return this.data().getBlockState();
     }
 
     @Override
     public void setBlockState(BlockState blockState) {
-        this.blockState = Objects.requireNonNull(blockState, "blockState");
+        this.data().setBlockState(Objects.requireNonNull(blockState, "blockState"));
         this.updateBlockMetadata();
     }
 
     @Override
     public boolean doesDropItem() {
-        return this.dropItem;
+        return this.data().isDropItem();
     }
 
     @Override
     public void setDropItem(boolean dropItem) {
-        this.dropItem = dropItem;
+        this.data().setDropItem(dropItem);
     }
 
     @Override
     public boolean isDropCancelled() {
-        return this.cancelDrop;
+        return this.data().isCancelDrop();
     }
 
     @Override
     public void setDropCancelled(boolean cancelDrop) {
-        this.cancelDrop = cancelDrop;
+        this.data().setCancelDrop(cancelDrop);
     }
 
     @Override
     public boolean canHurtEntities() {
-        return this.hurtEntities;
+        return this.data().isHurtEntities();
     }
 
     @Override
     public void setHurtEntities(boolean hurtEntities) {
-        this.hurtEntities = hurtEntities;
+        this.data().setHurtEntities(hurtEntities);
     }
 
     @Override
     public float getDamagePerBlock() {
-        return this.damagePerBlock;
+        return this.data().getDamagePerBlock();
     }
 
     @Override
     public void setDamagePerBlock(float damagePerBlock) {
-        if (damagePerBlock < 0) {
-            throw new IllegalArgumentException("damagePerBlock must not be negative");
+        if (!(damagePerBlock >= 0)) {
+            throw new IllegalArgumentException("damagePerBlock must be non-negative");
         }
 
-        this.damagePerBlock = damagePerBlock;
+        this.data().setDamagePerBlock(damagePerBlock);
         if (damagePerBlock > 0) {
-            this.hurtEntities = true;
+            this.data().setHurtEntities(true);
         }
     }
 
     @Override
     public int getMaximumDamage() {
-        return this.maximumDamage;
+        return this.data().getMaximumDamage();
     }
 
     @Override
@@ -245,17 +236,17 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
             throw new IllegalArgumentException("maximumDamage must not be negative");
         }
 
-        this.maximumDamage = maximumDamage;
+        this.data().setMaximumDamage(maximumDamage);
     }
 
     @Override
     public boolean doesAutoExpire() {
-        return this.autoExpire;
+        return this.data().isAutoExpire();
     }
 
     @Override
     public void setAutoExpire(boolean autoExpire) {
-        this.autoExpire = autoExpire;
+        this.data().setAutoExpire(autoExpire);
     }
 
     public boolean isUnsettled() {
@@ -270,7 +261,7 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
                 return false;
             }
 
-            this.time++;
+            this.data().setTime(this.data().getTime() + 1);
             this.applyGravityAndMove();
             return true;
         });
@@ -284,44 +275,38 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
     }
 
     @Override
-    public boolean onUpdate(int currentTick) {
-        if (this.closed) {
+    protected boolean tickEntity(int currentTick, int elapsedTicks) {
+        if (this.isClosed()) {
             return false;
         }
 
-        int tickDiff = currentTick - this.lastUpdate;
-        if (tickDiff <= 0) {
-            return true;
-        }
-
-        this.lastUpdate = currentTick;
-        return this.tickFallingBlock(tickDiff);
+        return this.tickFallingBlock(elapsedTicks);
     }
 
-    private boolean tickFallingBlock(int tickDiff) {
+    private boolean tickFallingBlock(int elapsedTicks) {
         if (this.settledRemovalDelay > 0) {
-            this.settledRemovalDelay -= tickDiff;
+            this.settledRemovalDelay -= elapsedTicks;
             if (this.settledRemovalDelay <= 0) {
-                this.close();
+                this.remove(EntityRemoveCause.ENTER_BLOCK);
             }
             return true;
         }
 
         if (this.landingPending) {
-            this.land(this.getPosition().toInt());
+            this.land(this.getPosition().toInt(), this.landingDistance);
             return true;
         }
 
-        boolean updated = this.entityBaseTick(tickDiff);
+        boolean updated = this.entityBaseTick(elapsedTicks);
         if (!this.isAlive()) {
             return updated;
         }
 
-        this.time += tickDiff;
+        this.data().setTime(this.data().getTime() + elapsedTicks);
         this.applyGravityAndMove();
 
         Vector3i position = this.getPosition().toInt();
-        if (this.onGround) {
+        if (this.isOnGround()) {
             this.motion = Vector3f.ZERO;
             this.updateMovement();
             this.landingPending = true;
@@ -330,7 +315,7 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
 
         if (this.hasExpired(position)) {
             this.dropBlockItem(FallingBlockHandlers.BLOCK_ITEM_DROP);
-            this.close();
+            this.remove(EntityRemoveCause.DESPAWN);
             return true;
         }
 
@@ -346,40 +331,44 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
     }
 
     private boolean hasExpired(Vector3i position) {
-        if (!this.autoExpire) {
+        if (!this.data().isAutoExpire()) {
             return false;
         }
 
         boolean outsideLevel = position.getY() < this.level.getMinHeight() || position.getY() >= this.level.getMaxHeight();
-        return this.time > MAX_LIFETIME || this.time > OUTSIDE_LEVEL_TIMEOUT && outsideLevel;
+        return this.data().getTime() > MAX_LIFETIME || this.data().getTime() > OUTSIDE_LEVEL_TIMEOUT && outsideLevel;
     }
 
-    private void land(Vector3i position) {
+    @Override
+    protected void onLanding(float fallDistance) {
+        this.landingDistance = fallDistance;
+    }
+
+    private void land(Vector3i position, float fallDistance) {
         Block target = this.level.getBlock(position);
-        this.damageEntities();
+        this.damageEntities(fallDistance);
 
-        float distance = Math.max(this.fallDistance, this.highestPosition - this.getY());
         this.level.getServer().getBlockRegistry()
-                .requireComponent(this.blockState.getType(), BlockComponents.ON_FALLING_LAND)
-                .execute(this, target, distance);
+                .requireComponent(this.data().getBlockState().getType(), BlockComponents.ON_FALLING_LAND)
+                .execute(this, target, fallDistance);
 
-        if (this.cancelDrop) {
-            this.close();
+        if (this.data().isCancelDrop()) {
+            this.remove(EntityRemoveCause.DROP);
             return;
         }
 
         if (this.level.getServer().getBlockRegistry()
-                .requireComponent(this.blockState.getType(), BlockComponents.BREAKS_ON_LANDING)) {
-            this.close();
+                .requireComponent(this.data().getBlockState().getType(), BlockComponents.BREAKS_ON_LANDING)) {
+            this.remove(EntityRemoveCause.DROP);
             this.breakBlock();
             return;
         }
 
         List<BlockChange> changes = List.copyOf(this.level.getServer().getBlockRegistry()
-                .requireComponent(this.blockState.getType(), BlockComponents.RESOLVE_FALLING_PLACEMENT)
-                .execute(this.blockState, target));
+                .requireComponent(this.data().getBlockState().getType(), BlockComponents.RESOLVE_FALLING_PLACEMENT)
+                .execute(this.data().getBlockState(), target));
         if (changes.isEmpty()) {
-            this.close();
+            this.remove(EntityRemoveCause.DROP);
             this.breakBlock();
             return;
         }
@@ -388,13 +377,13 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
             EntityChangeBlockEvent event = new EntityChangeBlockEvent(this, change.block(), change.newState());
             this.server.getEventManager().fire(event);
             if (event.isCancelled()) {
-                this.close();
+                this.remove(EntityRemoveCause.DISCARD);
                 return;
             }
         }
 
         if (!this.level.placeBlocksFromFallingEntity(changes, this)) {
-            this.close();
+            this.remove(EntityRemoveCause.DROP);
             this.breakBlock();
             return;
         }
@@ -404,56 +393,56 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
         this.playLandingSound(position);
     }
 
-    private void damageEntities() {
-        if (!this.hurtEntities || this.damagePerBlock <= 0) {
+    private void damageEntities(float fallDistance) {
+        if (!this.data().isHurtEntities() || this.data().getDamagePerBlock() <= 0) {
             return;
         }
 
-        float distance = Math.max(this.fallDistance, this.highestPosition - this.getY());
-        int effectiveDistance = (int) Math.ceil(distance - 1);
-        float damage = Math.min((float) Math.floor(effectiveDistance * this.damagePerBlock), this.maximumDamage);
+        int effectiveDistance = (int) Math.ceil(fallDistance - 1);
+        float damage = Math.min((float) Math.floor(effectiveDistance * this.data().getDamagePerBlock()), this.data().getMaximumDamage());
         if (damage <= 0) {
             return;
         }
 
         DamageSource source = this.level.getServer().getBlockRegistry()
-                .requireComponent(this.blockState.getType(), BlockComponents.GET_FALLING_DAMAGE_SOURCE)
+                .requireComponent(this.data().getBlockState().getType(), BlockComponents.GET_FALLING_DAMAGE_SOURCE)
                 .execute(this);
 
-        for (Entity entity : this.level.getCollidingEntities(this.getBoundingBox())) {
-            if (entity != this) {
-                entity.damage(damage, source);
+        for (Entity entity : this.level.getNearbyEntities(this, this.getBoundingBox())) {
+            if (entity instanceof LivingEntity living && living.isAlive()
+                    && !(living instanceof Player player && (player.isCreative() || player.isSpectator()))) {
+                living.damage(damage, source);
             }
         }
     }
 
     private void playLandingSound(Vector3i position) {
-        if (this.landingSound != null) {
-            this.level.playSound(position, this.landingSound);
+        if (this.getLandingSound() != null) {
+            this.level.playSound(position, this.getLandingSound());
         }
     }
 
     private void breakBlock() {
         this.dropBlockItem(this.level.getServer().getBlockRegistry()
-                .requireComponent(this.blockState.getType(), BlockComponents.GET_FALLING_BREAK_DROP));
+                .requireComponent(this.data().getBlockState().getType(), BlockComponents.GET_FALLING_BREAK_DROP));
 
-        if (this.breakSound != null) {
-            this.level.playSound(this.getPosition(), this.breakSound);
+        if (this.getBreakSound() != null) {
+            this.level.playSound(this.getPosition(), this.getBreakSound());
         }
     }
 
     private void dropBlockItem(FallingBlockDropHandler drops) {
-        if (this.cancelDrop || !this.dropItem || !this.level.getGameRules().get(GameRules.DO_ENTITY_DROPS)) {
+        if (this.data().isCancelDrop() || !this.data().isDropItem() || !this.level.getGameRules().get(GameRules.DO_ENTITY_DROPS)) {
             return;
         }
 
-        ItemStack item = drops.execute(this.blockState);
+        ItemStack item = drops.execute(this.data().getBlockState());
         if (!item.isEmpty()) {
             this.level.dropItem(this.getPosition(), item);
         }
     }
 
     private void updateBlockMetadata() {
-        this.data.set(BLOCK, BlockPalette.INSTANCE.getDefinition(this.blockState));
+        this.data.set(BLOCK, BlockPalette.INSTANCE.getDefinition(this.data().getBlockState()));
     }
 }

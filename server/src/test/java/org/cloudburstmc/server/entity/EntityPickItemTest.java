@@ -2,6 +2,7 @@ package org.cloudburstmc.server.entity;
 
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.EntityTypes;
+import org.cloudburstmc.api.entity.vehicle.BoatType;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
@@ -9,7 +10,6 @@ import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.item.component.SpawnEggComponent;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
-import org.cloudburstmc.api.entity.vehicle.BoatType;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.server.entity.component.PickItemEntityHandlers;
 import org.cloudburstmc.server.entity.vehicle.EntityBoat;
@@ -45,6 +45,7 @@ class EntityPickItemTest {
         assertEquals(ItemTypes.END_CRYSTAL, entity(EntityTypes.ENDER_CRYSTAL).getPickItem(false).getType());
         assertEquals(ItemTypes.ARMOR_STAND, entity(EntityTypes.ARMOR_STAND).getPickItem(false).getType());
         assertEquals(ItemTypes.PAINTING, entity(EntityTypes.PAINTING).getPickItem(false).getType());
+        assertEquals(ItemTypes.LEAD, entity(EntityTypes.LEASH_KNOT).getPickItem(false).getType());
         assertEquals(ItemTypes.TNT_MINECART, entity(EntityTypes.TNT_MINECART).getPickItem(false).getType());
         assertSame(ItemStack.EMPTY, entity(EntityTypes.ARROW).getPickItem(false));
         assertSame(ItemStack.EMPTY, entity(EntityTypes.ITEM).getPickItem(false));
