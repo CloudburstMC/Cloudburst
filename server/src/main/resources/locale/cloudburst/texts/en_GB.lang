@@ -101,3 +101,4 @@ cloudburst.resources.zip.not-found=File '%1$2s' is not found
 cloudburst.resources.zip.no-manifest='manifest.json' is not found
 cloudburst.resources.zip.invalid-manifest='manifest.json' is invalid or incomplete
 cloudburst.command.generic.permission=You do not have permission to use this command
+cloudburst.command.gamemode.failed=Could not change the game mode of %1$2s
