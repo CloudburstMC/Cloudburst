@@ -246,7 +246,8 @@ class DripleafBlockHandlersTest {
                 EntityInsideBlockEvent.class, PlayerInteractEvent.class, EntityChangeBlockEvent.class)) {
             BlockTestWorld world = world();
             world.setState(POSITION, HEAD);
-            world.onEvent(type, event -> event.setCancelled(true));
+            world.onEvent(type, event -> assertInstanceOf(org.cloudburstmc.api.event.Cancellable.class, event)
+                    .cancellation().cancel());
 
             EntityInsideBlockScanner.applyEffects(world.block(POSITION), standingPlayer(), true);
             assertSame(HEAD, world.state(POSITION));
@@ -279,7 +280,7 @@ class DripleafBlockHandlersTest {
     void cancellingProjectileChangesPreservesTheSupportingLeaf() {
         BlockTestWorld world = world();
         world.setState(POSITION, HEAD);
-        world.onEvent(EntityChangeBlockEvent.class, event -> event.setCancelled(true));
+        world.onEvent(EntityChangeBlockEvent.class, event -> event.cancellation().cancel());
         Entity projectile = InterfaceProxy.create(Entity.class, Map.of("getType", EntityTypes.ARROW));
 
         BigDripleafBlockHandlers.ON_PROJECTILE_HIT.execute(

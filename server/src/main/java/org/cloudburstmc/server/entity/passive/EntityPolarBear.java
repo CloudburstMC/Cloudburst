@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityPolarBear extends Animal implements PolarBear {
 
     public EntityPolarBear(EntityType<PolarBear> type, Location location) {

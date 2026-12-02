@@ -76,4 +76,29 @@ class EntityLandingTest {
         entity.resetFallDistance();
         return entity;
     }
+
+    @Test
+    void clearsTheTrajectoryBeforeLandingCallbacksAndKeepsTheirNewFallState() {
+        float[] observed = {-1, -1};
+        CloudEntity entity = new CloudEntity(EntityTypes.PIG,
+                Location.from(Vector3f.from(0, 10, 0), InterfaceProxy.create(Level.class))) {
+            @Override
+            protected void onLanding(float distance) {
+                observed[0] = distance;
+                observed[1] = this.getFallDistance();
+                this.setFallDistance(2);
+            }
+        };
+        entity.position = Vector3f.from(0, 10, 0);
+        entity.resetFallDistance();
+        entity.position = Vector3f.from(0, 6, 0);
+        entity.updateFallState(true);
+
+        assertEquals(4, observed[0]);
+        assertEquals(0, observed[1]);
+        assertEquals(2, entity.getFallDistance());
+        entity.position = Vector3f.from(0, 5, 0);
+        entity.updateFallState(false);
+        assertEquals(3, entity.getFallDistance());
+    }
 }

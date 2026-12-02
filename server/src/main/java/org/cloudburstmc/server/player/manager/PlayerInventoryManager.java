@@ -76,7 +76,7 @@ public class PlayerInventoryManager {
             screen.setup();
             InventoryOpenEvent event = new InventoryOpenEvent(screen);
             this.player.getServer().getEventManager().fire(event);
-            if (event.isCancelled() || !this.player.isConnected() || !screen.canOpen()) {
+            if (event.cancellation().isCancelled() || !this.player.isConnected() || !screen.canOpen()) {
                 return;
             }
 

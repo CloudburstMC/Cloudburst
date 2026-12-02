@@ -125,7 +125,7 @@ public class EntityLightningBolt extends CloudEntity implements LightningBolt {
 
         BlockIgniteEvent event = new BlockIgniteEvent(block, BlockIgniteCause.LIGHTNING, this, null);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || this.isClosed() || this.visualOnly || this.level != block.getLevel()) {
+        if (event.cancellation().isCancelled() || this.isClosed() || this.visualOnly || this.level != block.getLevel()) {
             return;
         }
 

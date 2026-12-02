@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
@@ -12,7 +11,7 @@ import java.util.Objects;
  * <p>This is a high-frequency event. Cancelling it can leave blocks in states
  * that their normal survival rules do not permit.</p>
  */
-public class BlockPhysicsEvent extends BlockEvent implements Cancellable {
+public class BlockPhysicsEvent extends CancellableBlockEvent {
 
     private final BlockState changedState;
     private final Block sourceBlock;

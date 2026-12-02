@@ -331,14 +331,6 @@ public interface Server {
     int getMaxPlayers();
 
     /**
-     * Sets the player limit and persists the setting. Players already online stay connected.
-     *
-     * @param maxPlayers the limit, one or more
-     * @throws IllegalArgumentException if the limit is less than one
-     */
-    void setMaxPlayers(int maxPlayers);
-
-    /**
      * Returns whether the whitelist is enabled. Operators may join without being listed.
      */
     boolean hasWhitelist();

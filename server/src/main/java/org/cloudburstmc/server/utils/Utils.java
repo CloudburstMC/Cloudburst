@@ -7,10 +7,8 @@ import java.io.*;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 public class Utils {
@@ -98,43 +96,6 @@ public class Utils {
             }
             return stringBuilder.toString();
         }
-    }
-
-    public static void copyFile(File from, File to) throws IOException {
-        if (!from.exists()) {
-            throw new FileNotFoundException();
-        }
-        if (from.isDirectory() || to.isDirectory()) {
-            throw new FileNotFoundException();
-        }
-        FileInputStream fi = null;
-        FileChannel in = null;
-        FileOutputStream fo = null;
-        FileChannel out = null;
-        try {
-            if (!to.exists()) {
-                to.createNewFile();
-            }
-            fi = new FileInputStream(from);
-            in = fi.getChannel();
-            fo = new FileOutputStream(to);
-            out = fo.getChannel();
-            in.transferTo(0, in.size(), out);
-        } finally {
-            if (fi != null) fi.close();
-            if (in != null) in.close();
-            if (fo != null) fo.close();
-            if (out != null) out.close();
-        }
-    }
-
-    public static String getExceptionMessage(Throwable e) {
-        StringWriter stringWriter = new StringWriter();
-        try (PrintWriter printWriter = new PrintWriter(stringWriter)) {
-            e.printStackTrace(printWriter);
-            printWriter.flush();
-        }
-        return stringWriter.toString();
     }
 
     public static UUID dataToUUID(String... params) {
@@ -229,18 +190,6 @@ public class Utils {
         }
 
         return newArray;
-    }
-
-    public static <T, U, V> Map<U, V> getOrCreate(Map<T, Map<U, V>> map, T key) {
-        Map<U, V> existing = map.get(key);
-        if (existing == null) {
-            ConcurrentHashMap<U, V> toPut = new ConcurrentHashMap<>();
-            existing = map.putIfAbsent(key, toPut);
-            if (existing == null) {
-                existing = toPut;
-            }
-        }
-        return existing;
     }
 
     public static int toInt(Object number) {

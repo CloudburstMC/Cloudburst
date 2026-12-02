@@ -2,8 +2,6 @@ package org.cloudburstmc.server.level.generator;
 
 /**
  * Creates {@link Generator} instances.
- *
- * @author DaPorkchop_
  */
 @FunctionalInterface
 public interface GeneratorFactory {

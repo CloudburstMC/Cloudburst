@@ -2,13 +2,12 @@ package org.cloudburstmc.api.event.inventory;
 
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.inventory.InventoryScreen;
 
 /**
  * Called before an inventory screen opens. Cancelling prevents it from opening.
  */
-public class InventoryOpenEvent extends InventoryEvent implements Cancellable {
+public class InventoryOpenEvent extends CancellableInventoryEvent {
 
     @Nullable
     private Component titleOverride;

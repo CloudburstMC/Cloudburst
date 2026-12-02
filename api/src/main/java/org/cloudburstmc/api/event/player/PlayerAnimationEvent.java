@@ -1,9 +1,8 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
-public class PlayerAnimationEvent extends PlayerEvent implements Cancellable {
+public class PlayerAnimationEvent extends CancellablePlayerEvent {
 
     private final PlayerAnimationType animationType;
 

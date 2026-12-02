@@ -2,18 +2,16 @@ package org.cloudburstmc.api.event.player;
 
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.api.player.Player;
 
 /**
  * Called when a player's game mode is about to change.
  */
-public final class PlayerGameModeChangeEvent extends PlayerEvent implements Cancellable {
+public class PlayerGameModeChangeEvent extends CancellablePlayerEvent {
 
     private final GameMode newGameMode;
     private final PlayerGameModeChangeCause cause;
-    private boolean cancelled;
     @Nullable
     private Component cancelMessage;
 
@@ -30,16 +28,6 @@ public final class PlayerGameModeChangeEvent extends PlayerEvent implements Canc
         this.newGameMode = newGameMode;
         this.cause = cause;
         this.cancelMessage = cancelMessage;
-    }
-
-    @Override
-    public boolean isCancelled() {
-        return cancelled;
-    }
-
-    @Override
-    public void setCancelled(boolean cancelled) {
-        this.cancelled = cancelled;
     }
 
     /**

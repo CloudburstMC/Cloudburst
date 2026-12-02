@@ -12,7 +12,6 @@ import java.util.stream.Stream;
 /**
  * Allows selecting a block from a pool of options.
  *
- * @author DaPorkchop_
  * @see ConstantBlock
  */
 @JsonDeserialize(using = BlockSelectorDeserializer.class)
@@ -73,8 +72,6 @@ public interface BlockSelector {
 
     /**
      * Represents a single weighted {@link BlockState} in a {@link BlockSelector}.
-     *
-     * @author DaPorkchop_
      */
     interface Entry {
         /**

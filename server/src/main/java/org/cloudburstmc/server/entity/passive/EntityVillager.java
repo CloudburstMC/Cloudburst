@@ -16,9 +16,6 @@ import java.util.Set;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.VARIANT;
 
-/**
- * Created by Pub4Game on 21.06.2016.
- */
 public class EntityVillager extends CloudMob implements Villager {
 
     public static final int PROFESSION_FARMER = 0;

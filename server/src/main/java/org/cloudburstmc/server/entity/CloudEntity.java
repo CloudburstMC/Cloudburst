@@ -149,7 +149,7 @@ public abstract class CloudEntity implements Entity {
     @Nullable Vector3i supportingBlockPosition;
     boolean onGroundNoBlocks;
     @Getter
-    private float highestPosition;
+    private FallTrajectory fallTrajectory = new FallTrajectory(0);
     private float fallDistance;
 
     // Riding
@@ -226,7 +226,7 @@ public abstract class CloudEntity implements Entity {
         this.chunk = this.level.getLoadedChunk(location.getPosition());
 
         this.position = location.getPosition();
-        this.highestPosition = this.position.getY();
+        this.fallTrajectory = new FallTrajectory(this.position.getY());
         this.yaw = location.getYaw();
         this.pitch = location.getPitch();
         this.resetMovementBaseline();
@@ -294,7 +294,7 @@ public abstract class CloudEntity implements Entity {
         try {
             if (event != null) {
                 this.server.getEventManager().fire(event);
-                if (event.isCancelled()) {
+                if (event.cancellation().isCancelled()) {
                     this.remove(EntityRemoveCause.DISCARD);
                     return false;
                 }
@@ -508,7 +508,7 @@ public abstract class CloudEntity implements Entity {
             }
         }
 
-        this.highestPosition = this.getY();
+        this.fallTrajectory = new FallTrajectory(this.getY());
 
         float fallDistance = getFloat(tag, "FallDistance", 0f);
         this.setFallDistance(Float.isFinite(fallDistance) ? Math.max(0, fallDistance) : 0);
@@ -1072,7 +1072,7 @@ public abstract class CloudEntity implements Entity {
         if (this.hasTicked) {
             EntityMotionEvent event = new EntityMotionEvent(this, motion);
             this.server.getEventManager().fire(event);
-            if (event.isCancelled() || this.closed) {
+            if (event.cancellation().isCancelled() || this.closed) {
                 return false;
             }
         }
@@ -1106,7 +1106,7 @@ public abstract class CloudEntity implements Entity {
             this.server.getEventManager().fire(event);
         }
 
-        if (!event.isCancelled() && !this.isClosed()) {
+        if (!event.cancellation().isCancelled() && !this.isClosed()) {
             this.setMotion(this.getMotion().add(event.getKnockback()));
         }
     }
@@ -1158,7 +1158,7 @@ public abstract class CloudEntity implements Entity {
 
         BoundingBox previousBox = this.boundingBox;
         if (this.setPosition(this.position.add(displacement))) {
-            this.highestPosition += displacement.getY();
+            this.fallTrajectory = this.fallTrajectory.translated(displacement.getY());
             this.recordMovement(previousBox, this.boundingBox);
             this.sendAuthoritativeDisplacement();
         }
@@ -1240,7 +1240,7 @@ public abstract class CloudEntity implements Entity {
     }
 
     public boolean canCollideWith(Entity entity) {
-        return this.hasTicked && entity != null && !this.sharesRootVehicle(entity) && entity.canBeCollidedWith(this);
+        return this.canCollide() && this.hasTicked && entity != null && !this.sharesRootVehicle(entity) && entity.canBeCollidedWith(this);
     }
 
     public boolean canBeCollidedWith(@Nullable Entity entity) {
@@ -1548,7 +1548,7 @@ public abstract class CloudEntity implements Entity {
         }
 
         this.fallDistance = fallDistance;
-        this.highestPosition = this.position.getY() + fallDistance;
+        this.fallTrajectory = new FallTrajectory(this.position.getY() + fallDistance);
     }
 
     @Override
@@ -1558,19 +1558,23 @@ public abstract class CloudEntity implements Entity {
 
     protected void updateFallState(boolean onGround) {
         if (!onGround) {
-            this.highestPosition = Math.max(this.highestPosition, this.getY());
-            this.fallDistance = Math.max(0, this.highestPosition - this.getY());
+            this.fallTrajectory = this.fallTrajectory.advance(this.getY());
+            this.fallDistance = this.fallTrajectory.distanceTo(this.getY());
             return;
         }
 
-        float distance = Math.max(0, this.highestPosition - this.getY());
+        float distance = this.fallTrajectory.distanceTo(this.getY());
         this.resetFallDistance();
         this.onLanding(distance);
     }
 
     protected void onLanding(float fallDistance) {
-        if (fallDistance > 0 && this instanceof CloudLivingEntity && !this.level.getLiquidState(this.position.toInt()).getType().isSameFamily(LiquidTypes.WATER)) {
-            this.fall(fallDistance);
+        if (this instanceof CloudLivingEntity && fallDistance > 0) {
+            LandingImpact impact = new LandingImpact(fallDistance, this.level.getLiquidState(this.position.toInt()));
+            float transmittedDistance = impact.transmittedDistance();
+            if (transmittedDistance > 0) {
+                this.fall(transmittedDistance);
+            }
         }
     }
 
@@ -1882,7 +1886,7 @@ public abstract class CloudEntity implements Entity {
     protected @Nullable Location requestTeleportDestination(Location from, Location to, TeleportCause cause) {
         EntityTeleportEvent event = new EntityTeleportEvent(this, from, to, cause);
         this.server.getEventManager().fire(event);
-        return event.isCancelled() ? null : event.getTo();
+        return event.cancellation().isCancelled() ? null : event.getTo();
     }
 
     public boolean teleportWithoutEvent(Location location) {
@@ -1950,7 +1954,7 @@ public abstract class CloudEntity implements Entity {
     private boolean detachForLevelTransfer(CloudLevel previousLevel, CloudLevel targetLevel) {
         EntityLevelChangeEvent event = new EntityLevelChangeEvent(this, previousLevel, targetLevel);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || this.closed) {
+        if (event.cancellation().isCancelled() || this.closed) {
             return false;
         }
 
@@ -2061,9 +2065,13 @@ public abstract class CloudEntity implements Entity {
     }
 
     public boolean enterNetherPortal(Vector3i position) {
-        EntityPortalEnterEvent event = new EntityPortalEnterEvent(this, Location.from(position, this.level), PortalType.NETHER);
-        this.server.getEventManager().fire(event);
-        return !event.isCancelled();
+        return this.requestPortalEntry(position, PortalType.NETHER);
+    }
+
+    protected boolean requestPortalEntry(Vector3i position, PortalType type) {
+        EntityPortalRequestEvent request = new EntityPortalRequestEvent(this, Location.from(position, this.level), type);
+        this.server.getEventManager().fire(request);
+        return !request.cancellation().isCancelled();
     }
 
     public void enterEndPortal(Vector3i position) {
@@ -2075,9 +2083,7 @@ public abstract class CloudEntity implements Entity {
             return;
         }
 
-        EntityPortalEnterEvent event = new EntityPortalEnterEvent(this, Location.from(position, this.level), PortalType.END);
-        this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (!this.requestPortalEntry(position, PortalType.END)) {
             return;
         }
 
@@ -2092,9 +2098,7 @@ public abstract class CloudEntity implements Entity {
             return;
         }
 
-        EntityPortalEnterEvent event = new EntityPortalEnterEvent(this, Location.from(position, this.level), PortalType.END_GATEWAY);
-        this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (!this.requestPortalEntry(position, PortalType.END_GATEWAY)) {
             return;
         }
 
@@ -2165,7 +2169,7 @@ public abstract class CloudEntity implements Entity {
             if (target instanceof Vehicle apiVehicle) {
                 VehicleEnterEvent event = new VehicleEnterEvent(apiVehicle, this);
                 this.server.getEventManager().fire(event);
-                if (event.isCancelled()) {
+                if (event.cancellation().isCancelled()) {
                     return false;
                 }
             }
@@ -2294,7 +2298,7 @@ public abstract class CloudEntity implements Entity {
             if (vehicle instanceof Vehicle target) {
                 VehicleExitEvent event = new VehicleExitEvent(target, this, cancellable);
                 this.server.getEventManager().fire(event);
-                if (event.isCancelled() && this.vehicle == vehicle) {
+                if (event.cancellation().isCancelled() && this.vehicle == vehicle) {
                     return false;
                 }
             }
@@ -2472,7 +2476,7 @@ public abstract class CloudEntity implements Entity {
     public CloudDamageResult damageWithResult(float amount, DamageSource source) {
         CloudEntityDamageEvent event = this.createDamageEvent(source, amount);
         boolean applied = this.applyDamage(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return CloudDamageResult.CANCELLED;
         }
         return applied ? CloudDamageResult.APPLIED : CloudDamageResult.REJECTED;
@@ -2530,7 +2534,7 @@ public abstract class CloudEntity implements Entity {
     }
 
     private boolean rejectDamage(CloudEntityDamageEvent event) {
-        return event.isCancelled() || event.getDamage() <= 0 || this.isClosed() || !this.isAlive();
+        return event.cancellation().isCancelled() || event.getDamage() <= 0 || this.isClosed() || !this.isAlive();
     }
 
     private void commitDamage(CloudEntityDamageEvent event) {
@@ -2596,7 +2600,7 @@ public abstract class CloudEntity implements Entity {
         }
 
         this.server.getEventManager().fire(source);
-        if (!source.isCancelled() && !this.isClosed() && this.isAlive()) {
+        if (!source.cancellation().isCancelled() && !this.isClosed() && this.isAlive()) {
             this.setHealth((float) Math.min(this.getMaxHealth(), (double) this.getHealth() + source.getAmount()));
         }
     }
@@ -2655,7 +2659,7 @@ public abstract class CloudEntity implements Entity {
 
         EntityPotionEffectEvent event = new EntityPotionEffectEvent((LivingEntity) this, oldEffectSnapshot, effect, source, cause, action, override);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || action == PotionEffectAction.CHANGED && !event.isOverride()) {
+        if (event.cancellation().isCancelled() || action == PotionEffectAction.CHANGED && !event.isOverride()) {
             return false;
         }
 
@@ -2696,7 +2700,7 @@ public abstract class CloudEntity implements Entity {
         PotionEffect oldEffect = effect.snapshot();
         EntityPotionEffectEvent event = new EntityPotionEffectEvent((LivingEntity) this, oldEffect, null, null, cause, PotionEffectAction.REMOVED, false);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 

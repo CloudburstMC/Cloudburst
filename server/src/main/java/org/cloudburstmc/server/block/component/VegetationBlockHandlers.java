@@ -125,7 +125,7 @@ public class VegetationBlockHandlers {
         int count = ThreadLocalRandom.current().nextInt(1, 3) + (age == 3 ? 1 : 0);
         PlayerHarvestBlockEvent event = new PlayerHarvestBlockEvent(player, block, List.of(ItemStack.from(ItemTypes.SWEET_BERRIES, count)));
         ((CloudLevel) block.getLevel()).getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return true;
         }
 

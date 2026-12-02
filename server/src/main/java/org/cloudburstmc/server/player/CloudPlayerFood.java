@@ -93,7 +93,7 @@ public class CloudPlayerFood {
                 this.player, Math.clamp(proposedLevel, 0, MAX_LEVEL),
                 Float.isFinite(proposedSaturation) ? Math.clamp(proposedSaturation, 0.0f, MAX_LEVEL) : 0.0f, item);
         this.player.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             this.sendAttributes();
             return;
         }
@@ -125,7 +125,7 @@ public class CloudPlayerFood {
 
         PlayerExhaustionEvent event = new PlayerExhaustionEvent(this.player, reason, amount);
         this.player.getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && event.getAmount() > 0.0f) {
+        if (!event.cancellation().isCancelled() && event.getAmount() > 0.0f) {
             this.setExhaustion(this.exhaustion + event.getAmount());
         }
     }

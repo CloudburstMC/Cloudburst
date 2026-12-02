@@ -10,8 +10,6 @@ import java.util.random.RandomGenerator;
  * Generates a huge pine tree.
  * <p>
  * Pine trees are identical to spruce trees, but have only a small cluster of leaves near the top.
- *
- * @author DaPorkchop_
  */
 public class FeatureHugePineTree extends FeatureHugeSpruceTree {
     public FeatureHugePineTree(@NonNull IntRange height, @NonNull GenerationTreeSpecies species) {

@@ -101,7 +101,7 @@ class FrogspawnBlockHandlersTest {
     @Test
     void hatchCancellationKeepsFrogspawnAndSuppressesBreakEffects() {
         BlockTestWorld world = world();
-        world.onEvent(BlockFadeEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockFadeEvent.class, event -> event.cancellation().cancel());
 
         FrogspawnBlockHandlers.ON_TICK.execute(world.block(POSITION), new Random(1));
         assertSame(FROGSPAWN, world.state(POSITION));
@@ -139,12 +139,12 @@ class FrogspawnBlockHandlersTest {
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), other, true);
         assertSame(FROGSPAWN, world.state(POSITION));
 
-        world.onEvent(EntityInsideBlockEvent.class, event -> event.setCancelled(true));
+        world.onEvent(EntityInsideBlockEvent.class, event -> event.cancellation().cancel());
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), falling, true);
         assertSame(FROGSPAWN, world.state(POSITION));
         assertTrue(world.getBlockBreakEffects().isEmpty());
 
-        world.onEvent(EntityInsideBlockEvent.class, event -> event.setCancelled(false));
+        world.onEvent(EntityInsideBlockEvent.class, event -> event.cancellation().allow());
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), falling, true);
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertEquals(List.of(new BlockTestWorld.BlockBreakEffect(POSITION, FROGSPAWN)), world.getBlockBreakEffects());

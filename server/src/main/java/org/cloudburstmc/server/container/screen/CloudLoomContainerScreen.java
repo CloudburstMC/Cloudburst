@@ -164,7 +164,7 @@ public class CloudLoomContainerScreen extends CloudBlockContainerScreen implemen
         if (pattern != this.loom.getSelectedPattern()) {
             PlayerLoomPatternSelectEvent event = new PlayerLoomPatternSelectEvent(this.player, this.loom, pattern);
             this.player.getServer().getEventManager().fire(event);
-            if (event.isCancelled() || this.isUnavailable(inputs)) {
+            if (event.cancellation().isCancelled() || this.isUnavailable(inputs)) {
                 return null;
             }
             pattern = event.getPatternType();

@@ -56,7 +56,7 @@ public class CollisionEngine {
     }
 
     public List<VoxelShape> getEntityCollisions(@Nullable Entity entity, BoundingBox boundingBox) {
-        if (entity == null) {
+        if (entity == null || !entity.canCollide()) {
             return List.of();
         }
 

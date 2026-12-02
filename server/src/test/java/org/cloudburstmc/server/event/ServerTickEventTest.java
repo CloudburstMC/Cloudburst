@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.event;
 
-import org.cloudburstmc.api.event.EventException;
+import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.event.Listener;
 import org.cloudburstmc.api.event.server.*;
 import org.cloudburstmc.api.plugin.PluginContainer;
@@ -29,8 +29,10 @@ class ServerTickEventTest {
         assertEquals(12.5, end.getTickDuration());
         assertFalse(start.isAsynchronous());
         assertFalse(end.isAsynchronous());
-        assertThrows(EventException.class, () -> start.setCancelled(true));
-        assertThrows(EventException.class, () -> end.setCancelled(true));
+        assertFalse(Cancellable.class.isInstance(start));
+        assertFalse(Cancellable.class.isInstance(end));
+        assertThrows(NoSuchMethodException.class, () -> start.getClass().getMethod("cancellation"));
+        assertThrows(NoSuchMethodException.class, () -> end.getClass().getMethod("cancellation"));
     }
 
     @Test

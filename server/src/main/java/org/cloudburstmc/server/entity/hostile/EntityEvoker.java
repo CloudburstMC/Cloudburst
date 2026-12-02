@@ -4,9 +4,6 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.Evoker;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityEvoker extends EntityHostile implements Evoker {
 
     public EntityEvoker(EntityType<Evoker> type, Location location) {

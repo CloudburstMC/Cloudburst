@@ -16,8 +16,6 @@ import java.util.random.RandomGenerator;
  * Replaces the block above the top block in a chunk with a given replacement.
  * <p>
  * Basically equivalent to the "surface" value in {@link SurfaceDecorator}.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class GroundCoverDecorator implements Decorator {

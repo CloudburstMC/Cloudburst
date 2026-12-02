@@ -8,7 +8,7 @@ import org.cloudburstmc.api.level.chunk.Chunk;
  * This includes the first live load of saved unfinished generation.
  * Reading an already finished chunk from storage does not fire this event.
  */
-public final class ChunkPopulateEvent extends ChunkEvent {
+public class ChunkPopulateEvent extends ChunkEvent {
 
     /**
      * @param chunk populated chunk

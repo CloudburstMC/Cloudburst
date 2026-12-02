@@ -151,7 +151,7 @@ public class CloudConsole {
 
         ServerCommandEvent event = new ServerCommandEvent(this.server.getConsoleSender(), command);
         this.server.getEventManager().fire(event);
-        if (!event.isCancelled()) {
+        if (!event.cancellation().isCancelled()) {
             this.server.dispatchCommand(event.getSender(), event.getCommand());
         }
     }

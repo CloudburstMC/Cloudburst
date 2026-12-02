@@ -3,9 +3,6 @@ package org.cloudburstmc.server.dispenser;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * @author CreeperFace
- */
 public class DispenseBehaviorRegister {
 
     private static final Map<Integer, DispenseBehavior> behaviors = new HashMap<>();

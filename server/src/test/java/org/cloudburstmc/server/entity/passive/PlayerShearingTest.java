@@ -26,7 +26,7 @@ class PlayerShearingTest {
         Fixture fixture = new Fixture();
         ItemStack tool = fixture.held;
 
-        assertTrue(fixture.shear(PlayerShearEntityEvent::setCancelled));
+        assertTrue(fixture.shear(event -> event.cancellation().cancel()));
 
         assertNull(fixture.dropped);
         assertEquals(tool, fixture.held);

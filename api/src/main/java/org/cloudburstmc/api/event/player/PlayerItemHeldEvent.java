@@ -1,14 +1,9 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class PlayerItemHeldEvent extends PlayerEvent implements Cancellable {
+public class PlayerItemHeldEvent extends CancellablePlayerEvent {
 
     private final ItemStack item;
     private final int hotbarSlot;

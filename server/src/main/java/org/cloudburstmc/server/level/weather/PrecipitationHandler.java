@@ -55,7 +55,7 @@ public final class PrecipitationHandler {
     private static void formBlock(CloudLevel level, Block block, BlockState state) {
         BlockFormEvent event = new BlockFormEvent(block, state);
         level.getServer().getEventManager().fire(event);
-        if (!event.isCancelled()) {
+        if (!event.cancellation().isCancelled()) {
             block.set(event.getNewState(), false, true);
         }
     }

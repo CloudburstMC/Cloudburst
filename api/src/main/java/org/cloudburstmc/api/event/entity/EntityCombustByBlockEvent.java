@@ -3,11 +3,7 @@ package org.cloudburstmc.api.event.entity;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
 
-/**
- * author: Box
- * Nukkit Project
- */
-public final class EntityCombustByBlockEvent extends EntityCombustEvent {
+public class EntityCombustByBlockEvent extends EntityCombustEvent {
 
     protected final Block combustor;
 

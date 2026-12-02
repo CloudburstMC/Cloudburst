@@ -89,7 +89,7 @@ public class NoteBlockHandlers {
 
         NotePlayEvent event = new NotePlayEvent(block, instrument, music.getNote());
         block.getLevel().getServer().getEventManager().fire(event);
-        if (event.isCancelled() || music.isClosed() || !music.isValid() || !(block.getLevel() instanceof CloudLevel level)) {
+        if (event.cancellation().isCancelled() || music.isClosed() || !music.isValid() || !(block.getLevel() instanceof CloudLevel level)) {
             return false;
         }
 

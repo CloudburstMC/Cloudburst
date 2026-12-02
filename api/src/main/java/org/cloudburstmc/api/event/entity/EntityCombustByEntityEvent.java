@@ -2,11 +2,7 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.Entity;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class EntityCombustByEntityEvent extends EntityCombustEvent {
+public class EntityCombustByEntityEvent extends EntityCombustEvent {
 
     protected final Entity combuster;
 

@@ -1,49 +1,51 @@
 package org.cloudburstmc.api.util.data;
 
-import com.google.common.base.Preconditions;
-import com.google.common.collect.ImmutableList;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-
 import java.util.List;
 
-@Getter
-@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public class FireworkData {
+import static java.util.Objects.requireNonNull;
 
-    private final ImmutableList<FireworkExplosion> explosions;
-    private final byte flightLevel;
-
-    public static FireworkData of(List<FireworkExplosion> explosions, byte flightLevel) {
-        Preconditions.checkNotNull(explosions, "explosions");
-        return new FireworkData(ImmutableList.copyOf(explosions), flightLevel);
+/**
+ * The explosions and flight duration of a firework rocket.
+ */
+public record FireworkData(List<Explosion> explosions, byte flightLevel) {
+    public FireworkData {
+        explosions = List.copyOf(explosions);
     }
 
-    @Getter
-    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static class FireworkExplosion {
+    /**
+     * One firework burst: its colors, fade colors, flicker and trail, shape and firework star color.
+     */
+    public record Explosion(List<DyeColor> colors, List<DyeColor> fades, boolean flicker, boolean trail,
+                            Shape shape, int customColor) {
+        public Explosion {
+            colors = List.copyOf(colors);
+            fades = List.copyOf(fades);
+            requireNonNull(shape, "shape");
+        }
+    }
 
-        private final ImmutableList<DyeColor> colors;
-        private final ImmutableList<DyeColor> fades;
-        private final boolean flicker;
-        private final boolean trail;
-        private final ExplosionType type;
-        private final int customColor;
+    public enum Shape {
+        SMALL_BALL(0), LARGE_BALL(1), STAR_SHAPED(2), CREEPER_SHAPED(3), BURST(4);
 
-        public static FireworkExplosion of(List<DyeColor> colors, List<DyeColor> fades, boolean flicker, boolean trail, ExplosionType type, int customColor) {
-            Preconditions.checkNotNull(colors, "colors");
-            Preconditions.checkNotNull(fades, "fades");
-            Preconditions.checkNotNull(type, "type");
-            return new FireworkExplosion(ImmutableList.copyOf(colors), ImmutableList.copyOf(fades), flicker, trail, type, customColor);
+        private final byte networkId;
+
+        Shape(int networkId) {
+            this.networkId = (byte) networkId;
         }
 
-        public enum ExplosionType {
-            SMALL_BALL,
-            LARGE_BALL,
-            STAR_SHAPED,
-            CREEPER_SHAPED,
-            BURST
+        public byte networkId() {
+            return this.networkId;
+        }
+
+        public static Shape fromNetworkId(int id) {
+            return switch (id) {
+                case 0 -> SMALL_BALL;
+                case 1 -> LARGE_BALL;
+                case 2 -> STAR_SHAPED;
+                case 3 -> CREEPER_SHAPED;
+                case 4 -> BURST;
+                default -> throw new ArrayIndexOutOfBoundsException(id);
+            };
         }
     }
 }

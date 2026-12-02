@@ -14,8 +14,6 @@ import java.util.Objects;
 
 /**
  * Replaces biomes according to climate patterns.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class ClimateBiomeFilter extends AbstractBiomeFilter.Next {

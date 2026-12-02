@@ -10,7 +10,6 @@ import org.cloudburstmc.server.level.generator.standard.generation.noise.*;
 /**
  * Registry for {@link NoiseGenerator}.
  *
- * @author DaPorkchop_
  * @see StandardGeneratorRegistries#noiseGenerator()
  */
 @NoArgsConstructor(access = AccessLevel.PACKAGE)
@@ -29,7 +28,7 @@ public final class NoiseGeneratorRegistry extends AbstractGeneratorRegistry<Nois
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class ConstructionEvent extends Event {
+    public static class ConstructionEvent extends Event {
 
         @NonNull
         private final NoiseGeneratorRegistry registry;

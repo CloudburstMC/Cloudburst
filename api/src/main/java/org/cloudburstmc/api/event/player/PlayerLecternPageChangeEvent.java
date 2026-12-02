@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.blockentity.Lectern;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.inventory.LecternScreen;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
@@ -10,7 +9,7 @@ import org.cloudburstmc.api.player.Player;
  * Called before a player changes the displayed spread on a lectern.
  * The displayed spread is shared by all readers. Cancelling leaves it unchanged.
  */
-public class PlayerLecternPageChangeEvent extends PlayerEvent implements Cancellable {
+public class PlayerLecternPageChangeEvent extends CancellablePlayerEvent {
 
     private final LecternScreen screen;
     private final Lectern lectern;

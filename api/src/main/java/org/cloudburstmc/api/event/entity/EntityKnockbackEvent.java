@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.entity;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.KnockbackCause;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.math.vector.Vector3f;
 
 import static java.util.Objects.requireNonNull;
@@ -12,7 +11,7 @@ import static java.util.Objects.requireNonNull;
  * Called before knockback changes an entity's motion. Cancellation prevents the push
  * without undoing damage or other effects of the hit.
  */
-public class EntityKnockbackEvent extends EntityEvent implements Cancellable {
+public class EntityKnockbackEvent extends CancellableEntityEvent {
 
     private final KnockbackCause cause;
     private final @Nullable Entity sourceEntity;

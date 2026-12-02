@@ -53,7 +53,7 @@ public class FlowerPotBlockHandlers {
 
         PlayerFlowerPotManipulateEvent event = new PlayerFlowerPotManipulateEvent(player, block, plantItem, placing);
         player.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || !player.getInventory().getSelectedItem().equals(held)
+        if (event.cancellation().isCancelled() || !player.getInventory().getSelectedItem().equals(held)
                 || block.getLevel().getBlockState(block.getPosition()).getType() != BlockTypes.FLOWER_POT
                 || block.getLevel().getBlockEntity(block.getPosition()) != current
                 || (pot != null && (pot.isClosed() || pot.getPlant() != contents))) {

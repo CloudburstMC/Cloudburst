@@ -71,7 +71,7 @@ public class BookEditor {
         PlayerEditBookEvent event = new PlayerEditBookEvent(player, slot, original, edited, packet.getAction() == BookEditPacket.Action.SIGN_BOOK);
         player.getServer().getEventManager().fire(event);
         ItemStack replacement = event.getNewBook();
-        if (event.isCancelled() || slot != player.getSelectedHotbarSlot()
+        if (event.cancellation().isCancelled() || slot != player.getSelectedHotbarSlot()
                 || !original.equals(player.getInventory().getSelectedItem())
                 || replacement.isEmpty() || replacement.getType() != edited.getType()) {
             return false;

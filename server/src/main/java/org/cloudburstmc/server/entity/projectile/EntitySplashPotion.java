@@ -38,7 +38,7 @@ public class EntitySplashPotion extends EntityAbstractThrownPotion implements Sp
 
         PotionSplashEvent event = new PotionSplashEvent(this, affectedEntities);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return;
         }
 

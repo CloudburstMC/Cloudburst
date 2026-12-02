@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -9,7 +8,7 @@ import org.cloudburstmc.api.player.Player;
  * Fired before a player's food level or saturation changes. Cancelling prevents the change.
  * Accepted values are clamped independently to the range from 0 to 20.
  */
-public class PlayerFoodLevelChangeEvent extends PlayerEvent implements Cancellable {
+public class PlayerFoodLevelChangeEvent extends CancellablePlayerEvent {
 
     private int foodLevel;
     private float saturation;

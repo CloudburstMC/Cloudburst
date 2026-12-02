@@ -9,9 +9,6 @@ import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 
-/**
- * @author DaPorkchop_
- */
 final class FinisherDeserializer extends ValueDeserializer<Finisher> {
     @Override
     public Finisher deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {

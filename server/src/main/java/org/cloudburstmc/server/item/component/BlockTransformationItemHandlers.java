@@ -46,7 +46,7 @@ public class BlockTransformationItemHandlers {
             for (BlockChange change : changes) {
                 EntityChangeBlockEvent event = new EntityChangeBlockEvent(player, change.block(), change.newState());
                 level.getServer().getEventManager().fire(event);
-                if (event.isCancelled()) {
+                if (event.cancellation().isCancelled()) {
                     return item;
                 }
             }

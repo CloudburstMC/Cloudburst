@@ -247,11 +247,11 @@ public class CommandNetworkCompiler {
         }
 
         if (node instanceof ArgumentCommandNode<CommandSourceStack, ?> argument) {
-            if (argument.getType() instanceof NetworkArgumentType<?>(var parser, var presentation)) {
+            if (argument.getType() instanceof NetworkArgumentType<?>(CommandArgumentType<?> parser, NetworkArgumentType.Presentation presentation)) {
                 data.setName(argumentName(argument, parser));
                 switch (presentation) {
-                    case NetworkArgumentType.NativeParameter(var type) -> data.setType(type);
-                    case NetworkArgumentType.SoftEnumParameter(var name, var values) -> data.setEnumData(new CommandEnumData(name, enumValues(values), true));
+                    case NetworkArgumentType.NativeParameter(CommandParam type) -> data.setType(type);
+                    case NetworkArgumentType.SoftEnumParameter(String name, List<String> values) -> data.setEnumData(new CommandEnumData(name, enumValues(values), true));
                 }
                 return data;
             }

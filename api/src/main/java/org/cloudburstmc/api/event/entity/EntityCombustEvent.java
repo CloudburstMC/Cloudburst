@@ -1,13 +1,8 @@
 package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public class EntityCombustEvent extends EntityEvent implements Cancellable {
+public class EntityCombustEvent extends CancellableEntityEvent {
 
     protected int duration;
 

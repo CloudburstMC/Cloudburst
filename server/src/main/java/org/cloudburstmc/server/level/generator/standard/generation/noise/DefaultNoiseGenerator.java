@@ -10,9 +10,6 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.random.RandomGenerator;
 
-/**
- * @author DaPorkchop_
- */
 @JsonDeserialize
 public abstract class DefaultNoiseGenerator implements NoiseGenerator {
     @JsonProperty

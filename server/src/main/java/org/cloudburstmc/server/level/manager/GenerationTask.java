@@ -15,8 +15,6 @@ import java.util.random.RandomGenerator;
 
 /**
  * Delegates chunk generation to a {@link Generator}.
- *
- * @author DaPorkchop_
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class GenerationTask implements Function<CloudChunk, CloudChunk> {

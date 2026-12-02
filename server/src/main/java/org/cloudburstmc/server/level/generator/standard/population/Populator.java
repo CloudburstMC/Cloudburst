@@ -38,8 +38,6 @@ public interface Populator extends Finisher {
 
     /**
      * Indicates that a specific {@link Populator} class should not be automatically registered to the {@link Finisher} registry as well.
-     *
-     * @author DaPorkchop_
      */
     @Target(ElementType.TYPE)
     @Retention(RetentionPolicy.RUNTIME)

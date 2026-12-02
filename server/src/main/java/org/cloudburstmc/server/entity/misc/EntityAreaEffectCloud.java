@@ -1,9 +1,6 @@
 package org.cloudburstmc.server.entity.misc;
 
-import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.entity.EntityType;
-import org.cloudburstmc.api.entity.LivingEntity;
-import org.cloudburstmc.api.entity.RegainReason;
+import org.cloudburstmc.api.entity.*;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.entity.misc.AreaEffectCloud;
@@ -19,26 +16,25 @@ import org.cloudburstmc.api.potion.*;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.entity.CloudEntity;
-import org.cloudburstmc.server.entity.CloudLivingEntity;
 import org.cloudburstmc.server.entity.data.CloudAreaEffectCloudData;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.potion.CloudPotionColor;
+import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
+import java.awt.*;
 import java.util.*;
+import java.util.List;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.*;
-import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.FIRE_IMMUNE;
-import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.NO_AI;
+import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.*;
 
 public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectCloud {
 
-    private final Map<Long, Integer> victims = new HashMap<>();
-    private int nextApply;
+    private final ExposureSchedule exposure = new ExposureSchedule();
     private boolean particleColorSet;
-    private int lastAge;
 
     private final CloudAreaEffectCloudData persistenceState;
 
@@ -46,6 +42,7 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
         CloudAreaEffectCloudData state = new CloudAreaEffectCloudData();
         super(type, location, state);
         this.persistenceState = state;
+        this.configurePhysicalPresence();
         this.data.set(AREA_EFFECT_CLOUD_RADIUS, 3.0F);
         this.data.set(AREA_EFFECT_CLOUD_WAITING, 10);
         this.data.set(AREA_EFFECT_CLOUD_PARTICLE, NetworkUtils.particleToNetwork(ParticleTypes.MOB_SPELL_AMBIENT));
@@ -54,15 +51,34 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
         this.recalculatePotionColor();
     }
 
-    @Override
-    public int getWaitTime() {
-        return this.data.require(AREA_EFFECT_CLOUD_WAITING);
+    public static EntityAreaEffectCloud lingeringPotionCloud(Location location, PotionType potion, Entity owner) {
+        EntityAreaEffectCloud cloud = (EntityAreaEffectCloud) CloudEntityRegistry.get()
+                .newEntity(EntityTypes.AREA_EFFECT_CLOUD, location);
+        cloud.setOwner(owner);
+        cloud.setPotionType(potion);
+        lingeringPotionSettings(cloud);
+        return cloud;
+    }
+
+    static void lingeringPotionSettings(EntityAreaEffectCloud cloud) {
+        cloud.setPotionDurationScale(0.25F);
+        cloud.setRadius(3);
+        cloud.setDuration(600);
+        cloud.setRadiusPerTick(-cloud.getRadius() / cloud.getDuration());
+        cloud.setRadiusOnUse(-0.5F);
+        cloud.setWaitTime(10);
+        cloud.setReapplicationDelay(20);
     }
 
     @Override
-    public void setWaitTime(int waitTime) {
-        checkArgument(waitTime >= 0, "waitTime cannot be negative");
-        this.data.set(AREA_EFFECT_CLOUD_WAITING, waitTime);
+    public void setWaitTime(int ticks) {
+        checkArgument(ticks >= 0, "waitTime cannot be negative");
+        this.data.set(AREA_EFFECT_CLOUD_WAITING, ticks);
+    }
+
+    @Override
+    public int getWaitTime() {
+        return this.data.require(AREA_EFFECT_CLOUD_WAITING);
     }
 
     @Override
@@ -86,23 +102,19 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
     }
 
     @Override
-    public int getPotionColor() {
-        return this.data.require(EFFECT_COLOR);
-    }
-
-    @Override
     public void setPotionColor(int argb) {
         this.particleColorSet = true;
         this.updatePotionColor(argb);
     }
 
     @Override
-    public void setPotionColor(int alpha, int red, int green, int blue) {
-        checkColorComponent(alpha, "alpha");
-        checkColorComponent(red, "red");
-        checkColorComponent(green, "green");
-        checkColorComponent(blue, "blue");
-        setPotionColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
+    public void setPotionColor(int a, int r, int g, int b) {
+        this.setPotionColor(new Color(r, g, b, a).getRGB());
+    }
+
+    @Override
+    public int getPotionColor() {
+        return this.data.require(EFFECT_COLOR);
     }
 
     private void updatePotionColor(int argb) {
@@ -142,26 +154,26 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
     }
 
     @Override
+    public void setRadiusPerTick(float change) {
+        checkArgument(Float.isFinite(change), "radiusPerTick must be finite");
+        this.data().setRadiusPerTick(change);
+    }
+
+    @Override
     public float getRadiusPerTick() {
         return this.data().getRadiusPerTick();
     }
 
     @Override
-    public void setRadiusPerTick(float radiusPerTick) {
-        checkArgument(Float.isFinite(radiusPerTick), "radiusPerTick must be finite");
-        this.data().setRadiusPerTick(radiusPerTick);
+    public void setDuration(int ticks) {
+        checkArgument(ticks == PotionEffect.INFINITE_DURATION || ticks >= 0,
+                "duration must be non-negative or PotionEffect.INFINITE_DURATION");
+        this.data().setDuration(ticks);
     }
 
     @Override
     public int getDuration() {
         return this.data().getDuration();
-    }
-
-    @Override
-    public void setDuration(int duration) {
-        checkArgument(duration == PotionEffect.INFINITE_DURATION || duration >= 0,
-                "duration must be non-negative or PotionEffect.INFINITE_DURATION");
-        this.data().setDuration(duration);
     }
 
     private float potionDurationScale() {
@@ -176,17 +188,17 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
     }
 
     @Override
-    public float getRadius() {
-        return this.data.require(AREA_EFFECT_CLOUD_RADIUS);
-    }
-
-    @Override
-    public void setRadius(float radius) {
-        checkArgument(Float.isFinite(radius), "radius must be finite");
-        this.data.set(AREA_EFFECT_CLOUD_RADIUS, Math.clamp(radius, 0.0F, 32.0F));
+    public void setRadius(float blocks) {
+        checkArgument(Float.isFinite(blocks), "radius must be finite");
+        this.data.set(AREA_EFFECT_CLOUD_RADIUS, Math.clamp(blocks, 0.0F, 32.0F));
         if (this.boundingBox != null) {
             this.recalculateBoundingBox();
         }
+    }
+
+    @Override
+    public float getRadius() {
+        return this.data.require(AREA_EFFECT_CLOUD_RADIUS);
     }
 
     @Override
@@ -259,6 +271,7 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
 
     @Override
     protected void initEntity() {
+        this.configurePhysicalPresence();
         super.initEntity();
         this.setInvulnerable(true);
         this.data.setFlag(FIRE_IMMUNE, true);
@@ -284,9 +297,7 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
     @Override
     protected void loadCustom(NbtMap tag) {
         this.age = Math.max(0, tag.getInt("Age"));
-        this.lastAge = this.age;
-        this.nextApply = this.age;
-        this.victims.clear();
+        this.exposure.restart(this.age);
 
         if (tag.containsKey("PotionId")) {
             PotionType potionId = this.data().getPotionId();
@@ -332,6 +343,7 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
         }
 
         super.loadCustom(tag);
+        this.configurePhysicalPresence();
     }
 
     @Override
@@ -360,6 +372,9 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
         return Set.copyOf(keys);
     }
 
+    /**
+     * Clouds cannot be hurt, so damage is never applied and no damage event fires.
+     */
     @Override
     protected boolean applyDamage(CloudEntityDamageEvent event) {
         return false;
@@ -367,109 +382,108 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
 
     @Override
     protected boolean tickEntity(int currentTick, int elapsedTicks) {
-        if (this.isClosed()) {
-            return false;
-        }
-
-        boolean needsNextTick = super.tickEntity(currentTick, elapsedTicks);
-        if (this.isClosed() || !this.isAlive()) {
+        boolean wasOpen = !this.isClosed();
+        boolean needsNextTick = wasOpen && super.tickEntity(currentTick, elapsedTicks);
+        if (!wasOpen || this.isClosed() || !this.isAlive()) {
             return needsNextTick && !this.isClosed();
         }
+        return this.tickCloud(this.age);
+    }
 
-        int age = this.age;
-        int waitTime = getWaitTime();
-        if (age < waitTime) {
-            this.lastAge = age;
+    private boolean tickCloud(int cloudAge) {
+        int sinceLastUpdate = this.exposure.advanceTo(cloudAge);
+        if (cloudAge < this.getWaitTime()) {
             return true;
-        } else if (getDuration() != PotionEffect.INFINITE_DURATION && age - waitTime >= getDuration()) {
+        }
+        int activeTicks = cloudAge - this.getWaitTime();
+        if (this.getDuration() != PotionEffect.INFINITE_DURATION && activeTicks >= this.getDuration()) {
             this.remove(EntityRemoveCause.DESPAWN);
-            this.lastAge = age;
             return true;
-        } else {
-            int tickDiff = age - lastAge;
-            this.lastAge = age;
-            float radius = this.getRadius();
-            float radiusPerTick = this.getRadiusPerTick();
+        }
+        if (this.getRadiusPerTick() != 0 && !this.changeRadius(this.getRadiusPerTick() * sinceLastUpdate)) {
+            return true;
+        }
+        return !this.exposure.scanAt(cloudAge) || this.applyCloudEffects(cloudAge);
+    }
 
-            if (radiusPerTick != 0) {
-                radius += radiusPerTick * tickDiff;
-                if (radius < 0.5F) {
-                    this.remove(EntityRemoveCause.DESPAWN);
-                    return true;
+    private boolean applyCloudEffects(int cloudAge) {
+        List<PotionEffect> effects = this.getApplicationEffects();
+        if (effects.isEmpty()) {
+            this.exposure.clearRecipients();
+            return true;
+        }
+
+        Set<Entity> nearby = this.level.getNearbyEntities(this, this.getBoundingBox());
+        if (nearby.isEmpty()) {
+            return true;
+        }
+        AreaEffectCloudApplyEvent event = new AreaEffectCloudApplyEvent(this, this.selectRecipients(nearby));
+        this.server.getEventManager().fire(event);
+        if (!this.isAlive()) {
+            return !this.isClosed();
+        }
+        if (event.cancellation().isCancelled()) {
+            return true;
+        }
+
+        // A listener may replace the recipients. Snapshot its result before effect callbacks run.
+        for (LivingEntity recipient : new ArrayList<>(event.getAffectedEntities())) {
+            if (recipient instanceof CloudEntity target && target.isAlive() && target.getLevel() == this.getLevel()) {
+                this.exposure.record(recipient.getUniqueId(), cloudAge + this.getReapplicationDelay());
+                for (PotionEffect effect : effects) {
+                    if (effect.getType() == EffectTypes.INSTANT_HEALTH || effect.getType() == EffectTypes.INSTANT_DAMAGE) {
+                        this.applyInstantEffect(recipient, effect);
+                    } else {
+                        target.addPotionEffect(effect, this, PotionEffectCause.AREA_EFFECT_CLOUD);
+                    }
                 }
-                this.setRadius(radius);
-                radius = this.getRadius();
-            }
-
-            if (age >= this.nextApply) {
-                this.nextApply = age + 5;
-                this.victims.entrySet().removeIf(entry -> age >= entry.getValue());
-
-                List<PotionEffect> applicationEffects = this.getApplicationEffects();
-                if (applicationEffects.isEmpty()) {
-                    this.victims.clear();
-                }
-
-                Set<Entity> nearbyEntities = applicationEffects.isEmpty() ? Set.of() : this.level.getNearbyEntities(this, this.getBoundingBox());
-                if (!nearbyEntities.isEmpty()) {
-                    List<LivingEntity> affectedEntities = new ArrayList<>();
-                    for (Entity candidate : nearbyEntities) {
-                        if (candidate instanceof LivingEntity living
-                                && living.isAlive()
-                                && !(living instanceof ArmorStand)
-                                && !(living instanceof Player player && player.isSpectator())
-                                && !this.victims.containsKey(living.getUniqueId())
-                                && this.isWithinRadius(living, radius)) {
-                            affectedEntities.add(living);
-                        }
-                    }
-
-                    AreaEffectCloudApplyEvent event = new AreaEffectCloudApplyEvent(this, affectedEntities);
-                    this.server.getEventManager().fire(event);
-                    if (!this.isAlive()) {
-                        return !this.isClosed();
-                    }
-
-                    if (!event.isCancelled() && !event.getAffectedEntities().isEmpty()) {
-                        for (LivingEntity affectedEntity : new ArrayList<>(event.getAffectedEntities())) {
-                            if (!(affectedEntity instanceof CloudEntity target) || !target.isAlive() || target.getLevel() != this.getLevel()) {
-                                continue;
-                            }
-
-                            this.victims.put(affectedEntity.getUniqueId(), age + this.getReapplicationDelay());
-                            for (PotionEffect effect : applicationEffects) {
-                                if (effect.getType() == EffectTypes.INSTANT_HEALTH || effect.getType() == EffectTypes.INSTANT_DAMAGE) {
-                                    this.applyInstantEffect(affectedEntity, effect);
-                                    continue;
-                                }
-
-                                target.addPotionEffect(effect, this, PotionEffectCause.AREA_EFFECT_CLOUD);
-                            }
-
-                            float radiusOnUse = this.getRadiusOnUse();
-                            if (radiusOnUse != 0) {
-                                float newRadius = this.getRadius() + radiusOnUse;
-                                if (newRadius < 0.5F) {
-                                    this.remove(EntityRemoveCause.DESPAWN);
-                                    return true;
-                                }
-                                this.setRadius(newRadius);
-                            }
-
-                            if (this.getDurationOnUse() != 0 && this.getDuration() != PotionEffect.INFINITE_DURATION) {
-                                int duration = this.getDuration() + this.getDurationOnUse();
-                                if (duration <= 0) {
-                                    this.remove(EntityRemoveCause.DESPAWN);
-                                    return true;
-                                }
-                                this.setDuration(duration);
-                            }
-                        }
-                    }
+                if (!this.consumeCloudUse()) {
+                    break;
                 }
             }
         }
+        return true;
+    }
 
+    List<LivingEntity> selectRecipients(Iterable<? extends Entity> nearby) {
+        List<LivingEntity> recipients = new ArrayList<>();
+        for (Entity entity : nearby) {
+            if (!(entity instanceof LivingEntity living) || !living.isAlive()
+                    || living instanceof ArmorStand
+                    || living instanceof Player player && player.isSpectator()
+                    || this.exposure.isCoolingDown(living.getUniqueId())) {
+                continue;
+            }
+            if (this.isWithinRadius(living, this.getRadius())) {
+                recipients.add(living);
+            }
+        }
+        return recipients;
+    }
+
+    private boolean changeRadius(float change) {
+        float radius = this.getRadius() + change;
+        if (radius < 0.5F) {
+            this.remove(EntityRemoveCause.DESPAWN);
+            return false;
+        }
+        this.setRadius(radius);
+        return true;
+    }
+
+    private boolean consumeCloudUse() {
+        if (this.getRadiusOnUse() != 0 && !this.changeRadius(this.getRadiusOnUse())) {
+            return false;
+        }
+        if (this.getDuration() == PotionEffect.INFINITE_DURATION || this.getDurationOnUse() == 0) {
+            return true;
+        }
+        int duration = this.getDuration() + this.getDurationOnUse();
+        if (duration <= 0) {
+            this.remove(EntityRemoveCause.DESPAWN);
+            return false;
+        }
+        this.setDuration(duration);
         return true;
     }
 
@@ -510,13 +524,31 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
         return x * x + z * z <= radius * radius;
     }
 
-    private static void checkColorComponent(int component, String name) {
-        checkArgument(component >= 0 && component <= 255, "%s must be between 0 and 255", name);
+    @Override
+    public boolean canCollide() {
+        return false;
+    }
+
+    private void configurePhysicalPresence() {
+        this.noPhysics = true;
+        this.data.setFlag(HAS_COLLISION, false);
+    }
+
+    /**
+     * The cloud is a flat disc as wide as its diameter.
+     */
+    private float diameter() {
+        return this.getRadius() * 2.0F;
     }
 
     @Override
-    public boolean canCollideWith(Entity entity) {
-        return entity instanceof CloudLivingEntity;
+    public float getWidth() {
+        return this.diameter();
+    }
+
+    @Override
+    public float getLength() {
+        return this.diameter();
     }
 
     @Override
@@ -524,23 +556,57 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
         return 0.5F;
     }
 
-    @Override
-    public float getWidth() {
-        return this.getRadius() * 2.0F;
-    }
+    static class ExposureSchedule {
+        private final Map<Long, Cooldown> blocked = new HashMap<>();
+        private final PriorityQueue<Cooldown> releases = new PriorityQueue<>(Comparator.comparingInt(Cooldown::expiration));
+        private int observedAge;
+        private int scanDue;
 
-    @Override
-    public float getLength() {
-        return this.getRadius() * 2.0F;
-    }
+        int advanceTo(int age) {
+            int elapsed = age - this.observedAge;
+            this.observedAge = age;
+            return elapsed;
+        }
 
-    @Override
-    public float getGravity() {
-        return 0;
-    }
+        boolean scanAt(int age) {
+            if (age < this.scanDue) {
+                return false;
+            }
+            this.scanDue = age + 5;
+            while (!this.releases.isEmpty() && this.releases.peek().expiration() <= age) {
+                Cooldown expired = this.releases.remove();
+                // Event listeners can add an already-listed recipient. An older deadline
+                // must not clear the replacement cooldown installed by that extra exposure.
+                this.blocked.remove(expired.entityId(), expired);
+            }
+            return true;
+        }
 
-    @Override
-    public float getDrag() {
-        return 0;
+        boolean isCoolingDown(long entityId) {
+            return this.blocked.containsKey(entityId);
+        }
+
+        void record(long entityId, int expiration) {
+            Cooldown cooldown = new Cooldown(entityId, expiration);
+            Cooldown previous = this.blocked.put(entityId, cooldown);
+            if (previous != null) {
+                this.releases.remove(previous);
+            }
+            this.releases.add(cooldown);
+        }
+
+        void clearRecipients() {
+            this.blocked.clear();
+            this.releases.clear();
+        }
+
+        void restart(int age) {
+            this.observedAge = age;
+            this.scanDue = age;
+            this.clearRecipients();
+        }
+
+        private record Cooldown(long entityId, int expiration) {
+        }
     }
 }

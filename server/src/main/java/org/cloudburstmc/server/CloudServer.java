@@ -40,7 +40,6 @@ import org.cloudburstmc.protocol.adventure.BedrockLegacyTextSerializer;
 import org.cloudburstmc.protocol.bedrock.data.DisconnectFailReason;
 import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
-import org.cloudburstmc.protocol.bedrock.packet.PlayerListPacket;
 import org.cloudburstmc.server.boss.CloudStandaloneBossBar;
 import org.cloudburstmc.server.command.CloudConsoleCommandSender;
 import org.cloudburstmc.server.configuration.ConfigurationTemplates;
@@ -60,6 +59,7 @@ import org.cloudburstmc.server.locale.LocaleManager;
 import org.cloudburstmc.server.map.CloudMapManager;
 import org.cloudburstmc.server.metrics.CloudMetrics;
 import org.cloudburstmc.server.network.CloudNetwork;
+import org.cloudburstmc.server.network.PlayerListPackets;
 import org.cloudburstmc.server.network.ProtocolInfo;
 import org.cloudburstmc.server.pack.CloudPackManager;
 import org.cloudburstmc.server.permission.DefaultPermissions;
@@ -82,7 +82,6 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Collectors;
 
 @Log4j2
 public class CloudServer implements Server {
@@ -260,15 +259,15 @@ public class CloudServer implements Server {
         this.levelManager.initializeExecutors(this.configuration.getChunkSystem());
         this.playerDataSerializer = new DefaultPlayerDataSerializer(this.getPlayerDataPath());
         this.profileCache = new UserProfileCache(this.files.userCache(),
-                this.getConfig().getPlayer().getUserCacheSize(), this.getConfig().getPlayer().isSaveUserCacheOnStopOnly());
+                this.getConfig().getPlayer().userCacheSize(), this.getConfig().getPlayer().saveUserCacheOnStopOnly());
         this.mapManager = new CloudMapManager(this, this.files.savedData(this.configuration.getLevelName()));
 
-        ignoredPackets.addAll(getConfig().getDebug().getIgnoredPackets());
+        ignoredPackets.addAll(getConfig().getDebug().ignoredPackets());
 
         log.debug("DataPath Directory: {}", this.dataPath);
 
-        this.forceLanguage = getConfig().getSettings().isForceLanguage();
-        this.localeManager.setLocaleOrFallback(getConfig().getSettings().getLanguage());
+        this.forceLanguage = getConfig().getSettings().forceLanguage();
+        this.localeManager.setLocaleOrFallback(getConfig().getSettings().language());
         Locale locale = this.getLanguage().getLocale();
         log.info(this.getLanguage().translate("cloudburst.language.selected", "§b" + locale.getDisplayCountry(locale) + "§r", locale));
         log.info(this.getLanguage().translate("cloudburst.server.start", "§b" + this.getVersion() + "§r"));
@@ -279,7 +278,7 @@ public class CloudServer implements Server {
         this.ipBans = new IpBanList(this.files.ipBans());
 
 
-        if (this.getConfig().getDebug().isUncaughtExceptionReports()) {
+        if (this.getConfig().getDebug().uncaughtExceptionReports()) {
             Thread.setDefaultUncaughtExceptionHandler(new ServerExceptionHandler(this.files.crashReports()));
         }
 
@@ -329,7 +328,7 @@ public class CloudServer implements Server {
         this.registerVanillaComponents();
         this.eventManager.fire(new RegistriesClosedEvent(this.packManager));
 
-        Identifier defaultStorageId = Identifier.parse(getConfig().getLevelStorage().getDefaultFormat());
+        Identifier defaultStorageId = Identifier.parse(getConfig().getLevelStorage().defaultFormat());
         if (storageRegistry.isRegistered(defaultStorageId)) {
             this.defaultStorageId = defaultStorageId;
         } else {
@@ -450,7 +449,7 @@ public class CloudServer implements Server {
     private void disconnectPlayers() {
         for (CloudPlayer player : List.copyOf(this.players.values())) {
             shutdownStep("disconnect player " + player.getName(), () -> player.disconnect(player.leaveMessage(),
-                    Component.text(this.getConfig().getSettings().getShutdownMessage()), DisconnectFailReason.SHUTDOWN,
+                    Component.text(this.getConfig().getSettings().shutdownMessage()), DisconnectFailReason.SHUTDOWN,
                     QuitReason.KICKED)
             );
         }
@@ -576,7 +575,7 @@ public class CloudServer implements Server {
             this.network.refreshStatus();
         }
 
-        int autoSaveInterval = this.configuration.getTicksPer().getAutosave();
+        int autoSaveInterval = this.configuration.getTicksPer().autosave();
         if (this.autoSave && autoSaveInterval > 0 && ++this.autoSaveTicker >= autoSaveInterval) {
             this.autoSaveTicker = 0;
             this.doAutoSave();
@@ -615,25 +614,23 @@ public class CloudServer implements Server {
     }
 
     public void addOnlinePlayer(Player player) {
-        CloudPlayer previous = this.playerList.put(player.getServerId(), (CloudPlayer) player);
-        if (previous != null && previous != player) {
+        CloudPlayer joining = (CloudPlayer) player;
+        CloudPlayer previous = this.playerList.put(joining.getServerId(), joining);
+        if (previous != null && previous != joining) {
             this.broadcaster.removePlayer(previous);
         }
-        this.broadcaster.addPlayer(player);
-        this.updatePlayerListData(player.getServerId(), player.getUniqueId(),
-                BedrockLegacyTextSerializer.getInstance().serialize(player.displayName()),
-                ((CloudPlayer) player).getSerializedSkin(), player.getXuid(), this.playerList.values());
+        this.broadcaster.addPlayer(joining);
+        List<CloudPlayer> audience = PlayerListPackets.incrementalViewers(this.playerList.values(),
+                joining.getServerId(), CloudPlayer::getServerId, viewer -> viewer.canSee(joining));
+        CloudServer.broadcastPacket(audience.toArray(CloudPlayer[]::new),
+                PlayerListPackets.additions(List.of(this.playerListProfile(joining))));
     }
 
     public void removeOnlinePlayer(Player player) {
         this.broadcaster.removePlayer(player);
         if (this.playerList.remove(player.getServerId(), player)) {
-            PlayerListPacket packet = new PlayerListPacket();
-            PlayerListPacket.Entry entry = new PlayerListPacket.Entry(player.getServerId());
-            entry.setAction(PlayerListPacket.Action.REMOVE);
-            packet.getEntries().add(entry);
-
-            CloudServer.broadcastPacket(this.playerList.values().toArray(new CloudPlayer[0]), packet);
+            CloudServer.broadcastPacket(this.playerList.values().toArray(CloudPlayer[]::new),
+                    PlayerListPackets.removal(player.getServerId()));
         }
     }
 
@@ -652,27 +649,19 @@ public class CloudServer implements Server {
     public void updatePlayerListData(UUID uuid, long entityId, String name, SerializedSkin skin, String xboxUserId, CloudPlayer[] players) {
         CloudPlayer listedPlayer = this.playerList.get(uuid);
         if (listedPlayer != null) {
-            players = Arrays.stream(players).filter(viewer -> viewer.canSee(listedPlayer)).toArray(CloudPlayer[]::new);
+            players = PlayerListPackets.viewers(Arrays.asList(players), viewer -> viewer.canSee(listedPlayer))
+                    .toArray(CloudPlayer[]::new);
         }
-
-        PlayerListPacket packet = new PlayerListPacket();
-        PlayerListPacket.Entry entry = new PlayerListPacket.Entry(uuid);
-        entry.setAction(PlayerListPacket.Action.ADD);
-        entry.setEntityId(entityId);
-        entry.setName(name);
-        entry.setSkin(skin);
-        entry.setXuid(xboxUserId);
-        entry.setPlatformChatId("");
-        entry.setColor(skin.getColor());
-        packet.getEntries().add(entry);
-        CloudServer.broadcastPacket(players, packet);
+        CloudServer.broadcastPacket(players, PlayerListPackets.additions(List.of(
+                new PlayerListPackets.Profile(uuid, entityId, name, skin, xboxUserId))));
     }
 
     public void updatePlayerListData(UUID uuid, long entityId, String name, SerializedSkin skin, String xboxUserId, Collection<CloudPlayer> players) {
-        this.updatePlayerListData(uuid, entityId, name, skin, xboxUserId,
-                players.stream()
-                        .filter(p -> !p.getServerId().equals(uuid))
-                        .toArray(CloudPlayer[]::new));
+        CloudPlayer listed = this.playerList.get(uuid);
+        List<CloudPlayer> audience = PlayerListPackets.incrementalViewers(players, uuid, CloudPlayer::getServerId,
+                viewer -> listed == null || viewer.canSee(listed));
+        CloudServer.broadcastPacket(audience.toArray(CloudPlayer[]::new), PlayerListPackets.additions(List.of(
+                new PlayerListPackets.Profile(uuid, entityId, name, skin, xboxUserId))));
     }
 
     public void removePlayerListData(UUID uuid) {
@@ -680,11 +669,7 @@ public class CloudServer implements Server {
     }
 
     public void removePlayerListData(UUID uuid, CloudPlayer[] players) {
-        PlayerListPacket packet = new PlayerListPacket();
-        PlayerListPacket.Entry entry = new PlayerListPacket.Entry(uuid);
-        entry.setAction(PlayerListPacket.Action.REMOVE);
-        packet.getEntries().add(entry);
-        CloudServer.broadcastPacket(players, packet);
+        CloudServer.broadcastPacket(players, PlayerListPackets.removal(uuid));
     }
 
     public void removePlayerListData(UUID uuid, Collection<CloudPlayer> players) {
@@ -692,22 +677,13 @@ public class CloudServer implements Server {
     }
 
     public void sendFullPlayerListData(CloudPlayer player) {
-        PlayerListPacket packet = new PlayerListPacket();
-        packet.getEntries().addAll(this.playerList.values().stream()
-                .filter(player::canSee)
-                .map(p -> {
-                    PlayerListPacket.Entry entry = new PlayerListPacket.Entry(p.getServerId());
-                    entry.setAction(PlayerListPacket.Action.ADD);
-                    entry.setEntityId(p.getUniqueId());
-                    entry.setName(BedrockLegacyTextSerializer.getInstance().serialize(p.displayName()));
-                    entry.setSkin(p.getSerializedSkin());
-                    entry.setXuid(p.getXuid());
-                    entry.setPlatformChatId("");
-                    entry.setColor(p.getSerializedSkin().getColor());
-                    return entry;
-                }).collect(Collectors.toList()));
+        player.sendPacket(PlayerListPackets.snapshot(this.playerList.values(), player::canSee, this::playerListProfile));
+    }
 
-        player.sendPacket(packet);
+    private PlayerListPackets.Profile playerListProfile(CloudPlayer player) {
+        return new PlayerListPackets.Profile(player.getServerId(), player.getUniqueId(),
+                BedrockLegacyTextSerializer.getInstance().serialize(player.displayName()),
+                player.getSerializedSkin(), player.getXuid());
     }
 
     public void sendRecipeList(Player player) {
@@ -757,11 +733,6 @@ public class CloudServer implements Server {
     @Override
     public int getMaxPlayers() {
         return this.configuration.getMaxPlayers();
-    }
-
-    @Override
-    public void setMaxPlayers(int maxPlayers) {
-        this.configuration.setMaxPlayers(maxPlayers);
     }
 
     public int getPort() {
@@ -1072,23 +1043,11 @@ public class CloudServer implements Server {
     }
 
     public Player getPlayer(String name) {
-        Player found = null;
-        name = name.toLowerCase(Locale.ROOT);
-        int delta = Integer.MAX_VALUE;
-        for (Player player : this.getOnlinePlayers().values()) {
-            if (player.getName().toLowerCase(Locale.ROOT).startsWith(name)) {
-                int curDelta = player.getName().length() - name.length();
-                if (curDelta < delta) {
-                    found = player;
-                    delta = curDelta;
-                }
-                if (curDelta == 0) {
-                    break;
-                }
-            }
-        }
-
-        return found;
+        String prefix = name.toLowerCase(Locale.ROOT);
+        return this.getOnlinePlayers().values().stream()
+                .filter(player -> player.getName().toLowerCase(Locale.ROOT).startsWith(prefix))
+                .min(Comparator.comparingInt(player -> player.getName().length()))
+                .orElse(null);
     }
 
     public CloudPlayer getPlayerExact(String name) {
@@ -1359,11 +1318,11 @@ public class CloudServer implements Server {
     }
 
     public boolean shouldSavePlayerData() {
-        return this.getConfig().getPlayer().isSavePlayerData();
+        return this.getConfig().getPlayer().savePlayerData();
     }
 
     public int getPlayerSkinChangeCooldown() {
-        return this.getConfig().getPlayer().getSkinChangeCooldown();
+        return this.getConfig().getPlayer().skinChangeCooldown();
     }
 
     /**

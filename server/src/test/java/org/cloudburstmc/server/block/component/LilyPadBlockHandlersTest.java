@@ -82,13 +82,13 @@ class LilyPadBlockHandlersTest {
         assertTrue(world.getEvents(EntityChangeBlockEvent.class).isEmpty());
         assertEquals(0, world.getBreakCount());
 
-        world.onEvent(EntityChangeBlockEvent.class, event -> event.setCancelled(true));
+        world.onEvent(EntityChangeBlockEvent.class, event -> event.cancellation().cancel());
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), boat, true);
 
         assertEquals(0, world.getBreakCount());
         assertSame(BlockTypes.WATERLILY, world.state(POSITION).getType());
 
-        world.onEvent(EntityChangeBlockEvent.class, event -> event.setCancelled(false));
+        world.onEvent(EntityChangeBlockEvent.class, event -> event.cancellation().allow());
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), boat, true);
 
         assertEquals(1, world.getBreakCount());
@@ -99,7 +99,7 @@ class LilyPadBlockHandlersTest {
     void cancellingInsideEffectsPreventsTheBoatBlockChangeEvent() {
         BlockTestWorld world = new BlockTestWorld(REGISTRY);
         world.setState(POSITION, BlockTypes.WATERLILY.getDefaultState());
-        world.onEvent(EntityInsideBlockEvent.class, event -> event.setCancelled(true));
+        world.onEvent(EntityInsideBlockEvent.class, event -> event.cancellation().cancel());
         Boat boat = InterfaceProxy.create(Boat.class, Map.of("isAlive", true));
 
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), boat, true);

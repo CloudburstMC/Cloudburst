@@ -15,8 +15,6 @@ import java.util.stream.Stream;
 
 /**
  * Implementation of {@link BlockSelector} which selects a block from a pool of options.
- *
- * @author DaPorkchop_
  */
 public final class MultiBlockSelector implements BlockSelector {
     protected final BlockState[] states;

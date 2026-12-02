@@ -43,7 +43,7 @@ public class PaintingItemHandlers {
 
         EntityPlaceEvent event = new EntityPlaceEvent(painting, player, clicked, face);
         player.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || painting.getLevel() != level || !painting.spawnOnWall()) {
+        if (event.cancellation().isCancelled() || painting.getLevel() != level || !painting.spawnOnWall()) {
             painting.remove(EntityRemoveCause.DISCARD);
             return item;
         }

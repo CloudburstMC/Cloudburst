@@ -155,7 +155,7 @@ public class CauldronItemInteractions {
         PlayerBucketEvent event = empty ? new PlayerBucketEmptyEvent(player, block, block, face, item, output) : new PlayerBucketFillEvent(player, block, block, face, item, output);
         block.getLevel().getServer().getEventManager().fire(event);
 
-        if (event.isCancelled() || block.getLevel().getBlockState(block.getPosition()) != block.getState() || !previous.equals(contents(block))) {
+        if (event.cancellation().isCancelled() || block.getLevel().getBlockState(block.getPosition()) != block.getState() || !previous.equals(contents(block))) {
             return null;
         }
 

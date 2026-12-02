@@ -34,7 +34,7 @@ public class ConsumableItemHandlers {
     public static ItemStack finishConsumption(ItemStack item, CloudPlayer player) {
         PlayerItemConsumeEvent event = new PlayerItemConsumeEvent(player, item);
         player.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             player.sendHeldItemSlot();
             player.sendAttributes();
             return item;

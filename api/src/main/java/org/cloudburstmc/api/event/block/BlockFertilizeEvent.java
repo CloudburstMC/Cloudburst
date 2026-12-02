@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.block;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockChange;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 import java.util.ArrayList;
@@ -14,7 +13,7 @@ import java.util.Objects;
  * Fired before changes caused by fertilizing a block are applied.
  * Cancellation prevents the proposed changes, item drops and fertilizer consumption.
  */
-public class BlockFertilizeEvent extends BlockEvent implements Cancellable {
+public class BlockFertilizeEvent extends CancellableBlockEvent {
 
     private final @Nullable Player player;
     private final List<BlockChange> blocks;

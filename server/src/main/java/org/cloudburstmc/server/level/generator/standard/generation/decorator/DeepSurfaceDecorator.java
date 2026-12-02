@@ -14,8 +14,6 @@ import java.util.random.RandomGenerator;
 
 /**
  * Variant of {@link SurfaceDecorator} that adds an additional layer of blocks under the main layers.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class DeepSurfaceDecorator extends SurfaceDecorator {

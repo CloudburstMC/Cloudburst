@@ -375,6 +375,7 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         this.registerComponent(EntityComponents.BUOYANCY);
         this.registerComponent(EntityComponents.GET_ATTACK_DAMAGE, entity -> 2f);
         this.registerComponent(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.MOB_PROJECTILE);
+        this.registerComponent(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 0f);
         this.registerComponent(EntityComponents.GET_PICK_ITEM, (entity, includeData) -> ItemStack.EMPTY);
         this.registerComponent(EntityComponents.ON_INTERACT, (entity, player, item, clickedPos) -> false);
         this.registerComponent(EntityComponents.ON_TICK);
@@ -558,6 +559,10 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
     }
 
     private void registerProjectileDamageComponents() {
+        getComponentMap(ARROW).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 2f);
+        getComponentMap(LLAMA_SPIT).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 1f);
+        getComponentMap(SHULKER_BULLET).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 4f);
+        getComponentMap(THROWN_TRIDENT).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 8f);
         getComponentMap(ARROW).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.ARROW);
         getComponentMap(BREEZE_WIND_CHARGE).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.WIND_CHARGE);
         getComponentMap(DRAGON_FIREBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.DRAGON_BREATH);

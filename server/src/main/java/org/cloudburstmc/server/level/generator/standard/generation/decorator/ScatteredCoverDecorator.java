@@ -15,8 +15,6 @@ import static java.lang.Math.min;
 
 /**
  * Places a random number of single blocks on top of a given cover block.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class ScatteredCoverDecorator implements Decorator {

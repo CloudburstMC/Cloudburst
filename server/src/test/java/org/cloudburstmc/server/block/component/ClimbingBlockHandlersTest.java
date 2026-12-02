@@ -117,7 +117,7 @@ class ClimbingBlockHandlersTest {
         world.onEvent(BlockSpreadEvent.class, event -> {
             assertEquals(POSITION, event.getSource().getPosition());
             assertEquals(destination, event.getBlock().getPosition());
-            event.setCancelled(true);
+            event.cancellation().cancel();
         });
 
         Block vine = world.block(POSITION);
@@ -183,7 +183,7 @@ class ClimbingBlockHandlersTest {
         BlockState extension = data.withDistance(1);
         world.setState(second, extension);
 
-        world.onEvent(BlockFadeEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockFadeEvent.class, event -> event.cancellation().cancel());
         Block scaffold = world.block(second);
         scaffold.requireComponent(BlockComponents.ON_TICK).execute(scaffold, new Random(0));
 
@@ -199,7 +199,7 @@ class ClimbingBlockHandlersTest {
         world.onEvent(PlayerHarvestBlockEvent.class, event -> {
             assertEquals(1, event.getItemsHarvested().size());
             assertSame(ItemTypes.GLOW_BERRIES, event.getItemsHarvested().getFirst().getType());
-            event.setCancelled(true);
+            event.cancellation().cancel();
         });
 
         Block vine = world.block(POSITION);

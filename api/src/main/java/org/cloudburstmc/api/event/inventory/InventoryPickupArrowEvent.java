@@ -1,8 +1,7 @@
 package org.cloudburstmc.api.event.inventory;
 
 import org.cloudburstmc.api.entity.projectile.Arrow;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.Event;
+import org.cloudburstmc.api.event.CancellableEvent;
 import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
 
 /**
@@ -12,7 +11,7 @@ import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
  * rather than an open screen, because picking up items does not require the inventory
  * screen to be open.</p>
  */
-public final class InventoryPickupArrowEvent extends Event implements Cancellable {
+public class InventoryPickupArrowEvent extends CancellableEvent {
 
     private final PlayerInventoryView inventory;
     private final Arrow arrow;

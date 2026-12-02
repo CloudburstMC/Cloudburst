@@ -148,7 +148,7 @@ public class SugarCaneBlockHandlers {
 
         BlockGrowEvent event = new BlockGrowEvent(above, BlockTypes.REEDS.getDefaultState());
         level.getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && level.getBlockState(block.getPosition()) == original
+        if (!event.cancellation().isCancelled() && level.getBlockState(block.getPosition()) == original
                 && level.getBlockState(above.getPosition()) == above.getState()) {
             above.set(event.getNewState());
         }

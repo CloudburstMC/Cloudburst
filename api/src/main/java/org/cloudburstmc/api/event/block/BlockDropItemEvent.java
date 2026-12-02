@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.block;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 import java.util.List;
@@ -13,7 +12,7 @@ import static java.util.Objects.requireNonNull;
 /**
  * Called after a player breaks a block and its item drops have been resolved.
  */
-public class BlockDropItemEvent extends BlockEvent implements Cancellable {
+public class BlockDropItemEvent extends CancellableBlockEvent {
 
     private final Player player;
     private final BlockState blockState;

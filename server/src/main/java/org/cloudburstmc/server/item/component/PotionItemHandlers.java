@@ -67,7 +67,7 @@ public class PotionItemHandlers {
         player.getServer().getEventManager().fire(event);
 
         ItemStack held = player.getInventory().getSelectedItem();
-        if (event.isCancelled()
+        if (event.cancellation().isCancelled()
                 || player.getLevel() != level
                 || !item.equals(held)
                 || level.getBlockState(position) != target.getState()

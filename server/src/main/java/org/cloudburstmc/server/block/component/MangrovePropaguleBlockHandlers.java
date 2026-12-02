@@ -53,7 +53,7 @@ public class MangrovePropaguleBlockHandlers {
 
         BlockGrowEvent event = new BlockGrowEvent(block, state.incrementTrait(BlockTraits.PROPAGULE_STAGE));
         block.getLevel().getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && block.getLevel().getBlockState(block.getPosition()) == state) {
+        if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == state) {
             block.set(event.getNewState());
         }
     };
@@ -108,7 +108,7 @@ public class MangrovePropaguleBlockHandlers {
         Level level = block.getLevel();
         StructureGrowEvent event = new StructureGrowEvent(Location.from(block.getPosition(), level), plan.type(), false, null, plan.blocks());
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || level.getBlockState(block.getPosition()) != block.getState()) {
+        if (event.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != block.getState()) {
             return;
         }
 

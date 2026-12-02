@@ -10,7 +10,6 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 /**
  * Provides density values used for the initial world surface generation.
  *
- * @author DaPorkchop_
  * @see net.daporkchop.lib.noise.NoiseSource
  */
 @JsonDeserialize(using = DensitySourceDeserializer.class)

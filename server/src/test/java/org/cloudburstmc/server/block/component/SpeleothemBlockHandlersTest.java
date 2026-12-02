@@ -178,7 +178,7 @@ class SpeleothemBlockHandlersTest {
         }
 
         BlockTestWorld cancelled = sulfur();
-        cancelled.onEvent(BlockSpreadEvent.class, event -> event.setCancelled(true));
+        cancelled.onEvent(BlockSpreadEvent.class, event -> event.cancellation().cancel());
         SULFUR_GROWTH.execute(cancelled.block(POSITION), growthRandom(true));
         assertSame(BlockStates.AIR, cancelled.state(POSITION.add(0, -1, 0)));
 

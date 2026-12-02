@@ -14,7 +14,6 @@ import org.cloudburstmc.server.level.generator.standard.generation.density.Vanil
 /**
  * Registry for {@link NoiseSource}.
  *
- * @author DaPorkchop_
  * @see StandardGeneratorRegistries#noiseGenerator()
  */
 @NoArgsConstructor(access = AccessLevel.PACKAGE)
@@ -32,7 +31,7 @@ public final class DensitySourceRegistry extends AbstractGeneratorRegistry<Densi
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class ConstructionEvent extends Event {
+    public static class ConstructionEvent extends Event {
 
         @NonNull
         private final DensitySourceRegistry registry;

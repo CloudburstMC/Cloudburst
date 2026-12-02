@@ -9,7 +9,7 @@ import org.cloudburstmc.api.entity.projectile.FishingHookState;
  * <p>Player fishing actions are reported through {@link
  * org.cloudburstmc.api.event.player.PlayerFishEvent}.</p>
  */
-public final class FishingHookStateChangeEvent extends EntityEvent {
+public class FishingHookStateChangeEvent extends EntityEvent {
     private final FishingHookState previousState;
     private final FishingHookState newState;
 

@@ -30,7 +30,7 @@ public final class BiomeMapRegistry extends AbstractGeneratorRegistry<BiomeMap> 
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class ConstructionEvent extends Event {
+    public static class ConstructionEvent extends Event {
 
         @NonNull
         private final BiomeMapRegistry registry;

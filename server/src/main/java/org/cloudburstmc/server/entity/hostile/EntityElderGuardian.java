@@ -6,9 +6,6 @@ import org.cloudburstmc.api.level.Location;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.ELDER;
 
-/**
- * @author PikyCZ
- */
 public class EntityElderGuardian extends EntityGuardian implements ElderGuardian {
 
     public EntityElderGuardian(EntityType<ElderGuardian> entityType, Location location) {

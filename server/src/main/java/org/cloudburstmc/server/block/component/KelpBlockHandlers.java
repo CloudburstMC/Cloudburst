@@ -107,7 +107,7 @@ public class KelpBlockHandlers {
         BlockState replaced = above.getState();
         BlockSpreadEvent event = new BlockSpreadEvent(above, block, nextTip(original));
         block.getLevel().getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && block.getLevel().getBlockState(block.getPosition()) == original && block.getLevel().getBlockState(above.getPosition()) == replaced) {
+        if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == original && block.getLevel().getBlockState(above.getPosition()) == replaced) {
             above.set(event.getNewState());
         }
     }

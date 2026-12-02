@@ -7,8 +7,6 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
  * Describes the elevation range of a biome.
- *
- * @author DaPorkchop_
  */
 public abstract class BiomeElevation {
     public static final BiomeElevation DEFAULT = new Vanilla(0.1d, 0.2d);
@@ -75,8 +73,6 @@ public abstract class BiomeElevation {
 
     /**
      * Implementation of {@link BiomeElevation} which takes height and variation values given in blocks.
-     *
-     * @author DaPorkchop_
      */
     @JsonDeserialize
     public static class Absolute extends BiomeElevation {
@@ -98,8 +94,6 @@ public abstract class BiomeElevation {
 
     /**
      * Implementation of {@link BiomeElevation} which takes height and variation values in the format used by vanilla Minecraft.
-     *
-     * @author DaPorkchop_
      */
     @JsonDeserialize
     public static class Vanilla extends BiomeElevation {

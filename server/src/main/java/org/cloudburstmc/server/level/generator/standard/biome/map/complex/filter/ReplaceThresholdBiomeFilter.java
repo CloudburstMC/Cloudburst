@@ -15,8 +15,6 @@ import java.util.Objects;
 
 /**
  * Replaces a specific biome with another one when it and a certain number of its neighbors are that biome.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class ReplaceThresholdBiomeFilter extends AbstractBiomeFilter.Next {

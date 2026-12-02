@@ -103,7 +103,7 @@ class IcicleBlockHandlersTest {
         assertEquals(1, world.getEvents(BlockSpreadEvent.class).size());
 
         BlockTestWorld cancelled = supplied();
-        cancelled.onEvent(BlockSpreadEvent.class, event -> event.setCancelled(true));
+        cancelled.onEvent(BlockSpreadEvent.class, event -> event.cancellation().cancel());
         IcicleBlockHandlers.grow(cancelled.block(ROOT), 0, false);
         assertSame(BlockStates.AIR, cancelled.state(ROOT.add(0, -1, 0)));
 

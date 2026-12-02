@@ -34,6 +34,7 @@ import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.*;
@@ -51,7 +52,7 @@ public class CloudNetwork implements AutoCloseable {
     private final AtomicBoolean closed = new AtomicBoolean();
     private final LongAdder upload = new LongAdder();
     private final LongAdder download = new LongAdder();
-    private final String nonce = String.format("%016x", new SecureRandom().nextLong());
+    private final String nonce = String.format(Locale.ROOT, "%016x", new SecureRandom().nextLong());
     private final Set<Integer> mappedMediaPorts = new HashSet<>();
 
     private volatile CloudServerStatus status;
@@ -357,7 +358,7 @@ public class CloudNetwork implements AutoCloseable {
         ServerListPingEvent event = new ServerListPingEvent(Objects.requireNonNullElse(hostname, ""), address, snapshot.motd(), snapshot.levelName(),
                 snapshot.gameMode(), snapshot.playerCount(), snapshot.maxPlayerCount(), snapshot.hardcore());
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return null;
         }
 
@@ -385,7 +386,7 @@ public class CloudNetwork implements AutoCloseable {
     }
 
     private void openPortMappings(int builtinMediaPort, int externalMediaPort) {
-        if (!this.server.getConfig().getSettings().isUpnp()) {
+        if (!this.server.getConfig().getSettings().upnp()) {
             return;
         }
 

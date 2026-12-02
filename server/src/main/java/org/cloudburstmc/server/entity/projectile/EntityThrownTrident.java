@@ -90,11 +90,6 @@ public class EntityThrownTrident extends EntityAbstractArrow implements ThrownTr
     }
 
     @Override
-    protected float getBaseDamage() {
-        return 8;
-    }
-
-    @Override
     protected boolean canHitEntity(Entity entity) {
         return !this.data().isDealtDamage() && super.canHitEntity(entity);
     }

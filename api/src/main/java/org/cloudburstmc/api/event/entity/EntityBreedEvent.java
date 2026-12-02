@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.entity;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Breedable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -12,7 +11,7 @@ import static java.util.Objects.requireNonNull;
  * Fired before breeding spawns an offspring. Cancelling prevents the birth and
  * clears the parents' love without refunding the food already fed to them.
  */
-public class EntityBreedEvent extends EntityEvent implements Cancellable {
+public class EntityBreedEvent extends CancellableEntityEvent {
 
     private final Breedable firstParent;
     private final Breedable secondParent;

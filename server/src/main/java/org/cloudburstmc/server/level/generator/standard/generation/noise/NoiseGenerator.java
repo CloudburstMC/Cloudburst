@@ -9,8 +9,6 @@ import java.util.random.RandomGenerator;
 
 /**
  * Creates instances of {@link NoiseSource}.
- *
- * @author DaPorkchop_
  */
 @FunctionalInterface
 @JsonDeserialize(using = NoiseGeneratorDeserializer.class)

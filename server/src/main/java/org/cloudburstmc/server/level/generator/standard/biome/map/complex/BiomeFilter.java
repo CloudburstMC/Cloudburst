@@ -9,8 +9,6 @@ import java.util.Collection;
 
 /**
  * A single filter for {@link ComplexBiomeMap}.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize(using = BiomeFilterDeserializer.class)
 public interface BiomeFilter {

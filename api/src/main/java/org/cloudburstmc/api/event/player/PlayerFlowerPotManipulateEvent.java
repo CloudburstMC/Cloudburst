@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -11,7 +10,7 @@ import java.util.Objects;
  * Called before a player places or removes a plant in a flower pot.
  * Cancelling the event prevents both the pot change and the item transfer.
  */
-public class PlayerFlowerPotManipulateEvent extends PlayerEvent implements Cancellable {
+public class PlayerFlowerPotManipulateEvent extends CancellablePlayerEvent {
 
     private final Block flowerpot;
     private final ItemStack item;

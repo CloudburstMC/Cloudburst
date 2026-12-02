@@ -9,7 +9,7 @@ import org.cloudburstmc.api.level.chunk.Chunk;
  * <p>Unloading cannot be canceled. Listeners may control whether unsaved
  * changes are written to storage.
  */
-public final class ChunkUnloadEvent extends ChunkEvent {
+public class ChunkUnloadEvent extends ChunkEvent {
 
     private boolean saveChunk;
 

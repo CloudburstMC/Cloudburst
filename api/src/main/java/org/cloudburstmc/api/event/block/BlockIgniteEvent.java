@@ -3,14 +3,13 @@ package org.cloudburstmc.api.event.block;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
 /**
  * Fired before fire is placed or an existing block is lit. Cancelling prevents the ignition.
  */
-public class BlockIgniteEvent extends BlockEvent implements Cancellable {
+public class BlockIgniteEvent extends CancellableBlockEvent {
 
     private final @Nullable Block ignitingBlock;
     private final @Nullable Entity ignitingEntity;

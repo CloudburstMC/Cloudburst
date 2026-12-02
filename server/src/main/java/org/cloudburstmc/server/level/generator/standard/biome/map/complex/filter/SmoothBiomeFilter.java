@@ -10,8 +10,6 @@ import java.util.Collection;
 
 /**
  * Replaces all biome intersections with rivers, except for those neighboring an ocean.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class SmoothBiomeFilter extends AbstractBiomeFilter.Next {

@@ -48,8 +48,6 @@ public interface Decorator extends Populator {
      * Indicates that a specific {@link Decorator} class should not be automatically registered to the {@link Populator} registry as well.
      * <p>
      * Presence of this annotation additionally implies {@link SkipRegistrationAsFinisher}.
-     *
-     * @author DaPorkchop_
      */
     @Target(ElementType.TYPE)
     @Retention(RetentionPolicy.RUNTIME)

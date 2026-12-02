@@ -52,6 +52,11 @@ public class EntityComponents {
     public static final ComponentType<DamageTypeEntityHandler> GET_PROJECTILE_DAMAGE_TYPE = ComponentType.of("entity_get_projectile_damage_type", DamageTypeEntityHandler.class);
 
     /**
+     * Base damage assigned when a projectile initializes, before saved damage is loaded.
+     */
+    public static final ComponentType<FloatEntityHandler> GET_PROJECTILE_BASE_DAMAGE = ComponentType.of("entity_get_projectile_base_damage", FloatEntityHandler.class);
+
+    /**
      * Whether an entity is undead for potion effects and combat.
      */
     public static final ComponentType<BooleanEntityHandler> IS_UNDEAD = ComponentType.of("entity_is_undead", BooleanEntityHandler.class);

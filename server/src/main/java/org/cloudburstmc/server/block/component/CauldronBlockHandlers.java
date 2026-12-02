@@ -133,7 +133,7 @@ public class CauldronBlockHandlers {
         CauldronLevelChangeEvent event = new CauldronLevelChangeEvent(block, entity, reason, updated, contents);
         block.getLevel().getServer().getEventManager().fire(event);
 
-        if (event.isCancelled() || block.getLevel().getBlockState(block.getPosition()) != block.getState() || !previous.equals(contents(block))
+        if (event.cancellation().isCancelled() || block.getLevel().getBlockState(block.getPosition()) != block.getState() || !previous.equals(contents(block))
                 || entity instanceof Player player && !Objects.equals(held, player.getInventory().getSelectedItem())) {
             return false;
         }

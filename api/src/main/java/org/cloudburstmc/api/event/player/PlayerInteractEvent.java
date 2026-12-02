@@ -1,18 +1,13 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3f;
 
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class PlayerInteractEvent extends PlayerEvent implements Cancellable {
+public class PlayerInteractEvent extends CancellablePlayerEvent {
 
     protected final Block blockTouched;
 
@@ -32,7 +27,7 @@ public final class PlayerInteractEvent extends PlayerEvent implements Cancellabl
         this(player, item, face, action, null, touchVector);
     }
 
-    private PlayerInteractEvent(Player player, ItemStack item, Direction face, PlayerInteractAction action, Block block, Vector3f touchVector) {
+    protected PlayerInteractEvent(Player player, ItemStack item, Direction face, PlayerInteractAction action, Block block, Vector3f touchVector) {
         super(player);
         this.item = item;
         this.direction = face;

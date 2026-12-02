@@ -10,11 +10,12 @@ import org.cloudburstmc.api.command.Commands;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
 import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.server.command.AdvertisedCommand;
+import org.cloudburstmc.server.command.CommandUsageException;
 import org.cloudburstmc.server.command.network.CommandNetworkData;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.List;
-import java.util.OptionalInt;
+import java.util.Optional;
 
 public class XpCommand extends AdvertisedCommand {
     public XpCommand() {
@@ -36,80 +37,70 @@ public class XpCommand extends AdvertisedCommand {
     @Override
     protected int execute(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSender sender = sender(context);
-        int amount;
-        boolean isLevel;
-        List<CloudPlayer> selectedPlayers = null;
-        if (hasArgument(context, "amount")) {
-            amount = argumentValue(context, "amount", Integer.class);
-            isLevel = false;
-            if (hasArgument(context, "player")) {
-                selectedPlayers = cloudPlayersArgument(context, "player");
-            }
-        } else {
-            String amountString = argumentValue(context, "levelAmount");
-            OptionalInt levelAmount = parsePostfixedInteger(amountString, "l");
-            isLevel = true;
-
-            if (hasArgument(context, "levelPlayer")) {
-                selectedPlayers = cloudPlayersArgument(context, "levelPlayer");
-            }
-
-            if (levelAmount.isEmpty()) {
-                return usage();
-            }
-
-            amount = levelAmount.getAsInt();
-        }
-
-        List<CloudPlayer> players;
-        if (selectedPlayers != null) {
-            if (selectedPlayers.isEmpty()) {
-                return success();
-            }
-            players = selectedPlayers;
-        } else if (sender instanceof CloudPlayer cloudPlayer) {
-            players = List.of(cloudPlayer);
-        } else {
+        Optional<ExperienceChange> change = readChange(context);
+        List<CloudPlayer> players = resolveTargets(context, sender);
+        if (change.isEmpty()) {
             return usage();
         }
 
-        for (CloudPlayer player : players) {
-            if (isLevel) {
-                long requestedLevel = (long) player.getExperienceLevel() + amount;
-                int newLevel = (int) Math.min(requestedLevel, 24791L);
-
-                if (requestedLevel < 0) {
-                    player.resetExperience();
-                } else {
-                    player.setExperienceLevel(newLevel);
-                }
-
-                if (amount > 0) {
-                    sender.sendMessage(Component.translatable("commands.xp.success.levels",
-                            Component.text(amount), Component.text(player.getName())));
-                } else {
-                    sender.sendMessage(Component.translatable("commands.xp.success.negative.levels",
-                            Component.text(-amount), Component.text(player.getName())));
-                }
-            } else {
-                player.giveExperiencePoints(amount);
-                sender.sendMessage(Component.translatable("commands.xp.success",
-                        Component.text(amount), Component.text(player.getName())));
-            }
-        }
+        new Request(change.orElseThrow(), players).apply(sender);
         return success();
     }
 
-    private static OptionalInt parsePostfixedInteger(String value, String postfix) {
-        if (value.length() < postfix.length()
-                || !value.regionMatches(true, value.length() - postfix.length(), postfix, 0, postfix.length())) {
-            return OptionalInt.empty();
+    private static Optional<ExperienceChange> readChange(CommandContext<CommandSourceStack> context) {
+        if (hasArgument(context, "amount")) {
+            return Optional.of(new ExperienceChange.Points(argumentValue(context, "amount", Integer.class)));
+        }
+        return ExperienceChange.parseLevels(argumentValue(context, "levelAmount"));
+    }
+
+    private static List<CloudPlayer> resolveTargets(CommandContext<CommandSourceStack> context, CommandSender sender)
+            throws CommandSyntaxException {
+        if (hasArgument(context, "player")) {
+            return cloudPlayersArgument(context, "player");
+        }
+        if (hasArgument(context, "levelPlayer")) {
+            return cloudPlayersArgument(context, "levelPlayer");
+        }
+        if (sender instanceof CloudPlayer player) {
+            return List.of(player);
+        }
+        throw new CommandUsageException();
+    }
+
+    private record Request(ExperienceChange change, List<CloudPlayer> players) {
+        private Request {
+            players = List.copyOf(players);
         }
 
-        try {
-            return OptionalInt.of(Integer.parseInt(value.substring(0, value.length() - postfix.length())));
-        } catch (NumberFormatException e) {
-            return OptionalInt.empty();
+        private void apply(CommandSender sender) {
+            for (CloudPlayer player : this.players) {
+                ExperienceChange.Feedback feedback = this.change.apply(new PlayerTarget(player));
+                sender.sendMessage(Component.translatable(feedback.key(),
+                        Component.text(feedback.amount()), Component.text(player.getName())));
+            }
+        }
+    }
+
+    private record PlayerTarget(CloudPlayer player) implements ExperienceChange.Target {
+        @Override
+        public int level() {
+            return this.player.getExperienceLevel();
+        }
+
+        @Override
+        public void setLevel(int level) {
+            this.player.setExperienceLevel(level);
+        }
+
+        @Override
+        public void reset() {
+            this.player.resetExperience();
+        }
+
+        @Override
+        public void givePoints(int points) {
+            this.player.giveExperiencePoints(points);
         }
     }
 }

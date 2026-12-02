@@ -138,7 +138,7 @@ public class CloudStonecutterContainerScreen extends CloudBlockContainerScreen i
             this.player.getServer().getEventManager().fire(selection);
 
             Recipe replacement = registry.getRecipe(selection.getRecipe().getId());
-            if (selection.isCancelled() || this.isUnavailable(input)
+            if (selection.cancellation().isCancelled() || this.isUnavailable(input)
                     || !(replacement instanceof CloudStonecuttingRecipe selected)
                     || !registry.matchesStonecuttingInput(selected, input)) {
                 return null;

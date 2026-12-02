@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.entity;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageType;
-import org.cloudburstmc.api.event.Cancellable;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
@@ -14,7 +13,7 @@ import static java.util.Objects.requireNonNull;
  * and damage reductions using those defenses. Fully blocked hits can still trigger
  * blocking effects without damaging health.
  */
-public abstract class EntityDamageEvent extends EntityEvent implements Cancellable {
+public abstract class EntityDamageEvent extends CancellableEntityEvent {
 
     private final DamageSource damageSource;
     private final float originalDamage;

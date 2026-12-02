@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * A Jackson generator that builds NBT values instead of text.
@@ -382,7 +383,7 @@ public class NbtGenerator extends GeneratorBase {
 
     private JacksonException mismatch(String what, NbtTagType expected) {
         String name = writeContext.currentName();
-        return _constructWriteException(String.format("Cannot write %s %s%s", what,
+        return _constructWriteException(String.format(Locale.ROOT, "Cannot write %s %s%s", what,
                 expected == NbtTagType.AUTO ? "without a declared NBT type" : "as NBT " + expected,
                 name == null ? "" : " (property '" + name + "')"));
     }

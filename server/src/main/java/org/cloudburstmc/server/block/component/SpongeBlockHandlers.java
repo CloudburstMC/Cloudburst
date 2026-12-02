@@ -37,7 +37,7 @@ public class SpongeBlockHandlers {
 
         SpongeAbsorbEvent event = new SpongeAbsorbEvent(sponge, changes);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || level.getBlockState(sponge.getPosition()) != sponge.getState()) {
+        if (event.cancellation().isCancelled() || level.getBlockState(sponge.getPosition()) != sponge.getState()) {
             return;
         }
 

@@ -37,13 +37,13 @@ public enum GrowingVines {
         BlockState picked = CAVE.state(CAVE.age(original), false, false);
         EntityChangeBlockEvent change = new EntityChangeBlockEvent(player, block, picked);
         level.getServer().getEventManager().fire(change);
-        if (change.isCancelled() || level.getBlockState(block.getPosition()) != original) {
+        if (change.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != original) {
             return true;
         }
 
         PlayerHarvestBlockEvent harvest = new PlayerHarvestBlockEvent(player, block, List.of(ItemStack.from(ItemTypes.GLOW_BERRIES)));
         level.getServer().getEventManager().fire(harvest);
-        if (harvest.isCancelled() || level.getBlockState(block.getPosition()) != original) {
+        if (harvest.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != original) {
             return true;
         }
 

@@ -158,7 +158,7 @@ class SugarCaneBlockHandlersTest {
     void cancellationPreventsTheNewSegmentButStillResetsAge() {
         BlockTestWorld world = world();
         world.setState(POSITION, MATURE);
-        world.onEvent(BlockGrowEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockGrowEvent.class, event -> event.cancellation().cancel());
 
         randomTick(world, POSITION);
 

@@ -4,9 +4,6 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.CaveSpider;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityCaveSpider extends EntitySpider implements CaveSpider {
 
     public EntityCaveSpider(EntityType<CaveSpider> type, Location location) {

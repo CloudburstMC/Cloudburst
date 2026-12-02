@@ -44,7 +44,7 @@ class IceBlockHandlersTest {
     @Test
     void fadingCanBeCancelledOrRedirectedAndDoesNotOverwriteListenerChanges() {
         BlockTestWorld cancelled = world(ICE);
-        cancelled.onEvent(BlockFadeEvent.class, event -> event.setCancelled(true));
+        cancelled.onEvent(BlockFadeEvent.class, event -> event.cancellation().cancel());
         assertFalse(IceBlockHandlers.melt(cancelled.block(POSITION), true));
         assertSame(ICE, cancelled.state(POSITION));
 

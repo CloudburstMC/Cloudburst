@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * Created by PetteriM1
- */
 public class EntityCod extends EntityWaterAnimal implements Cod {
 
     public EntityCod(EntityType<Cod> entityType, Location location) {

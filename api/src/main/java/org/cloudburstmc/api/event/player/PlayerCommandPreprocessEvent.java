@@ -1,6 +1,5 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 import java.util.Objects;
@@ -10,7 +9,7 @@ import java.util.Objects;
  *
  * <p>Cancelling this event prevents execution. Command lines may include or omit a leading slash.</p>
  */
-public class PlayerCommandPreprocessEvent extends PlayerEvent implements Cancellable {
+public class PlayerCommandPreprocessEvent extends CancellablePlayerEvent {
 
     private String message;
 

@@ -81,7 +81,7 @@ class ServerBroadcasterTest {
     void cancellationPreventsDeliveryAndReturnsZero() {
         List<Component> messages = new ArrayList<>();
         CommandSender console = recipient(CommandSender.class, Set.of(Server.BROADCAST_CHANNEL_USERS), messages);
-        ServerBroadcaster broadcaster = new ServerBroadcaster(Thread.currentThread(), events(event -> event.setCancelled(true)), console);
+        ServerBroadcaster broadcaster = new ServerBroadcaster(Thread.currentThread(), events(event -> event.cancellation().cancel()), console);
 
         assertEquals(0, server(broadcaster).broadcast(Component.text("Cancelled")));
         assertTrue(messages.isEmpty());

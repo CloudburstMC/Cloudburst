@@ -51,7 +51,7 @@ public class BucketableEntityHandlers {
 
             PlayerBucketEntityEvent event = new PlayerBucketEntityEvent(player, bucketable, item, entityBucket);
             cloudPlayer.getServer().getEventManager().fire(event);
-            if (event.isCancelled() || !entity.isAlive() || !player.isAlive()
+            if (event.cancellation().isCancelled() || !entity.isAlive() || !player.isAlive()
                     || entity.getLevel() != player.getLevel() || inventory.getSelectedSlot() != selectedSlot
                     || !item.equals(inventory.getSelectedItem())) {
                 return true;

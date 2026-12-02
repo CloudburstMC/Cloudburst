@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.entity.misc.ArmorStand;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
@@ -9,7 +8,7 @@ import org.cloudburstmc.api.player.Player;
 /**
  * Called before a player places, removes, or swaps an item on an armor stand.
  */
-public class PlayerArmorStandManipulateEvent extends PlayerEvent implements Cancellable {
+public class PlayerArmorStandManipulateEvent extends CancellablePlayerEvent {
 
     private final ArmorStand armorStand;
     private final ItemStack playerItem;

@@ -14,7 +14,6 @@ import org.cloudburstmc.server.level.generator.standard.population.Populator;
 /**
  * Registry for {@link Populator}.
  *
- * @author DaPorkchop_
  * @see StandardGeneratorRegistries#populator()
  */
 @NoArgsConstructor(access = AccessLevel.PACKAGE)
@@ -39,7 +38,7 @@ public final class FinisherRegistry extends AbstractGeneratorRegistry<Finisher> 
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class ConstructionEvent extends Event {
+    public static class ConstructionEvent extends Event {
 
         @NonNull
         private final FinisherRegistry registry;

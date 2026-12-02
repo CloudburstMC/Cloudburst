@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.block;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.util.Direction;
 
 import java.util.Objects;
@@ -11,7 +10,7 @@ import java.util.Objects;
 /**
  * Called before a bell rings. Cancelling prevents the sound and animation.
  */
-public class BellRingEvent extends BlockEvent implements Cancellable {
+public class BellRingEvent extends CancellableBlockEvent {
 
     private final Direction direction;
     private final @Nullable Entity entity;

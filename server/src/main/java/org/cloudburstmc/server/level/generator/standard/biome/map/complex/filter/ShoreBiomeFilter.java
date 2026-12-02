@@ -18,9 +18,6 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * @author DaPorkchop_
- */
 @JsonDeserialize
 public class ShoreBiomeFilter extends AbstractBiomeFilter.Next {
     public static final Identifier ID = Identifier.parse("cloudburst:shore");

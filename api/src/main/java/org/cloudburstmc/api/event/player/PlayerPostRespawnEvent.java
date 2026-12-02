@@ -10,7 +10,7 @@ import org.cloudburstmc.api.player.Player;
  * position have all been reset/applied. Unlike {@link PlayerRespawnEvent}, this event is
  * <strong>not cancellable</strong> and cannot redirect the respawn location.</p>
  */
-public final class PlayerPostRespawnEvent extends PlayerEvent {
+public class PlayerPostRespawnEvent extends PlayerEvent {
 
     private final Location respawnLocation;
     private final boolean isBedSpawn;

@@ -50,7 +50,7 @@ class AnimalBreedingTest {
         assertSame(second, event.getSecondParent());
         assertSame(food, event.getBredWith());
         assertThrows(IllegalArgumentException.class, () -> event.setExperience(-1));
-        event.setCancelled();
-        assertTrue(event.isCancelled());
+        event.cancellation().cancel();
+        assertTrue(event.cancellation().isCancelled());
     }
 }

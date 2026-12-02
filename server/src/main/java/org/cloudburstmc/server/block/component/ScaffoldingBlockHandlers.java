@@ -70,7 +70,7 @@ public class ScaffoldingBlockHandlers {
         Level level = block.getLevel();
         Vector3i position = block.getPosition();
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || level.getBlockState(position) != state) {
+        if (event.cancellation().isCancelled() || level.getBlockState(position) != state) {
             return;
         }
 

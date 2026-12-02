@@ -156,7 +156,7 @@ class BubbleColumnBlockHandlersTest {
         assertEquals(Vector3f.from(0.2f, -0.9f, -0.3f), motion.get());
         assertEquals(2, fallResets.get());
 
-        world.onEvent(EntityInsideBlockEvent.class, event -> event.setCancelled(true));
+        world.onEvent(EntityInsideBlockEvent.class, event -> event.cancellation().cancel());
         motion.set(Vector3f.ZERO);
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), entity, true);
 

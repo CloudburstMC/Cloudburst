@@ -90,7 +90,7 @@ class FrostedIceBlockHandlersTest {
             BlockTestWorld world = world(state);
             Vector3i neighbor = POSITION.add(1, 0, 0);
             world.setState(neighbor, FROST);
-            world.onEvent(BlockFadeEvent.class, event -> event.setCancelled(true));
+            world.onEvent(BlockFadeEvent.class, event -> event.cancellation().cancel());
 
             FrostedIceBlockHandlers.tick(world.block(POSITION), new Random(0), 15, false);
 
@@ -123,7 +123,10 @@ class FrostedIceBlockHandlersTest {
             Vector3i neighbor = POSITION.add(1, 0, 0);
             world.setState(neighbor, FROST);
             world.setState(POSITION, BlockStates.AIR);
-            world.onEvent(BlockFadeEvent.class, event -> event.setCancelled(cancel));
+            world.onEvent(BlockFadeEvent.class, event -> {
+                if (cancel) event.cancellation().cancel();
+                else event.cancellation().allow();
+            });
 
             FrostedIceBlockHandlers.removed(removed, false);
 

@@ -13,8 +13,6 @@ import static net.daporkchop.lib.common.math.PMath.mix64;
 
 /**
  * Base implementation of a {@link BiomeFilter}.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public abstract class AbstractBiomeFilter implements BiomeFilter {

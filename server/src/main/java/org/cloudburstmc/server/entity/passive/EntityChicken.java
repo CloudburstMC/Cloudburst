@@ -9,9 +9,6 @@ import org.cloudburstmc.api.level.Location;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.BABY;
 
-/**
- * Author: BeYkeRYkt Nukkit Project
- */
 public class EntityChicken extends Animal implements Chicken {
 
     public EntityChicken(EntityType<Chicken> type, Location location) {

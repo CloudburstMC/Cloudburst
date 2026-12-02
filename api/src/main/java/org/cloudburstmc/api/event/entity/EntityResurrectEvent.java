@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.entity;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.LivingEntity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.EquipmentSlot;
 
 import static java.util.Objects.requireNonNull;
@@ -11,7 +10,7 @@ import static java.util.Objects.requireNonNull;
  * Fired before lethal damage is prevented. Starts canceled when no death-protection
  * item is held. Uncanceling allows recovery without consuming an item.
  */
-public class EntityResurrectEvent extends EntityEvent implements Cancellable {
+public class EntityResurrectEvent extends CancellableEntityEvent {
 
     private final @Nullable EquipmentSlot hand;
 
@@ -26,7 +25,9 @@ public class EntityResurrectEvent extends EntityEvent implements Cancellable {
             throw new IllegalArgumentException("Death protection must be held in a hand");
         }
         this.hand = hand;
-        this.setCancelled(hand == null);
+        if (hand == null) {
+            this.cancellation().cancel();
+        }
     }
 
     /**

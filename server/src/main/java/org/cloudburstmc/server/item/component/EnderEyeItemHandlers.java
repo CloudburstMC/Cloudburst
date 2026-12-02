@@ -31,7 +31,7 @@ public class EnderEyeItemHandlers {
         BlockState filledState = state.withTrait(BlockTraits.HAS_END_PORTAL_EYE, true);
         EntityChangeBlockEvent event = new EntityChangeBlockEvent(player, frame, filledState);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return item;
         }
 

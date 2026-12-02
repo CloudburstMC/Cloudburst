@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * Created by PetteriM1
- */
 public class EntityDrowned extends EntityZombie implements Drowned {
 
     public EntityDrowned(EntityType<Drowned> entityType, Location location) {

@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockReplacement;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +10,7 @@ import java.util.Objects;
 /**
  * Fired before a sponge absorbs nearby water. Cancellation prevents all proposed changes.
  */
-public class SpongeAbsorbEvent extends BlockEvent implements Cancellable {
+public class SpongeAbsorbEvent extends CancellableBlockEvent {
 
     private final List<BlockReplacement> blocks;
 

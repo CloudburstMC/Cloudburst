@@ -2,14 +2,13 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.NoteBlockInstrument;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
 /**
  * Called before a note block plays. Cancelling playback or changing its sound does not change the stored tuning.
  */
-public class NotePlayEvent extends BlockEvent implements Cancellable {
+public class NotePlayEvent extends CancellableBlockEvent {
 
     private NoteBlockInstrument instrument;
     private int note;

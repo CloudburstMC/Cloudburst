@@ -7,12 +7,9 @@ import lombok.extern.log4j.Log4j2;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.Locale;
 
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
 @Log4j2
 @UtilityClass
 public class Binary {
@@ -38,7 +35,7 @@ public class Binary {
             }
             stringBuilder.append(hv);
         }
-        return stringBuilder.toString().toUpperCase();
+        return stringBuilder.toString().toUpperCase(Locale.ROOT);
     }
 
     public static byte[] hexStringToBytes(String hexString) {
@@ -55,22 +52,6 @@ public class Binary {
 
     public static byte[] subBytes(byte[] bytes, int start) {
         return subBytes(bytes, start, bytes.length - start);
-    }
-
-    public static byte[][] splitBytes(byte[] bytes, int chunkSize) {
-        byte[][] splits = new byte[(bytes.length + chunkSize - 1) / chunkSize][chunkSize];
-        int chunks = 0;
-
-        for (int i = 0; i < bytes.length; i += chunkSize) {
-            if ((bytes.length - i) > chunkSize) {
-                splits[chunks] = Arrays.copyOfRange(bytes, i, i + chunkSize);
-            } else {
-                splits[chunks] = Arrays.copyOfRange(bytes, i, bytes.length);
-            }
-            chunks++;
-        }
-
-        return splits;
     }
 
     public static byte[] appendBytes(byte[][] bytes) {

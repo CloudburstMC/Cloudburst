@@ -1,6 +1,5 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.ExhaustionReason;
 import org.cloudburstmc.api.player.Player;
 
@@ -10,7 +9,7 @@ import static java.util.Objects.requireNonNull;
  * Fired before exhaustion from an action is applied. The proposed amount may be zero.
  * Cancelling prevents the increase.
  */
-public class PlayerExhaustionEvent extends PlayerEvent implements Cancellable {
+public class PlayerExhaustionEvent extends CancellablePlayerEvent {
 
     private final ExhaustionReason reason;
     private float amount;

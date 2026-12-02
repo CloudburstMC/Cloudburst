@@ -7,14 +7,10 @@ import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.passive.Turtle;
-import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.event.block.BlockFadeEvent;
 import org.cloudburstmc.api.event.block.BlockGrowEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnReason;
-import org.cloudburstmc.api.event.entity.EntityInteractEvent;
-import org.cloudburstmc.api.event.player.PlayerInteractAction;
-import org.cloudburstmc.api.event.player.PlayerInteractEvent;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.WorldClock;
@@ -28,6 +24,7 @@ import org.cloudburstmc.api.util.data.CrackedState;
 import org.cloudburstmc.api.util.data.TurtleEggCount;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.server.block.util.BlockSupport;
+import org.cloudburstmc.server.block.util.PhysicalInteractions;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
@@ -130,19 +127,16 @@ public class TurtleEggBlockHandlers {
         }
 
         Level level = block.getLevel();
-        Event interaction;
         if (entity instanceof Player player) {
             if (player.isSpectator() || level instanceof CloudLevel cloud && !player.isOp() && cloud.isInSpawnRadius(block.getPosition())) {
                 return;
             }
 
-            interaction = new PlayerInteractEvent(player, null, block, null, PlayerInteractAction.PHYSICAL);
         } else {
             if (!(entity instanceof LivingEntity) || !level.getGameRules().get(GameRules.MOB_GRIEFING)) {
                 return;
             }
 
-            interaction = new EntityInteractEvent(entity, block);
         }
 
         RandomGenerator random = level instanceof CloudLevel cloud ? cloud.getRandom() : ThreadLocalRandom.current();
@@ -150,8 +144,7 @@ public class TurtleEggBlockHandlers {
             return;
         }
 
-        level.getServer().getEventManager().fire(interaction);
-        if (!interaction.isCancelled() && level.getBlockState(block.getPosition()) == block.getState()) {
+        if (PhysicalInteractions.allowed(block, entity) && level.getBlockState(block.getPosition()) == block.getState()) {
             decreaseEggs(block, true);
         }
     }
@@ -198,7 +191,7 @@ public class TurtleEggBlockHandlers {
             CrackedState next = cracks == CrackedState.NO_CRACKS ? CrackedState.CRACKED : CrackedState.MAX_CRACKED;
             BlockGrowEvent event = new BlockGrowEvent(block, state.withTrait(BlockTraits.CRACKED_STATE, next));
             level.getServer().getEventManager().fire(event);
-            if (!event.isCancelled() && level.getBlockState(block.getPosition()) == state && level.setBlockState(block.getPosition(), event.getNewState())) {
+            if (!event.cancellation().isCancelled() && level.getBlockState(block.getPosition()) == state && level.setBlockState(block.getPosition(), event.getNewState())) {
                 playSound(block, SoundTypes.BLOCK_TURTLE_EGG_CRACK, random);
             }
             return;
@@ -211,7 +204,7 @@ public class TurtleEggBlockHandlers {
         Level level = block.getLevel();
         BlockFadeEvent event = new BlockFadeEvent(block, BlockStates.AIR);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || level.getBlockState(block.getPosition()) != block.getState()
+        if (event.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != block.getState()
                 || !level.setBlockState(block.getPosition(), event.getNewState()) || event.getNewState() != BlockStates.AIR) {
             return;
         }

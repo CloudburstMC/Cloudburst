@@ -60,15 +60,15 @@ public class ComposterBlockHandlers {
         EntityCompostItemEvent event = new EntityCompostItemEvent(cloudPlayer, block, item.withCount(1), roll(block, chance));
         cloudPlayer.getServer().getEventManager().fire(event);
         BlockState after = filledState(before, event.getLevelsToRaise());
-        if (!event.isCancelled() && after != before) {
+        if (!event.cancellation().isCancelled() && after != before) {
             EntityChangeBlockEvent change = new EntityChangeBlockEvent(cloudPlayer, block, after);
             cloudPlayer.getServer().getEventManager().fire(change);
-            if (change.isCancelled()) {
+            if (change.cancellation().isCancelled()) {
                 return true;
             }
         }
 
-        if (event.isCancelled() || cloudPlayer.getLevel() != block.getLevel() || isStale(block, before) || !item.equals(cloudPlayer.getInventory().getSelectedItem())) {
+        if (event.cancellation().isCancelled() || cloudPlayer.getLevel() != block.getLevel() || isStale(block, before) || !item.equals(cloudPlayer.getInventory().getSelectedItem())) {
             return true;
         }
 
@@ -103,7 +103,7 @@ public class ComposterBlockHandlers {
 
             InventoryMoveItemEvent transfer = InventoryMoveItemEvent.transfer(source, input, source, original.withCount(1));
             world(block).getServer().getEventManager().fire(transfer);
-            if (transfer.isCancelled() || isClosed(source) || isStale(block, before) || inventory.getItem(slot) != original) {
+            if (transfer.cancellation().isCancelled() || isClosed(source) || isStale(block, before) || inventory.getItem(slot) != original) {
                 return false;
             }
 
@@ -138,7 +138,7 @@ public class ComposterBlockHandlers {
         InventoryMoveItemEvent transfer = InventoryMoveItemEvent.transfer(new TransferSlot(block, result), target, target, result);
         world(block).getServer().getEventManager().fire(transfer);
         ItemStack item = transfer.getItem();
-        if (transfer.isCancelled() || isClosed(target) || isStale(block, before) || item.isEmpty() || item.getCount() != 1 || !inventory.canAddItem(item)) {
+        if (transfer.cancellation().isCancelled() || isClosed(target) || isStale(block, before) || item.isEmpty() || item.getCount() != 1 || !inventory.canAddItem(item)) {
             return false;
         }
 

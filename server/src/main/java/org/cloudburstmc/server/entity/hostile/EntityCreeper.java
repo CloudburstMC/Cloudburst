@@ -17,9 +17,6 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.POWERED;
 
-/**
- * @author Box.
- */
 public class EntityCreeper extends EntityHostile implements Creeper {
 
     public EntityCreeper(EntityType<Creeper> type, Location location) {
@@ -78,7 +75,7 @@ public class EntityCreeper extends EntityHostile implements Creeper {
 
     private void changePower(CreeperPowerEvent event, boolean powered) {
         this.getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && !this.isClosed() && this.isPowered() != powered) {
+        if (!event.cancellation().isCancelled() && !this.isClosed() && this.isPowered() != powered) {
             this.data.setFlag(POWERED, powered);
             this.markChunkDirty();
         }

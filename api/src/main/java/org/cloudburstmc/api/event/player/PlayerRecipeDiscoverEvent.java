@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.crafting.Recipe;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 /**
@@ -10,7 +9,7 @@ import org.cloudburstmc.api.player.Player;
  * <p>Cancelling this event prevents the recipe from being added to the player's recipe book.
  * The recipe can be replaced with a different one by calling {@link #setRecipe(Recipe)}.
  */
-public final class PlayerRecipeDiscoverEvent extends PlayerEvent implements Cancellable {
+public class PlayerRecipeDiscoverEvent extends CancellablePlayerEvent {
 
     private Recipe recipe;
 

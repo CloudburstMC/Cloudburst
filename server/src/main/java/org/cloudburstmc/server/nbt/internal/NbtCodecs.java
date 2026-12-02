@@ -16,6 +16,7 @@ import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.ser.std.StdSerializer;
 
 import java.lang.reflect.Constructor;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -115,7 +116,7 @@ public class NbtCodecs {
             try {
                 return codec.fromNbt(tag);
             } catch (NbtKindMismatchException e) {
-                String message = String.format("NBT %s does not fit codec %s: %s", tag.getClass().getSimpleName(), codec.getClass().getName(), e.getMessage());
+                String message = String.format(Locale.ROOT, "NBT %s does not fit codec %s: %s", tag.getClass().getSimpleName(), codec.getClass().getName(), e.getMessage());
                 MismatchedInputException mismatch = MismatchedInputException.from(p, handledType(), message);
                 mismatch.initCause(e);
                 throw mismatch;

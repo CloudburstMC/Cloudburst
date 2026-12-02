@@ -12,7 +12,6 @@ import org.cloudburstmc.server.level.generator.standard.misc.NextGenerationPass;
 /**
  * Registry for {@link Decorator}.
  *
- * @author DaPorkchop_
  * @see StandardGeneratorRegistries#decorator()
  */
 @NoArgsConstructor(access = AccessLevel.PACKAGE)
@@ -44,7 +43,7 @@ public final class DecoratorRegistry extends AbstractGeneratorRegistry<Decorator
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class ConstructionEvent extends Event {
+    public static class ConstructionEvent extends Event {
 
         @NonNull
         private final DecoratorRegistry registry;

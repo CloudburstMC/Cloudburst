@@ -637,9 +637,7 @@ public interface Entity extends Emitter, PersistentDataHolder {
     /**
      * @return whether this entity is undead for potion and combat effects
      */
-    default boolean isUndead() {
-        return false;
-    }
+    boolean isUndead();
 
     /**
      * @return remaining ticks of temporary damage immunity

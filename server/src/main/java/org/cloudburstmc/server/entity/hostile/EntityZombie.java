@@ -4,9 +4,6 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.Zombie;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * Created by Dr. Nick Doran on 4/23/2017.
- */
 public class EntityZombie extends EntityHostile implements Zombie {
 
     public EntityZombie(EntityType<? extends Zombie> entityType, Location location) {

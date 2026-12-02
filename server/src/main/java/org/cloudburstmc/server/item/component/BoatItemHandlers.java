@@ -75,7 +75,7 @@ public class BoatItemHandlers {
         EntityPlaceEvent event = new EntityPlaceEvent(boat, user instanceof Player player ? player : null,
                 hit.block(), hit.face() == null ? Direction.UP : hit.face());
         user.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || boat.isClosed() || boat.getLevel().hasCollision(boat) || !boat.spawn()) {
+        if (event.cancellation().isCancelled() || boat.isClosed() || boat.getLevel().hasCollision(boat) || !boat.spawn()) {
             boat.close();
             return item;
         }

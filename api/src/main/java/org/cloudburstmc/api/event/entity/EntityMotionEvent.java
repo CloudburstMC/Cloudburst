@@ -1,14 +1,9 @@
 package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.math.vector.Vector3f;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class EntityMotionEvent extends EntityEvent implements Cancellable {
+public class EntityMotionEvent extends CancellableEntityEvent {
 
     private final Vector3f motion;
 

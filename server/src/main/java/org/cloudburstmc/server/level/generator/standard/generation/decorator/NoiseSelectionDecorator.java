@@ -17,8 +17,6 @@ import java.util.random.RandomGenerator;
 
 /**
  * Similar to {@link SurfaceDecorator}, but switches between two different decorators based on the output of a noise function.
- *
- * @author DaPorkchop_
  */
 @Decorator.SkipRegistrationAsPopulator
 @JsonDeserialize

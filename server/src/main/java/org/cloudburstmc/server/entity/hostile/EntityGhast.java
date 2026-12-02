@@ -6,9 +6,6 @@ import org.cloudburstmc.api.level.Location;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.FIRE_IMMUNE;
 
-/**
- * @author PikyCZ
- */
 public class EntityGhast extends EntityHostile implements Ghast {
 
     public EntityGhast(EntityType<Ghast> type, Location location) {

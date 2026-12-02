@@ -108,7 +108,7 @@ public class SpeleothemBlockHandlers {
         BlockState replacement = CloudLiquidState.toBlockState(block.getLiquid());
         EntityChangeBlockEvent event = new EntityChangeBlockEvent(entity, block, replacement);
         block.getLevel().getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && block.getLevel().getBlockState(block.getPosition()) == block.getState()) {
+        if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == block.getState()) {
             block.getLevel().breakBlock(block.getPosition(), ItemStack.EMPTY, null, true);
         }
     };
@@ -279,7 +279,7 @@ public class SpeleothemBlockHandlers {
     private static boolean spread(Block source, Block target, BlockState state) {
         BlockSpreadEvent event = new BlockSpreadEvent(target, source, state);
         target.getLevel().getServer().getEventManager().fire(event);
-        return !event.isCancelled() && target.getLevel().getBlockState(target.getPosition()) == target.getState()
+        return !event.cancellation().isCancelled() && target.getLevel().getBlockState(target.getPosition()) == target.getState()
                 && target.getLevel().setBlockState(target.getPosition(), event.getNewState());
     }
 

@@ -1,10 +1,9 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Player;
 
-public final class PlayerMoveEvent extends PlayerEvent implements Cancellable {
+public class PlayerMoveEvent extends CancellablePlayerEvent {
 
     private Location from;
     private Location to;
@@ -46,8 +45,4 @@ public final class PlayerMoveEvent extends PlayerEvent implements Cancellable {
         this.resetBlocksAround = value;
     }
 
-    @Override
-    public void setCancelled() {
-        super.setCancelled();
-    }
 }

@@ -41,7 +41,7 @@ public class CloudWorldClock implements WorldClock {
             this.changingTime = false;
         }
 
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 

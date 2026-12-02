@@ -2,14 +2,13 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.block.CompostItemEvent;
+import org.cloudburstmc.api.event.block.CancellableCompostItemEvent;
 import org.cloudburstmc.api.item.ItemStack;
 
 /**
  * Called when an entity composts an item. Cancelling prevents the attempt and preserves the item.
  */
-public class EntityCompostItemEvent extends CompostItemEvent implements Cancellable {
+public class EntityCompostItemEvent extends CancellableCompostItemEvent {
 
     private final Entity entity;
 

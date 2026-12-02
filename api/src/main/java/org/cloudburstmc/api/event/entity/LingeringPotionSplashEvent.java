@@ -2,14 +2,13 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.misc.AreaEffectCloud;
 import org.cloudburstmc.api.entity.projectile.LingeringPotion;
-import org.cloudburstmc.api.event.Cancellable;
 
 import static java.util.Objects.requireNonNull;
 
 /**
  * Fired before the area effect cloud from a lingering potion is spawned.
  */
-public class LingeringPotionSplashEvent extends EntityEvent implements Cancellable {
+public class LingeringPotionSplashEvent extends CancellableEntityEvent {
 
     private final AreaEffectCloud areaEffectCloud;
 

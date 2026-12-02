@@ -7,9 +7,6 @@ import org.cloudburstmc.server.entity.EntityAbstractCubeMob;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.FIRE_IMMUNE;
 
-/**
- * @author PikyCZ
- */
 public class EntityMagmaCube extends EntityAbstractCubeMob implements MagmaCube {
 
     public EntityMagmaCube(EntityType<MagmaCube> type, Location location) {

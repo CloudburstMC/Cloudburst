@@ -69,7 +69,8 @@ public class ReflectionEventFireHandler implements EventFireHandler {
 
         @Override
         public void run(Event event) throws InvocationTargetException, IllegalAccessException {
-            if (this.configuration.ignoreCancelled() && event instanceof Cancellable && event.isCancelled()) {
+            if (this.configuration.ignoreCancelled() && event instanceof Cancellable cancellable
+                    && cancellable.cancellation().isCancelled()) {
                 return;
             }
             method.invoke(listener, event);

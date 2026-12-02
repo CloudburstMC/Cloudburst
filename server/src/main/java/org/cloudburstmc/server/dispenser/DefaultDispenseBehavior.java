@@ -4,9 +4,6 @@ import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.util.Direction;
 
-/**
- * @author CreeperFace
- */
 public class DefaultDispenseBehavior implements DispenseBehavior {
 
     @Override

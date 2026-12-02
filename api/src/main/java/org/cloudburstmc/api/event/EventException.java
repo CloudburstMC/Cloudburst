@@ -1,9 +1,5 @@
 package org.cloudburstmc.api.event;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
 public class EventException extends RuntimeException {
     private final Throwable cause;
 

@@ -3,19 +3,15 @@ package org.cloudburstmc.server.command.defaults;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.cloudburstmc.api.command.CommandSender;
 import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
 import org.cloudburstmc.api.command.argument.CommandArguments;
-import org.cloudburstmc.api.plugin.PluginContainer;
-import org.cloudburstmc.api.plugin.PluginDescription;
 import org.cloudburstmc.server.command.AdvertisedCommand;
 import org.cloudburstmc.server.network.ProtocolInfo;
 
 import java.util.List;
-import java.util.Locale;
 
 public class VersionCommand extends AdvertisedCommand {
 
@@ -42,34 +38,11 @@ public class VersionCommand extends AdvertisedCommand {
                     Component.text(sender.getServer().getVersion()),
                     Component.text(ProtocolInfo.getDefaultProtocolVersion())));
         } else {
-            String pluginName = argumentValue(context, "plugin");
-            PluginContainer exactPlugin = sender.getServer().getPluginManager().getPlugin(pluginName).orElseGet(() -> {
-                final String finalPluginName = pluginName.toLowerCase(Locale.ROOT);
-                for (PluginContainer container : sender.getServer().getPluginManager().getAllPlugins()) {
-                    if (container.getDescription().getName().toLowerCase(Locale.ROOT).contains(finalPluginName)) {
-                        return container;
-                    }
-                }
-                return null;
-            });
-
-            if (exactPlugin != null) {
-                PluginDescription description = exactPlugin.getDescription();
-                sender.sendMessage(Component.text(description.getName()).color(NamedTextColor.DARK_GREEN)
-                        .append(Component.text(" version ").color(NamedTextColor.WHITE))
-                        .append(Component.text(description.getVersion()).color(NamedTextColor.DARK_GREEN)));
-                description.getDescription().ifPresent(d -> sender.sendMessage(Component.text(d)));
-                description.getUrl().ifPresent(url -> sender.sendMessage(Component.text("Website: " + url)));
-
-                List<String> authors = description.getAuthors();
-                if (authors.size() == 1) {
-                    sender.sendMessage(Component.text("Author: " + authors.get(0)));
-                } else if (authors.size() >= 2) {
-                    sender.sendMessage(Component.text("Authors: " + String.join(", ", authors)));
-                }
-            } else {
-                sender.sendMessage(Component.translatable("cloudburst.command.version.noSuchPlugin"));
-            }
+            PluginVersionReport.Request request = new PluginVersionReport.Request(argumentValue(context, "plugin"));
+            List<Component> report = request.resolve(sender.getServer().getPluginManager())
+                    .map(PluginVersionReport::messages)
+                    .orElseGet(() -> List.of(Component.translatable("cloudburst.command.version.noSuchPlugin")));
+            report.forEach(sender::sendMessage);
         }
 
         return success();

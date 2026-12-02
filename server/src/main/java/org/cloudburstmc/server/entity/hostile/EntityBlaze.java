@@ -6,9 +6,6 @@ import org.cloudburstmc.api.level.Location;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.FIRE_IMMUNE;
 
-/**
- * @author PikyCZ
- */
 public class EntityBlaze extends EntityHostile implements Blaze {
 
     public EntityBlaze(EntityType<Blaze> type, Location location) {

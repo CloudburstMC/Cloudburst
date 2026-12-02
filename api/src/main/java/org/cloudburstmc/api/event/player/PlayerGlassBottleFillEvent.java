@@ -1,11 +1,10 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
-public final class PlayerGlassBottleFillEvent extends PlayerEvent implements Cancellable {
+public class PlayerGlassBottleFillEvent extends CancellablePlayerEvent {
 
     protected final ItemStack item;
     protected final BlockState target;

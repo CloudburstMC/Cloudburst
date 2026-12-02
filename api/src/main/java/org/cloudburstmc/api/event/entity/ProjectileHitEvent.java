@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.projectile.Projectile;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.util.BlockHitResult;
 import org.cloudburstmc.api.util.EntityHitResult;
 import org.cloudburstmc.api.util.HitResult;
@@ -15,7 +14,7 @@ import static java.util.Objects.requireNonNull;
  * prevents the block's projectile-hit reaction, but not the projectile's physical
  * collision or its own impact effects.
  */
-public class ProjectileHitEvent extends EntityEvent implements Cancellable {
+public class ProjectileHitEvent extends CancellableEntityEvent {
 
     private final HitResult hit;
 
@@ -39,7 +38,7 @@ public class ProjectileHitEvent extends EntityEvent implements Cancellable {
         this(projectile, (HitResult) hit);
     }
 
-    private ProjectileHitEvent(Projectile projectile, HitResult hit) {
+    protected ProjectileHitEvent(Projectile projectile, HitResult hit) {
         this.entity = requireNonNull(projectile, "projectile");
         this.hit = requireNonNull(hit, "hit");
     }

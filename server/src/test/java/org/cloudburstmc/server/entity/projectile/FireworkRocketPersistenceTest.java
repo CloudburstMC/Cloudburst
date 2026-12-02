@@ -3,7 +3,8 @@ package org.cloudburstmc.server.entity.projectile;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.util.data.DyeColor;
 import org.cloudburstmc.api.util.data.FireworkData;
-import org.cloudburstmc.api.util.data.FireworkData.FireworkExplosion;
+import org.cloudburstmc.api.util.data.FireworkData.Explosion;
+import org.cloudburstmc.api.util.data.FireworkData.Shape;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
@@ -98,9 +99,8 @@ class FireworkRocketPersistenceTest {
     @Test
     void configuredPayloadAndLifetimeSurviveReload() {
         EntityFireworkRocket rocket = (EntityFireworkRocket) PersistenceFixtures.entity(EntityTypes.FIREWORK_ROCKET);
-        FireworkExplosion explosion = FireworkExplosion.of(List.of(DyeColor.RED), List.of(),
-                false, true, FireworkExplosion.ExplosionType.STAR_SHAPED, 0);
-        rocket.setFireworkData(FireworkData.of(List.of(explosion), (byte) 2));
+        Explosion explosion = new Explosion(List.of(DyeColor.RED), List.of(), false, true, Shape.STAR_SHAPED, 0);
+        rocket.setFireworkData(new FireworkData(List.of(explosion), (byte) 2));
         rocket.setTicksFlown(12);
         rocket.setTicksToDetonate(90);
 
@@ -110,11 +110,11 @@ class FireworkRocketPersistenceTest {
         assertEquals(12, restored.getTicksFlown());
         assertEquals(90, restored.getTicksToDetonate());
         FireworkData payload = restored.getFireworkData();
-        assertEquals(2, payload.getFlightLevel());
-        FireworkExplosion restoredExplosion = assertDoesNotThrow(() -> payload.getExplosions().getFirst());
-        assertEquals(List.of(DyeColor.RED), restoredExplosion.getColors());
-        assertEquals(FireworkExplosion.ExplosionType.STAR_SHAPED, restoredExplosion.getType());
-        assertTrue(restoredExplosion.isTrail());
+        assertEquals(2, payload.flightLevel());
+        Explosion restoredExplosion = assertDoesNotThrow(() -> payload.explosions().getFirst());
+        assertEquals(List.of(DyeColor.RED), restoredExplosion.colors());
+        assertEquals(Shape.STAR_SHAPED, restoredExplosion.shape());
+        assertTrue(restoredExplosion.trail());
     }
 
     @Test

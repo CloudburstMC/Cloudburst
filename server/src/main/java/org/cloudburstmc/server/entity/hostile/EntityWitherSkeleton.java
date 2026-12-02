@@ -6,9 +6,6 @@ import org.cloudburstmc.api.level.Location;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.FIRE_IMMUNE;
 
-/**
- * @author PikyCZ
- */
 public class EntityWitherSkeleton extends EntityAbstractSkeleton implements WitherSkeleton {
 
     public EntityWitherSkeleton(EntityType<WitherSkeleton> entityType, Location location) {

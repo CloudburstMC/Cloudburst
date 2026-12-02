@@ -81,7 +81,7 @@ public class SnowLayerBlockHandlers {
         BlockFadeEvent event = new BlockFadeEvent(block, melted);
         block.getLevel().getServer().getEventManager().fire(event);
 
-        if (!event.isCancelled() && block.refresh().getState() == state) {
+        if (!event.cancellation().isCancelled() && block.refresh().getState() == state) {
             block.set(event.getNewState(), false, true);
         }
     };

@@ -167,7 +167,7 @@ class FrostWalkerTest {
     void formationRespectsCancellationReplacementAndChangesMadeByListeners() {
         Walker walker = new Walker();
         walker.world.setState(WATER_POSITION, BlockStates.WATER);
-        walker.world.onEvent(EntityBlockFormEvent.class, event -> event.setCancelled(true));
+        walker.world.onEvent(EntityBlockFormEvent.class, event -> event.cancellation().cancel());
 
         walker.apply(1, EquipmentSlot.FEET);
         assertSame(BlockStates.WATER, walker.world.state(WATER_POSITION));

@@ -19,8 +19,6 @@ import static net.daporkchop.lib.common.math.PMath.lerp;
 
 /**
  * A {@link NoiseSource} that provides noise similar to that of vanilla's nether terrain.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class NetherDensitySource extends AbstractGenerationPass implements DensitySource {

@@ -7,9 +7,6 @@ import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * Author: BeYkeRYkt Nukkit Project
- */
 public class EntityOcelot extends Animal implements Ocelot {
 
     public EntityOcelot(EntityType<Ocelot> type, Location location) {

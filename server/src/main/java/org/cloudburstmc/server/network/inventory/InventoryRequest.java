@@ -1038,7 +1038,7 @@ public class InventoryRequest {
 
     private boolean rejectClick(InventoryClickEvent event) {
         this.player.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || this.screen != this.player.getInventoryManager().getScreen()) {
+        if (event.cancellation().isCancelled() || this.screen != this.player.getInventoryManager().getScreen()) {
             this.requestFailed = true;
             return true;
         }

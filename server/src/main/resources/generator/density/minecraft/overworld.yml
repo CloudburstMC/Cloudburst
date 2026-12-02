@@ -1,6 +1,4 @@
 # Cloudburst Standard Generator - Overworld density generator preset
-#
-# Author: DaPorkchop_
 
 # The scale factors are not just arbitrary constants. Vanilla uses the following scale factors:
 #    low/high noise: 684.412

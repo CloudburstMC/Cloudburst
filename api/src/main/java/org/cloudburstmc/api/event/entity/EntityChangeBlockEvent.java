@@ -4,7 +4,6 @@ import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
@@ -13,7 +12,7 @@ import java.util.Objects;
  * Cancelling prevents the proposed change. For tool transformations, it also
  * prevents drops, item consumption and durability loss.
  */
-public class EntityChangeBlockEvent extends EntityEvent implements Cancellable {
+public class EntityChangeBlockEvent extends CancellableEntityEvent {
 
     private final Block block;
     private final BlockState to;

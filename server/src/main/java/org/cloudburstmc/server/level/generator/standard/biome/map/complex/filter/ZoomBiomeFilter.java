@@ -9,9 +9,6 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.Collection;
 
-/**
- * @author DaPorkchop_
- */
 @JsonDeserialize
 public class ZoomBiomeFilter extends AbstractBiomeFilter.Next {
     public static final Identifier ID = Identifier.parse("cloudburst:zoom");

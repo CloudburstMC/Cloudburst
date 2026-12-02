@@ -114,11 +114,6 @@ public class EntityArrow extends EntityAbstractArrow implements Arrow {
     }
 
     @Override
-    protected float getBaseDamage() {
-        return 2;
-    }
-
-    @Override
     protected boolean damageEntity(Entity entity) {
         if (!super.damageEntity(entity)) {
             return false;

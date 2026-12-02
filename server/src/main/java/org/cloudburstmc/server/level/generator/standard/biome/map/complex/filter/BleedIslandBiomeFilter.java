@@ -16,8 +16,6 @@ import java.util.Objects;
 /**
  * "Bleeds" or "smears" biomes into a neighboring replacement biome, and sporadically generates "islands" of a certain type inside of
  * the replacement biome".
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class BleedIslandBiomeFilter extends AbstractBiomeFilter.Next {

@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.player;
 
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 import java.util.Objects;
@@ -16,7 +15,7 @@ import java.util.Set;
  * name and message. Replace the renderer with a custom implementation to change the
  * format of chat messages.</p>
  */
-public final class PlayerChatEvent extends PlayerEvent implements Cancellable {
+public class PlayerChatEvent extends CancellablePlayerEvent {
 
     private final Component originalMessage;
     private final Set<Audience> viewers;

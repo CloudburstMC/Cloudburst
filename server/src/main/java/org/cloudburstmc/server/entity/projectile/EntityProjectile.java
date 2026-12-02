@@ -110,10 +110,6 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
         this.data().setDamage(damage);
     }
 
-    protected float getBaseDamage() {
-        return 0;
-    }
-
     protected boolean canHitEntity(Entity entity) {
         Entity owner = this.getOwner();
         return entity != null && entity.isAlive()
@@ -138,7 +134,7 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
             if (this.fireTicks > 0) {
                 EntityCombustByEntityEvent event = new EntityCombustByEntityEvent(this, entity, 5);
                 this.server.getEventManager().fire(event);
-                if (!event.isCancelled()) {
+                if (!event.cancellation().isCancelled()) {
                     entity.setOnFire(event.getDuration());
                 }
             }
@@ -170,7 +166,8 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
     protected void initEntity() {
         super.initEntity();
 
-        this.data().setDamage(this.getBaseDamage());
+        this.setDamage(CloudEntityRegistry.get()
+                .requireComponent(this.getType(), EntityComponents.GET_PROJECTILE_BASE_DAMAGE).execute(this));
         this.setDefaultMaxHealth(1);
         this.setHealth(1);
     }
@@ -210,7 +207,7 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
                     return true;
                 }
 
-                if (!event.isCancelled()) {
+                if (!event.cancellation().isCancelled()) {
                     this.motion = nextMotion;
                     this.setPosition(entityHit.position());
                     this.onCollideWithEntity(entityHit.entity());
@@ -227,7 +224,7 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
             if (hit instanceof BlockHitResult blockHit) {
                 ProjectileHitEvent event = new ProjectileHitEvent(this, blockHit);
                 this.dispatchHitEvent(event);
-                this.handleBlockImpact(blockHit, nextMotion, !event.isCancelled());
+                this.handleBlockImpact(blockHit, nextMotion, !event.cancellation().isCancelled());
                 return true;
             }
 

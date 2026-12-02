@@ -19,9 +19,6 @@ import java.util.random.RandomGenerator;
 
 import static net.daporkchop.lib.common.math.PMath.roundI;
 
-/**
- * @author DaPorkchop_
- */
 @JsonDeserialize
 public class MesaSurfaceDecorator extends DepthNoiseDecorator {
     public static final Identifier ID = Identifier.parse("cloudburst:mesa_surface");

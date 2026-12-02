@@ -6,6 +6,7 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.server.block.trait.BlockTraitSerializers.TraitSerializer;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Locale;
 import java.util.Map;
 
 @ParametersAreNonnullByDefault
@@ -21,6 +22,6 @@ public class TorchDirectionSerializer implements TraitSerializer<Direction> {
             return "unknown";
         }
 
-        return direction.name().toLowerCase();
+        return direction.name().toLowerCase(Locale.ROOT);
     }
 }

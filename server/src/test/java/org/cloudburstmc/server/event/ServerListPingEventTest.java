@@ -24,11 +24,11 @@ class ServerListPingEventTest {
     @Test
     void supportsSuppressingTheStatusResponse() {
         ServerListPingEvent event = newEvent();
-        assertFalse(event.isCancelled());
-        event.setCancelled(true);
-        assertTrue(event.isCancelled());
-        event.setCancelled(false);
-        assertFalse(event.isCancelled());
+        assertFalse(event.cancellation().isCancelled());
+        event.cancellation().cancel();
+        assertTrue(event.cancellation().isCancelled());
+        event.cancellation().allow();
+        assertFalse(event.cancellation().isCancelled());
     }
 
     @Test

@@ -71,7 +71,7 @@ public class BucketItemHandlers {
             Block affected = level.getBlock(target);
             PlayerBucketEmptyEvent event = new PlayerBucketEmptyEvent(player, affected, clicked, face, item, result);
             level.getServer().getEventManager().fire(event);
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 return item;
             }
 
@@ -97,7 +97,7 @@ public class BucketItemHandlers {
             ItemStack result = player.isCreative() ? item : ItemStack.from(ItemTypes.BUCKET);
             PlayerBucketEmptyEvent event = new PlayerBucketEmptyEvent(player, target, clicked, face, item, result);
             level.getServer().getEventManager().fire(event);
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 return item;
             }
 
@@ -136,7 +136,7 @@ public class BucketItemHandlers {
             ItemStack result = player.isCreative() ? item : blockBucket;
             PlayerBucketFillEvent event = new PlayerBucketFillEvent(player, clicked, clicked, face, item, result);
             level.getServer().getEventManager().fire(event);
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 return item;
             }
 
@@ -156,7 +156,7 @@ public class BucketItemHandlers {
         ItemStack result = player.isCreative() ? item : filledBucket;
         PlayerBucketFillEvent event = new PlayerBucketFillEvent(player, clicked, clicked, face, item, result);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return item;
         }
 
@@ -200,7 +200,7 @@ public class BucketItemHandlers {
         Block affected = level.getBlock(target);
         PlayerBucketEmptyEvent event = new PlayerBucketEmptyEvent(player, affected, clicked, face, item, result);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return item;
         }
 

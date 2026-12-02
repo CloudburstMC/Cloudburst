@@ -147,7 +147,7 @@ public class CampfireBlockHandlers {
 
         BlockIgniteEvent event = new BlockIgniteEvent(block, cause, source, null);
         block.getLevel().getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && block.getLevel().getBlockState(block.getPosition()) == before && block.getLiquid().isEmpty()) {
+        if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == before && block.getLiquid().isEmpty()) {
             block.set(ignited, true);
             block.getLevel().playSound(block.getPosition(), SoundTypes.FIRE_IGNITE);
         }

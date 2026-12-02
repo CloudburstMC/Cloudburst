@@ -1,6 +1,5 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -9,7 +8,7 @@ import java.util.Objects;
 /**
  * Called before a player edits or signs a writable book. Cancelling leaves the original book unchanged.
  */
-public class PlayerEditBookEvent extends PlayerEvent implements Cancellable {
+public class PlayerEditBookEvent extends CancellablePlayerEvent {
 
     private final int slot;
     private final ItemStack previousBook;

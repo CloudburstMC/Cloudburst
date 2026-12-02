@@ -58,7 +58,7 @@ public class IgnitionItemHandlers {
 
             BlockIgniteEvent event = new BlockIgniteEvent(target, cause, player, null);
             level.getServer().getEventManager().fire(event);
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 return item;
             }
 

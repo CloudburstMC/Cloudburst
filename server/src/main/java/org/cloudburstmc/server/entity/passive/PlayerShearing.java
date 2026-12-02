@@ -32,7 +32,7 @@ public class PlayerShearing {
 
         PlayerShearEntityEvent event = new PlayerShearEntityEvent(player, entity, tool, createDrops.get());
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || !entity.readyForShearing()
+        if (event.cancellation().isCancelled() || !entity.readyForShearing()
                 || entity.getLevel() != level || player.getLevel() != level
                 || inventory.getSelectedSlot() != slot || !tool.equals(inventory.getItem(slot))) {
             return true;

@@ -4,9 +4,6 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.Shulker;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityShulker extends EntityHostile implements Shulker {
 
     public EntityShulker(EntityType<Shulker> type, Location location) {

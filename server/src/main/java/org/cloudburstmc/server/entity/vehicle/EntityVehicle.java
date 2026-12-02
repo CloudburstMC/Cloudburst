@@ -41,7 +41,7 @@ public abstract class EntityVehicle extends CloudEntity implements Vehicle {
         return super.spawn(event, () -> {
             VehicleCreateEvent created = new VehicleCreateEvent(this);
             this.server.getEventManager().fire(created);
-            if (created.isCancelled()) {
+            if (created.cancellation().isCancelled()) {
                 this.remove(EntityRemoveCause.DISCARD);
                 return false;
             }
@@ -94,8 +94,8 @@ public abstract class EntityVehicle extends CloudEntity implements Vehicle {
         Entity attacker = source.getCausingEntity();
         VehicleDamageEvent vehicleDamage = new VehicleDamageEvent(this, source, event.getDamage());
         this.getServer().getEventManager().fire(vehicleDamage);
-        if (vehicleDamage.isCancelled()) {
-            event.setCancelled(true);
+        if (vehicleDamage.cancellation().isCancelled()) {
+            event.cancellation().cancel();
             return false;
         }
 
@@ -116,7 +116,7 @@ public abstract class EntityVehicle extends CloudEntity implements Vehicle {
     protected boolean tryPreventDeath(DamageSource source) {
         VehicleDestroyEvent event = new VehicleDestroyEvent(this, source);
         this.server.getEventManager().fire(event);
-        return event.isCancelled();
+        return event.cancellation().isCancelled();
     }
 
     protected void performHurtAnimation() {

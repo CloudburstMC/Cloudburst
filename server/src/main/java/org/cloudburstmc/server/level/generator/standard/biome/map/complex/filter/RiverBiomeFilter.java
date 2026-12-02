@@ -14,8 +14,6 @@ import java.util.Objects;
 
 /**
  * Combines a network of river biomes with the main biome grid.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class RiverBiomeFilter extends AbstractBiomeFilter.Next {

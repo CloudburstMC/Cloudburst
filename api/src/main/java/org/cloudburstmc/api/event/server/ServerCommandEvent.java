@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.server;
 
 import org.cloudburstmc.api.command.CommandSender;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
@@ -10,7 +9,7 @@ import java.util.Objects;
  *
  * <p>Cancelling this event prevents execution. Command lines may include or omit a leading slash.</p>
  */
-public class ServerCommandEvent extends ServerEvent implements Cancellable {
+public class ServerCommandEvent extends CancellableServerEvent {
 
     private final CommandSender sender;
     private String command;

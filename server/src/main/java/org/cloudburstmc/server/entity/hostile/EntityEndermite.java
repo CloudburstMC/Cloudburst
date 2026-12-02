@@ -4,9 +4,6 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.Endermite;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author Box.
- */
 public class EntityEndermite extends EntityHostile implements Endermite {
 
     public EntityEndermite(EntityType<Endermite> type, Location location) {

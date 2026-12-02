@@ -14,6 +14,7 @@ import org.cloudburstmc.server.level.generator.standard.misc.IntRange;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
@@ -64,7 +65,7 @@ public class TreePopulator extends AbstractTreePopulator {
 
         @JsonCreator
         public ConfigTree(String species) {
-            this.species = GenerationTreeSpecies.valueOf(species.toUpperCase());
+            this.species = GenerationTreeSpecies.valueOf(species.toUpperCase(Locale.ROOT));
         }
 
         @JsonCreator

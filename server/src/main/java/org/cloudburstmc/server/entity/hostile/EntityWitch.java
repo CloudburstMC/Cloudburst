@@ -4,9 +4,6 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.Witch;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityWitch extends EntityHostile implements Witch {
 
     public EntityWitch(EntityType<Witch> type, Location location) {

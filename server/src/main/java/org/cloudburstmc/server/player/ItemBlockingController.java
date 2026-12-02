@@ -114,7 +114,7 @@ public class ItemBlockingController {
             if (cooldown > 0 && !this.raisedItem.isEmpty()) {
                 PlayerShieldDisableEvent disable = new PlayerShieldDisableEvent(this.player, attacker, cooldown);
                 this.player.getServer().getEventManager().fire(disable);
-                if (!disable.isCancelled() && disable.getCooldown() > 0) {
+                if (!disable.cancellation().isCancelled() && disable.getCooldown() > 0) {
                     this.player.setItemCooldown(item.getType(), disable.getCooldown());
                     this.player.getLevel().playSound(this.player.getPosition(), SoundTypes.RANDOM_BREAK,
                             0.8f, 0.8f + this.player.getLevel().getRandom().nextFloat() * 0.4f);

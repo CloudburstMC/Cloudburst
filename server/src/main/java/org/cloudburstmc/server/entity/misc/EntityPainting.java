@@ -240,7 +240,7 @@ public class EntityPainting extends CloudEntity implements Painting {
 
         CloudEntityDamageEvent damage = this.createDamageEvent(source, amount);
         this.getServer().getEventManager().fire(damage);
-        if (damage.isCancelled()) {
+        if (damage.cancellation().isCancelled()) {
             return CloudDamageResult.CANCELLED;
         }
 
@@ -264,7 +264,7 @@ public class EntityPainting extends CloudEntity implements Painting {
         try {
             HangingBreakEvent event = new HangingBreakEvent(this, cause, remover);
             this.getServer().getEventManager().fire(event);
-            if (event.isCancelled() || this.isClosed()) {
+            if (event.cancellation().isCancelled() || this.isClosed()) {
                 return false;
             }
 

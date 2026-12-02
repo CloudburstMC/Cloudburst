@@ -15,8 +15,6 @@ import java.util.Deque;
  * A simple pooling allocator for {@code int[]}s.
  * <p>
  * Not thread-safe!
- *
- * @author DaPorkchop_
  */
 public class IntArrayAllocator {
     public static final Cached<IntArrayAllocator> DEFAULT = Cached.threadLocal(() -> new IntArrayAllocator(8), ReferenceStrength.SOFT);

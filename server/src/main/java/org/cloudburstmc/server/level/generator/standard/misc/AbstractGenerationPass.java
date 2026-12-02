@@ -13,8 +13,6 @@ import tools.jackson.databind.annotation.JsonDeserialize;
  * <p>
  * Allows the user to override the generation of the local seed in order to ensure consistent generation even if other generation passes are added, modified
  * or removed.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 @Accessors(fluent = true)

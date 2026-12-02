@@ -100,9 +100,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     private final CloudPlayer player;
 
-    protected Vector3i lastRightClickPos = Vector3i.ZERO;
-    protected double lastRightClickTime = 0.0;
-    protected Direction lastRightClickFace = null;
+    private final BlockInteractionThrottle blockInteractionThrottle = new BlockInteractionThrottle();
     private boolean usingItemOnBlock;
     private int blockItemActivationTick = Integer.MIN_VALUE;
 
@@ -132,7 +130,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         DataPacketReceiveEvent receiveEvent = new DataPacketReceiveEvent(player, packet);
         player.getServer().getEventManager().fire(receiveEvent);
-        if (receiveEvent.isCancelled()) {
+        if (receiveEvent.cancellation().isCancelled()) {
             return PacketSignal.HANDLED;
         }
 
@@ -147,9 +145,13 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         }
 
         PlayerChangeSkinEvent playerChangeSkinEvent = new PlayerChangeSkinEvent(player, player.getProfile().getSkin());
-        playerChangeSkinEvent.setCancelled(TimeUnit.SECONDS.toMillis(player.getServer().getPlayerSkinChangeCooldown()) > System.currentTimeMillis() - player.lastSkinChange);
+        if (TimeUnit.SECONDS.toMillis(player.getServer().getPlayerSkinChangeCooldown()) > System.currentTimeMillis() - player.lastSkinChange) {
+            playerChangeSkinEvent.cancellation().cancel();
+        } else {
+            playerChangeSkinEvent.cancellation().allow();
+        }
         player.getServer().getEventManager().fire(playerChangeSkinEvent);
-        if (!playerChangeSkinEvent.isCancelled()) {
+        if (!playerChangeSkinEvent.cancellation().isCancelled()) {
             player.lastSkinChange = System.currentTimeMillis();
             player.setSkin(skin);
         }
@@ -281,7 +283,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         float maxDelta = player.getServer().getConfig().getMovement().getMaxPositionDelta();
         float distance = currentPos.distance(newPos);
         if (distance > maxDelta) {
-            log.debug("[{}] movement corrected: claimed {} is {} blocks from current {}, exceeds max {}", player.getName(), newPos, String.format("%.2f", distance), currentPos, maxDelta);
+            log.debug("[{}] movement corrected: claimed {} is {} blocks from current {}, exceeds max {}", player.getName(), newPos, String.format(Locale.ROOT, "%.2f", distance), currentPos, maxDelta);
             player.sendMovementCorrection(currentPos, player.getClientTick());
             return;
         }
@@ -420,7 +422,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         PlayerInteractAction action = targetState == BlockStates.AIR ? PlayerInteractAction.LEFT_CLICK_AIR : PlayerInteractAction.LEFT_CLICK_BLOCK;
         PlayerInteractEvent playerInteractEvent = new PlayerInteractEvent(player, tool, target, face, action);
         player.getServer().getEventManager().fire(playerInteractEvent);
-        if (playerInteractEvent.isCancelled()) {
+        if (playerInteractEvent.cancellation().isCancelled()) {
             if (player.isCreative()) {
                 restorePredictedBlock(blockPos);
             } else {
@@ -708,16 +710,10 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         Direction face = interaction.face();
         Vector3f clickPos = interaction.clickPosition();
 
-        boolean spamBug = System.currentTimeMillis() - lastRightClickTime < 110.0
-                && blockPos.distanceSquared(lastRightClickPos) < 0.00001
-                && face == lastRightClickFace;
-        lastRightClickPos = blockPos;
-        lastRightClickFace = face;
-        if (spamBug) {
+        if (!blockInteractionThrottle.tryAcquire(blockPos, face, System.nanoTime())) {
             rollbackBlock(blockPos, face);
             return;
         }
-        lastRightClickTime = System.currentTimeMillis();
 
         if (isHeldItemDesynced(interaction.clientItem())) {
             rollbackBlock(blockPos, face);
@@ -807,7 +803,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         PlayerInteractEvent interactEvent = new PlayerInteractEvent(player, useItem, directionVector, face, PlayerInteractAction.RIGHT_CLICK_AIR);
         player.getServer().getEventManager().fire(interactEvent);
 
-        if (interactEvent.isCancelled()) {
+        if (interactEvent.cancellation().isCancelled()) {
             player.sendHeldItemSlot();
             return;
         }
@@ -899,7 +895,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
                     PlayerToggleSprintEvent event = new PlayerToggleSprintEvent(player, true);
                     player.getServer().getEventManager().fire(event);
-                    if (event.isCancelled()) {
+                    if (event.cancellation().isCancelled()) {
                         player.sendFlags(player);
                     } else {
                         player.setSprinting(true);
@@ -911,7 +907,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     if (!remainingInput.contains(PlayerAuthInputData.START_SPRINTING) && player.isSprinting()) {
                         PlayerToggleSprintEvent event = new PlayerToggleSprintEvent(player, false);
                         player.getServer().getEventManager().fire(event);
-                        if (event.isCancelled()) {
+                        if (event.cancellation().isCancelled()) {
                             player.sendFlags(player);
                         } else {
                             player.setSprinting(false);
@@ -920,7 +916,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     if (player.isSwimming()) {
                         PlayerToggleSwimEvent event = new PlayerToggleSwimEvent(player, false);
                         player.getServer().getEventManager().fire(event);
-                        if (event.isCancelled()) {
+                        if (event.cancellation().isCancelled()) {
                             player.sendFlags(player);
                         } else {
                             player.setSwimming(false);
@@ -931,7 +927,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 case START_SNEAKING: {
                     PlayerToggleSneakEvent event = new PlayerToggleSneakEvent(player, true);
                     player.getServer().getEventManager().fire(event);
-                    if (event.isCancelled()) {
+                    if (event.cancellation().isCancelled()) {
                         player.sendFlags(player);
                     } else {
                         player.setSneaking(true);
@@ -941,7 +937,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 case STOP_SNEAKING: {
                     PlayerToggleSneakEvent event = new PlayerToggleSneakEvent(player, false);
                     player.getServer().getEventManager().fire(event);
-                    if (event.isCancelled()) {
+                    if (event.cancellation().isCancelled()) {
                         player.sendFlags(player);
                     } else {
                         player.setSneaking(false);
@@ -951,7 +947,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 case START_SWIMMING: {
                     PlayerToggleSwimEvent event = new PlayerToggleSwimEvent(player, true);
                     player.getServer().getEventManager().fire(event);
-                    if (event.isCancelled()) {
+                    if (event.cancellation().isCancelled()) {
                         player.sendFlags(player);
                     } else {
                         player.setSwimming(true);
@@ -961,7 +957,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 case STOP_SWIMMING: {
                     PlayerToggleSwimEvent event = new PlayerToggleSwimEvent(player, false);
                     player.getServer().getEventManager().fire(event);
-                    if (event.isCancelled()) {
+                    if (event.cancellation().isCancelled()) {
                         player.sendFlags(player);
                     } else {
                         player.setSwimming(false);
@@ -974,7 +970,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 case START_CRAWLING: {
                     PlayerToggleCrawlEvent event = new PlayerToggleCrawlEvent(player, true);
                     player.getServer().getEventManager().fire(event);
-                    if (event.isCancelled()) {
+                    if (event.cancellation().isCancelled()) {
                         player.sendFlags(player);
                     } else {
                         player.setCrawling(true);
@@ -984,7 +980,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 case STOP_CRAWLING:
                     PlayerToggleCrawlEvent event = new PlayerToggleCrawlEvent(player, false);
                     player.getServer().getEventManager().fire(event);
-                    if (event.isCancelled()) {
+                    if (event.cancellation().isCancelled()) {
                         player.sendFlags(player);
                     } else {
                         player.setCrawling(false);
@@ -1012,25 +1008,11 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     if (!player.getServer().getAllowFlight() && !player.getAbilities().get(org.cloudburstmc.api.player.Ability.MAY_FLY)) {
                         player.kick(Component.translatable("cloudburst.disconnect.flying"), KickCause.FLYING_PLAYER);
                     } else {
-                        PlayerToggleFlightEvent flightEvent = new PlayerToggleFlightEvent(player, true);
-                        player.getServer().getEventManager().fire(flightEvent);
-                        if (flightEvent.isCancelled()) {
-                            player.getAbilities().update();
-                        } else {
-                            player.getAbilities().set(org.cloudburstmc.api.player.Ability.FLYING, true);
-                            player.getAbilities().update();
-                        }
+                        FlightRequests.apply(player, true, FlightRequestSource.MOVEMENT_INPUT);
                     }
                     break;
                 case STOP_FLYING:
-                    PlayerToggleFlightEvent flightEvent = new PlayerToggleFlightEvent(player, false);
-                    player.getServer().getEventManager().fire(flightEvent);
-                    if (flightEvent.isCancelled()) {
-                        player.getAbilities().update();
-                    } else {
-                        player.getAbilities().set(org.cloudburstmc.api.player.Ability.FLYING, false);
-                        player.getAbilities().update();
-                    }
+                    FlightRequests.apply(player, false, FlightRequestSource.MOVEMENT_INPUT);
                     break;
                 default:
                     break;
@@ -1072,14 +1054,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 return PacketSignal.HANDLED;
             }
 
-            PlayerToggleFlightEvent event = new PlayerToggleFlightEvent(player, wantsToFly);
-            player.getServer().getEventManager().fire(event);
-            if (event.isCancelled()) {
-                player.getAbilities().update();
-            } else {
-                player.getAbilities().set(org.cloudburstmc.api.player.Ability.FLYING, event.isFlying());
-                player.getAbilities().update();
-            }
+            FlightRequests.apply(player, wantsToFly, FlightRequestSource.ABILITY_REQUEST);
             return PacketSignal.HANDLED;
         }
 
@@ -1145,7 +1120,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         ItemStack heldItem = player.getInventory().getItem(slot);
         PlayerItemHeldEvent event = new PlayerItemHeldEvent(player, heldItem, slot);
         player.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             player.sendHotbarSelection();
             return;
         }
@@ -1240,9 +1215,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     private void resetInteractionState() {
-        this.lastRightClickPos = Vector3i.ZERO;
-        this.lastRightClickTime = 0;
-        this.lastRightClickFace = null;
+        this.blockInteractionThrottle.reset();
         this.usingItemOnBlock = false;
         this.blockItemActivationTick = Integer.MIN_VALUE;
         this.completedInstantBreakPosition = null;
@@ -1374,7 +1347,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         PlayerPickBlockEvent event = new PlayerPickBlockEvent(player, block, item, includeData, targetSlot, sourceSlot);
         player.getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && player.isAlive() && !player.isSpectator() && player.isSpawned()) {
+        if (!event.cancellation().isCancelled() && player.isAlive() && !player.isSpectator() && player.isSpawned()) {
             ItemPickController.pick(player.getInventory(), event.getItem(), event.getSourceSlot(), event.getTargetSlot(), player.isCreative());
         }
 
@@ -1404,7 +1377,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         PlayerPickEntityEvent event = new PlayerPickEntityEvent(player, entity, item, includeData, targetSlot, sourceSlot);
         player.getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && player.isAlive() && !player.isSpectator() && player.isSpawned()) {
+        if (!event.cancellation().isCancelled() && player.isAlive() && !player.isSpectator() && player.isSpawned()) {
             ItemPickController.pick(player.getInventory(), event.getItem(), event.getSourceSlot(), event.getTargetSlot(), player.isCreative());
         }
 
@@ -1436,7 +1409,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         PlayerAnimationEvent animationEvent = new PlayerAnimationEvent(player, animationType);
         player.getServer().getEventManager().fire(animationEvent);
-        if (animationEvent.isCancelled()) {
+        if (animationEvent.cancellation().isCancelled()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1504,7 +1477,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         PlayerCommandPreprocessEvent playerCommandPreprocessEvent = new PlayerCommandPreprocessEvent(player, command);
         player.getServer().getEventManager().fire(playerCommandPreprocessEvent);
-        if (playerCommandPreprocessEvent.isCancelled()) {
+        if (playerCommandPreprocessEvent.cancellation().isCancelled()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1706,7 +1679,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
                         PlayerInteractEntityEvent interactEntityEvent = new PlayerInteractEntityEvent(player, target, heldItem, clickPos);
                         player.getServer().getEventManager().fire(interactEntityEvent);
-                        if (interactEntityEvent.isCancelled()) {
+                        if (interactEntityEvent.cancellation().isCancelled()) {
                             break;
                         }
                         entity.handleInteraction(player, heldItem, clickPos);
@@ -1715,7 +1688,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     case 1: { // attack entity
                         PlayerInteractEntityEvent attackEntityEvent = new PlayerInteractEntityEvent(player, target, heldItem, clickPos);
                         player.getServer().getEventManager().fire(attackEntityEvent);
-                        if (attackEntityEvent.isCancelled()) {
+                        if (attackEntityEvent.cancellation().isCancelled()) {
                             break;
                         }
 
@@ -1803,7 +1776,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 return PacketSignal.HANDLED;
             }
 
-            if (!event.isCancelled() && lectern.getBook().equals(event.getBook()) && lectern.getPage() == oldPage) {
+            if (!event.cancellation().isCancelled() && lectern.getBook().equals(event.getBook()) && lectern.getPage() == oldPage) {
                 lectern.setPage(event.getNewPage());
                 if (lectern.getPage() != oldPage) {
                     return PacketSignal.HANDLED;

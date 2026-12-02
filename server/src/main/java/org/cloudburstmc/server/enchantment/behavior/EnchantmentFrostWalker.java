@@ -55,7 +55,7 @@ public class EnchantmentFrostWalker extends EnchantmentBehavior {
 
                 Block current = level.getLoadedBlock(target);
                 Block currentAbove = level.getLoadedBlock(target.add(0, 1, 0));
-                if (event.isCancelled() || current == null || currentAbove == null || current.getState() != water.getState() || blocksFreezing(current, currentAbove)) {
+                if (event.cancellation().isCancelled() || current == null || currentAbove == null || current.getState() != water.getState() || blocksFreezing(current, currentAbove)) {
                     continue;
                 }
 

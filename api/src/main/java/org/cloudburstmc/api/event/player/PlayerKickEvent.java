@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.player;
 
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 import java.util.Objects;
@@ -10,7 +9,7 @@ import java.util.Objects;
 /**
  * Fired before a player is kicked from the server. Cancelling aborts the kick.
  */
-public class PlayerKickEvent extends PlayerEvent implements Cancellable {
+public class PlayerKickEvent extends CancellablePlayerEvent {
 
     private final KickCause cause;
     private Component reason;

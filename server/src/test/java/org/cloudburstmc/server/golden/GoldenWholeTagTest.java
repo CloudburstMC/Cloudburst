@@ -116,7 +116,9 @@ class GoldenWholeTagTest {
             if (type == TestEntities.COUNTING_MOB_TYPE || SKIPPED_ENTITIES.contains(id)) {
                 continue;
             }
-            String dir = "/golden/entity/" + safe(id) + "/";
+            String model = type == TestEntities.LINGERING_TYPE ? EntityTypes.LINGERING_POTION.getId().toString()
+                    : type == TestEntities.CONFIGURED_ARROW_TYPE ? EntityTypes.ARROW.getId().toString() : id;
+            String dir = "/golden/entity/" + safe(model) + "/";
             NbtMap input = read(dir + "input.nbt", "entity " + id);
             if (input == null) {
                 continue;
@@ -129,8 +131,11 @@ class GoldenWholeTagTest {
                 entity.loadAdditionalData(data);
                 NbtMapBuilder saved = NbtMap.builder();
                 entity.saveAdditionalData(saved);
-                compare("entity " + id + " server", entityGolden(id, read(dir + "server.nbt", "entity " + id)),
-                        saved.build(), "entity/" + id);
+                NbtMap expected = entityGolden(model, read(dir + "server.nbt", "entity " + id));
+                if (expected != null && !model.equals(id)) {
+                    expected = expected.toBuilder().putString("identifier", id).build();
+                }
+                compare("entity " + id + " server", expected, saved.build(), "entity/" + id);
             } catch (AssertionError e) {
                 throw e;
             } catch (Exception e) {

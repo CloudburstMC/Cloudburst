@@ -73,7 +73,7 @@ public class FrogspawnBlockHandlers {
         Level level = block.getLevel();
         BlockFadeEvent event = new BlockFadeEvent(block, BlockStates.AIR);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || level.getBlockState(block.getPosition()) != block.getState() || !CAN_SURVIVE.execute(block.refresh())) {
+        if (event.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != block.getState() || !CAN_SURVIVE.execute(block.refresh())) {
             return;
         }
 

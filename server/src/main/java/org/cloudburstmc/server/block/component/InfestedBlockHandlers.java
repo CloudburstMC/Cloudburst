@@ -89,7 +89,7 @@ public class InfestedBlockHandlers {
         Level level = block.getLevel();
         EntityChangeBlockEvent event = new EntityChangeBlockEvent(silverfish, block, replacement);
         level.getServer().getEventManager().fire(event);
-        return !event.isCancelled() && silverfish.isAlive() && !silverfish.isClosed() && silverfish.getLevel() == level && isCurrent(block);
+        return !event.cancellation().isCancelled() && silverfish.isAlive() && !silverfish.isClosed() && silverfish.getLevel() == level && isCurrent(block);
     }
 
     private static boolean isCurrent(Block block) {

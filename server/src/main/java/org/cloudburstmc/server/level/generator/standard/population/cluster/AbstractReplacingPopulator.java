@@ -8,9 +8,6 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.Objects;
 
-/**
- * @author DaPorkchop_
- */
 @JsonDeserialize
 public abstract class AbstractReplacingPopulator extends ChancePopulator.Column {
     @JsonProperty

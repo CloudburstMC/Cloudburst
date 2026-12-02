@@ -154,7 +154,7 @@ public class CloudEnchantingContainerScreen extends CloudBlockContainerScreen im
         this.updating = true;
         try {
             this.player.getServer().getEventManager().fire(event);
-            if (event.isCancelled()
+            if (event.cancellation().isCancelled()
                     || this.isTableUnavailable()
                     || !input.equals(this.enchantSection.getInput())
                     || !reagent.equals(this.enchantSection.getReagent())
@@ -220,9 +220,13 @@ public class CloudEnchantingContainerScreen extends CloudBlockContainerScreen im
 
             if (!input.isEmpty()) {
                 PrepareItemEnchantEvent event = new PrepareItemEnchantEvent(this, input, power, offers);
-                event.setCancelled(offers.stream().allMatch(Objects::isNull));
+                if (offers.stream().allMatch(Objects::isNull)) {
+                    event.cancellation().cancel();
+                } else {
+                    event.cancellation().allow();
+                }
                 this.player.getServer().getEventManager().fire(event);
-                offers = event.isCancelled() ? Collections.nCopies(TableEnchantments.OFFER_COUNT, null) : event.getOffers();
+                offers = event.cancellation().isCancelled() ? Collections.nCopies(TableEnchantments.OFFER_COUNT, null) : event.getOffers();
             }
 
             if (this.closed) {

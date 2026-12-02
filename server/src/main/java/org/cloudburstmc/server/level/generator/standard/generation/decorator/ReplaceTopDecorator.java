@@ -15,8 +15,6 @@ import java.util.random.RandomGenerator;
 
 /**
  * Replaces the top block in a chunk with a given replacement if it matches a given filter.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class ReplaceTopDecorator implements Decorator {

@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
@@ -12,7 +11,7 @@ import static java.util.Objects.requireNonNull;
 /**
  * Called when a player places a block.
  */
-public class BlockPlaceEvent extends BlockEvent implements Cancellable {
+public class BlockPlaceEvent extends CancellableBlockEvent {
 
     private final BlockState replacedState;
     private final Block blockAgainst;

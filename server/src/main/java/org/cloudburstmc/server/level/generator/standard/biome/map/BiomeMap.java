@@ -9,8 +9,6 @@ import java.util.Set;
 
 /**
  * A map of the biomes in a given area.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize(using = BiomeMapDeserializer.class)
 public interface BiomeMap extends GenerationPass {

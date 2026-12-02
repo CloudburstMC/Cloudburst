@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 import static com.google.common.base.Preconditions.checkArgument;
@@ -11,7 +10,7 @@ import static java.util.Objects.requireNonNull;
  * Called before an attack puts a player's blocking item on cooldown.
  * Cancelling preserves blocking and prevents the cooldown.
  */
-public class PlayerShieldDisableEvent extends PlayerEvent implements Cancellable {
+public class PlayerShieldDisableEvent extends CancellablePlayerEvent {
     private final Entity damager;
     private int cooldown;
 

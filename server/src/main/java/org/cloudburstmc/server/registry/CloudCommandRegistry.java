@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.registry;
 
 import com.google.common.base.Preconditions;
+import com.google.common.base.Throwables;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
@@ -33,7 +34,6 @@ import org.cloudburstmc.server.command.defaults.*;
 import org.cloudburstmc.server.command.network.CommandNetworkData;
 import org.cloudburstmc.server.diagnostics.ServerTickStatistics;
 import org.cloudburstmc.server.diagnostics.spark.CloudSpark;
-import org.cloudburstmc.server.utils.Utils;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -363,7 +363,7 @@ public class CloudCommandRegistry implements Commands {
             sender.sendMessage(Component.text(e.getMessage()).color(NamedTextColor.RED));
         } catch (Exception e) {
             sender.sendMessage(Component.translatable("commands.generic.exception").color(NamedTextColor.RED));
-            log.error(CloudServer.getInstance().getLanguage().translate("cloudburst.command.exception", commandLine, label, Utils.getExceptionMessage(e)));
+            log.error(CloudServer.getInstance().getLanguage().translate("cloudburst.command.exception", commandLine, label, Throwables.getStackTraceAsString(e)));
         }
 
         return true;

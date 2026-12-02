@@ -104,7 +104,7 @@ class PointedDripstoneBlockHandlersTest {
     void mudConversionHonorsCancellationAndDoesNotFillCauldrons() {
         BlockTestWorld accepted = supplied(BlockTypes.MUD.getDefaultState());
         BlockTestWorld cancelled = supplied(BlockTypes.MUD.getDefaultState());
-        cancelled.onEvent(BlockFormEvent.class, event -> event.setCancelled(true));
+        cancelled.onEvent(BlockFormEvent.class, event -> event.cancellation().cancel());
 
         PointedDripstoneBlockHandlers.transferFluid(accepted.block(TIP), 0);
         PointedDripstoneBlockHandlers.transferFluid(cancelled.block(TIP), 0);
@@ -127,7 +127,7 @@ class PointedDripstoneBlockHandlersTest {
 
         BlockTestWorld cancelled = supplied(BlockStates.WATER);
         cancelled.setState(TIP.add(0, 1, 0), BlockTypes.DRIPSTONE_BLOCK.getDefaultState());
-        cancelled.onEvent(BlockSpreadEvent.class, event -> event.setCancelled(true));
+        cancelled.onEvent(BlockSpreadEvent.class, event -> event.cancellation().cancel());
         PointedDripstoneBlockHandlers.grow(cancelled.block(TIP), new Random(0));
 
         assertSame(BlockStates.AIR, cancelled.state(TIP.add(0, -1, 0)));

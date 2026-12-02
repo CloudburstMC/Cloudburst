@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityHorse extends EntityAbstractHorse implements Horse {
 
     public EntityHorse(EntityType<Horse> type, Location location) {

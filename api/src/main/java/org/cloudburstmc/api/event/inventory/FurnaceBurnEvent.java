@@ -1,8 +1,7 @@
 package org.cloudburstmc.api.event.inventory;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.block.BlockEvent;
+import org.cloudburstmc.api.event.block.CancellableBlockEvent;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.Objects;
@@ -10,7 +9,7 @@ import java.util.Objects;
 /**
  * Called before a furnace, blast furnace, or smoker starts burning fuel.
  */
-public class FurnaceBurnEvent extends BlockEvent implements Cancellable {
+public class FurnaceBurnEvent extends CancellableBlockEvent {
 
     private final ItemStack fuel;
     private int burnTime;

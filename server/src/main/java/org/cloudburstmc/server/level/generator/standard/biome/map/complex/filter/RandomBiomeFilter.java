@@ -15,8 +15,6 @@ import java.util.Objects;
 
 /**
  * Randomly selects a biome from a pre-defined list.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class RandomBiomeFilter extends AbstractBiomeFilter {

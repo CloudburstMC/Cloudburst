@@ -700,7 +700,7 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
         DeathProtectionUse held = this.findDeathProtection();
         EntityResurrectEvent event = new EntityResurrectEvent(this, held == null ? null : held.hand());
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || this.isClosed() || !this.isAlive()) {
+        if (event.cancellation().isCancelled() || this.isClosed() || !this.isAlive()) {
             return false;
         }
 
@@ -788,7 +788,7 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
                 return true;
             }
 
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 this.setHealth(event.getReviveHealth());
                 return true;
             }

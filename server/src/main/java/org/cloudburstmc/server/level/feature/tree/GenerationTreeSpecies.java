@@ -14,6 +14,8 @@ import org.cloudburstmc.server.level.feature.FeatureFallenTree;
 import org.cloudburstmc.server.level.feature.WorldFeature;
 import org.cloudburstmc.server.level.generator.standard.misc.IntRange;
 
+import java.util.Locale;
+
 /**
  * The different tree varieties in Minecraft.
  */
@@ -176,7 +178,7 @@ public enum GenerationTreeSpecies {
                 return species;
             }
         }
-        throw new IllegalArgumentException(String.format("Unknown tree species item %s:%d", id, damage));
+        throw new IllegalArgumentException(String.format(Locale.ROOT, "Unknown tree species item %s:%d", id, damage));
     }
 
     private static BlockState getLogState(TreeSpecies species) {

@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.inventory;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.inventory.InventoryScreen;
 import org.cloudburstmc.api.inventory.view.SlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
@@ -18,7 +17,7 @@ import java.util.Objects;
  * <p>{@link #setResultItem(ItemStack)} replaces the destination item without altering
  * source-slot updates or ingredient costs. Cancel the event to prevent those changes.</p>
  */
-public class InventoryClickEvent extends InventoryEvent implements Cancellable {
+public class InventoryClickEvent extends CancellableInventoryEvent {
 
     private final int slot;
     @NonNull

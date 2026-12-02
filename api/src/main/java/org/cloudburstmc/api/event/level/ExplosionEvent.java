@@ -3,8 +3,7 @@ package org.cloudburstmc.api.event.level;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.Event;
+import org.cloudburstmc.api.event.CancellableEvent;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.math.vector.Vector3f;
 
@@ -15,7 +14,7 @@ import java.util.Objects;
  * Fired after an explosion damages entities but before it changes blocks.
  * Cancelling this event prevents block destruction and explosion fire without cancelling entity damage.
  */
-public class ExplosionEvent extends Event implements Cancellable {
+public class ExplosionEvent extends CancellableEvent {
 
     private final Level level;
     private final Vector3f position;

@@ -37,7 +37,7 @@ class CauldronEntityInteractionTest {
     void cancellingContactPreventsAllCauldronEffects() {
         for (Bucket liquid : List.of(Bucket.WATER, Bucket.POWDER_SNOW, Bucket.LAVA)) {
             BlockTestWorld world = world(liquid);
-            world.onEvent(EntityInsideBlockEvent.class, event -> event.setCancelled(true));
+            world.onEvent(EntityInsideBlockEvent.class, event -> event.cancellation().cancel());
             ContactEntity entity = new ContactEntity();
             entity.setOnFire(8);
             entity.setFreezeTicks(100);
@@ -95,7 +95,10 @@ class CauldronEntityInteractionTest {
     void powderSnowBecomesWaterOnlyAfterAnAcceptedExtinguishingChange() {
         for (boolean cancelled : new boolean[]{false, true}) {
             BlockTestWorld world = world(Bucket.POWDER_SNOW);
-            world.onEvent(CauldronLevelChangeEvent.class, event -> event.setCancelled(cancelled));
+            world.onEvent(CauldronLevelChangeEvent.class, event -> {
+                if (cancelled) event.cancellation().cancel();
+                else event.cancellation().allow();
+            });
             ContactEntity entity = new ContactEntity();
             entity.setOnFire(8);
 

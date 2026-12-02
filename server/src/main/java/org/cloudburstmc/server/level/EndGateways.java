@@ -204,11 +204,11 @@ public class EndGateways {
         if (entity instanceof Player player) {
             PlayerTeleportEndGatewayEvent event = new PlayerTeleportEndGatewayEvent(player, entity.getLocation(), destination, gateway);
             entity.getServer().getEventManager().fire(event);
-            return event.isCancelled() ? null : event.getTo();
+            return event.cancellation().isCancelled() ? null : event.getTo();
         }
 
         EntityTeleportEndGatewayEvent event = new EntityTeleportEndGatewayEvent(entity, entity.getLocation(), destination, gateway);
         entity.getServer().getEventManager().fire(event);
-        return event.isCancelled() ? null : event.getTo();
+        return event.cancellation().isCancelled() ? null : event.getTo();
     }
 }

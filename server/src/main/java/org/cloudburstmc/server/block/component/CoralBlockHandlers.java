@@ -60,7 +60,7 @@ public class CoralBlockHandlers {
             BlockFadeEvent event = new BlockFadeEvent(block, dead);
             block.getLevel().getServer().getEventManager().fire(event);
 
-            if (!event.isCancelled() && block.getLevel().getBlockState(block.getPosition()) == original) {
+            if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == original) {
                 block.set(event.getNewState(), false, true);
             }
         };

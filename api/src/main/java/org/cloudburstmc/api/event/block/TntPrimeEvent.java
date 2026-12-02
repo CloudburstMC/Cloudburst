@@ -3,14 +3,13 @@ package org.cloudburstmc.api.event.block;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
 /**
  * Fired before a TNT block becomes a primed TNT entity.
  */
-public class TntPrimeEvent extends BlockEvent implements Cancellable {
+public class TntPrimeEvent extends CancellableBlockEvent {
 
     private final TntPrimeCause cause;
     private final @Nullable Entity source;

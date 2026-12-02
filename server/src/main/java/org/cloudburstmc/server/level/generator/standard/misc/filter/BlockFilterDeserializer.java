@@ -8,9 +8,6 @@ import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 
-/**
- * @author DaPorkchop_
- */
 final class BlockFilterDeserializer extends ValueDeserializer<BlockFilter> {
     @Override
     public BlockFilter deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {

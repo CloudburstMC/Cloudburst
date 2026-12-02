@@ -12,9 +12,6 @@ import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.level.generator.standard.biome.map.BiomeMap;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
-/**
- * @author DaPorkchop_
- */
 @JsonDeserialize
 public final class BiomeTerrainCache {
     private final Cached<Long2ObjectLinkedOpenHashMap<Data>> cacheCache = Cached.threadLocal(Long2ObjectLinkedOpenHashMap::new, ReferenceStrength.SOFT);

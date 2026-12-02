@@ -14,9 +14,6 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
-/**
- * @author DaPorkchop_
- */
 @Decorator.SkipRegistrationAsPopulator
 @JsonDeserialize
 public class DistanceSelectionDecorator extends AbstractGenerationPass implements Decorator {

@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.configuration;
 
 import org.cloudburstmc.server.ServerFileLayout;
-
 import org.cloudburstmc.server.configuration.file.YamlConfigurationLoader;
 import org.cloudburstmc.server.configuration.validation.ConfigurationValidationException;
 import org.cloudburstmc.server.level.provider.migration.StagedLevelImport;
@@ -66,8 +65,8 @@ class ServerConfigurationReloadTest {
 
         assertEquals(40, settings.getLevel().getMaxLiquidTicks());
         assertEquals(8, settings.getLevel().getWaterOverLavaFlowSpeed());
-        assertEquals(3, settings.getChunkSending().getPerTick());
-        assertEquals(10, settings.getChunkTicking().getPerTick());
+        assertEquals(3, settings.getChunkSending().perTick());
+        assertEquals(10, settings.getChunkTicking().perTick());
         assertNull(config.getLevels().get("example").getSeed());
         assertEquals(original, Files.readString(overrides));
     }

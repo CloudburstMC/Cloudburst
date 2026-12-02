@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.level;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockChange;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.TreeType;
 import org.cloudburstmc.api.player.Player;
@@ -15,7 +14,7 @@ import java.util.Objects;
  * Called before a tree grows naturally or through bone meal.
  * For bone meal, this event precedes {@code BlockFertilizeEvent}, which inherits its cancellation state.
  */
-public class StructureGrowEvent extends LevelEvent implements Cancellable {
+public class StructureGrowEvent extends CancellableLevelEvent {
 
     private final Location location;
     private final TreeType species;

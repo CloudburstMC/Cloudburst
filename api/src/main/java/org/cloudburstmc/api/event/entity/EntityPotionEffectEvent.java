@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.entity;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.LivingEntity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.potion.EffectType;
 import org.cloudburstmc.api.potion.PotionEffect;
 
@@ -13,7 +12,7 @@ import static java.util.Objects.requireNonNull;
 /**
  * Called before an entity's active potion effects change.
  */
-public class EntityPotionEffectEvent extends EntityEvent implements Cancellable {
+public class EntityPotionEffectEvent extends CancellableEntityEvent {
     private final @Nullable PotionEffect oldEffect;
     private final @Nullable PotionEffect newEffect;
     private final @Nullable Entity source;
