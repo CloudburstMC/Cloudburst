@@ -14,7 +14,7 @@ cloudburst.server.start=Starting Minecraft: Bedrock Edition server version %1$2s
 cloudburst.server.networkStart=Opening server on %1$2s:%2$2s
 cloudburst.server.info=This server is running %1$2s version %2$2s "%3$2s" (API %4$2s)
 cloudburst.server.info.extended=This server is running %1$2s %2$2s implementing API version %3$2s for Minecraft: Bedrock Edition %4$2s (protocol version %5$2s)
-cloudburst.server.license=%1$2s is distributed under the GPL License
+cloudburst.server.license=%1$s is distributed under the LGPL-3.0-or-later license
 cloudburst.server.startFinished=Done (%1$2ss)! For help, type "help" or "?"
 cloudburst.server.defaultGameMode=Default game type: %1$2s
 
