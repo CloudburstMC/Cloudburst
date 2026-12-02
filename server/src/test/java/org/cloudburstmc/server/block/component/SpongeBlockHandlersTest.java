@@ -79,7 +79,7 @@ class SpongeBlockHandlersTest {
         cancelled.onEvent(SpongeAbsorbEvent.class, event -> {
             assertSame(BlockStates.WATER, cancelled.state(water));
             assertSame(BlockStates.AIR, event.getBlocks().getFirst().primaryState());
-            event.setCancelled(true);
+            event.cancellation().cancel();
         });
 
         SpongeBlockHandlers.absorb(cancelled.block(POSITION));

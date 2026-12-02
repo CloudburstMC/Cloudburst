@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityVindicator extends EntityHostile implements Vindicator {
 
     public EntityVindicator(EntityType<Vindicator> type, Location location) {

@@ -337,7 +337,7 @@ class SnowLayerBlockHandlersTest {
         world.setBiomeId(CloudBiomeRegistry.get().getRuntimeId(BiomeTypes.PLAINS));
         BlockState twoLayers = BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, 1);
         world.setState(POSITION, twoLayers);
-        world.onEvent(BlockFadeEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockFadeEvent.class, event -> event.cancellation().cancel());
 
         tickSnow(world);
 

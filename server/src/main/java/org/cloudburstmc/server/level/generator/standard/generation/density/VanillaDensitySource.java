@@ -21,8 +21,6 @@ import static net.daporkchop.lib.common.math.PMath.lerp;
 
 /**
  * A {@link NoiseSource} that provides noise similar to that of vanilla terrain.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class VanillaDensitySource extends AbstractGenerationPass implements DensitySource {

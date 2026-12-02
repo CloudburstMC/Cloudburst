@@ -187,7 +187,7 @@ public class EntityHopperMinecart extends EntityContainerMinecart implements Hop
             InventoryMoveItemEvent event = InventoryMoveItemEvent.transfer(source, target, target, offered);
             events.fire(event);
             ItemStack item = event.getItem();
-            if (event.isCancelled() || !this.canCollect() || !sourceAvailable.getAsBoolean() || blocksExtraction.test(slot) || !original.equals(source.getItem(slot))) {
+            if (event.cancellation().isCancelled() || !this.canCollect() || !sourceAvailable.getAsBoolean() || blocksExtraction.test(slot) || !original.equals(source.getItem(slot))) {
                 return false;
             }
 
@@ -216,7 +216,7 @@ public class EntityHopperMinecart extends EntityContainerMinecart implements Hop
         InventoryMoveItemEvent event = InventoryMoveItemEvent.transferWithWorld(null, target, target, original);
         events.fire(event);
         ItemStack item = event.getItem();
-        if (event.isCancelled() || !this.canCollect() || this.getLevel() != level || !this.getPosition().equals(position)
+        if (event.cancellation().isCancelled() || !this.canCollect() || this.getLevel() != level || !this.getPosition().equals(position)
                 || !isInPickupArea(entity, level, area) || !original.equals(entity.getItem())
                 || item.isEmpty() || item.getCount() > original.getCount()) {
             return false;

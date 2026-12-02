@@ -63,7 +63,7 @@ class ProjectileBlockImpactTest {
         @Override
         protected void dispatchHitEvent(ProjectileHitEvent event) {
             assertSame(this.hit, event.getHitResult());
-            event.setCancelled();
+            event.cancellation().cancel();
         }
 
         @Override

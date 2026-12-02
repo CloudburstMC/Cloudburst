@@ -1,15 +1,10 @@
 package org.cloudburstmc.server.event.server;
 
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.player.PlayerEvent;
+import org.cloudburstmc.api.event.player.CancellablePlayerEvent;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public class PlayerPacketSendEvent extends PlayerEvent implements Cancellable {
+public class PlayerPacketSendEvent extends CancellablePlayerEvent {
 
     private final BedrockPacket packet;
 

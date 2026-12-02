@@ -8,6 +8,7 @@ import org.cloudburstmc.api.ban.BanEntry;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
  * Builds the message shown to a banned player: the ban, its reason and, for a temporary ban, when it ends.
@@ -15,7 +16,7 @@ import java.time.format.DateTimeFormatter;
 @UtilityClass
 public class BanMessages {
 
-    private static final DateTimeFormatter EXPIRATION = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z").withZone(ZoneId.systemDefault());
+    private static final DateTimeFormatter EXPIRATION = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z", Locale.ENGLISH).withZone(ZoneId.systemDefault());
 
     public static Component player(BanEntry<?> entry) {
         return message("cloudburst.disconnect.banned", entry);

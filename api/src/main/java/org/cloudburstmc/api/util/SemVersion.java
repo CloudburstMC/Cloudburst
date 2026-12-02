@@ -35,7 +35,7 @@ public final class SemVersion {
 
     @Override
     public String toString() {
-        return String.format("%d.%d.%d", version[0], version[1], version[2]);
+        return String.format(java.util.Locale.ROOT, "%d.%d.%d", version[0], version[1], version[2]);
     }
 
     static class Serializer extends StdSerializer<SemVersion> {

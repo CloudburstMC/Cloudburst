@@ -145,11 +145,6 @@ public class EntityShulkerBullet extends EntityProjectile implements ShulkerBull
     }
 
     @Override
-    protected float getBaseDamage() {
-        return 4f;
-    }
-
-    @Override
     public int getResultDamage() {
         return (int) Math.ceil(this.getDamage());
     }

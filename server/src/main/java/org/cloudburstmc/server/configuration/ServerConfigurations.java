@@ -20,7 +20,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.function.Consumer;
 
 /**
  * Owns validated server settings and their persistence.
@@ -89,7 +88,7 @@ public class ServerConfigurations {
 
     public synchronized void createLevelConfiguration(String name) {
         try {
-            ConfigurationTemplates.ensure(layout.level(name), "cloudburst-level.yml", snapshot.global().getSettings().getLanguage(), true);
+            ConfigurationTemplates.ensure(layout.level(name), "cloudburst-level.yml", snapshot.global().getSettings().language(), true);
             initializeLevelConfiguration(name);
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to create settings for level " + name, e);
@@ -97,135 +96,135 @@ public class ServerConfigurations {
     }
 
     public String getMotd() {
-        return snapshot.properties().getMotd();
+        return snapshot.properties().motd();
     }
 
     public void setMotd(String value) {
-        updateProperties(properties -> properties.modifyMotd(value));
+        updateProperties("motd", value);
     }
 
     public String getSubMotd() {
-        return snapshot.properties().getSubMotd();
+        return snapshot.properties().subMotd();
     }
 
     public void setSubMotd(String value) {
-        updateProperties(properties -> properties.modifySubMotd(value));
+        updateProperties("sub-motd", value);
     }
 
     public int getServerPort() {
-        return snapshot.properties().getServerPort();
+        return snapshot.properties().serverPort();
     }
 
     public String getServerIp() {
-        return snapshot.properties().getServerIp();
+        return snapshot.properties().serverIp();
     }
 
     public boolean isOnlineMode() {
-        return snapshot.properties().isOnlineMode();
+        return snapshot.properties().onlineMode();
     }
 
     public int getMaxPlayers() {
-        return snapshot.properties().getMaxPlayers();
+        return snapshot.properties().maxPlayers();
     }
 
     public void setMaxPlayers(int value) {
-        updateProperties(properties -> properties.modifyMaxPlayers(value));
+        updateProperties("max-players", value);
     }
 
     public int getViewDistance() {
-        return snapshot.properties().getViewDistance();
+        return snapshot.properties().viewDistance();
     }
 
     public int getSimulationDistance() {
-        return snapshot.properties().getSimulationDistance();
+        return snapshot.properties().simulationDistance();
     }
 
     public boolean isWhitelist() {
-        return snapshot.properties().isWhitelist();
+        return snapshot.properties().whitelist();
     }
 
     public void setWhitelist(boolean value) {
-        updateProperties(properties -> properties.modifyWhitelist(value));
+        updateProperties("whitelist", value);
     }
 
     public boolean isEnforceWhitelist() {
-        return snapshot.properties().isEnforceWhitelist();
+        return snapshot.properties().enforceWhitelist();
     }
 
     public void setEnforceWhitelist(boolean value) {
-        updateProperties(properties -> properties.modifyEnforceWhitelist(value));
+        updateProperties("enforce-whitelist", value);
     }
 
     public String getLevelName() {
-        return snapshot.properties().getLevelName();
+        return snapshot.properties().levelName();
     }
 
     public GameMode getGamemode() {
-        return SettingNames.byName(GameMode.class, snapshot.properties().getGamemode());
+        return SettingNames.byName(GameMode.class, snapshot.properties().gamemode());
     }
 
     public void setGamemode(GameMode gameMode) {
-        updateProperties(properties -> properties.modifyGamemode(SettingNames.name(gameMode)));
+        updateProperties("gamemode", SettingNames.name(gameMode));
     }
 
     public boolean isForceGamemode() {
-        return snapshot.properties().isForceGamemode();
+        return snapshot.properties().forceGamemode();
     }
 
     public Difficulty getDifficulty() {
-        return SettingNames.byName(Difficulty.class, snapshot.properties().getDifficulty());
+        return SettingNames.byName(Difficulty.class, snapshot.properties().difficulty());
     }
 
     public void setDifficulty(Difficulty difficulty) {
-        updateProperties(properties -> properties.modifyDifficulty(SettingNames.name(difficulty)));
+        updateProperties("difficulty", SettingNames.name(difficulty));
     }
 
     public boolean isHardcore() {
-        return snapshot.properties().isHardcore();
+        return snapshot.properties().hardcore();
     }
 
     public int getSpawnProtection() {
-        return snapshot.properties().getSpawnProtection();
+        return snapshot.properties().spawnProtection();
     }
 
     public void setSpawnProtection(int value) {
-        updateProperties(properties -> properties.modifySpawnProtection(value));
+        updateProperties("spawn-protection", value);
     }
 
     public int getOpPermissionLevel() {
-        return snapshot.properties().getOpPermissionLevel();
+        return snapshot.properties().opPermissionLevel();
     }
 
     public boolean isAllowFlight() {
-        return snapshot.properties().isAllowFlight();
+        return snapshot.properties().allowFlight();
     }
 
     public boolean isRequireResourcePack() {
-        return snapshot.properties().isRequireResourcePack();
+        return snapshot.properties().requireResourcePack();
     }
 
     public int getPlayerIdleTimeout() {
-        return snapshot.properties().getPlayerIdleTimeout();
+        return snapshot.properties().playerIdleTimeout();
     }
 
     public void setPlayerIdleTimeout(int value) {
-        updateProperties(properties -> properties.modifyPlayerIdleTimeout(value));
+        updateProperties("player-idle-timeout", value);
     }
 
     public int getNetworkCompressionThreshold() {
-        return snapshot.properties().getNetworkCompressionThreshold();
+        return snapshot.properties().networkCompressionThreshold();
     }
 
     public int getRateLimit() {
-        return snapshot.properties().getRateLimit();
+        return snapshot.properties().rateLimit();
     }
 
     public boolean isLogIps() {
-        return snapshot.properties().isLogIps();
+        return snapshot.properties().logIps();
     }
 
     public long getMaxTickTime() {
-        return snapshot.properties().getMaxTickTime();
+        return snapshot.properties().maxTickTime();
     }
 
     public GlobalConfiguration.Spark getSpark() {
@@ -280,10 +279,15 @@ public class ServerConfigurations {
         return snapshot.global().getRootNode();
     }
 
-    private synchronized void updateProperties(Consumer<DedicatedServerProperties> update) {
+    private synchronized void updateProperties(String key, Object value) {
         Snapshot current = snapshot;
-        DedicatedServerProperties replacement = ServerConfigurationMappers.PROPERTIES.convertValue(current.properties(), DedicatedServerProperties.class);
-        update.accept(replacement);
+        DedicatedServerProperties replacement;
+        try {
+            replacement = current.properties().replacing(key, value);
+        } catch (IllegalArgumentException failure) {
+            throw new ConfigurationValidationException(propertiesPath,
+                    List.of(new ConfigurationProblem(key, value, failure.getMessage())));
+        }
         SettingsValidation.validate(propertiesPath, replacement);
         saveProperties(replacement);
         snapshot = new Snapshot(replacement, current.global(), current.defaults(), current.levels(), current.runtimeSettings());
@@ -313,7 +317,7 @@ public class ServerConfigurations {
             GlobalConfiguration global = GlobalConfiguration.fromFile(globalFile);
             requirePrimaryLevel(propertiesPath, properties, global.getLevels());
 
-            String language = global.getSettings().getLanguage();
+            String language = global.getSettings().language();
             Configuration defaults = LevelConfigurationFiles.defaults(layout.levelDefaults(), language, create);
             LevelConfiguration resolvedDefaults = LevelConfigurationFiles.resolve(layout.levelDefaults(), defaults);
             Map<String, LevelDefinition> levels = new LinkedHashMap<>();
@@ -348,7 +352,7 @@ public class ServerConfigurations {
 
             values.putAll(overrides);
             return values.isEmpty()
-                    ? new DedicatedServerProperties()
+                    ? DedicatedServerProperties.defaults()
                     : ServerConfigurationMappers.PROPERTIES.readPropertiesAs(values, DedicatedServerProperties.class);
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read server properties: " + path, e);
@@ -358,7 +362,7 @@ public class ServerConfigurations {
     }
 
     private static void requirePrimaryLevel(Path propertiesPath, DedicatedServerProperties properties, Map<String, LevelDefinition> levels) {
-        String name = properties.getLevelName();
+        String name = properties.levelName();
         LevelDefinition primary = levels.get(name);
         if (primary == null || primary.getDimension() != LevelDimension.OVERWORLD) {
             throw new ConfigurationValidationException(propertiesPath, List.of(new ConfigurationProblem("level-name", name, "must name a configured Overworld level")));
@@ -367,12 +371,12 @@ public class ServerConfigurations {
 
     private static void requireNamedValues(Path propertiesPath, DedicatedServerProperties properties) {
         List<ConfigurationProblem> problems = new ArrayList<>();
-        if (SettingNames.byName(GameMode.class, properties.getGamemode()) == null) {
-            problems.add(new ConfigurationProblem("gamemode", properties.getGamemode(), "must name a game mode"));
+        if (SettingNames.byName(GameMode.class, properties.gamemode()) == null) {
+            problems.add(new ConfigurationProblem("gamemode", properties.gamemode(), "must name a game mode"));
         }
 
-        if (SettingNames.byName(Difficulty.class, properties.getDifficulty()) == null) {
-            problems.add(new ConfigurationProblem("difficulty", properties.getDifficulty(), "must be one of peaceful, easy, normal or hard"));
+        if (SettingNames.byName(Difficulty.class, properties.difficulty()) == null) {
+            problems.add(new ConfigurationProblem("difficulty", properties.difficulty(), "must be one of peaceful, easy, normal or hard"));
         }
 
         if (!problems.isEmpty()) {

@@ -1,12 +1,11 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 /**
  * Fired before a requested change to gliding. Cancelling leaves the state unchanged.
  */
-public class PlayerToggleGlideEvent extends PlayerEvent implements Cancellable {
+public class PlayerToggleGlideEvent extends CancellablePlayerEvent {
 
     private final boolean gliding;
 

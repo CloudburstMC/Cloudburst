@@ -1,6 +1,5 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -11,7 +10,7 @@ import java.util.Objects;
  * Cancelling leaves the inventory and hotbar selection unchanged. Missing items
  * are created only in creative mode.
  */
-public abstract class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
+public abstract class PlayerPickItemEvent extends CancellablePlayerEvent {
     private final boolean includeData;
     private ItemStack item;
     private int targetSlot;

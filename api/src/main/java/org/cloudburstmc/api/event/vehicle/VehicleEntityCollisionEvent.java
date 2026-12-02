@@ -2,14 +2,13 @@ package org.cloudburstmc.api.event.vehicle;
 
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.vehicle.Vehicle;
-import org.cloudburstmc.api.event.Cancellable;
 
 import static java.util.Objects.requireNonNull;
 
 /**
  * Called before a vehicle pushes another entity. Cancellation prevents that push.
  */
-public class VehicleEntityCollisionEvent extends VehicleEvent implements Cancellable {
+public class VehicleEntityCollisionEvent extends CancellableVehicleEvent {
 
     private final Entity entity;
 

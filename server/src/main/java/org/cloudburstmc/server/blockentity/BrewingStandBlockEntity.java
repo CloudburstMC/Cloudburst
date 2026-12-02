@@ -305,7 +305,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
 
         BrewingStandFuelEvent event = new BrewingStandFuelEvent(this, powder, FUEL_USES);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || event.getFuelPower() == 0 || this.isClosed() || !powder.equals(this.getFuel()) || this.data().getFuelAmount() != 0) {
+        if (event.cancellation().isCancelled() || event.getFuelPower() == 0 || this.isClosed() || !powder.equals(this.getFuel()) || this.data().getFuelAmount() != 0) {
             return;
         }
 
@@ -338,7 +338,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     private void finishBrew(Batch batch) {
         BrewEvent event = new BrewEvent(this, batch.results(), this.data().getFuelAmount());
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || this.isBatchStale(batch)) {
+        if (event.cancellation().isCancelled() || this.isBatchStale(batch)) {
             return;
         }
 

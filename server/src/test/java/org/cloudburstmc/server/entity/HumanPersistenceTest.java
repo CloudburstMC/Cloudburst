@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.HumanEntity;
 import org.cloudburstmc.api.entity.Pose;
+import org.cloudburstmc.api.inventory.ItemContainer;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Level;
@@ -228,7 +229,7 @@ class HumanPersistenceTest {
 
         restored.loadAdditionalData(NbtMap.EMPTY);
         assertEquals(0, restored.getSelectedHotbarSlot());
-        var inventory = restored.getInventory();
+        ItemContainer inventory = restored.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             assertTrue(inventory.getItem(slot).isEmpty(), "Expected empty inventory slot " + slot);
         }

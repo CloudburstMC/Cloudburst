@@ -9,6 +9,7 @@ import net.daporkchop.lib.common.reference.cache.Cached;
 import net.daporkchop.lib.random.PRandom;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
+import java.util.Locale;
 import java.util.random.RandomGenerator;
 import java.util.regex.Matcher;
 
@@ -16,8 +17,6 @@ import java.util.regex.Matcher;
  * Represents a numerical range.
  * <p>
  * Note that {@link #max} is always an exclusive bound.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public final class IntRange {
@@ -133,6 +132,6 @@ public final class IntRange {
     public String toString() {
         return this.empty() ? "empty" : this.size() == 1
                 ? String.valueOf(this.min)
-                : String.format("(%d-%d)", this.min, this.max - 1);
+                : String.format(Locale.ROOT, "(%d-%d)", this.min, this.max - 1);
     }
 }

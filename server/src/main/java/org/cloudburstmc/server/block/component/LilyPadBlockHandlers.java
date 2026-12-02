@@ -27,7 +27,7 @@ public class LilyPadBlockHandlers {
 
         EntityChangeBlockEvent event = new EntityChangeBlockEvent(entity, block, BlockStates.AIR);
         block.getLevel().getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && block.getLevel().getBlockState(block.getPosition()) == block.getState()) {
+        if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == block.getState()) {
             block.getLevel().breakBlock(block.getPosition(), null, null, true);
         }
     };

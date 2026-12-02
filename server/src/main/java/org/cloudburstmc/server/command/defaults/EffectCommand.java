@@ -3,7 +3,7 @@ package org.cloudburstmc.server.command.defaults;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.kyori.adventure.text.Component;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.command.CommandSender;
 import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
@@ -55,59 +55,67 @@ public class EffectCommand extends AdvertisedCommand {
             return success();
         }
 
+        EffectCommandAction action = readAction(context, sender);
+        for (LivingEntity target : targets) {
+            action.execute(new EntityTarget(target)).deliver(sender::sendMessage,
+                    message -> CommandUtils.broadcastCommandMessage(sender, message));
+        }
+        return success();
+    }
+
+    private static EffectCommandAction readAction(CommandContext<CommandSourceStack> context, CommandSender sender) {
         if (hasArgument(context, "clear")) {
-            for (LivingEntity target : targets) {
-                ((CloudEntity) target).clearActivePotionEffects(PotionEffectCause.COMMAND);
-                sender.sendMessage(Component.translatable("commands.effect.success.removed.all",
-                        Component.text(target.getName())));
-            }
-
-            return success();
+            return new EffectCommandAction.Clear();
         }
-
-        EffectType effectType = argumentValue(context, "effectName", EffectType.class);
-        int duration = 300;
-        int amplification = 0;
-        if (hasArgument(context, "seconds")) {
-            duration = argumentValue(context, "seconds", Integer.class);
-            if (effectType != EffectTypes.INSTANT_HEALTH && effectType != EffectTypes.INSTANT_DAMAGE) {
-                duration *= 20;
-            }
-        }
-
-        if (hasArgument(context, "amplifier")) {
-            amplification = argumentValue(context, "amplifier", Integer.class);
-        }
-
+        EffectType type = argumentValue(context, "effectName", EffectType.class);
         boolean visible = !hasArgument(context, "hideParticles")
                 || !argumentValue(context, "hideParticles", Boolean.class);
+        PotionEffect effect = commandEffect(type,
+                hasArgument(context, "seconds") ? argumentValue(context, "seconds", Integer.class) : null,
+                hasArgument(context, "amplifier") ? argumentValue(context, "amplifier", Integer.class) : null,
+                visible);
+        return EffectCommandAction.forEffect(effect, sender instanceof Entity entity ? entity : null);
+    }
 
-        for (LivingEntity target : targets) {
-            if (duration == 0) {
-                if (!target.hasPotionEffect(effectType)) {
-                    if (target.getActivePotionEffects().isEmpty()) {
-                        sender.sendMessage(Component.translatable("commands.effect.failure.notActive.all",
-                                Component.text(target.getName())));
-                    } else {
-                        sender.sendMessage(Component.translatable("commands.effect.failure.notActive",
-                                Component.text(effectType.getId().toString()), Component.text(target.getName())));
-                    }
-                } else {
-                    ((CloudEntity) target).removePotionEffect(effectType, PotionEffectCause.COMMAND);
-                    sender.sendMessage(Component.translatable("commands.effect.success.removed",
-                            Component.text(effectType.getId().toString()), Component.text(target.getName())));
-                }
-                continue;
-            }
+    static PotionEffect commandEffect(EffectType type, Integer seconds, Integer amplifier, boolean visible) {
+        // Without a duration an effect lasts 300 ticks. Instant effects read the duration as ticks.
+        int ticks = switch (seconds) {
+            case null -> 300;
+            case Integer value when type == EffectTypes.INSTANT_HEALTH || type == EffectTypes.INSTANT_DAMAGE -> value;
+            default -> seconds * 20;
+        };
+        return new PotionEffect(type, ticks, amplifier == null ? 0 : amplifier, false, visible);
+    }
 
-            PotionEffect effect = new PotionEffect(effectType, duration, amplification, false, visible);
-            ((CloudEntity) target).addPotionEffect(effect, sender instanceof Entity entity ? entity : null,
-                    PotionEffectCause.COMMAND);
-            CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.effect.success",
-                    Component.text(effectType.getId().getName()), Component.text(amplification),
-                    Component.text(target.getName()), Component.text(duration / 20)));
+    record EntityTarget(LivingEntity entity) implements EffectCommandAction.Target {
+        @Override
+        public String name() {
+            return this.entity.getName();
         }
 
-        return success();
+        @Override
+        public boolean has(EffectType type) {
+            return this.entity.hasPotionEffect(type);
+        }
+
+        @Override
+        public boolean hasAny() {
+            return !this.entity.getActivePotionEffects().isEmpty();
+        }
+
+        @Override
+        public boolean clear(PotionEffectCause cause) {
+            return ((CloudEntity) this.entity).clearActivePotionEffects(cause);
+        }
+
+        @Override
+        public boolean remove(EffectType type, PotionEffectCause cause) {
+            return ((CloudEntity) this.entity).removePotionEffect(type, cause);
+        }
+
+        @Override
+        public boolean apply(PotionEffect effect, @Nullable Entity source, PotionEffectCause cause) {
+            return ((CloudEntity) this.entity).addPotionEffect(effect, source, cause);
+        }
     }
 }

@@ -12,7 +12,7 @@ import java.util.Objects;
  *
  * <p>This event describes the player's view, not loading the chunk into its level.
  */
-public final class PlayerChunkLoadEvent extends ChunkEvent {
+public class PlayerChunkLoadEvent extends ChunkEvent {
 
     private final Player player;
 

@@ -70,7 +70,7 @@ class MangrovePropaguleBlockHandlersTest {
         assertEquals(4, world.getEvents(BlockGrowEvent.class).size());
 
         world.setState(POSITION, HANGING);
-        world.onEvent(BlockGrowEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockGrowEvent.class, event -> event.cancellation().cancel());
         tick(world);
         assertSame(HANGING, world.state(POSITION));
 

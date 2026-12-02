@@ -4,7 +4,6 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.vehicle.Vehicle;
-import org.cloudburstmc.api.event.Cancellable;
 
 import static java.util.Objects.requireNonNull;
 
@@ -12,7 +11,7 @@ import static java.util.Objects.requireNonNull;
  * Called before lethal damage destroys a vehicle. Cancellation prevents destruction
  * without cancelling the accepted hit or its hurt animation.
  */
-public class VehicleDestroyEvent extends VehicleEvent implements Cancellable {
+public class VehicleDestroyEvent extends CancellableVehicleEvent {
 
     private final DamageSource damageSource;
 

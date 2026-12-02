@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.ExplosionBlockInteraction;
 
 import java.util.Objects;
@@ -9,7 +8,7 @@ import java.util.Objects;
 /**
  * Fired before an entity creates an explosion.
  */
-public class ExplosionPrimeEvent extends EntityEvent implements Cancellable {
+public class ExplosionPrimeEvent extends CancellableEntityEvent {
 
     private float radius;
     private ExplosionBlockInteraction blockInteraction;

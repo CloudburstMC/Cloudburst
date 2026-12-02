@@ -1,6 +1,4 @@
 # Cloudburst Standard Generator - Overworld preset
-#
-# Author: DaPorkchop_
 
 groundBlock: "stone"
 seaBlock: "water"

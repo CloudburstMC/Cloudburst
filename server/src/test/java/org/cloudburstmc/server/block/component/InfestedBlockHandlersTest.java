@@ -137,14 +137,14 @@ class InfestedBlockHandlersTest {
         Level level = world.block(POSITION).getLevel();
         Silverfish silverfish = silverfish(level);
         level.getGameRules().set(GameRules.MOB_GRIEFING, true);
-        world.onEvent(EntityChangeBlockEvent.class, event -> event.setCancelled(true));
+        world.onEvent(EntityChangeBlockEvent.class, event -> event.cancellation().cancel());
 
         assertFalse(InfestedBlockHandlers.wake(world.block(POSITION), silverfish));
         assertSame(BlockStates.INFESTED_STONE, world.state(POSITION));
         assertSame(BlockStates.AIR, world.getEvents(EntityChangeBlockEvent.class).getFirst().getBlockState());
         assertEquals(0, world.getBreakCount());
 
-        world.onEvent(EntityChangeBlockEvent.class, event -> event.setCancelled(false));
+        world.onEvent(EntityChangeBlockEvent.class, event -> event.cancellation().allow());
         assertTrue(InfestedBlockHandlers.wake(world.block(POSITION), silverfish));
         assertEquals(1, world.getBreakCount());
     }

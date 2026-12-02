@@ -7,6 +7,7 @@ import org.cloudburstmc.server.block.serializer.util.BedrockStateTags;
 import org.cloudburstmc.server.block.trait.BlockTraitSerializers.TraitSerializer;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Locale;
 import java.util.Map;
 
 @ParametersAreNonnullByDefault
@@ -14,7 +15,7 @@ public class CardinalDirectionSerializer implements TraitSerializer<CardinalDire
 
     @Override
     public Comparable<?> serialize(BlockType type, Map<BlockTrait<?>, Comparable<?>> traits, BlockTrait<CardinalDirection> trait, CardinalDirection direction) {
-        return direction.toDirection().name().toLowerCase();
+        return direction.toDirection().name().toLowerCase(Locale.ROOT);
     }
 
     @Override

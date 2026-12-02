@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.player;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.projectile.FishingHook;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
 /**
@@ -13,7 +12,7 @@ import org.cloudburstmc.api.player.Player;
  * Cancelling a retrieval leaves the hook active. {@link PlayerFishState#FAILED_ATTEMPT}
  * reports an action that has already completed.</p>
  */
-public final class PlayerFishEvent extends PlayerEvent implements Cancellable {
+public class PlayerFishEvent extends CancellablePlayerEvent {
     private final FishingHook hook;
     private final @Nullable Entity caught;
     private final PlayerFishState state;

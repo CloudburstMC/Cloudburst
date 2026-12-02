@@ -3,6 +3,7 @@ package org.cloudburstmc.server.block.component;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.BlockShapeContext;
 import org.cloudburstmc.api.block.component.RedstoneConnectionHandler;
+import org.cloudburstmc.api.block.component.RedstoneSignalHandler;
 import org.cloudburstmc.api.data.ComponentType;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Ability;
@@ -11,6 +12,7 @@ import org.cloudburstmc.api.player.PlayerAbilities;
 import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.api.util.VoxelShape;
 import org.cloudburstmc.api.util.component.ComponentMap;
 import org.cloudburstmc.api.util.data.CardinalDirection;
 import org.cloudburstmc.api.util.data.LeverDirection;
@@ -39,7 +41,7 @@ class RedstoneWireBlockHandlersTest {
 
     @Test
     void connectionComponentDefaultsToFalse() {
-        var handler = REGISTRY.getDefaultComponent(BlockComponents.CONNECTS_TO_REDSTONE_WIRE);
+        RedstoneConnectionHandler handler = REGISTRY.getDefaultComponent(BlockComponents.CONNECTS_TO_REDSTONE_WIRE);
         Block block = world().block(POSITION);
         assertNotNull(handler);
         assertFalse(handler.execute(block, null));
@@ -132,9 +134,9 @@ class RedstoneWireBlockHandlersTest {
         List<BlockState> states = REGISTRY.getBlockStates().stream()
                 .filter(state -> state.getType() == BlockTypes.REDSTONE_WIRE).toList();
         assertEquals(1296, states.size());
-        var expected = CloudVoxelShapes.box(0, 0, 0, 1, 1f / 16f, 1);
+        VoxelShape expected = CloudVoxelShapes.box(0, 0, 0, 1, 1f / 16f, 1);
         for (BlockState state : states) {
-            var outline = REGISTRY.requireComponent(BlockTypes.REDSTONE_WIRE, BlockComponents.GET_OUTLINE_SHAPE)
+            VoxelShape outline = REGISTRY.requireComponent(BlockTypes.REDSTONE_WIRE, BlockComponents.GET_OUTLINE_SHAPE)
                     .execute(state, BlockShapeContext.empty());
             assertTrue(outline.covers(expected));
             assertTrue(expected.covers(outline));
@@ -192,7 +194,7 @@ class RedstoneWireBlockHandlersTest {
         BlockTestWorld world = world();
         world.setState(POSITION.add(0, 0, -1), WIRE);
         Vector3i east = POSITION.add(1, 0, 0);
-        for (var type : List.of(BlockTypes.POWERED_REPEATER, BlockTypes.UNPOWERED_REPEATER)) {
+        for (BlockType type : List.of(BlockTypes.POWERED_REPEATER, BlockTypes.UNPOWERED_REPEATER)) {
             world.setState(east, type.getDefaultState().withTrait(BlockTraits.CARDINAL_DIRECTION, CardinalDirection.NORTH));
             assertSide(placement(world), Direction.EAST, RedstoneSide.NONE);
             world.setState(east, type.getDefaultState().withTrait(BlockTraits.CARDINAL_DIRECTION, CardinalDirection.WEST));
@@ -208,7 +210,7 @@ class RedstoneWireBlockHandlersTest {
     void unpoweredSourcesStillConnectButOrdinaryConductorsDoNot() {
         BlockTestWorld world = world();
         world.setState(POSITION.add(0, 0, -1), WIRE);
-        for (var type : List.of(BlockTypes.LEVER, BlockTypes.UNLIT_REDSTONE_TORCH, BlockTypes.UNPOWERED_COMPARATOR,
+        for (BlockType type : List.of(BlockTypes.LEVER, BlockTypes.UNLIT_REDSTONE_TORCH, BlockTypes.UNPOWERED_COMPARATOR,
                 BlockTypes.OAK_PRESSURE_PLATE, BlockTypes.TARGET, BlockTypes.JUKEBOX)) {
             world.setState(POSITION.add(1, 0, 0), type.getDefaultState());
             assertSide(placement(world), Direction.EAST, RedstoneSide.SIDE);
@@ -295,7 +297,7 @@ class RedstoneWireBlockHandlersTest {
         }
         world.setState(POSITION.add(1, 0, 0), WIRE);
         world.setState(POSITION, placement(world).withTrait(BlockTraits.REDSTONE_SIGNAL, 11));
-        for (var handler : List.of(RedstoneWireBlockHandlers.GET_REDSTONE_SIGNAL, RedstoneWireBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)) {
+        for (RedstoneSignalHandler handler : List.of(RedstoneWireBlockHandlers.GET_REDSTONE_SIGNAL, RedstoneWireBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)) {
             assertEquals(11, handler.execute(world.block(POSITION), Direction.DOWN));
             assertEquals(11, handler.execute(world.block(POSITION), Direction.EAST));
             assertEquals(11, handler.execute(world.block(POSITION), Direction.WEST));

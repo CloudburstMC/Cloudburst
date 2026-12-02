@@ -85,7 +85,7 @@ public class FallingBlockHandlers {
 
             EntityChangeBlockEvent event = new EntityChangeBlockEvent(fallingBlock, block, BlockStates.AIR);
             block.getLevel().getServer().getEventManager().fire(event);
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 fallingBlock.close();
                 return;
             }

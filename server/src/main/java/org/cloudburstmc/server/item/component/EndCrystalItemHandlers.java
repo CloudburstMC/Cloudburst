@@ -44,7 +44,7 @@ public class EndCrystalItemHandlers {
         Player player = entity instanceof Player placer ? placer : null;
         EntityPlaceEvent event = new EntityPlaceEvent(crystal, player, level.getBlock(position), face);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || crystal.getLevel() != level || !crystal.spawn()) {
+        if (event.cancellation().isCancelled() || crystal.getLevel() != level || !crystal.spawn()) {
             crystal.remove(EntityRemoveCause.DISCARD);
             return item;
         }

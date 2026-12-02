@@ -147,9 +147,9 @@ class MangroveTreeGrowthTest {
             order.add(event.getClass());
             if (event instanceof StructureGrowEvent growth) {
                 assertTrue(growth.isFromBonemeal());
-                growth.setCancelled(true);
+                growth.cancellation().cancel();
             } else if (event instanceof BlockFertilizeEvent fertilize) {
-                assertTrue(fertilize.isCancelled());
+                assertTrue(fertilize.cancellation().isCancelled());
             }
         });
 
@@ -159,11 +159,11 @@ class MangroveTreeGrowthTest {
 
         world.onEvent(Event.class, event -> {
             if (event instanceof StructureGrowEvent growth) {
-                growth.setCancelled(true);
+                growth.cancellation().cancel();
                 growth.getBlocks().clear();
                 growth.getBlocks().add(new BlockChange(world.block(ORIGIN), BlockStates.MANGROVE_LOG));
             } else if (event instanceof BlockFertilizeEvent fertilize) {
-                fertilize.setCancelled(false);
+                fertilize.cancellation().allow();
             }
         });
 
@@ -177,7 +177,7 @@ class MangroveTreeGrowthTest {
         world.onEvent(StructureGrowEvent.class, event -> {
             assertFalse(event.isFromBonemeal());
             assertNull(event.getPlayer());
-            event.setCancelled(true);
+            event.cancellation().cancel();
         });
 
         for (int seed = 0; seed < 256 && world.getEvents(StructureGrowEvent.class).isEmpty(); seed++) {

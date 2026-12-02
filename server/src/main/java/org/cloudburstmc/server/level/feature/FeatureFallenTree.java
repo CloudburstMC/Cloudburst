@@ -12,9 +12,6 @@ import org.cloudburstmc.server.level.generator.standard.misc.IntRange;
 
 import java.util.random.RandomGenerator;
 
-/**
- * @author DaPorkchop_
- */
 @RequiredArgsConstructor
 public class FeatureFallenTree extends ReplacingWorldFeature {
     @NonNull

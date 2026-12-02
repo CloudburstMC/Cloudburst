@@ -2,14 +2,13 @@ package org.cloudburstmc.api.event.player;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.potion.EffectType;
 
 /**
  * Called when a player confirms a beacon's powers. Cancelling keeps the previous powers and payment.
  */
-public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancellable {
+public class PlayerChangeBeaconEffectEvent extends CancellablePlayerEvent {
 
     private final Block beacon;
     private @Nullable EffectType primary;

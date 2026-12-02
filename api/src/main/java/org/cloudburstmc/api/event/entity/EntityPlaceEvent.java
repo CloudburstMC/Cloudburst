@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.entity;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
 
@@ -12,7 +11,7 @@ import static java.util.Objects.requireNonNull;
 /**
  * Called before an item places an entity. Cancellation prevents placement and item consumption.
  */
-public class EntityPlaceEvent extends EntityEvent implements Cancellable {
+public class EntityPlaceEvent extends CancellableEntityEvent {
 
     private final @Nullable Player player;
     private final Block block;

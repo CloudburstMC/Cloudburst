@@ -47,7 +47,7 @@ public class ArmorStandItemHandlers {
 
         EntityPlaceEvent event = new EntityPlaceEvent(stand, player, clicked, face);
         player.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || stand.isClosed() || stand.getLevel() != level || isObstructed(level, stand) || !stand.spawn()) {
+        if (event.cancellation().isCancelled() || stand.isClosed() || stand.getLevel() != level || isObstructed(level, stand) || !stand.spawn()) {
             stand.remove(EntityRemoveCause.DISCARD);
             return item;
         }

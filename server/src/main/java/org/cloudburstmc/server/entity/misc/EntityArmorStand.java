@@ -214,7 +214,7 @@ public class EntityArmorStand extends CloudLivingEntity implements ArmorStand {
 
         PlayerArmorStandManipulateEvent event = new PlayerArmorStandManipulateEvent(player, this, item, equipped, slot);
         this.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || this.isClosed() || !this.isAlive() || player.getLevel() != this.getLevel()
+        if (event.cancellation().isCancelled() || this.isClosed() || !this.isAlive() || player.getLevel() != this.getLevel()
                 || !player.getInventory().getSelectedItem().equals(item) || !this.getEquipment(slot).equals(equipped)) {
             return false;
         }
@@ -350,7 +350,7 @@ public class EntityArmorStand extends CloudLivingEntity implements ArmorStand {
         boolean breaks = instantBreak || tick - this.lastHitTick <= BREAK_WINDOW;
 
         this.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return CloudDamageResult.CANCELLED;
         }
 

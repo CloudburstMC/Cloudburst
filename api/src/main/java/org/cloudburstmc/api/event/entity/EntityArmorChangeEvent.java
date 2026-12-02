@@ -1,14 +1,9 @@
 package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class EntityArmorChangeEvent extends EntityEvent implements Cancellable {
+public class EntityArmorChangeEvent extends CancellableEntityEvent {
 
     private final ItemStack oldItem;
     private ItemStack newItem;

@@ -15,8 +15,6 @@ import java.util.Objects;
 
 /**
  * Randomly fills in large areas of a specific biome with another one.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class ReplaceSwathBiomeFilter extends AbstractBiomeFilter.Next {

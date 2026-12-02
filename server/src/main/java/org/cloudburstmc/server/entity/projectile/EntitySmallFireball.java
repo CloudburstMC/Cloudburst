@@ -33,7 +33,7 @@ public class EntitySmallFireball extends EntityProjectile implements SmallFireba
         if (CloudEntity.applyDamage(target, IMPACT_DAMAGE, this.createProjectileDamageSource()) && target.isAlive() && !this.isClosed()) {
             EntityCombustByEntityEvent event = new EntityCombustByEntityEvent(this, target, BURN_SECONDS);
             this.getServer().getEventManager().fire(event);
-            if (!event.isCancelled() && target.isAlive()) {
+            if (!event.cancellation().isCancelled() && target.isAlive()) {
                 target.setOnFire(event.getDuration());
             }
         }
@@ -55,7 +55,7 @@ public class EntitySmallFireball extends EntityProjectile implements SmallFireba
 
         BlockIgniteEvent event = new BlockIgniteEvent(target, BlockIgniteCause.FIREBALL, this, null);
         this.getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && !this.isClosed()) {
+        if (!event.cancellation().isCancelled() && !this.isClosed()) {
             Block current = level.getLoadedBlock(position);
             if (current != null && current.getState().getType() == BlockTypes.AIR) {
                 level.setBlockState(position, FireBlockHandlers.placementState(current), false, true);

@@ -2,10 +2,6 @@ package org.cloudburstmc.server.math;
 
 import org.cloudburstmc.math.vector.Vector2f;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
 
 public abstract class VectorMath {
 

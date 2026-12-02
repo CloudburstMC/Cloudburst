@@ -4,9 +4,6 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.Enderman;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityEnderman extends EntityHostile implements Enderman {
 
     public EntityEnderman(EntityType<Enderman> type, Location location) {

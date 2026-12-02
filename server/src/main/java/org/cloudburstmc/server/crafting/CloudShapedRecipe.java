@@ -14,6 +14,7 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.descriptor.*;
 import org.cloudburstmc.server.utils.Utils;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class CloudShapedRecipe implements ShapedRecipe {
 
@@ -127,16 +128,12 @@ public class CloudShapedRecipe implements ShapedRecipe {
 
     @Override
     public List<ItemStack> getIngredientList() {
-        List<ItemStack> items = new ArrayList<>();
-        for (int y = 0, y2 = getHeight(); y < y2; ++y) {
-            for (int x = 0, x2 = getWidth(); x < x2; ++x) {
-                ItemStack ingredient = getIngredient(x, y);
-                if (!ingredient.isEmpty()) {
-                    items.add(ingredient);
-                }
-            }
-        }
-        return items;
+        return Arrays.stream(this.shape)
+                .flatMapToInt(String::chars)
+                .mapToObj(symbol -> this.ingredients.get((char) symbol))
+                .filter(Objects::nonNull)
+                .filter(ingredient -> !ingredient.isEmpty())
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     public List<ItemDescriptorWithCount> getInputDescriptorList() {

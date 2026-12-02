@@ -118,7 +118,7 @@ public final class PlayerChunkManager {
      */
     public synchronized void sendQueued() {
         long revision = this.viewRevision;
-        int chunksPerTick = this.player.getLevel().getConfiguration().getChunkSending().getPerTick();
+        int chunksPerTick = this.player.getLevel().getConfiguration().getChunkSending().perTick();
 
         LongList keysToDiscard = new LongArrayList();
         for (Long2ObjectMap.Entry<ChunkSend> entry : this.sendQueue.long2ObjectEntrySet()) {
@@ -358,7 +358,7 @@ public final class PlayerChunkManager {
             }
         }
 
-        this.scheduleQueuedChunkLoads(this.player.getLevel().getConfiguration().getChunkSending().getPerTick());
+        this.scheduleQueuedChunkLoads(this.player.getLevel().getConfiguration().getChunkSending().perTick());
     }
 
     private void scheduleQueuedChunkLoads(int chunksPerTick) {

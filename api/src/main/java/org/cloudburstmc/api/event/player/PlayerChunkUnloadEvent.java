@@ -12,7 +12,7 @@ import java.util.Objects;
  *
  * <p>This does not unload the chunk from its level.
  */
-public final class PlayerChunkUnloadEvent extends ChunkEvent {
+public class PlayerChunkUnloadEvent extends ChunkEvent {
 
     private final Player player;
 

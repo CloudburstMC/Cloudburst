@@ -74,7 +74,7 @@ public class DriedGhastBlockHandlers {
         BlockGrowEvent event = new BlockGrowEvent(block, hydrated);
         level.getServer().getEventManager().fire(event);
 
-        if (event.isCancelled() || changedOrDry(block)) {
+        if (event.cancellation().isCancelled() || changedOrDry(block)) {
             return;
         }
 
@@ -88,7 +88,7 @@ public class DriedGhastBlockHandlers {
         BlockFadeEvent event = new BlockFadeEvent(block, BlockStates.WATER);
         level.getServer().getEventManager().fire(event);
 
-        if (event.isCancelled() || changedOrDry(block)) {
+        if (event.cancellation().isCancelled() || changedOrDry(block)) {
             return;
         }
 

@@ -305,7 +305,7 @@ public class EntityDroppedItem extends CloudEntity implements DroppedItem {
             return;
         }
 
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             this.age = 0;
             this.markChunkDirty();
         } else {

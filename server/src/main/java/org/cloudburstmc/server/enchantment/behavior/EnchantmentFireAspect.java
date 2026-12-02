@@ -14,7 +14,7 @@ public final class EnchantmentFireAspect extends EnchantmentBehavior {
         EntityCombustByEntityEvent event = new EntityCombustByEntityEvent(attacker, target, duration);
         CloudServer.getInstance().getEventManager().fire(event);
 
-        if (!event.isCancelled()) {
+        if (!event.cancellation().isCancelled()) {
             target.setOnFire(event.getDuration());
         }
     }

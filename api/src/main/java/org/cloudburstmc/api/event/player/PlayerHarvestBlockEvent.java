@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -13,7 +12,7 @@ import java.util.Objects;
  * Called when a player harvests items from a block without breaking it.
  * Cancelling prevents the harvest and its drops.
  */
-public class PlayerHarvestBlockEvent extends PlayerEvent implements Cancellable {
+public class PlayerHarvestBlockEvent extends CancellablePlayerEvent {
 
     private final Block harvestedBlock;
     private final List<ItemStack> itemsHarvested;

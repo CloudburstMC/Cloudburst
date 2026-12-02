@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
@@ -9,7 +8,7 @@ import org.cloudburstmc.api.util.Direction;
 /**
  * Base event for a player filling or emptying a bucket.
  */
-public abstract class PlayerBucketEvent extends PlayerEvent implements Cancellable {
+public abstract class PlayerBucketEvent extends CancellablePlayerEvent {
 
     private final Block block;
     private final Block blockClicked;

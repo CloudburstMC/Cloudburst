@@ -209,7 +209,7 @@ public class VineBlockHandlers {
         BlockState original = target.getState();
         BlockState parent = source.getState();
         target.getLevel().getServer().getEventManager().fire(event);
-        if (event.isCancelled()
+        if (event.cancellation().isCancelled()
                 || source.getLevel().getBlockState(source.getPosition()) != parent
                 || target.getLevel().getBlockState(target.getPosition()) != original) {
             return;

@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.blockentity.ItemFrame;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -12,7 +11,7 @@ import java.util.Objects;
  * Removal includes hits from projectiles owned by the player.
  * Cancelling leaves the frame and held item unchanged.
  */
-public class PlayerItemFrameChangeEvent extends PlayerEvent implements Cancellable {
+public class PlayerItemFrameChangeEvent extends CancellablePlayerEvent {
 
     private final ItemFrame itemFrame;
     private final ItemFrameChangeAction action;

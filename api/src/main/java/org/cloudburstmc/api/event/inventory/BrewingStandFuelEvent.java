@@ -1,14 +1,13 @@
 package org.cloudburstmc.api.event.inventory;
 
 import org.cloudburstmc.api.blockentity.BrewingStand;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.block.BlockEvent;
+import org.cloudburstmc.api.event.block.CancellableBlockEvent;
 import org.cloudburstmc.api.item.ItemStack;
 
 /**
  * Fired before a brewing stand refills its fuel. Cancelling leaves the fuel item untouched.
  */
-public class BrewingStandFuelEvent extends BlockEvent implements Cancellable {
+public class BrewingStandFuelEvent extends CancellableBlockEvent {
 
     private final ItemStack fuel;
     private int fuelPower;

@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.server;
 
 import net.kyori.adventure.text.Component;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.GameMode;
 
 import java.net.InetSocketAddress;
@@ -15,7 +14,7 @@ import java.util.Objects;
  * <p>Listeners must not block or access mutable gameplay state.
  * Complete all changes before returning from the listener.</p>
  */
-public class ServerListPingEvent extends ServerEvent implements Cancellable {
+public class ServerListPingEvent extends CancellableServerEvent {
 
     private final String hostname;
     private final InetSocketAddress address;

@@ -1,7 +1,5 @@
 package org.cloudburstmc.server.block.component;
 
-import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -18,10 +16,10 @@ import org.cloudburstmc.server.block.BlockLayerRules;
 import org.cloudburstmc.server.block.CloudLiquidState;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
-import org.cloudburstmc.server.utils.Hash;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -48,7 +46,7 @@ public class LiquidBlockHandlers {
             LiquidLevelChangeEvent event = new LiquidLevelChangeEvent(block, next);
             level.getServer().getEventManager().fire(event);
 
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 return;
             }
 
@@ -179,7 +177,7 @@ public class LiquidBlockHandlers {
     private static void ignite(CloudLevel level, Block target) {
         BlockIgniteEvent event = new BlockIgniteEvent(target, BlockIgniteCause.LAVA, null, null);
         level.getServer().getEventManager().fire(event);
-        if (!event.isCancelled()) {
+        if (!event.cancellation().isCancelled()) {
             target.set(BlockStates.FIRE);
         }
     }
@@ -187,7 +185,7 @@ public class LiquidBlockHandlers {
     static boolean form(CloudLevel level, Vector3i pos, BlockState state) {
         BlockFormEvent event = new BlockFormEvent(level.getBlock(pos), state);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 
@@ -492,64 +490,6 @@ public class LiquidBlockHandlers {
         return CloudVoxelShapes.fromBoxes(boxes).covers(CloudVoxelShapes.block());
     }
 
-    private record OcclusionResult(BlockState from, BlockState to, Direction direction, boolean blocked) {
-    }
-
-    private record SpreadTarget(Block block, LiquidState liquid) {
-    }
-
-    private static class SpreadContext {
-        private final CloudLevel level;
-        private final LiquidFamily family;
-        private final Long2ObjectOpenHashMap<Block> blocks = new Long2ObjectOpenHashMap<>();
-        private final Long2ByteOpenHashMap[] flow = new Long2ByteOpenHashMap[DIRECTIONS.length];
-
-        private SpreadContext(CloudLevel level, LiquidFamily family) {
-            this.level = level;
-            this.family = family;
-        }
-
-        private boolean canMaybeFlowInto(Vector3i from, Vector3i to) {
-            Direction direction = direction(from, to);
-            long key = Hash.hashBlock(to.getX(), to.getY(), to.getZ());
-            int directionIndex = direction.ordinal();
-
-            Long2ByteOpenHashMap directionFlow = this.flow[directionIndex];
-            if (directionFlow == null) {
-                directionFlow = new Long2ByteOpenHashMap();
-                directionFlow.defaultReturnValue((byte) -1);
-                this.flow[directionIndex] = directionFlow;
-            }
-
-            byte cached = directionFlow.get(key);
-            if (cached >= 0) {
-                return cached != 0;
-            }
-
-            boolean result = LiquidBlockHandlers.canMaybeFlowInto(block(from), block(to), from, to, this.family);
-            directionFlow.put(key, (byte) (result ? 1 : 0));
-            return result;
-        }
-
-        private boolean isHole(Vector3i pos) {
-            Vector3i below = Direction.DOWN.relative(pos);
-            Block target = block(below);
-            return target != null && canMaybeFlowInto(pos, below)
-                    && accepts(target.getState(), this.family.nextState(this.level, below, target.getLiquid()), this.family);
-        }
-
-        private @Nullable Block block(Vector3i pos) {
-            long key = Hash.hashBlock(pos.getX(), pos.getY(), pos.getZ());
-            if (this.blocks.containsKey(key)) {
-                return this.blocks.get(key);
-            }
-
-            Block block = loadedBlock(this.level, pos);
-            this.blocks.put(key, block);
-            return block;
-        }
-    }
-
     private static void flowInto(Block source, Block target, LiquidState liquid, LiquidFamily family) {
         CloudLevel level = (CloudLevel) source.getLevel();
         Vector3i targetPos = target.getPosition();
@@ -561,7 +501,7 @@ public class LiquidBlockHandlers {
 
         LiquidFlowEvent event = new LiquidFlowEvent(source, target, liquid);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return;
         }
 
@@ -582,6 +522,62 @@ public class LiquidBlockHandlers {
         CloudLevel level = (CloudLevel) source.getLevel();
         LiquidDestroyBlockEvent event = new LiquidDestroyBlockEvent(source, target, liquid);
         level.getServer().getEventManager().fire(event);
-        return !event.isCancelled();
+        return !event.cancellation().isCancelled();
+    }
+
+    private record OcclusionResult(BlockState from, BlockState to, Direction direction, boolean blocked) {
+    }
+
+    private record SpreadTarget(Block block, LiquidState liquid) {
+    }
+
+    static class SpreadCache {
+        private final Map<Vector3i, Block> blocks = new HashMap<>();
+        private final Map<Direction, Map<Vector3i, Boolean>> flow = new EnumMap<>(Direction.class);
+
+        Block block(Vector3i position, Function<Vector3i, Block> lookup) {
+            if (!this.blocks.containsKey(position)) {
+                this.blocks.put(position, lookup.apply(position));
+            }
+            return this.blocks.get(position);
+        }
+
+        boolean flow(Direction direction, Vector3i position, BooleanSupplier evaluate) {
+            Map<Vector3i, Boolean> values = this.flow.computeIfAbsent(direction, ignored -> new HashMap<>());
+            Boolean result = values.get(position);
+            if (result == null) {
+                result = evaluate.getAsBoolean();
+                values.put(position, result);
+            }
+            return result;
+        }
+    }
+
+    private static class SpreadContext {
+        private final CloudLevel level;
+        private final LiquidFamily family;
+        private final SpreadCache cache = new SpreadCache();
+
+        private SpreadContext(CloudLevel level, LiquidFamily family) {
+            this.level = level;
+            this.family = family;
+        }
+
+        private boolean canMaybeFlowInto(Vector3i from, Vector3i to) {
+            Direction direction = direction(from, to);
+            return this.cache.flow(direction, to,
+                    () -> LiquidBlockHandlers.canMaybeFlowInto(block(from), block(to), from, to, this.family));
+        }
+
+        private boolean isHole(Vector3i pos) {
+            Vector3i below = Direction.DOWN.relative(pos);
+            Block target = block(below);
+            return target != null && canMaybeFlowInto(pos, below)
+                    && accepts(target.getState(), this.family.nextState(this.level, below, target.getLiquid()), this.family);
+        }
+
+        private @Nullable Block block(Vector3i pos) {
+            return this.cache.block(pos, position -> loadedBlock(this.level, position));
+        }
     }
 }

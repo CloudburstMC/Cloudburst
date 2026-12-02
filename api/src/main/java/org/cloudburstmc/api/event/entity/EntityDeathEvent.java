@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.damage.DamageSource;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.ArrayList;
@@ -14,7 +13,7 @@ import static java.util.Objects.requireNonNull;
  * Fired before a living entity's death is committed. Cancellation restores its
  * revival health and prevents death, item drops and experience drops.
  */
-public class EntityDeathEvent extends EntityEvent implements Cancellable {
+public class EntityDeathEvent extends CancellableEntityEvent {
 
     private final DamageSource damageSource;
     private final List<ItemStack> drops;

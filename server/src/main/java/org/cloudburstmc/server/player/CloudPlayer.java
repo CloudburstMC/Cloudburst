@@ -18,7 +18,10 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.ban.BanEntry;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.entity.*;
+import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.entity.EntityTypes;
+import org.cloudburstmc.api.entity.KnockbackCause;
+import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.damage.*;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
 import org.cloudburstmc.api.entity.projectile.AbstractArrow;
@@ -137,6 +140,14 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     private static final int BEDROCK_FIREWORK_GLIDE_BOOST_DURATION = 1_000_000;
     private static final float TELEPORT_ACK_DISTANCE_TOLERANCE = 1.0f;
     private static final float TELEPORT_ACK_DISTANCE_TOLERANCE_SQUARED = TELEPORT_ACK_DISTANCE_TOLERANCE * TELEPORT_ACK_DISTANCE_TOLERANCE;
+    /**
+     * Squared distance, 1 cm, a player must travel before a move is accepted.
+     */
+    private static final double MIN_MOVE_DISTANCE_SQUARED = 1.0E-4;
+    /**
+     * Combined yaw and pitch change, in degrees, that counts as a move on its own.
+     */
+    private static final double MIN_MOVE_TURN_DEGREES = 1.0;
 
     private static final int SURVIVAL_INTERACTION_DISTANCE = 7;
     private static final int CREATIVE_INTERACTION_DISTANCE = 13;
@@ -742,7 +753,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         PlayerGameModeChangeEvent event = new PlayerGameModeChangeEvent(this, gameMode, cause, null);
         this.server.getEventManager().fire(event);
 
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 
@@ -982,7 +993,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         this.getChunkManager().sendQueued();
 
-        int spawnThreshold = this.getLevel().getConfiguration().getChunkSending().getSpawnThreshold();
+        int spawnThreshold = this.getLevel().getConfiguration().getChunkSending().spawnThreshold();
         if (!this.spawned && this.getChunkManager().getChunksSent() >= spawnThreshold) {
             this.completeInitialSpawn();
         }
@@ -995,7 +1006,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         PlayerPacketSendEvent event = new PlayerPacketSendEvent(this, packet);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 
@@ -1033,7 +1044,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         Component reason = message == null ? Component.translatable("disconnect.kicked") : message;
         PlayerKickEvent event = new PlayerKickEvent(this, reason, this.leaveMessage(), cause);
         this.server.getEventManager().fire(event);
-        if (!event.isCancelled()) {
+        if (!event.cancellation().isCancelled()) {
             this.disconnect(event.leaveMessage(), event.reason(), disconnectReason(cause), QuitReason.KICKED);
         }
     }
@@ -1173,7 +1184,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         Location previous = this.spawnLocation;
         PlayerSetSpawnEvent event = new PlayerSetSpawnEvent(this, cause, previous, location, true, false, null);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return;
         }
 
@@ -1207,7 +1218,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         Location previous = this.spawnLocation;
         PlayerSetSpawnEvent event = new PlayerSetSpawnEvent(this, PlayerSetSpawnCause.RESET, previous, null, false, false, null);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return;
         }
 
@@ -1296,7 +1307,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         Location previous = this.spawnLocation;
         PlayerSetSpawnEvent event = new PlayerSetSpawnEvent(this, PlayerSetSpawnCause.BED, previous, location, false, true, Component.translatable("tile.bed.respawnSet"));
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return;
         }
 
@@ -1330,7 +1341,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
                 false, true, Component.translatable("tile.respawn_anchor.respawnSet")
         );
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 
@@ -1407,7 +1418,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         PlayerBedEnterEvent ev;
         this.server.getEventManager().fire(ev = new PlayerBedEnterEvent(this, level.getBlock(pos)));
-        if (ev.isCancelled()) {
+        if (ev.cancellation().isCancelled()) {
             return false;
         }
 
@@ -1617,30 +1628,10 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             this.updateUnderwaterSound();
             this.updateScaffoldingFlags();
 
-            if (this.getServer().getDifficulty() == Difficulty.PEACEFUL
-                    && this.getLevel().getGameRules().get(GameRules.NATURAL_REGENERATION)) {
-                if (this.getHealth() < this.getMaxHealth() && this.ticksLived % 20 == 0) {
-                    this.heal(1, RegainReason.REGEN);
-                }
+            PeacefulRecovery.tick(this, this.ticksLived, this.getServer().getDifficulty());
 
-                CloudPlayerFood foodData = this.getFoodData();
-                if (foodData.getSaturation() < CloudPlayerFood.MAX_LEVEL && this.ticksLived % 20 == 0) {
-                    foodData.setSaturation(foodData.getSaturation() + 1.0f);
-                }
-
-                if (foodData.getLevel() < 20 && this.ticksLived % 10 == 0) {
-                    foodData.setLevel(foodData.getLevel() + 1);
-                }
-            }
-
-            if (this.isOnFire() && currentTick % 10 == 0) {
-                if (this.isCreative() && !this.isInsideOfFire()) {
-                    this.extinguish();
-                } else if (this.getLevel().isRaining()) {
-                    if (this.getLevel().canBlockSeeSky(this.getPosition())) {
-                        this.extinguish();
-                    }
-                }
+            if (this.isOnFire() && currentTick % 10 == 0 && this.burningStops()) {
+                this.extinguish();
             }
 
             if (!this.isSpectator()) {
@@ -1669,6 +1660,25 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         return true;
     }
 
+    /**
+     * Burning stops for a creative player outside fire, and for any player in rain under open sky.
+     */
+    private boolean burningStops() {
+        return (this.isCreative() && !this.isInsideOfFire())
+                || (this.getLevel().isRaining() && this.getLevel().canBlockSeeSky(this.getPosition()));
+    }
+
+    /**
+     * Whether the player has moved or turned far enough since the last accepted move.
+     */
+    private boolean changedSinceLastMove(Location to) {
+        double dx = to.getX() - this.lastPosition.getX();
+        double dy = to.getY() - this.lastPosition.getY();
+        double dz = to.getZ() - this.lastPosition.getZ();
+        double turn = Math.abs(to.getYaw() - this.lastYaw) + Math.abs(to.getPitch() - this.lastPitch);
+        return dx * dx + dy * dy + dz * dz > MIN_MOVE_DISTANCE_SQUARED || turn > MIN_MOVE_TURN_DEGREES;
+    }
+
     public void applyInputMovement() {
         if (!this.isAlive() || !this.spawned || this.getVehicle() != null || this.newPosition == null
                 || this.teleportPosition != null || this.isSleeping()) {
@@ -1693,8 +1703,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         boolean speedExempt = this.isCreative() || this.isSpectator() || newPosition.getY() - currentPos.getY() < -3.0f || (this.isGliding() && this.hasValidGlidingState());
         if (distanceSquared > maxSpeedThreshold && !speedExempt) {
             log.trace("[{}] movement reverted: claimed speed {} blocks/tick exceeds threshold {}", this.getName(),
-                    String.format("%.2f", Math.sqrt(distanceSquared)),
-                    String.format("%.2f", Math.sqrt(maxSpeedThreshold))
+                    String.format(Locale.ROOT, "%.2f", Math.sqrt(distanceSquared)),
+                    String.format(Locale.ROOT, "%.2f", Math.sqrt(maxSpeedThreshold))
             );
             revert = true;
             revertReason = "speed";
@@ -1723,12 +1733,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         boolean firstMovement = this.firstMove;
         boolean redirectedMovement = false;
 
-        double delta = Math.pow(this.lastPosition.getX() - to.getX(), 2)
-                + Math.pow(this.lastPosition.getY() - to.getY(), 2)
-                + Math.pow(this.lastPosition.getZ() - to.getZ(), 2);
-        double deltaAngle = Math.abs(this.lastYaw - to.getYaw()) + Math.abs(this.lastPitch - to.getPitch());
-
-        if (!revert && (delta > 0.0001d || deltaAngle > 1d)) {
+        if (!revert && this.changedSinceLastMove(to)) {
             this.firstMove = false;
             this.lastPosition = to.getPosition();
 
@@ -1739,7 +1744,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
                 PlayerMoveEvent ev = new PlayerMoveEvent(this, from, to);
                 this.server.getEventManager().fire(ev);
 
-                if (!(revert = ev.isCancelled())) {
+                if (!(revert = ev.cancellation().isCancelled())) {
                     if (!to.equals(ev.getTo())) {
                         redirectedMovement = true;
                         this.teleportWithoutEvent(ev.getTo());
@@ -2036,7 +2041,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     private void setGlidingWithEvent(boolean gliding) {
         PlayerToggleGlideEvent glideEvent = new PlayerToggleGlideEvent(this, gliding);
         this.server.getEventManager().fire(glideEvent);
-        if (glideEvent.isCancelled()) {
+        if (glideEvent.cancellation().isCancelled()) {
             this.sendFlags(this);
             return;
         }
@@ -2098,7 +2103,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     protected @Nullable Location requestTeleportDestination(Location from, Location to, TeleportCause cause) {
         PlayerTeleportEvent event = new PlayerTeleportEvent(this, from, to, cause);
         this.server.getEventManager().fire(event);
-        return event.isCancelled() ? null : event.getTo();
+        return event.cancellation().isCancelled() ? null : event.getTo();
     }
 
     @Override
@@ -2851,7 +2856,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         PlayerFishEvent fishEvent = new PlayerFishEvent(this, fishingHook, null, PlayerFishState.CAST);
         this.getServer().getEventManager().fire(fishEvent);
-        if (fishEvent.isCancelled()) {
+        if (fishEvent.cancellation().isCancelled()) {
             fishingHook.remove(EntityRemoveCause.DISCARD);
             return 0;
         }
@@ -3000,7 +3005,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         InventoryPickupArrowEvent event = new InventoryPickupArrowEvent(this.getInventory(), arrow);
         this.server.getEventManager().fire(event);
-        return !event.isCancelled() && this.canPickUpProjectile(arrow) && this.completeProjectilePickup(entity, arrow.getItemStack());
+        return !event.cancellation().isCancelled() && this.canPickUpProjectile(arrow) && this.completeProjectilePickup(entity, arrow.getItemStack());
     }
 
     private boolean pickUpDroppedItem(CloudEntity entity, DroppedItem droppedItem) {
@@ -3011,7 +3016,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         InventoryPickupItemEvent event = new InventoryPickupItemEvent(this.getInventory(), droppedItem);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 
@@ -3521,7 +3526,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
                         new HashSet<>(this.getServer().getOnlinePlayers().values())
                 );
                 this.server.getEventManager().fire(chatEvent);
-                if (!chatEvent.isCancelled()) {
+                if (!chatEvent.cancellation().isCancelled()) {
                     for (Audience viewer : chatEvent.viewers()) {
                         Component rendered = chatEvent.renderer().render(
                                 this, this.displayName(), chatEvent.message(), viewer);

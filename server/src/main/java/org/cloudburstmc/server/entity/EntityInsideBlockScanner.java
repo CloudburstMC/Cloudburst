@@ -81,7 +81,7 @@ public class EntityInsideBlockScanner {
 
         EntityInsideBlockEvent event = new EntityInsideBlockEvent(entity, block);
         block.getLevel().getServer().getEventManager().fire(event);
-        return !event.isCancelled()
+        return !event.cancellation().isCancelled()
                 && canScan(entity)
                 && block.getLevel().getBlockState(block.getPosition()) == block.getState()
                 && block.getLevel().getBlock(block.getPosition()).getSecondaryState() == block.getSecondaryState();

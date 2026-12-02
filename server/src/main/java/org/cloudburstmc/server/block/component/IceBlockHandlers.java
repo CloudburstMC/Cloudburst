@@ -50,7 +50,7 @@ public class IceBlockHandlers {
     public static boolean fade(Block block, BlockState replacement) {
         BlockFadeEvent event = new BlockFadeEvent(block, replacement);
         block.getLevel().getServer().getEventManager().fire(event);
-        return !event.isCancelled() && block.getLevel().getBlockState(block.getPosition()) == block.getState()
+        return !event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == block.getState()
                 && block.getLevel().setBlockState(block.getPosition(), event.getNewState(), false, true);
     }
 }

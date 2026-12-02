@@ -15,8 +15,6 @@ import java.util.Set;
 
 /**
  * Implementation of {@link BiomeMap} which returns a constant biome.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public final class ConstantBiomeMap extends AbstractGenerationPass implements BiomeMap {

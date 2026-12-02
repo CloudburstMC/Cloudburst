@@ -6,7 +6,7 @@ import org.cloudburstmc.api.level.chunk.Chunk;
  * Called on the server thread after a chunk becomes available for level ticking
  * and plugin access. The chunk is loaded during this event.
  */
-public final class ChunkLoadEvent extends ChunkEvent {
+public class ChunkLoadEvent extends ChunkEvent {
 
     private final boolean newChunk;
 

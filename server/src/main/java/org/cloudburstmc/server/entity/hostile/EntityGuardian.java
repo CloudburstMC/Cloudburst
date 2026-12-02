@@ -4,9 +4,6 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.hostile.Guardian;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntityGuardian extends EntityHostile implements Guardian {
 
     public EntityGuardian(EntityType<? extends Guardian> entityType, Location location) {

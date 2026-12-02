@@ -1,9 +1,8 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
-public final class PlayerToggleSprintEvent extends PlayerEvent implements Cancellable {
+public class PlayerToggleSprintEvent extends CancellablePlayerEvent {
 
     protected final boolean isSprinting;
 

@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.projectile.SplashPotion;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -15,7 +14,7 @@ import static java.util.Objects.requireNonNull;
 /**
  * Called before a splash potion applies its effects to nearby entities.
  */
-public class PotionSplashEvent extends EntityEvent implements Cancellable {
+public class PotionSplashEvent extends CancellableEntityEvent {
 
     private final Map<LivingEntity, Double> affectedEntities;
 

@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.Location;
 
 import static java.util.Objects.requireNonNull;
@@ -9,7 +8,7 @@ import static java.util.Objects.requireNonNull;
 /**
  * Fired before an entity is added to a level.
  */
-public class EntitySpawnEvent extends EntityEvent implements Cancellable {
+public class EntitySpawnEvent extends CancellableEntityEvent {
 
     /**
      * Creates an entity spawn event.

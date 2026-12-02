@@ -162,7 +162,7 @@ public class EntityTntMinecart extends EntityAbstractMinecart implements TntMine
                 || event.getDamageType().is(DamageTypeTags.IS_FIRE)
                 || event.getDamageType().is(DamageTypeTags.IS_EXPLOSION))) {
             this.getServer().getEventManager().fire(event);
-            if (event.isCancelled() || event.getDamage() <= 0 || this.isClosed() || !this.isAlive()) {
+            if (event.cancellation().isCancelled() || event.getDamage() <= 0 || this.isClosed() || !this.isAlive()) {
                 return false;
             }
 

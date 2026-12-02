@@ -3,10 +3,6 @@ package org.cloudburstmc.api.event.level;
 import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.level.Level;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
 public abstract class LevelEvent extends Event {
 
     private final Level level;

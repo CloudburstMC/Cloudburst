@@ -13,8 +13,6 @@ import java.util.random.RandomGenerator;
 
 /**
  * Places a given block type using a vanilla bedrock pattern.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class BedrockDecorator extends AbstractGenerationPass implements Decorator {

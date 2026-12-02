@@ -2,12 +2,11 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.LiquidState;
-import org.cloudburstmc.api.event.Cancellable;
 
 /**
  * Called before liquid at a position changes level or disappears.
  */
-public final class LiquidLevelChangeEvent extends BlockEvent implements Cancellable {
+public class LiquidLevelChangeEvent extends CancellableBlockEvent {
     private final LiquidState currentLiquid;
     private LiquidState newLiquid;
 

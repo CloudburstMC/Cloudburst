@@ -95,7 +95,7 @@ class DriedGhastBlockHandlersTest {
     @Test
     void hydrationHonorsCancellationAndListenerReplacement() {
         BlockTestWorld world = world(0, BlockStates.WATER);
-        world.onEvent(BlockGrowEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockGrowEvent.class, event -> event.cancellation().cancel());
 
         DriedGhastBlockHandlers.ON_TICK.execute(world.block(POSITION), null);
         assertSame(DRIED_GHAST, world.state(POSITION));
@@ -128,7 +128,7 @@ class DriedGhastBlockHandlersTest {
         BlockState hydrated = world.state(POSITION);
         world.onEvent(BlockFadeEvent.class, event -> {
             assertSame(BlockStates.WATER, event.getNewState());
-            event.setCancelled(true);
+            event.cancellation().cancel();
         });
 
         DriedGhastBlockHandlers.ON_TICK.execute(world.block(POSITION), null);

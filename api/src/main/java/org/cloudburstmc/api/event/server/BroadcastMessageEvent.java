@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.server;
 
 import net.kyori.adventure.text.Component;
 import org.cloudburstmc.api.command.CommandSender;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.LinkedHashSet;
 import java.util.Objects;
@@ -12,7 +11,7 @@ import java.util.Set;
  * Called before a server broadcast is delivered. Cancelling prevents delivery.
  * Calls outside the server thread produce an asynchronous event.
  */
-public class BroadcastMessageEvent extends ServerEvent implements Cancellable {
+public class BroadcastMessageEvent extends CancellableServerEvent {
 
     private final Set<CommandSender> recipients;
     private Component message;

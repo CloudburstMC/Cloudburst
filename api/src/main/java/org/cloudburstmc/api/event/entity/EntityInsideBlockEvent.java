@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
@@ -11,7 +10,7 @@ import java.util.Objects;
  * Cancellation prevents that response without changing the block's collision.
  * May be called repeatedly while contact continues. Blocks without an inside response do not call this event.
  */
-public class EntityInsideBlockEvent extends EntityEvent implements Cancellable {
+public class EntityInsideBlockEvent extends CancellableEntityEvent {
 
     private final Block block;
 

@@ -5,9 +5,6 @@ import java.util.Map;
 
 /**
  * Helper class of Minecart variants
- * <p>
- * By Adam Matthew
- * Creation time: 2017/7/17 19:55.
  */
 public enum MinecartType {
     /**

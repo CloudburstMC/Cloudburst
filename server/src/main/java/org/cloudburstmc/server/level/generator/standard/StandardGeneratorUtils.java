@@ -13,6 +13,7 @@ import org.cloudburstmc.server.level.generator.GeneratorConfigurationMapper;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,7 +52,7 @@ public class StandardGeneratorUtils {
      * @throws IOException if the resource is missing or cannot be opened
      */
     public static InputStream readResource(@NonNull String category, @NonNull Identifier id, @NonNull String extension) throws IOException {
-        String name = String.format("generator/%s/%s/%s.%s", category, id.getNamespace(), id.getName(), extension);
+        String name = String.format(Locale.ROOT, "generator/%s/%s/%s.%s", category, id.getNamespace(), id.getName(), extension);
         CloudServer server = CloudServer.getInstance();
 
         if (server != null) {

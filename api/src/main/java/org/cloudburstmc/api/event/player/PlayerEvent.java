@@ -3,10 +3,6 @@ package org.cloudburstmc.api.event.player;
 import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.player.Player;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
 public abstract class PlayerEvent extends Event {
 
     private final Player player;

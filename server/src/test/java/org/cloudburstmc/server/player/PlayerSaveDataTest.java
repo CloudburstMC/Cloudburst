@@ -1,6 +1,5 @@
 package org.cloudburstmc.server.player;
 
-import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.player.GameMode;

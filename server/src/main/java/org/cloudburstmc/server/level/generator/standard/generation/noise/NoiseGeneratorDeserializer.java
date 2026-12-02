@@ -8,9 +8,6 @@ import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 
-/**
- * @author DaPorkchop_
- */
 final class NoiseGeneratorDeserializer extends ValueDeserializer<NoiseGenerator> {
     @Override
     public NoiseGenerator deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {

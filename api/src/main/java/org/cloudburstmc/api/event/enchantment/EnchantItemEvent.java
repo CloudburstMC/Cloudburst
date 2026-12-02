@@ -1,8 +1,7 @@
 package org.cloudburstmc.api.event.enchantment;
 
 import org.cloudburstmc.api.enchantment.EnchantmentType;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.inventory.InventoryEvent;
+import org.cloudburstmc.api.event.inventory.CancellableInventoryEvent;
 import org.cloudburstmc.api.inventory.EnchantingScreen;
 import org.cloudburstmc.api.inventory.view.EnchantmentOffer;
 import org.cloudburstmc.api.item.ItemStack;
@@ -13,7 +12,7 @@ import java.util.Map;
 /**
  * Fired before the selected enchantments are applied or any resources are spent.
  */
-public class EnchantItemEvent extends InventoryEvent implements Cancellable {
+public class EnchantItemEvent extends CancellableInventoryEvent {
 
     private final ItemStack item;
     private final int button;

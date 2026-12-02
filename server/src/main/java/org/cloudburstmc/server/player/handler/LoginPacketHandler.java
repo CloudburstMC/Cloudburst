@@ -17,12 +17,9 @@ import org.cloudburstmc.server.player.AuthenticatedPlayerData;
 import org.cloudburstmc.server.player.PlayerLoginContext;
 
 import java.net.InetSocketAddress;
-import java.util.regex.Pattern;
 
 @Log4j2
 public class LoginPacketHandler implements BedrockPacketHandler {
-
-    private static final Pattern NAME_PATTERN = Pattern.compile("^[A-Za-z0-9_ ]{3,16}$");
 
     private final BedrockServerSession session;
     private final CloudServer server;
@@ -94,8 +91,7 @@ public class LoginPacketHandler implements BedrockPacketHandler {
         }
 
         String username = this.loginContext.getPlayerData().getName();
-        if (!NAME_PATTERN.matcher(username).matches() || !username.equals(username.strip())
-                || username.equalsIgnoreCase("rcon") || username.equalsIgnoreCase("console")) {
+        if (!LoginName.isAllowed(username)) {
             this.disconnect(DisconnectFailReason.INVALID_NAME, "disconnectionScreen.invalidName");
             return;
         }

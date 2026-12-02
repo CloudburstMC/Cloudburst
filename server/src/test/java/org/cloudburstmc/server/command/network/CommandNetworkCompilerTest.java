@@ -1,8 +1,10 @@
 package org.cloudburstmc.server.command.network;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.kyori.adventure.text.Component;
@@ -304,9 +306,9 @@ class CommandNetworkCompilerTest {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         dispatcher.register(builder);
 
-        var parsed = dispatcher.parse("time of minecraft:overworld set minecraft:noon previous", source());
+        ParseResults<CommandSourceStack> parsed = dispatcher.parse("time of minecraft:overworld set minecraft:noon previous", source());
         assertFalse(parsed.getReader().canRead());
-        var context = parsed.getContext().build(parsed.getReader().getString());
+        CommandContext<CommandSourceStack> context = parsed.getContext().build(parsed.getReader().getString());
         assertNotNull(context.getCommand());
         assertEquals("minecraft:overworld", context.getArgument("clockName", String.class));
         assertEquals("minecraft:noon", context.getArgument("timeMarkerName", String.class));

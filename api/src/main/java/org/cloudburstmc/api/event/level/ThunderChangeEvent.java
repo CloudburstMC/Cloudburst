@@ -1,13 +1,8 @@
 package org.cloudburstmc.api.event.level;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.Level;
 
-/**
- * author: funcraft
- * Nukkit Project
- */
-public final class ThunderChangeEvent extends WeatherEvent implements Cancellable {
+public class ThunderChangeEvent extends CancellableWeatherEvent {
 
     private final boolean to;
 

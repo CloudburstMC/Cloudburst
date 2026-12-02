@@ -1,14 +1,9 @@
 package org.cloudburstmc.api.event.level;
 
 import org.cloudburstmc.api.entity.misc.LightningBolt;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.Level;
 
-/**
- * author: funcraft
- * Nukkit Project
- */
-public final class LightningStrikeEvent extends WeatherEvent implements Cancellable {
+public class LightningStrikeEvent extends CancellableWeatherEvent {
 
     private final LightningBolt lightningBolt;
 

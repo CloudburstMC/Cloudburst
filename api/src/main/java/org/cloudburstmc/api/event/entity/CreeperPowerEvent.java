@@ -2,9 +2,8 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.hostile.Creeper;
 import org.cloudburstmc.api.entity.misc.LightningBolt;
-import org.cloudburstmc.api.event.Cancellable;
 
-public class CreeperPowerEvent extends EntityEvent implements Cancellable {
+public class CreeperPowerEvent extends CancellableEntityEvent {
 
     private final CreeperPowerCause cause;
     private LightningBolt lightningBolt;

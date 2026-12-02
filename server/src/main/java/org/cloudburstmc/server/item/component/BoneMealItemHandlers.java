@@ -70,13 +70,17 @@ public class BoneMealItemHandlers {
             StructureGrowEvent growth = new StructureGrowEvent(Location.from(block.getPosition(), level), result.treeType(), true, player, changes);
             level.getServer().getEventManager().fire(growth);
             changes = growth.getBlocks();
-            cancelled = growth.isCancelled();
+            cancelled = growth.cancellation().isCancelled();
         }
 
         BlockFertilizeEvent event = new BlockFertilizeEvent(block, player, changes);
-        event.setCancelled(cancelled);
+        if (cancelled) {
+            event.cancellation().cancel();
+        } else {
+            event.cancellation().allow();
+        }
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || level.getBlockState(block.getPosition()) != block.getState()) {
+        if (event.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != block.getState()) {
             return false;
         }
 

@@ -84,7 +84,7 @@ class LanternBlockHandlersTest {
         assertSame(BlockTypes.WEATHERED_COPPER_LANTERN, world.state(POSITION).getType());
         assertTrue(world.state(POSITION).ensureTrait(BlockTraits.IS_HANGING));
 
-        world.onEvent(BlockFormEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockFormEvent.class, event -> event.cancellation().cancel());
         CopperWeatheringBlockHandlers.ON_RANDOM_TICK.execute(world.block(POSITION), random);
         assertSame(BlockTypes.WEATHERED_COPPER_LANTERN, world.state(POSITION).getType());
     }

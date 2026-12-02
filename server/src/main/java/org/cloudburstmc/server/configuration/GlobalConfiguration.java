@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.configuration;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import lombok.*;
 import org.cloudburstmc.api.configuration.Configuration;
 import org.cloudburstmc.server.configuration.file.YamlConfigurationLoader;
@@ -37,13 +38,13 @@ public class GlobalConfiguration {
     private Spark spark = new Spark();
 
     @Builder.Default
-    private Settings settings = new Settings();
+    private Settings settings = Settings.defaults();
 
     @Builder.Default
     private Network network = new Network();
 
     @Builder.Default
-    private LevelStorage levelStorage = new LevelStorage();
+    private LevelStorage levelStorage = LevelStorage.defaults();
 
     @Builder.Default
     private ChunkGeneration chunkGeneration = new ChunkGeneration();
@@ -52,13 +53,13 @@ public class GlobalConfiguration {
     private ChunkSystem chunkSystem = new ChunkSystem();
 
     @Builder.Default
-    private TicksPer ticksPer = new TicksPer();
+    private TicksPer ticksPer = TicksPer.defaults();
 
     @Builder.Default
-    private Debug debug = new Debug();
+    private Debug debug = Debug.defaults();
 
     @Builder.Default
-    private Player player = new Player();
+    private Player player = Player.defaults();
 
     @Builder.Default
     private Movement movement = new Movement();
@@ -99,7 +100,6 @@ public class GlobalConfiguration {
 
     private void freezeCollections() {
         network.freezeCollections();
-        debug.ignoredPackets = List.copyOf(debug.ignoredPackets);
         levels = Map.copyOf(levels);
     }
 
@@ -404,48 +404,38 @@ public class GlobalConfiguration {
         }
     }
 
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class Debug {
+    public record Debug(
+            List<String> ignoredPackets,
+            boolean uncaughtExceptionReports,
+            boolean commands) {
+        public Debug {
+            if (ignoredPackets != null) {
+                ignoredPackets = Collections.unmodifiableList(new ArrayList<>(ignoredPackets));
+            }
+        }
 
-        @Builder.Default
-        private List<String> ignoredPackets = Collections.emptyList();
+        public static Debug defaults() {
+            return new Debug(Collections.emptyList(), true, false);
+        }
 
-        @Builder.Default
-        private boolean uncaughtExceptionReports = true;
-
-        @Builder.Default
-        private boolean commands = false;
-
-        public List<String> getIgnoredPackets() {
-            return List.copyOf(ignoredPackets);
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static Debug read(Map<String, Object> values) {
+            return RecordSettings.decode(Debug.class, values, defaults(), false);
         }
     }
 
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class LevelStorage {
+    public record LevelStorage(
+            String defaultFormat) {
+        public static LevelStorage defaults() {
+            return new LevelStorage("minecraft:leveldb");
+        }
 
-        @Builder.Default
-        private String defaultFormat = "minecraft:leveldb";
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static LevelStorage read(Map<String, Object> values) {
+            return RecordSettings.decode(LevelStorage.class, values, defaults(), false);
+        }
     }
 
     @Getter
@@ -526,90 +516,52 @@ public class GlobalConfiguration {
         private float blockBreakReachScalar = 1.5f;
     }
 
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class Player {
+    public record Player(
+            @SettingConstraint(min = 0) int userCacheSize,
+            boolean saveUserCacheOnStopOnly,
+            @SettingConstraint(min = 0) int skinChangeCooldown,
+            boolean savePlayerData) {
+        public static Player defaults() {
+            return new Player(1000, false, 30, true);
+        }
 
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int userCacheSize = 1000;
-
-        @Builder.Default
-        private boolean saveUserCacheOnStopOnly = false;
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int skinChangeCooldown = 30;
-
-        @Builder.Default
-        private boolean savePlayerData = true;
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static Player read(Map<String, Object> values) {
+            return RecordSettings.decode(Player.class, values, defaults(), false);
+        }
     }
 
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class Settings {
+    public record Settings(
+            String shutdownMessage,
+            boolean forceLanguage,
+            String language,
+            boolean deprecatedVerbose,
+            boolean upnp) {
+        public static Settings defaults() {
+            return new Settings("Server closed", false, "en_US", true, false);
+        }
 
-        @Builder.Default
-        private String shutdownMessage = "Server closed";
-
-        @Builder.Default
-        private boolean forceLanguage = false;
-
-        @Builder.Default
-        private String language = "en_US";
-
-        @Builder.Default
-        private boolean deprecatedVerbose = true;
-
-        @Builder.Default
-        private boolean upnp = false;
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static Settings read(Map<String, Object> values) {
+            return RecordSettings.decode(Settings.class, values, defaults(), false);
+        }
     }
 
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class TicksPer {
+    public record TicksPer(
+            @SettingConstraint(min = 0) int autosave,
+            @SettingConstraint(min = 0) int animalSpawns,
+            @SettingConstraint(min = 0) int monsterSpawns,
+            @SettingConstraint(min = 0, minInclusive = false) int cacheCleanup) {
+        public static TicksPer defaults() {
+            return new TicksPer(6000, 400, 1, 900);
+        }
 
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int autosave = 6000;
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int animalSpawns = 400;
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int monsterSpawns = 1;
-
-        @Builder.Default
-        @SettingConstraint(min = 0, minInclusive = false)
-        private int cacheCleanup = 900;
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static TicksPer read(Map<String, Object> values) {
+            return RecordSettings.decode(TicksPer.class, values, defaults(), false);
+        }
     }
 }

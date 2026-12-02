@@ -63,7 +63,7 @@ public class ServerBroadcaster {
 
         BroadcastMessageEvent event = new BroadcastMessageEvent(Thread.currentThread() != this.owner, message, recipients);
         this.events.fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return 0;
         }
 

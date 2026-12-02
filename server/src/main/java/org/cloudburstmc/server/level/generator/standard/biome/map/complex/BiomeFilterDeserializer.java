@@ -8,9 +8,6 @@ import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 
-/**
- * @author DaPorkchop_
- */
 final class BiomeFilterDeserializer extends ValueDeserializer<BiomeFilter> {
     @Override
     public BiomeFilter deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {

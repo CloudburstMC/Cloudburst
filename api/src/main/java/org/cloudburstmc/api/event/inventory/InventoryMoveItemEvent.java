@@ -3,8 +3,7 @@ package org.cloudburstmc.api.event.inventory;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.Event;
+import org.cloudburstmc.api.event.CancellableEvent;
 import org.cloudburstmc.api.inventory.view.BlockSlotGroup;
 import org.cloudburstmc.api.inventory.view.SlotGroup;
 import org.cloudburstmc.api.inventory.view.SlotGroupType;
@@ -18,7 +17,7 @@ import java.util.Optional;
  * Called when items are transferred between slot groups without direct player interaction,
  * such as a hopper transfer.
  */
-public class InventoryMoveItemEvent extends Event implements Cancellable {
+public class InventoryMoveItemEvent extends CancellableEvent {
 
     @Nullable
     private final SlotGroup source;
@@ -29,7 +28,7 @@ public class InventoryMoveItemEvent extends Event implements Cancellable {
     private final InventoryMoveItemAction action;
     private ItemStack item;
 
-    private InventoryMoveItemEvent(@Nullable SlotGroup source, @Nullable SlotGroup target,
+    protected InventoryMoveItemEvent(@Nullable SlotGroup source, @Nullable SlotGroup target,
                                    @NonNull SlotGroup initiator, @NonNull ItemStack item, @NonNull InventoryMoveItemAction action) {
         this.source = source;
         this.target = target;

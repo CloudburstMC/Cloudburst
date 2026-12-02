@@ -89,7 +89,7 @@ class CauldronBlockHandlersTest {
     @Test
     void naturalFillingCanBeCancelledOrRedirected() {
         BlockTestWorld cancelled = supplied(BlockStates.WATER);
-        cancelled.onEvent(CauldronLevelChangeEvent.class, event -> event.setCancelled(true));
+        cancelled.onEvent(CauldronLevelChangeEvent.class, event -> event.cancellation().cancel());
         CauldronBlockHandlers.ON_TICK.execute(cancelled.block(POSITION), new Random(0));
 
         assertEquals(0, cancelled.state(POSITION).ensureTrait(BlockTraits.FILL_LEVEL));
@@ -121,7 +121,7 @@ class CauldronBlockHandlersTest {
     void cancelledBucketFillingDoesNotExchangeItemsOrPlaySound() {
         BlockTestWorld world = supplied(BlockStates.WATER);
         world.setState(POSITION, cauldron(Bucket.WATER, 6));
-        world.onEvent(CauldronLevelChangeEvent.class, event -> event.setCancelled(true));
+        world.onEvent(CauldronLevelChangeEvent.class, event -> event.cancellation().cancel());
         ItemStack[] held = {ItemStack.from(ItemTypes.BUCKET)};
         List<ItemStack> given = new ArrayList<>();
         Player player = player(world, held, given, false);
@@ -291,7 +291,7 @@ class CauldronBlockHandlersTest {
     void cancelledPotionFillingDoesNotEmitParticlesOrConsumeTheBottle() {
         BlockTestWorld world = supplied(BlockStates.WATER);
         attachContents(world, CauldronContents.PLAIN);
-        world.onEvent(CauldronLevelChangeEvent.class, event -> event.setCancelled(true));
+        world.onEvent(CauldronLevelChangeEvent.class, event -> event.cancellation().cancel());
         ItemStack potion = ItemStack.builder(ItemTypes.POTION)
                 .setData(ItemDataComponents.POTION_TYPE, PotionTypes.POISON)
                 .build();
@@ -349,7 +349,7 @@ class CauldronBlockHandlersTest {
         BlockTestWorld world = supplied(BlockStates.WATER);
         world.setState(POSITION, cauldron(Bucket.WATER, 6));
         CauldronContents[] contents = attachContents(world, CauldronContents.PLAIN);
-        world.onEvent(CauldronLevelChangeEvent.class, event -> event.setCancelled(true));
+        world.onEvent(CauldronLevelChangeEvent.class, event -> event.cancellation().cancel());
         ItemStack original = ItemStack.from(ItemTypes.RED_DYE, 3);
         ItemStack[] held = {original};
 
@@ -364,7 +364,7 @@ class CauldronBlockHandlersTest {
     void cancelledBucketEventPreventsTheLevelEventAndItemExchange() {
         BlockTestWorld world = supplied(BlockStates.WATER);
         world.setState(POSITION, cauldron(Bucket.WATER, 6));
-        world.onEvent(PlayerBucketFillEvent.class, event -> event.setCancelled(true));
+        world.onEvent(PlayerBucketFillEvent.class, event -> event.cancellation().cancel());
         ItemStack[] held = {ItemStack.from(ItemTypes.BUCKET)};
 
         CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.WEST, held[0]);

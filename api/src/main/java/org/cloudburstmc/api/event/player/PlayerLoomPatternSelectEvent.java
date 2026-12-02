@@ -1,6 +1,5 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.inventory.view.BlockLoomView;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.data.BannerPattern;
@@ -10,7 +9,7 @@ import java.util.Objects;
 /**
  * Called when a player selects a banner pattern at a loom.
  */
-public class PlayerLoomPatternSelectEvent extends PlayerEvent implements Cancellable {
+public class PlayerLoomPatternSelectEvent extends CancellablePlayerEvent {
 
     private final BlockLoomView loomInventory;
     private BannerPattern.Type patternType;

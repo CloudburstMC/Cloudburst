@@ -2,18 +2,13 @@ package org.cloudburstmc.api.event.inventory;
 
 import com.google.common.collect.Lists;
 import org.cloudburstmc.api.crafting.Recipe;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.Event;
+import org.cloudburstmc.api.event.CancellableEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
 import java.util.List;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class CraftItemEvent extends Event implements Cancellable {
+public class CraftItemEvent extends CancellableEvent {
 
     private final List<ItemStack> input;
 

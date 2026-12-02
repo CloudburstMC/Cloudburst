@@ -1,14 +1,9 @@
 package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.Level;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class EntityLevelChangeEvent extends EntityEvent implements Cancellable {
+public class EntityLevelChangeEvent extends CancellableEntityEvent {
 
     private final Level originLevel;
     private final Level targetLevel;

@@ -13,8 +13,6 @@ import java.util.Set;
 
 /**
  * Base class for stores used by the Cloudburst standard generator.
- *
- * @author DaPorkchop_
  */
 public abstract class AbstractGeneratorStore<V> {
     protected final Set<Identifier> recursionLock = new HashSet<>();

@@ -9,8 +9,6 @@ public abstract class Event {
 
     private final boolean asynchronous;
 
-    private boolean isCancelled = false;
-
     /**
      * Creates a server-thread event.
      */
@@ -38,23 +36,4 @@ public abstract class Event {
         return asynchronous;
     }
 
-    public boolean isCancelled() {
-        if (!(this instanceof Cancellable)) {
-            throw new EventException("Event is not Cancellable");
-        }
-
-        return isCancelled;
-    }
-
-    public void setCancelled() {
-        setCancelled(true);
-    }
-
-    public void setCancelled(boolean value) {
-        if (!(this instanceof Cancellable)) {
-            throw new EventException("Event is not Cancellable");
-        }
-
-        isCancelled = value;
-    }
 }

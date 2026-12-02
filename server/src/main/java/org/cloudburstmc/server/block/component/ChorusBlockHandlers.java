@@ -68,7 +68,7 @@ public class ChorusBlockHandlers {
 
         EntityChangeBlockEvent event = new EntityChangeBlockEvent(projectile, block, BlockStates.AIR);
         block.getLevel().getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return;
         }
 
@@ -238,7 +238,7 @@ public class ChorusBlockHandlers {
     private static boolean grow(Block block, BlockState state) {
         BlockGrowEvent event = new BlockGrowEvent(block, state);
         block.getLevel().getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 
@@ -249,7 +249,7 @@ public class ChorusBlockHandlers {
     private static boolean spread(Block source, Block target, BlockState state) {
         BlockSpreadEvent event = new BlockSpreadEvent(target, source, state);
         target.getLevel().getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 

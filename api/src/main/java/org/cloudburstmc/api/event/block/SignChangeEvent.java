@@ -1,14 +1,9 @@
 package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class SignChangeEvent extends BlockEvent implements Cancellable {
+public class SignChangeEvent extends CancellableBlockEvent {
 
     private final Player player;
 

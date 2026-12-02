@@ -2,10 +2,7 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 
-/**
- * Created by CreeperFace on 2.8.2017.
- */
-public final class BlockPistonChangeEvent extends BlockEvent {
+public class BlockPistonChangeEvent extends BlockEvent {
 
     private int oldPower;
     private int newPower;

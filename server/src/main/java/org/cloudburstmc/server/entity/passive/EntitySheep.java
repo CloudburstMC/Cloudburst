@@ -22,12 +22,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.COLOR;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.SHEARED;
 
-/**
- * Author: BeYkeRYkt Nukkit Project
- */
 public class EntitySheep extends EntityBreedableAnimal implements Sheep {
-
-    public static final int NETWORK_ID = 13;
 
     public EntitySheep(EntityType<Sheep> type, Location location) {
         super(type, location);
@@ -58,7 +53,7 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
     protected void initEntity() {
         super.initEntity();
         this.setDefaultMaxHealth(8);
-        this.data.set(COLOR, (byte) randomColor());
+        this.data.set(COLOR, (byte) naturalColor().getWoolData());
     }
 
     @Override
@@ -191,18 +186,22 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
         }
     }
 
-    private int randomColor() {
+    /**
+     * The fleece colour of a newly spawned sheep. A roll up to 0.164 in 100 gives pink. Any other roll up to 15 gives
+     * black half the time and gray or light gray a quarter of the time each. Anything above 15 gives white.
+     */
+    private static DyeColor naturalColor() {
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        double rand = random.nextDouble(100);
-
-        if (rand <= 0.164) {
-            return DyeColor.PINK.getWoolData();
+        double roll = random.nextDouble(100);
+        if (roll > 15) {
+            return DyeColor.WHITE;
         }
-
-        if (rand <= 15) {
-            return random.nextBoolean() ? DyeColor.BLACK.getWoolData() : random.nextBoolean() ? DyeColor.GRAY.getWoolData() : DyeColor.LIGHT_GRAY.getWoolData();
+        if (roll <= 0.164) {
+            return DyeColor.PINK;
         }
-
-        return DyeColor.WHITE.getWoolData();
+        if (random.nextBoolean()) {
+            return DyeColor.BLACK;
+        }
+        return random.nextBoolean() ? DyeColor.GRAY : DyeColor.LIGHT_GRAY;
     }
 }

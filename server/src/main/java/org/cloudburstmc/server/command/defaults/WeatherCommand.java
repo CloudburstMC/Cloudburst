@@ -8,10 +8,10 @@ import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
 import org.cloudburstmc.api.command.argument.CommandArguments;
+import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.server.command.AdvertisedCommand;
 import org.cloudburstmc.server.command.CommandUtils;
 import org.cloudburstmc.server.command.network.CommandNetworkData;
-import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 public class WeatherCommand extends AdvertisedCommand {
@@ -32,37 +32,53 @@ public class WeatherCommand extends AdvertisedCommand {
     @Override
     protected int execute(CommandContext<CommandSourceStack> context) {
         CommandSender sender = sender(context);
-        String weather = argumentValue(context, "type");
-        CloudLevel level;
+        WeatherMode mode = WeatherMode.parse(argumentValue(context, "type"));
+        if (mode == null) {
+            return usage();
+        }
+        Level level = sender instanceof CloudPlayer player ? player.getLevel() : sender.getServer().getDefaultLevel();
         int seconds = hasArgument(context, "duration") ? argumentValue(context, "duration", Integer.class) : 600;
+        mode.apply(level, seconds * 20);
+        CommandUtils.broadcastCommandMessage(sender, Component.translatable(mode.messageKey));
+        return success();
+    }
 
-        if (sender instanceof CloudPlayer) {
-            level = ((CloudPlayer) sender).getLevel();
-        } else {
-            level = (CloudLevel) sender.getServer().getDefaultLevel();
+    enum WeatherMode {
+        CLEAR(false, false, "commands.weather.clear"),
+        RAIN(true, null, "commands.weather.rain"),
+        THUNDER(null, true, "commands.weather.thunder");
+
+        private final Boolean rain;
+        private final Boolean thunder;
+        private final String messageKey;
+
+        WeatherMode(Boolean rain, Boolean thunder, String messageKey) {
+            this.rain = rain;
+            this.thunder = thunder;
+            this.messageKey = messageKey;
         }
 
-        switch (weather) {
-            case "clear":
-                level.setRaining(false);
-                level.setThundering(false);
-                level.setRainTime(seconds * 20);
-                level.setThunderTime(seconds * 20);
-                CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.weather.clear"));
-                return success();
-            case "rain":
-                level.setRaining(true);
-                level.setRainTime(seconds * 20);
-                CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.weather.rain"));
-                return success();
-            case "thunder":
-                level.setThundering(true);
-                level.setRainTime(seconds * 20);
-                level.setThunderTime(seconds * 20);
-                CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.weather.thunder"));
-                return success();
-            default:
-                return usage();
+        static WeatherMode parse(String value) {
+            return switch (value) {
+                case "clear" -> CLEAR;
+                case "rain" -> RAIN;
+                case "thunder" -> THUNDER;
+                default -> null;
+            };
+        }
+
+        void apply(Level level, int ticks) {
+            // Rain and thunder change first. The timers are set even when a listener cancels the change.
+            if (this.rain != null) {
+                level.setRaining(this.rain);
+            }
+            if (this.thunder != null) {
+                level.setThundering(this.thunder);
+            }
+            level.setRainTime(ticks);
+            if (this.thunder != null) {
+                level.setThunderTime(ticks);
+            }
         }
     }
 }

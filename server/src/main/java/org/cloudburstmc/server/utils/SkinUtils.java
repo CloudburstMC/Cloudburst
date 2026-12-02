@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 
 @UtilityClass
 public class SkinUtils {
@@ -202,7 +203,7 @@ public class SkinUtils {
         if (color == null || color.getAlpha() == 0) {
             return "#0";
         }
-        return String.format("#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue());
+        return String.format(Locale.ROOT, "#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue());
     }
 
     private static ImageData getImage(JsonNode token, String name) {

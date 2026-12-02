@@ -114,7 +114,7 @@ class ThrownPotionImpactLifecycleTest {
 
         @Override
         protected void dispatchHitEvent(ProjectileHitEvent event) {
-            event.setCancelled();
+            event.cancellation().cancel();
         }
 
         @Override

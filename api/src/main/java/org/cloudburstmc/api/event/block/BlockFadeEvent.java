@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
@@ -10,7 +9,7 @@ import java.util.Objects;
  * Fired before a block fades, melts, dies, hatches, or collapses.
  * Cancellation prevents the proposed state change.
  */
-public class BlockFadeEvent extends BlockEvent implements Cancellable {
+public class BlockFadeEvent extends CancellableBlockEvent {
 
     private BlockState newState;
 

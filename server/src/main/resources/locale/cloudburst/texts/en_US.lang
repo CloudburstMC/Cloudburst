@@ -22,6 +22,10 @@ cloudburst.command.exception=Unhandled exception executing command '%1$2s' in %2
 
 cloudburst.command.version.description=Gets the version of this server including any plugins in use
 cloudburst.command.version.noSuchPlugin=This server is not running any plugin by that name. Use /plugins to get a list of plugins.
+cloudburst.command.version.plugin=%1$s version %2$s
+cloudburst.command.version.website=Website: %1$s
+cloudburst.command.version.author=Author: %1$s
+cloudburst.command.version.authors=Authors: %1$s
 
 cloudburst.command.plugins.description=Gets a list of plugins running on the server
 cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s

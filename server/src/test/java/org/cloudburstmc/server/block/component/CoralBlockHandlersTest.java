@@ -132,7 +132,7 @@ class CoralBlockHandlersTest {
     void fadeCancellationAndReplacementAreRespected() {
         BlockTestWorld canceled = new BlockTestWorld(REGISTRY);
         canceled.setState(POSITION, BlockTypes.BRAIN_CORAL.getDefaultState());
-        canceled.onEvent(BlockFadeEvent.class, event -> event.setCancelled(true));
+        canceled.onEvent(BlockFadeEvent.class, event -> event.cancellation().cancel());
 
         REGISTRY.requireComponent(BlockTypes.BRAIN_CORAL, BlockComponents.ON_TICK).execute(canceled.block(POSITION), null);
 

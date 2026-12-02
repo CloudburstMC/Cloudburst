@@ -117,7 +117,7 @@ class KelpBlockHandlersTest {
         Vector3i above = POSITION.add(0, 1, 0);
         BlockTestWorld cancelled = wetPlant(4);
         cancelled.setState(above, BlockStates.WATER);
-        cancelled.onEvent(BlockSpreadEvent.class, event -> event.setCancelled(true));
+        cancelled.onEvent(BlockSpreadEvent.class, event -> event.cancellation().cancel());
 
         KelpBlockHandlers.ON_RANDOM_TICK.execute(cancelled.block(POSITION), new GrowthRandom());
         assertSame(BlockStates.WATER, cancelled.state(above));

@@ -1,15 +1,11 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.vector.Vector3f;
 
-/**
- * Created by CreeperFace on 1. 1. 2017.
- */
-public final class PlayerInteractEntityEvent extends PlayerEvent implements Cancellable {
+public class PlayerInteractEntityEvent extends CancellablePlayerEvent {
 
     protected final Entity entity;
     protected final ItemStack item;

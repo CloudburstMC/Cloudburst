@@ -15,9 +15,6 @@ import java.util.random.RandomGenerator;
 
 import static net.daporkchop.lib.common.math.PMath.roundI;
 
-/**
- * @author DaPorkchop_
- */
 @JsonDeserialize
 public abstract class DepthNoiseDecorator extends AbstractGenerationPass implements Decorator {
     //depth noise is not bound to world seed

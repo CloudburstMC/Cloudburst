@@ -12,10 +12,6 @@ import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.command.argument.resolver.PositionResolver;
 import org.cloudburstmc.api.command.argument.resolver.RotationResolver;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.entity.TeleportCause;
-import org.cloudburstmc.api.level.Location;
-import org.cloudburstmc.api.player.Player;
-import org.cloudburstmc.math.GenericMath;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.server.command.AdvertisedCommand;
 import org.cloudburstmc.server.command.CommandUtils;
@@ -107,43 +103,16 @@ public class TeleportCommand extends AdvertisedCommand {
     }
 
     private static void teleportToEntity(CommandSender sender, Entity origin, Entity target) {
-        origin.teleport(target.getLocation(), TeleportCause.COMMAND);
-        CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.tp.success",
-                Component.text(origin.getName()), Component.text(target.getName())));
-        if (origin instanceof Player player && origin != sender) {
-            player.sendMessage(Component.translatable("commands.tp.successVictim",
-                    Component.text(target.getName())));
-        }
+        new TeleportOperation.ToEntity(target).execute(origin, sender,
+                message -> CommandUtils.broadcastCommandMessage(sender, message));
     }
 
     private static int teleportToPosition(CommandSourceStack source, CommandSender sender, Entity target,
                                           PositionResolver positionResolver, Float yawInput, Float pitchInput)
             throws CommandSyntaxException {
         Vector3f position = positionResolver.resolve(source);
-
-        float yaw = target.getYaw();
-        float pitch = target.getPitch();
-
-        if (yawInput != null) {
-            yaw = yawInput;
-        }
-
-        if (pitchInput != null) {
-            pitch = pitchInput;
-        }
-
-        target.teleport(Location.from(position, yaw, pitch, source.level()), TeleportCause.COMMAND);
-        CommandUtils.broadcastCommandMessage(sender, Component.translatable("commands.tp.success.coordinates",
-                Component.text(target.getName()),
-                Component.text(String.valueOf(GenericMath.round(position.getX(), 2))),
-                Component.text(String.valueOf(GenericMath.round(position.getY(), 2))),
-                Component.text(String.valueOf(GenericMath.round(position.getZ(), 2)))));
-
-        if (target instanceof Player player && target != sender) {
-            player.sendMessage(Component.translatable("commands.tp.successVictim",
-                    Component.text(position.toString())));
-        }
-
+        new TeleportOperation.ToCoordinates(position, yawInput, pitchInput, source).execute(target, sender,
+                message -> CommandUtils.broadcastCommandMessage(sender, message));
         return success();
     }
 

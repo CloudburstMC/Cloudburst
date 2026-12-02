@@ -2,14 +2,13 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
 /**
  * Called before a block grows naturally.
  */
-public class BlockGrowEvent extends BlockEvent implements Cancellable {
+public class BlockGrowEvent extends CancellableBlockEvent {
 
     private BlockState newState;
 

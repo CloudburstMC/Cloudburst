@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.crafting.CookingRecipe;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.Objects;
@@ -11,7 +10,7 @@ import java.util.Objects;
  * Called before a cooking block consumes its ingredient and produces a result.
  * Cancelling leaves the ingredient and output unchanged.
  */
-public class BlockCookEvent extends BlockEvent implements Cancellable {
+public class BlockCookEvent extends CancellableBlockEvent {
 
     private final ItemStack source;
     private final CookingRecipe recipe;

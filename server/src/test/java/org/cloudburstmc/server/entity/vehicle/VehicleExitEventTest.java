@@ -16,12 +16,12 @@ class VehicleExitEventTest {
         Boat boat = InterfaceProxy.create(Boat.class);
         Entity passenger = InterfaceProxy.create(Entity.class);
         VehicleExitEvent voluntary = new VehicleExitEvent(boat, passenger);
-        voluntary.setCancelled();
-        assertTrue(voluntary.isCancelled());
+        voluntary.cancellation().cancel();
+        assertTrue(voluntary.cancellation().isCancelled());
 
         VehicleExitEvent forced = new VehicleExitEvent(boat, passenger, false);
-        forced.setCancelled();
+        forced.cancellation().cancel();
         assertFalse(forced.isCancellable());
-        assertFalse(forced.isCancelled());
+        assertFalse(forced.cancellation().isCancelled());
     }
 }

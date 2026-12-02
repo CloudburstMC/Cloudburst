@@ -9,9 +9,6 @@ import net.daporkchop.lib.common.util.PValidation;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
-/**
- * @author DaPorkchop_
- */
 @JsonDeserialize
 public abstract class TerrainDoubleCache {
     protected static final long NaN = Double.doubleToRawLongBits(Double.NaN);

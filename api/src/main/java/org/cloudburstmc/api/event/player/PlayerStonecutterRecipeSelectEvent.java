@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.crafting.StonecuttingRecipe;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.inventory.StonecutterScreen;
 import org.cloudburstmc.api.player.Player;
 
@@ -10,7 +9,7 @@ import java.util.Objects;
 /**
  * Called when a player requests a different stonecutting recipe.
  */
-public class PlayerStonecutterRecipeSelectEvent extends PlayerEvent implements Cancellable {
+public class PlayerStonecutterRecipeSelectEvent extends CancellablePlayerEvent {
 
     private final StonecutterScreen screen;
     private StonecuttingRecipe recipe;

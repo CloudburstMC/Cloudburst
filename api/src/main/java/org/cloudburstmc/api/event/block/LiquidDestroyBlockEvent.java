@@ -2,12 +2,11 @@ package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.LiquidState;
-import org.cloudburstmc.api.event.Cancellable;
 
 /**
  * Called before flowing liquid destroys a block.
  */
-public final class LiquidDestroyBlockEvent extends BlockEvent implements Cancellable {
+public class LiquidDestroyBlockEvent extends CancellableBlockEvent {
     private final Block source;
     private final LiquidState liquid;
 

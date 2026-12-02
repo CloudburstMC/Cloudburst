@@ -1,6 +1,5 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.event.entity.TeleportCause;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Player;
@@ -10,7 +9,7 @@ import java.util.Objects;
 /**
  * Fired before a player is teleported.
  */
-public class PlayerTeleportEvent extends PlayerEvent implements Cancellable {
+public class PlayerTeleportEvent extends CancellablePlayerEvent {
 
     private final TeleportCause cause;
     private final Location from;

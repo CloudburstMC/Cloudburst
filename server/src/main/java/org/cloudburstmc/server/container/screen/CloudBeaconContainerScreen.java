@@ -107,7 +107,7 @@ public class CloudBeaconContainerScreen extends CloudBlockContainerScreen implem
 
         PlayerChangeBeaconEffectEvent event = new PlayerChangeBeaconEffectEvent(this.player, primary, secondary, this.beacon.getBlock());
         this.player.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || this.cannotConfirmPayment(payment)) {
+        if (event.cancellation().isCancelled() || this.cannotConfirmPayment(payment)) {
             return null;
         }
 

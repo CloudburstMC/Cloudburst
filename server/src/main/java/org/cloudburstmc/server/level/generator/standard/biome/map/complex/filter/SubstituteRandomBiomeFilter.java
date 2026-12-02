@@ -15,8 +15,6 @@ import java.util.*;
 
 /**
  * Replaces specific biome with a replacement islandBiomes randomly selected from a list.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class SubstituteRandomBiomeFilter extends AbstractBiomeFilter.Next {

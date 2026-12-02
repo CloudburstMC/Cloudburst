@@ -9,10 +9,7 @@ import org.cloudburstmc.api.level.gamerule.*;
 import org.cloudburstmc.api.registry.GameRuleRegistry;
 import org.cloudburstmc.server.level.gamerule.CloudGameRules;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public class CloudGameRuleRegistry implements GameRuleRegistry {
     private static final CloudGameRuleRegistry INSTANCE = new CloudGameRuleRegistry();
@@ -36,14 +33,14 @@ public class CloudGameRuleRegistry implements GameRuleRegistry {
                         gameRule instanceof IntegerGameRule || gameRule instanceof FloatGameRule ||
                         gameRule instanceof EnumGameRule,
                 "Invalid gamerule type given");
-        Preconditions.checkArgument(this.registered.putIfAbsent(gameRule.getName().toLowerCase(), gameRule) == null,
+        Preconditions.checkArgument(this.registered.putIfAbsent(gameRule.getName().toLowerCase(Locale.ROOT), gameRule) == null,
                 "GameRule already registered");
     }
 
     @Nullable
     @Override
     public GameRule<? extends Comparable<?>> fromString(String name) {
-        name = name.trim().toLowerCase();
+        name = name.trim().toLowerCase(Locale.ROOT);
         return this.registered.get(name);
     }
 

@@ -1,13 +1,8 @@
 package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
 
-/**
- * author: MagicDroidX
- * Nukkit Project
- */
-public final class LeavesDecayEvent extends BlockEvent implements Cancellable {
+public class LeavesDecayEvent extends CancellableBlockEvent {
 
     public LeavesDecayEvent(Block blockState) {
         super(blockState);

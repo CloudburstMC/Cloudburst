@@ -376,7 +376,7 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
         for (BlockChange change : changes) {
             EntityChangeBlockEvent event = new EntityChangeBlockEvent(this, change.block(), change.newState());
             this.server.getEventManager().fire(event);
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 this.remove(EntityRemoveCause.DISCARD);
                 return;
             }

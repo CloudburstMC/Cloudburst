@@ -49,7 +49,7 @@ public class LecternBlockHandlers {
 
         PlayerInsertLecternBookEvent event = new PlayerInsertLecternBookEvent(cloudPlayer, lectern, item.withCount(1));
         cloudPlayer.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || lectern.isClosed() || lectern.hasBook() || !item.equals(cloudPlayer.getInventory().getSelectedItem()) || !LecternBlockEntity.isBook(event.getBook())) {
+        if (event.cancellation().isCancelled() || lectern.isClosed() || lectern.hasBook() || !item.equals(cloudPlayer.getInventory().getSelectedItem()) || !LecternBlockEntity.isBook(event.getBook())) {
             return true;
         }
 
@@ -74,7 +74,7 @@ public class LecternBlockHandlers {
         ItemStack book = lectern.getBook();
         PlayerTakeLecternBookEvent event = new PlayerTakeLecternBookEvent(cloudPlayer, lectern, book);
         cloudPlayer.getServer().getEventManager().fire(event);
-        if (!event.isCancelled() && !lectern.isClosed() && book.equals(lectern.getBook())) {
+        if (!event.cancellation().isCancelled() && !lectern.isClosed() && book.equals(lectern.getBook())) {
             lectern.setBook(ItemStack.EMPTY);
             if (!event.getBook().isEmpty()) {
                 lectern.getLevel().dropItem(lectern.getPosition().toFloat().add(0.5f, 1, 0.5f),

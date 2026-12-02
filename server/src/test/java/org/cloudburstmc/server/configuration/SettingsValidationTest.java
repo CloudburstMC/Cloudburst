@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.configuration;
 
 import org.cloudburstmc.server.ServerFileLayout;
-
 import org.cloudburstmc.server.configuration.type.LevelDimension;
 import org.cloudburstmc.server.configuration.validation.ConfigurationProblem;
 import org.cloudburstmc.server.configuration.validation.ConfigurationValidationException;
@@ -42,7 +41,7 @@ class SettingsValidationTest {
     @Test
     void requiredSectionsAndCollectionElementsProduceSettingPaths() {
         GlobalConfiguration settings = GlobalConfiguration.builder().network(null)
-                .debug(GlobalConfiguration.Debug.builder().ignoredPackets(java.util.Arrays.asList("valid", null)).build())
+                .debug(new GlobalConfiguration.Debug(java.util.Arrays.asList("valid", null), true, false))
                 .build();
 
         ConfigurationValidationException exception = assertThrows(ConfigurationValidationException.class,
@@ -103,6 +102,6 @@ class SettingsValidationTest {
                 .build();
 
         assertDoesNotThrow(() -> SettingsValidation.validate(directory.resolve("cloudburst.yml"), settings));
-        assertDoesNotThrow(() -> SettingsValidation.validate(directory.resolve("server.properties"), new DedicatedServerProperties()));
+        assertDoesNotThrow(() -> SettingsValidation.validate(directory.resolve("server.properties"), DedicatedServerProperties.defaults()));
     }
 }

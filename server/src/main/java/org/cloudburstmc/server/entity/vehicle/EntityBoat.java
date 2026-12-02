@@ -561,7 +561,7 @@ public class EntityBoat extends EntityVehicle implements Boat {
 
         VehicleEntityCollisionEvent event = new VehicleEntityCollisionEvent(this, entity);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || this.isClosed() || entity.isClosed() || this.sharesRootVehicle(entity)) {
+        if (event.cancellation().isCancelled() || this.isClosed() || entity.isClosed() || this.sharesRootVehicle(entity)) {
             return;
         }
 
@@ -801,14 +801,14 @@ public class EntityBoat extends EntityVehicle implements Boat {
         }
 
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || event.getDamage() <= 0 || this.isClosed() || !this.isAlive()) {
+        if (event.cancellation().isCancelled() || event.getDamage() <= 0 || this.isClosed() || !this.isAlive()) {
             return false;
         }
 
         VehicleDamageEvent vehicleDamage = new VehicleDamageEvent(this, event.getDamageSource(), event.getDamage());
         this.server.getEventManager().fire(vehicleDamage);
-        if (vehicleDamage.isCancelled()) {
-            event.setCancelled(true);
+        if (vehicleDamage.cancellation().isCancelled()) {
+            event.cancellation().cancel();
             return false;
         }
 
@@ -827,7 +827,7 @@ public class EntityBoat extends EntityVehicle implements Boat {
                 return false;
             }
 
-            if (destroy.isCancelled()) {
+            if (destroy.cancellation().isCancelled()) {
                 damage = 40;
                 destroys = false;
             }

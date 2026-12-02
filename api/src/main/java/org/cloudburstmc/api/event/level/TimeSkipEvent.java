@@ -1,6 +1,5 @@
 package org.cloudburstmc.api.event.level;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.WorldClock;
 
 import java.util.Objects;
@@ -10,7 +9,7 @@ import java.util.Objects;
  * Ordinary clock ticks do not call this event.
  * Cancelling a night skip leaves the sleeping players in bed.
  */
-public class TimeSkipEvent extends LevelEvent implements Cancellable {
+public class TimeSkipEvent extends CancellableLevelEvent {
 
     private final WorldClock clock;
     private final TimeSkipReason skipReason;

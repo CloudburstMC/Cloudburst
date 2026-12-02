@@ -187,8 +187,8 @@ class LivingDamageEventTest {
         assertEquals(attacker, event.getSourceEntity());
         event.setKnockback(Vector3f.ZERO);
         assertEquals(Vector3f.ZERO, event.getKnockback());
-        event.setCancelled(true);
-        assertTrue(event.isCancelled());
+        event.cancellation().cancel();
+        assertTrue(event.cancellation().isCancelled());
         assertThrows(IllegalArgumentException.class, () -> event.setKnockback(Vector3f.from(Float.NaN, 0, 0)));
         assertThrows(IllegalArgumentException.class, () -> event.setKnockback(Vector3f.from(0, Float.POSITIVE_INFINITY, 0)));
     }
@@ -248,7 +248,7 @@ class LivingDamageEventTest {
                     return true;
                 }
 
-                event.setCancelled(true);
+                event.cancellation().cancel();
                 return false;
             }
         };

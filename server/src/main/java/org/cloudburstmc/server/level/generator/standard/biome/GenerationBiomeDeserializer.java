@@ -7,9 +7,6 @@ import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 
-/**
- * @author DaPorkchop_
- */
 final class GenerationBiomeDeserializer extends ValueDeserializer<GenerationBiome> {
     @Override
     public GenerationBiome deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {

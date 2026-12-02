@@ -1,8 +1,7 @@
 package org.cloudburstmc.api.event.inventory;
 
 import org.cloudburstmc.api.blockentity.BrewingStand;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.block.BlockEvent;
+import org.cloudburstmc.api.event.block.CancellableBlockEvent;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.ArrayList;
@@ -12,7 +11,7 @@ import java.util.List;
  * Fired when a batch finishes. Cancelling leaves the bottles and ingredient unchanged.
  * The batch's fuel was already spent when it started.
  */
-public class BrewEvent extends BlockEvent implements Cancellable {
+public class BrewEvent extends CancellableBlockEvent {
 
     private final BrewingStand brewingStand;
     private final List<ItemStack> results;

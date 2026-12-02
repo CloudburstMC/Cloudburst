@@ -2,12 +2,8 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 
-/**
- * @author CreeperFace
- */
-public final class EntityInteractEvent extends EntityEvent implements Cancellable {
+public class EntityInteractEvent extends CancellableEntityEvent {
 
     private final Block block;
 

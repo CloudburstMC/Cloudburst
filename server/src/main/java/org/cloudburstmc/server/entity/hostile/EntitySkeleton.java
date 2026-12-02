@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntitySkeleton extends EntityAbstractSkeleton implements Skeleton {
 
     public EntitySkeleton(EntityType<Skeleton> entityType, Location location) {

@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -12,7 +11,7 @@ import static java.util.Objects.requireNonNull;
  * Cancelling leaves the item untouched. A replacement overrides the item normally left in the used slot.
  * Changing {@link #getItem()} selects the item whose consumption effects and normal result are used.
  */
-public class PlayerItemConsumeEvent extends PlayerEvent implements Cancellable {
+public class PlayerItemConsumeEvent extends CancellablePlayerEvent {
 
     private ItemStack item;
     private @Nullable ItemStack replacement;

@@ -279,7 +279,7 @@ public class CampfireBlockEntity extends BaseBlockEntity implements Campfire {
         if (recipe != null) {
             BlockCookEvent event = new BlockCookEvent(this.getBlock(), ingredient, recipe.getResult(), recipe);
             this.server.getEventManager().fire(event);
-            if (event.isCancelled() || this.isClosed() || !this.isValid() || !this.isLit()
+            if (event.cancellation().isCancelled() || this.isClosed() || !this.isValid() || !this.isLit()
                     || this.ingredient(slot) != ingredient || this.data().getCookingPaused()[slot]
                     || this.progress(slot) < this.data().getDuration()[slot]) {
                 return false;

@@ -2,7 +2,6 @@ package org.cloudburstmc.server.entity.misc;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.LiquidTypes;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
@@ -208,14 +207,8 @@ public class EntityExperienceOrb extends CloudEntity implements ExperienceOrb {
 
             this.move(this.motion);
 
-            double friction = 1d - this.getDrag();
-
-            if (this.isOnGround() && (Math.abs(this.motion.getX()) > 0.00001 || Math.abs(this.motion.getZ()) > 0.00001)) {
-                BlockState state = this.getLevel().getBlockState(this.getPosition().add(0, -1, 0).toInt());
-                friction = state.getFriction() * friction;
-            }
-
-            this.motion = this.motion.mul(friction, 1 - this.getDrag(), friction);
+            double horizontal = (1d - this.getDrag()) * this.slidingFriction();
+            this.motion = this.motion.mul(horizontal, 1 - this.getDrag(), horizontal);
 
             if (this.isOnGround()) {
                 this.motion = this.motion.mul(1, -0.4, 1);
@@ -231,6 +224,18 @@ public class EntityExperienceOrb extends CloudEntity implements ExperienceOrb {
         }
 
         return hasUpdate || !this.isOnGround() || this.motion.abs().length() > 0.00001;
+    }
+
+    /**
+     * Friction of the block below while the orb slides along the ground, otherwise 1.
+     */
+    private double slidingFriction() {
+        boolean sliding = this.isOnGround()
+                && (Math.abs(this.motion.getX()) > 0.00001 || Math.abs(this.motion.getZ()) > 0.00001);
+        if (!sliding) {
+            return 1d;
+        }
+        return this.getLevel().getBlockState(this.getPosition().add(0, -1, 0).toInt()).getFriction();
     }
 
     private @Nullable CloudPlayer findClosestPlayer() {

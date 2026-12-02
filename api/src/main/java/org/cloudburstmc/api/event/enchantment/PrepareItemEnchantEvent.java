@@ -1,8 +1,7 @@
 package org.cloudburstmc.api.event.enchantment;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.inventory.InventoryEvent;
+import org.cloudburstmc.api.event.inventory.CancellableInventoryEvent;
 import org.cloudburstmc.api.inventory.EnchantingScreen;
 import org.cloudburstmc.api.inventory.view.EnchantmentOffer;
 import org.cloudburstmc.api.item.ItemStack;
@@ -13,7 +12,7 @@ import java.util.List;
 /**
  * Fired when an enchanting table prepares offers for an item.
  */
-public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellable {
+public class PrepareItemEnchantEvent extends CancellableInventoryEvent {
 
     private final ItemStack item;
     private final int bookshelfBonus;

@@ -1,9 +1,8 @@
 package org.cloudburstmc.server.event;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.event.EventPriority;
 import org.cloudburstmc.api.event.Listener;
-import org.cloudburstmc.api.event.server.ServerEvent;
+import org.cloudburstmc.api.event.server.CancellableServerEvent;
 import org.cloudburstmc.api.plugin.PluginContainer;
 import org.cloudburstmc.api.plugin.PluginManager;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
@@ -32,7 +31,7 @@ class EventDispatchTest {
         assertEquals(List.of("cancel", "observe"), listener.calls);
     }
 
-    private static class Notification extends ServerEvent implements Cancellable {
+    private static class Notification extends CancellableServerEvent {
     }
 
     private static class CancellationListeners {
@@ -41,7 +40,7 @@ class EventDispatchTest {
         @Listener(priority = EventPriority.LOWEST)
         private void cancel(Notification event) {
             this.calls.add("cancel");
-            event.setCancelled(true);
+            event.cancellation().cancel();
         }
 
         @Listener(ignoreCancelled = true)

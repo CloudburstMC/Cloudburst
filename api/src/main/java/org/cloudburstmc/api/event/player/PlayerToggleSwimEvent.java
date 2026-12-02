@@ -1,12 +1,8 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 
-/**
- * @author CreeperFace
- */
-public final class PlayerToggleSwimEvent extends PlayerEvent implements Cancellable {
+public class PlayerToggleSwimEvent extends CancellablePlayerEvent {
 
     private final boolean isSwimming;
 

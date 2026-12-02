@@ -202,7 +202,7 @@ class TurtleEggBlockHandlersTest {
     @Test
     void growthCancellationAndListenerChangesAreRespected() {
         BlockTestWorld world = world();
-        world.onEvent(BlockGrowEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockGrowEvent.class, event -> event.cancellation().cancel());
         tick(world);
         assertSame(EGG, world.state(POSITION));
 
@@ -216,7 +216,7 @@ class TurtleEggBlockHandlersTest {
         BlockTestWorld world = world();
         BlockState cracked = EGG.withTrait(BlockTraits.CRACKED_STATE, CrackedState.MAX_CRACKED);
         world.setState(POSITION, cracked);
-        world.onEvent(BlockFadeEvent.class, event -> event.setCancelled(true));
+        world.onEvent(BlockFadeEvent.class, event -> event.cancellation().cancel());
 
         tick(world);
         assertSame(cracked, world.state(POSITION));

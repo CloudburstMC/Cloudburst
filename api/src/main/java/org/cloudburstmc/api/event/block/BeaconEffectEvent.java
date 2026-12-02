@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.potion.PotionEffect;
 
@@ -10,7 +9,7 @@ import java.util.Objects;
 /**
  * Called before a beacon applies one of its powers to a player.
  */
-public class BeaconEffectEvent extends BlockEvent implements Cancellable {
+public class BeaconEffectEvent extends CancellableBlockEvent {
 
     private final Player player;
     private final boolean primary;

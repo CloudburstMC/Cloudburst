@@ -312,7 +312,7 @@ public class CloudBlockState implements BlockState {
         if (!this.traits.isEmpty()) {
             builder.append('{');
             this.traits.forEach((trait, value) ->
-                    builder.append(trait).append('=').append(value.toString().toLowerCase()).append(',').append(' '));
+                    builder.append(trait).append('=').append(value.toString().toLowerCase(Locale.ROOT)).append(',').append(' '));
             builder.setLength(builder.length() - 1);
             builder.setCharAt(builder.length() - 1, '}');
         }

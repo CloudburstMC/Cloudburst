@@ -13,8 +13,6 @@ import java.util.random.RandomGenerator;
 
 /**
  * Places the surface blocks on terrain, consisting of a single "top" block followed by a number of "filler" blocks.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class SurfaceDecorator extends DepthNoiseDecorator {

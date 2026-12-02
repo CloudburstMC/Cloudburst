@@ -98,7 +98,7 @@ public class TntBlockHandlers {
         CloudLevel level = (CloudLevel) block.getLevel();
         TntPrimeEvent event = new TntPrimeEvent(block, cause, source, sourceBlock);
         level.getServer().getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 

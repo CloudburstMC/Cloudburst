@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * @author PikyCZ
- */
 public class EntitySpider extends EntityHostile implements Spider {
 
     public EntitySpider(EntityType<? extends Spider> type, Location location) {

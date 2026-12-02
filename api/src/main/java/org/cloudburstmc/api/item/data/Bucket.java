@@ -1,8 +1,5 @@
 package org.cloudburstmc.api.item.data;
 
-/**
- * @author CreeperFace
- */
 public enum Bucket {
     EMPTY,
     MILK,

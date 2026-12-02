@@ -5,8 +5,6 @@ import net.daporkchop.lib.common.reference.cache.Cached;
 
 /**
  * Stores for the various different cacheable resources required for parsing the config for the Cloudburst standard generator.
- *
- * @author DaPorkchop_
  */
 @UtilityClass
 public class StandardGeneratorStores {

@@ -2,14 +2,13 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.RegainReason;
-import org.cloudburstmc.api.event.Cancellable;
 
 import static java.util.Objects.requireNonNull;
 
 /**
  * Fired before an entity regains health. Cancellation prevents the healing.
  */
-public class EntityRegainHealthEvent extends EntityEvent implements Cancellable {
+public class EntityRegainHealthEvent extends CancellableEntityEvent {
 
     private final RegainReason regainReason;
     private float amount;

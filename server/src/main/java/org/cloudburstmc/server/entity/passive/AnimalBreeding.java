@@ -193,7 +193,7 @@ public class AnimalBreeding {
             EntityBreedEvent event = new EntityBreedEvent(child.animal, this.animal, partner.animal,
                     breeder, firstFeeding.item(), ThreadLocalRandom.current().nextInt(1, 8));
             level.getServer().getEventManager().fire(event);
-            if (event.isCancelled() || !this.canFinish(partner, child, level)) {
+            if (event.cancellation().isCancelled() || !this.canFinish(partner, child, level)) {
                 return;
             }
 

@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * Created by PetteriM1
- */
 public class EntityPhantom extends EntityHostile implements Phantom {
 
     public EntityPhantom(EntityType<Phantom> type, Location location) {

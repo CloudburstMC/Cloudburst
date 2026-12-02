@@ -21,8 +21,6 @@ import java.util.Set;
  * Implementation of {@link BiomeMap} which uses a series of iterative passes ("filters") to progressively select a biome.
  * <p>
  * This follows a similar pattern to vanilla biome selection.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public final class ComplexBiomeMap extends AbstractGenerationPass implements BiomeMap {

@@ -14,11 +14,6 @@ public class EntityLlamaSpit extends EntityProjectile implements LlamaSpit {
     }
 
     @Override
-    protected float getBaseDamage() {
-        return 1f;
-    }
-
-    @Override
     public int getResultDamage() {
         return (int) Math.ceil(this.getDamage());
     }

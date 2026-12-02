@@ -15,8 +15,6 @@ import java.util.random.RandomGenerator;
 
 /**
  * Similar to {@link SurfaceDecorator}, but switches between two different decorators based on the elevation of the highest block in the chunk.
- *
- * @author DaPorkchop_
  */
 @JsonDeserialize
 public class HeightSelectionDecorator extends AbstractGenerationPass implements Decorator {

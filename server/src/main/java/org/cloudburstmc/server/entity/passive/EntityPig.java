@@ -7,12 +7,7 @@ import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * Author: BeYkeRYkt Nukkit Project
- */
 public class EntityPig extends Animal implements Pig {
-
-    public static final int NETWORK_ID = 12;
 
     public EntityPig(EntityType<Pig> type, Location location) {
         super(type, location);

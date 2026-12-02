@@ -5,9 +5,6 @@ import org.cloudburstmc.api.entity.passive.Wolf;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * Author: BeYkeRYkt Nukkit Project
- */
 public class EntityWolf extends EntityTameable implements Wolf {
 
     public EntityWolf(EntityType<Wolf> type, Location location) {

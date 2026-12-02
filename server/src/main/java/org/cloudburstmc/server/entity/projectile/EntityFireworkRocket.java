@@ -42,7 +42,7 @@ public class EntityFireworkRocket extends EntityProjectile implements FireworkRo
     private static final double GLIDE_BOOST_TARGET_SPEED = 1.5;
     private static final double GLIDE_BOOST_DIRECT_PUSH = 0.1;
     private static final double GLIDE_BOOST_CORRECTION = 0.5;
-    private static final FireworkData DEFAULT_FIREWORK_DATA = FireworkData.of(List.of(), (byte) 1);
+    private static final FireworkData DEFAULT_FIREWORK_DATA = new FireworkData(List.of(), (byte) 1);
 
     private CloudPlayer boostedPlayer;
 
@@ -141,7 +141,7 @@ public class EntityFireworkRocket extends EntityProjectile implements FireworkRo
                 return;
             }
 
-            if (!event.isCancelled()) {
+            if (!event.cancellation().isCancelled()) {
                 this.explode();
                 return;
             }
@@ -156,7 +156,7 @@ public class EntityFireworkRocket extends EntityProjectile implements FireworkRo
                 return;
             }
 
-            if (!event.isCancelled()) {
+            if (!event.cancellation().isCancelled()) {
                 this.notifyHitBlock(blockHit);
             }
 
@@ -164,7 +164,7 @@ public class EntityFireworkRocket extends EntityProjectile implements FireworkRo
                 return;
             }
 
-            if (!this.getFireworkData().getExplosions().isEmpty()) {
+            if (!this.getFireworkData().explosions().isEmpty()) {
                 this.explode();
                 return;
             }
@@ -186,7 +186,7 @@ public class EntityFireworkRocket extends EntityProjectile implements FireworkRo
     }
 
     private void dealExplosionDamage() {
-        int explosions = this.getFireworkData().getExplosions().size();
+        int explosions = this.getFireworkData().explosions().size();
         if (explosions == 0) {
             return;
         }
@@ -343,7 +343,7 @@ public class EntityFireworkRocket extends EntityProjectile implements FireworkRo
 
     private void updateLifetime() {
         Random rand = ThreadLocalRandom.current();
-        int flightLevel = 1 + this.getFireworkData().getFlightLevel();
+        int flightLevel = 1 + this.getFireworkData().flightLevel();
         this.setTicksToDetonate(10 * flightLevel + rand.nextInt(6) + rand.nextInt(7));
     }
 

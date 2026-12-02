@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -10,7 +9,7 @@ import java.util.List;
 /**
  * Called when a player shears an entity.
  */
-public final class PlayerShearEntityEvent extends PlayerEvent implements Cancellable {
+public class PlayerShearEntityEvent extends CancellablePlayerEvent {
 
     private final Entity entity;
     private final ItemStack item;

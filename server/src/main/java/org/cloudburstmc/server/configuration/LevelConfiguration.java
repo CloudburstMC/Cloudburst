@@ -1,10 +1,13 @@
 package org.cloudburstmc.server.configuration;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import lombok.*;
 import org.cloudburstmc.server.configuration.validation.SettingConstraint;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.annotation.JsonNaming;
+
+import java.util.Map;
 
 /**
  * Level-scoped settings resolved from shared defaults and a level's overrides.
@@ -24,91 +27,58 @@ public class LevelConfiguration {
     private Level level = new Level();
 
     @Builder.Default
-    private ChunkTicking chunkTicking = new ChunkTicking();
+    private ChunkTicking chunkTicking = ChunkTicking.defaults();
 
     @Builder.Default
-    private ChunkSending chunkSending = new ChunkSending();
+    private ChunkSending chunkSending = ChunkSending.defaults();
 
     @Builder.Default
-    private SpawnLimits spawnLimits = new SpawnLimits();
+    private SpawnLimits spawnLimits = SpawnLimits.defaults();
 
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class ChunkTicking {
+    public record ChunkTicking(
+            @SettingConstraint(min = 0) int perTick,
+            boolean clearTickList,
+            boolean lightUpdates) {
+        public static ChunkTicking defaults() {
+            return new ChunkTicking(40, false, false);
+        }
 
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int perTick = 40;
-
-        @Builder.Default
-        private boolean clearTickList = false;
-
-        @Builder.Default
-        private boolean lightUpdates = false;
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static ChunkTicking read(Map<String, Object> values) {
+            return RecordSettings.decode(ChunkTicking.class, values, defaults(), false);
+        }
     }
 
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class ChunkSending {
+    public record ChunkSending(
+            @SettingConstraint(min = 0, minInclusive = false) int perTick,
+            @SettingConstraint(min = 0, minInclusive = false) int spawnThreshold,
+            boolean cacheChunks) {
+        public static ChunkSending defaults() {
+            return new ChunkSending(4, 56, false);
+        }
 
-        @Builder.Default
-        @SettingConstraint(min = 0, minInclusive = false)
-        private int perTick = 4;
-
-        @Builder.Default
-        @SettingConstraint(min = 0, minInclusive = false)
-        private int spawnThreshold = 56;
-
-        @Builder.Default
-        private boolean cacheChunks = false;
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static ChunkSending read(Map<String, Object> values) {
+            return RecordSettings.decode(ChunkSending.class, values, defaults(), false);
+        }
     }
 
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class SpawnLimits {
+    public record SpawnLimits(
+            @SettingConstraint(min = 0) int monsters,
+            @SettingConstraint(min = 0) int animals,
+            @SettingConstraint(min = 0) int waterAnimals,
+            @SettingConstraint(min = 0) int ambient) {
+        public static SpawnLimits defaults() {
+            return new SpawnLimits(70, 15, 5, 15);
+        }
 
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int monsters = 70;
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int animals = 15;
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int waterAnimals = 5;
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int ambient = 15;
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static SpawnLimits read(Map<String, Object> values) {
+            return RecordSettings.decode(SpawnLimits.class, values, defaults(), false);
+        }
     }
 
     @Getter

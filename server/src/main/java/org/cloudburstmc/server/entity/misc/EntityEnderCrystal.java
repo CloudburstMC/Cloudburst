@@ -88,7 +88,7 @@ public class EntityEnderCrystal extends CloudEntity implements EnderCrystal {
         }
 
         this.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || event.getDamage() <= 0 || this.isClosed() || !this.isAlive()) {
+        if (event.cancellation().isCancelled() || event.getDamage() <= 0 || this.isClosed() || !this.isAlive()) {
             return false;
         }
 
@@ -112,7 +112,7 @@ public class EntityEnderCrystal extends CloudEntity implements EnderCrystal {
             ExplosionSettings primed = level.primeExplosion(new ExplosionSettings(6, ExplosionBlockInteraction.DESTROY, false, this, null));
             if (primed == null) {
                 if (hit != null) {
-                    hit.setCancelled(true);
+                    hit.cancellation().cancel();
                 }
 
                 return false;

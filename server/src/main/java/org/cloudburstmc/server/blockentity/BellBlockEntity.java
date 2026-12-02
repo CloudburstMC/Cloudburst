@@ -43,7 +43,7 @@ public class BellBlockEntity extends BaseBlockEntity implements Bell {
             this.firingRingEvent = false;
         }
 
-        if (event.isCancelled() || this.isClosed() || !this.isValid()) {
+        if (event.cancellation().isCancelled() || this.isClosed() || !this.isValid()) {
             return false;
         }
 

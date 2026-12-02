@@ -165,7 +165,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
                 InventoryMoveItemEvent ev = InventoryMoveItemEvent.transfer((SlotGroup) containerView, this, this, item);
                 this.server.getEventManager().fire(ev);
 
-                if (ev.isCancelled() || this.isClosed() || containerView.isClosed()
+                if (ev.cancellation().isCancelled() || this.isClosed() || containerView.isClosed()
                         || containerView.blocksExtractionBelow(slot) || !sourceStack.equals(containerView.getItem(slot))) {
                     return false;
                 }
@@ -208,7 +208,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
             InventoryMoveItemEvent ev = InventoryMoveItemEvent.transferWithWorld(null, this, this, item);
             this.server.getEventManager().fire(ev);
 
-            if (ev.isCancelled()) {
+            if (ev.cancellation().isCancelled()) {
                 continue;
             }
 
@@ -264,9 +264,9 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
         }
 
         BlockEntity be = this.getLevel().getBlockEntity(targetPosition);
-
-        if (be instanceof Hopper && direction == Direction.DOWN)
+        if (pullsFromThis(be, direction)) {
             return false;
+        }
 
         if (be instanceof AutomatedBlockStorage containerView) {
             ItemContainer container = containerView.insertionSlots();
@@ -308,7 +308,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
                 this.server.getEventManager().fire(event);
 
                 ItemStack updated = target.isEmpty() ? item : target.withCount(target.getCount() + 1);
-                if (event.isCancelled() || this.isClosed() || containerView.isClosed()
+                if (event.cancellation().isCancelled() || this.isClosed() || containerView.isClosed()
                         || !sourceStack.equals(this.getContainer().getItem(i)) || !target.equals(container.getItem(slot))
                         || containerView.blocksInsertionFrom(slot, direction.getOpposite(), updated)) {
                     return false;
@@ -323,6 +323,13 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
 
         //TODO: check for minecart
         return false;
+    }
+
+    /**
+     * A hopper directly below takes items from this one itself, so this one does not also push into it.
+     */
+    private static boolean pullsFromThis(BlockEntity target, Direction direction) {
+        return direction == Direction.DOWN && target instanceof Hopper;
     }
 
     @Override

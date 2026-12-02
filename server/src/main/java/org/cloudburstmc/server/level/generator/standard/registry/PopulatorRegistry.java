@@ -62,7 +62,7 @@ public final class PopulatorRegistry extends AbstractGeneratorRegistry<Populator
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class ConstructionEvent extends Event {
+    public static class ConstructionEvent extends Event {
 
         @NonNull
         private final PopulatorRegistry registry;

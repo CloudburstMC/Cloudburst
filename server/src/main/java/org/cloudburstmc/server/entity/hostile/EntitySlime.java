@@ -7,9 +7,6 @@ import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.server.entity.EntityAbstractCubeMob;
 
-/**
- * @author PikyCZ
- */
 public class EntitySlime extends EntityAbstractCubeMob implements Slime {
 
     public EntitySlime(EntityType<Slime> type, Location location) {

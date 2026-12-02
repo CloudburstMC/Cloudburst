@@ -76,7 +76,7 @@ public class ItemFrameBlockHandlers {
                 placing ? held.withCount(1) : displayed,
                 placing ? ItemFrameChangeAction.PLACE : ItemFrameChangeAction.ROTATE);
         player.getServer().getEventManager().fire(event);
-        if (event.isCancelled() || frame.isFixed() || !frame.getItem().equals(displayed) || !player.getInventory().getSelectedItem().equals(held)) {
+        if (event.cancellation().isCancelled() || frame.isFixed() || !frame.getItem().equals(displayed) || !player.getInventory().getSelectedItem().equals(held)) {
             return true;
         }
 
@@ -166,7 +166,7 @@ public class ItemFrameBlockHandlers {
         if (player != null) {
             PlayerItemFrameChangeEvent event = new PlayerItemFrameChangeEvent(player, frame, displayed, ItemFrameChangeAction.REMOVE);
             player.getServer().getEventManager().fire(event);
-            if (event.isCancelled() || frame.isFixed() || !frame.getItem().equals(displayed)) {
+            if (event.cancellation().isCancelled() || frame.isFixed() || !frame.getItem().equals(displayed)) {
                 return;
             }
 

@@ -6,9 +6,6 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 
-/**
- * Author: BeYkeRYkt Nukkit Project
- */
 public class EntityRabbit extends Animal implements Rabbit {
 
     public EntityRabbit(EntityType<Rabbit> type, Location location) {

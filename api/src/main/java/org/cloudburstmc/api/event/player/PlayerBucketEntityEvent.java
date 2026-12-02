@@ -1,14 +1,13 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.entity.Bucketable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
 /**
  * Called when a player captures an entity in a bucket.
  */
-public final class PlayerBucketEntityEvent extends PlayerEvent implements Cancellable {
+public class PlayerBucketEntityEvent extends CancellablePlayerEvent {
 
     private final Bucketable entity;
     private final ItemStack originalBucket;

@@ -231,7 +231,7 @@ public class LevelManager implements Closeable {
 
         LevelUnloadEvent event = new LevelUnloadEvent(level);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 

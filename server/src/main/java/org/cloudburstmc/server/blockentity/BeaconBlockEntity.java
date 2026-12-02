@@ -28,6 +28,7 @@ import java.util.Map;
 public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
 
     private static final int MAX_TIER = 4;
+    private static final LayeredBlockPattern PYRAMID = LayeredBlockPattern.solidSquares(3, 5, 7, 9);
     private static final int UPDATE_INTERVAL = 80;
     private static final Map<EffectType, Integer> PRIMARY_TIERS = Map.of(
             EffectTypes.SPEED, 1,
@@ -207,25 +208,10 @@ public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
     }
 
     private int scanPyramid() {
-        Vector3i position = this.getPosition();
-
-        for (int depth = 1; depth <= MAX_TIER; depth++) {
-            int y = position.getY() - depth;
-            if (y < this.getLevel().getMinHeight()) {
-                return depth - 1;
-            }
-
-            for (int x = position.getX() - depth; x <= position.getX() + depth; x++) {
-                for (int z = position.getZ() - depth; z <= position.getZ() + depth; z++) {
-                    Block block = this.getLevel().getLoadedBlock(x, y, z);
-                    if (block == null || !block.getState().is(BlockTags.BEACON_BASE_BLOCKS)) {
-                        return depth - 1;
-                    }
-                }
-            }
-        }
-
-        return MAX_TIER;
+        return PYRAMID.completedLayers(this.getPosition(), this.getLevel().getMinHeight(), position -> {
+            Block block = this.getLevel().getLoadedBlock(position);
+            return block != null && block.getState().is(BlockTags.BEACON_BASE_BLOCKS);
+        });
     }
 
     private boolean hasClearBeam() {
@@ -292,7 +278,7 @@ public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
         BeaconEffectEvent event = new BeaconEffectEvent(this.getBlock(), effect, player, primary);
         this.getServer().getEventManager().fire(event);
 
-        if (!event.isCancelled() && !this.isClosed() && this.isValid() && player.getLevel() == this.getLevel()) {
+        if (!event.cancellation().isCancelled() && !this.isClosed() && this.isValid() && player.getLevel() == this.getLevel()) {
             player.addPotionEffect(event.getEffect(), null, PotionEffectCause.BEACON);
         }
     }

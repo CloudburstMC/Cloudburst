@@ -71,7 +71,6 @@ public class Bootstrap {
     private static void configureRuntime() {
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
         System.setErr(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
-        Locale.setDefault(Locale.ENGLISH);
 
         System.setProperty("org.jline.terminal.disableDeprecatedProviderWarning", "true");
         System.setProperty("guice_bytecode_gen_option", "DISABLED");

@@ -3,7 +3,6 @@ package org.cloudburstmc.api.event.player;
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Player;
 
@@ -18,7 +17,7 @@ import org.cloudburstmc.api.player.Player;
  * <p>Redirect the spawn to a different location by calling
  * {@link #setNewSpawn(Location)}.</p>
  */
-public final class PlayerSetSpawnEvent extends PlayerEvent implements Cancellable {
+public class PlayerSetSpawnEvent extends CancellablePlayerEvent {
 
     private final PlayerSetSpawnCause cause;
     @Nullable

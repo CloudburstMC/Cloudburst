@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.entity;
 
 import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.misc.AreaEffectCloud;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +12,7 @@ import static java.util.Objects.requireNonNull;
 /**
  * Called before an area effect cloud applies its effects.
  */
-public class AreaEffectCloudApplyEvent extends EntityEvent implements Cancellable {
+public class AreaEffectCloudApplyEvent extends CancellableEntityEvent {
     private final List<LivingEntity> affectedEntities;
 
     /**

@@ -5,17 +5,13 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
-import org.cloudburstmc.api.event.entity.EntityInteractEvent;
-import org.cloudburstmc.api.event.player.PlayerInteractAction;
-import org.cloudburstmc.api.event.player.PlayerInteractEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.sound.SoundTypes;
-import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.data.DripleafTilt;
+import org.cloudburstmc.server.block.util.PhysicalInteractions;
 import org.cloudburstmc.server.block.util.RedstoneSignals;
 
 import java.util.List;
@@ -94,11 +90,7 @@ public class BigDripleafBlockHandlers {
             return;
         }
 
-        Event interaction = entity instanceof Player player
-                ? new PlayerInteractEvent(player, null, block, null, PlayerInteractAction.PHYSICAL)
-                : new EntityInteractEvent(entity, block);
-        block.getLevel().getServer().getEventManager().fire(interaction);
-        if (!interaction.isCancelled()) {
+        if (PhysicalInteractions.allowed(block, entity)) {
             setTilt(block, DripleafTilt.UNSTABLE, entity);
         }
     };
@@ -180,7 +172,7 @@ public class BigDripleafBlockHandlers {
         if (entity != null) {
             EntityChangeBlockEvent event = new EntityChangeBlockEvent(entity, block, tilted);
             level.getServer().getEventManager().fire(event);
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 return;
             }
         }

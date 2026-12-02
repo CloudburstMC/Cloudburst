@@ -12,8 +12,6 @@ import java.util.Set;
 
 /**
  * Implementation of {@link BiomeMap} which caches the biomes looked up at a given position.
- *
- * @author DaPorkchop_
  */
 public final class CachingBiomeMap implements BiomeMap {
     private final Long2ObjectLinkedOpenHashMap<GenerationBiome[]> cache;

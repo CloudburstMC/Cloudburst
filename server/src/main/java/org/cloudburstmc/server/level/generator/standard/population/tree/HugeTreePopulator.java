@@ -17,6 +17,7 @@ import org.cloudburstmc.server.level.generator.standard.misc.selector.BlockSelec
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
@@ -124,7 +125,7 @@ public class HugeTreePopulator extends AbstractTreePopulator {
 
         @JsonCreator
         public ConfigTree(String species) {
-            this.feature = Preconditions.checkNotNull(GenerationTreeSpecies.valueOf(species.toUpperCase()).getHugeGenerator(), "%s does not support huge trees!", species);
+            this.feature = Preconditions.checkNotNull(GenerationTreeSpecies.valueOf(species.toUpperCase(Locale.ROOT)).getHugeGenerator(), "%s does not support huge trees!", species);
         }
 
         public WorldFeature build() {

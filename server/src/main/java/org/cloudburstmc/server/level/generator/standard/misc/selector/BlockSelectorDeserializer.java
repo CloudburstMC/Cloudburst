@@ -18,9 +18,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * @author DaPorkchop_
- */
 final class BlockSelectorDeserializer extends ValueDeserializer<BlockSelector> {
     @Override
     public BlockSelector deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {

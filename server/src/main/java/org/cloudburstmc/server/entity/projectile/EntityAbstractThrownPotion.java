@@ -2,6 +2,7 @@ package org.cloudburstmc.server.entity.projectile;
 
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
+import org.cloudburstmc.api.entity.projectile.LingeringPotion;
 import org.cloudburstmc.api.entity.projectile.ThrownPotion;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.level.Location;
@@ -18,6 +19,7 @@ import org.cloudburstmc.server.potion.CloudPotionColor;
 import static java.util.Objects.requireNonNull;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.AUX_VALUE_DATA;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.ENCHANTED;
+import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.LINGERING;
 
 public abstract class EntityAbstractThrownPotion extends EntityProjectile implements ThrownPotion {
 
@@ -32,6 +34,7 @@ public abstract class EntityAbstractThrownPotion extends EntityProjectile implem
     @Override
     protected void initEntity() {
         super.initEntity();
+        this.data.setFlag(LINGERING, this instanceof LingeringPotion);
         this.setPotionType(PotionTypes.WATER);
     }
 

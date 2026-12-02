@@ -10,8 +10,6 @@ import java.util.regex.Matcher;
 
 /**
  * A triple consisting of 3 {@code double}s.
- *
- * @author DaPorkchop_
  */
 //TODO: remove this and add jackson deserializer methods to Vector classes in math library
 @JsonDeserialize

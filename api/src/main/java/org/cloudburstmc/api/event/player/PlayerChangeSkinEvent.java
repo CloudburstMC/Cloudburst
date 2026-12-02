@@ -1,14 +1,9 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.player.skin.Skin;
 
-/**
- * author: KCodeYT
- * Nukkit Project
- */
-public final class PlayerChangeSkinEvent extends PlayerEvent implements Cancellable {
+public class PlayerChangeSkinEvent extends CancellablePlayerEvent {
 
     private final Skin skin;
 

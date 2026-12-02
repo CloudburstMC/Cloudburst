@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.event.server;
 
-import org.cloudburstmc.api.event.Cancellable;
-import org.cloudburstmc.api.event.server.ServerEvent;
+import org.cloudburstmc.api.event.server.CancellableServerEvent;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 
@@ -9,7 +8,7 @@ import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
  * Fires before a decoded gameplay packet is handled. A reference-counted payload is borrowed for
  * the duration of the event.
  */
-public class DataPacketReceiveEvent extends ServerEvent implements Cancellable {
+public class DataPacketReceiveEvent extends CancellableServerEvent {
 
     private final BedrockPacket packet;
     private final Player player;

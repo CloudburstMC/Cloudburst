@@ -2,7 +2,6 @@ package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.blockentity.Lectern;
-import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -10,7 +9,7 @@ import org.cloudburstmc.api.player.Player;
  * Called before a player removes a book from a lectern.
  * Cancelling leaves the book on the lectern.
  */
-public class PlayerTakeLecternBookEvent extends PlayerEvent implements Cancellable {
+public class PlayerTakeLecternBookEvent extends CancellablePlayerEvent {
 
     private final Lectern lectern;
     private final ItemStack book;

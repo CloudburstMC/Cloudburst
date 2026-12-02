@@ -85,7 +85,7 @@ public class PointedDripstoneBlockHandlers {
             Block mud = source.block();
             BlockFormEvent event = new BlockFormEvent(mud, BlockTypes.CLAY.getDefaultState());
             mud.getLevel().getServer().getEventManager().fire(event);
-            if (!event.isCancelled() && mud.getLevel().getBlockState(mud.getPosition()) == mud.getState() && mud.getLevel().setBlockState(mud.getPosition(), event.getNewState())) {
+            if (!event.cancellation().isCancelled() && mud.getLevel().getBlockState(mud.getPosition()) == mud.getState() && mud.getLevel().setBlockState(mud.getPosition(), event.getNewState())) {
                 if (mud.getLevel() instanceof CloudLevel level) {
                     BlockShapeTransitions.pushEntitiesUp(level, mud.getPosition(), mud.getState(), event.getNewState());
                 }
@@ -269,7 +269,7 @@ public class PointedDripstoneBlockHandlers {
     private static boolean spread(Block source, Block target, BlockState state) {
         BlockSpreadEvent event = new BlockSpreadEvent(target, source, state);
         target.getLevel().getServer().getEventManager().fire(event);
-        return !event.isCancelled() && target.getLevel().getBlockState(target.getPosition()) == target.getState()
+        return !event.cancellation().isCancelled() && target.getLevel().getBlockState(target.getPosition()) == target.getState()
                 && target.getLevel().setBlockState(target.getPosition(), event.getNewState());
     }
 

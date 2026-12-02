@@ -11,7 +11,6 @@ import org.cloudburstmc.server.level.generator.standard.biome.map.complex.filter
 /**
  * Registry for {@link BiomeFilter}.
  *
- * @author DaPorkchop_
  * @see StandardGeneratorRegistries#biomeFilter()
  */
 @NoArgsConstructor(access = AccessLevel.PACKAGE)
@@ -37,7 +36,7 @@ public final class BiomeFilterRegistry extends AbstractGeneratorRegistry<BiomeFi
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class ConstructionEvent extends Event {
+    public static class ConstructionEvent extends Event {
 
         @NonNull
         private final BiomeFilterRegistry registry;

@@ -254,7 +254,7 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
         if (this.timeUntilHooked > 0) {
             this.timeUntilHooked -= speed;
             if (this.timeUntilHooked <= 0) {
-                if (fire(owner, PlayerFishState.BITE, null).isCancelled()) {
+                if (fire(owner, PlayerFishState.BITE, null).cancellation().isCancelled()) {
                     return;
                 }
                 startBite(random);
@@ -269,7 +269,7 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
             if (this.timeUntilLured <= 0) {
                 this.fishAngle = random.nextFloat(360);
                 this.timeUntilHooked = random.nextInt(20, 81);
-                if (fire(owner, PlayerFishState.LURED, null).isCancelled()) {
+                if (fire(owner, PlayerFishState.LURED, null).cancellation().isCancelled()) {
                     this.timeUntilHooked = 0;
                 }
             } else if (random.nextFloat() < teaseChance()) {
@@ -434,7 +434,7 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
         Entity caught = this.hookedEntity;
         if (caught != null) {
             PlayerFishEvent event = fire(owner, PlayerFishState.CAUGHT_ENTITY, caught);
-            if (event.isCancelled() || this.isClosed() || this.hookedEntity != caught
+            if (event.cancellation().isCancelled() || this.isClosed() || this.hookedEntity != caught
                     || caught.isClosed() || !caught.isAlive() || caught.getLevel() != this.getLevel()) {
                 return 0;
             }
@@ -447,7 +447,7 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
             PlayerFishEvent event = new PlayerFishEvent(owner, this, dropped, PlayerFishState.CAUGHT_ITEM);
             event.setExperience(ThreadLocalRandom.current().nextInt(1, 7));
             this.server.getEventManager().fire(event);
-            if (event.isCancelled()) {
+            if (event.cancellation().isCancelled()) {
                 CloudEntity.remove(dropped, EntityRemoveCause.DISCARD);
                 return 0;
             }
@@ -461,7 +461,7 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
             damage = 1;
         } else {
             PlayerFishState state = this.isOnGround() ? PlayerFishState.IN_GROUND : PlayerFishState.REEL_IN;
-            if (fire(owner, state, null).isCancelled()) {
+            if (fire(owner, state, null).cancellation().isCancelled()) {
                 return 0;
             }
         }

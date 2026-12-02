@@ -379,7 +379,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
 
         FurnaceBurnEvent event = new FurnaceBurnEvent(this.getBlock(), fuel, ticks);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || !event.isBurning() || event.getBurnTime() <= 0
+        if (event.cancellation().isCancelled() || !event.isBurning() || event.getBurnTime() <= 0
                 || this.isClosed() || !this.isValid()
                 || !fuel.equals(this.getFuel())) {
             return;
@@ -415,7 +415,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     private void finishCooking(CloudCookingRecipe recipe, ItemStack ingredient) {
         FurnaceSmeltEvent event = new FurnaceSmeltEvent(this.getBlock(), ingredient.withCount(recipe.getInputCount()), recipe.getResult(), recipe);
         this.server.getEventManager().fire(event);
-        if (event.isCancelled() || this.isClosed() || !this.isValid() || !ingredient.equals(this.getSmelting()) || this.isOutputBlocked(event.getResult())) {
+        if (event.cancellation().isCancelled() || this.isClosed() || !this.isValid() || !ingredient.equals(this.getSmelting()) || this.isOutputBlocked(event.getResult())) {
             return;
         }
 

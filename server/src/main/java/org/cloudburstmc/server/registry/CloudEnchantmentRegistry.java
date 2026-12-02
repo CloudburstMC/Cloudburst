@@ -20,7 +20,7 @@ import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.server.enchantment.behavior.*;
 import org.cloudburstmc.server.enchantment.behavior.damage.EnchantmentDamageAll;
 import org.cloudburstmc.server.enchantment.behavior.damage.EnchantmentDamageArthropods;
-import org.cloudburstmc.server.enchantment.behavior.damage.EnchantmentDamageSmite;
+import org.cloudburstmc.server.enchantment.behavior.damage.TargetDamageBonus;
 import org.cloudburstmc.server.enchantment.behavior.protection.*;
 import org.cloudburstmc.server.enchantment.behavior.trident.EnchantmentTridentImpaling;
 
@@ -254,7 +254,7 @@ public class CloudEnchantmentRegistry implements EnchantmentRegistry {
         this.registerVanilla((short) 7, EnchantmentTypes.DEPTH_STRIDER, NoopEnchantmentBehavior.INSTANCE);
         this.registerVanilla((short) 8, EnchantmentTypes.AQUA_AFFINITY, NoopEnchantmentBehavior.INSTANCE);
         this.registerVanilla((short) 9, EnchantmentTypes.SHARPNESS, new EnchantmentDamageAll());
-        this.registerVanilla((short) 10, EnchantmentTypes.SMITE, new EnchantmentDamageSmite());
+        this.registerVanilla((short) 10, EnchantmentTypes.SMITE, new TargetDamageBonus(Entity::isUndead, 2.5f));
         this.registerVanilla((short) 11, EnchantmentTypes.BANE_OF_ARTHROPODS, new EnchantmentDamageArthropods());
         this.registerVanilla((short) 12, EnchantmentTypes.KNOCKBACK, new EnchantmentKnockback());
         this.registerVanilla((short) 13, EnchantmentTypes.FIRE_ASPECT, new EnchantmentFireAspect());

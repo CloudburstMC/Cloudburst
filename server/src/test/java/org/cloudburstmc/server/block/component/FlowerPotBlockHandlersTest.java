@@ -32,7 +32,7 @@ class FlowerPotBlockHandlersTest {
         ItemStack bush = ItemStack.from(BlockTypes.DEADBUSH.getDefaultState());
         ItemStack[] held = {bush};
         Player player = player(world, held, new ArrayList<>());
-        world.onEvent(PlayerFlowerPotManipulateEvent.class, event -> event.setCancelled(true));
+        world.onEvent(PlayerFlowerPotManipulateEvent.class, event -> event.cancellation().cancel());
 
         assertTrue(use(world, player, held[0]));
         assertSame(BlockStates.AIR, plant[0]);

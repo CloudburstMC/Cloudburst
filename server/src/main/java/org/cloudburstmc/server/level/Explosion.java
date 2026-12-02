@@ -72,7 +72,7 @@ public class Explosion {
         if (this.settings.blockInteraction() != ExplosionBlockInteraction.KEEP) {
             ExplosionEvent event = new ExplosionEvent(this.level, this.center, this.settings.sourceEntity(), this.settings.sourceBlock(), blocks, yield);
             this.level.getServer().getEventManager().fire(event);
-            blocksCancelled = event.isCancelled();
+            blocksCancelled = event.cancellation().isCancelled();
             if (!blocksCancelled) {
                 this.destroyBlocks(event.getBlocks(), event.getYield());
             }
@@ -290,7 +290,7 @@ public class Explosion {
             if (at != null && below != null && at.getState() == BlockStates.AIR && at.getSecondaryState() == BlockStates.AIR && below.getState().isSolid()) {
                 BlockIgniteEvent event = new BlockIgniteEvent(at, BlockIgniteCause.EXPLOSION, this.settings.sourceEntity(), this.settings.sourceBlock());
                 this.level.getServer().getEventManager().fire(event);
-                if (event.isCancelled()) {
+                if (event.cancellation().isCancelled()) {
                     continue;
                 }
 

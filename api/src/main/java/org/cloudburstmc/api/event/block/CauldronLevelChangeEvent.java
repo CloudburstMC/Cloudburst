@@ -5,7 +5,6 @@ import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.blockentity.CauldronContents;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.event.Cancellable;
 
 import java.util.Objects;
 
@@ -13,7 +12,7 @@ import java.util.Objects;
  * Called before gameplay changes a cauldron's liquid, fill level, potion or dye.
  * Cancellation also prevents the associated item exchange or extinguishing action.
  */
-public class CauldronLevelChangeEvent extends BlockEvent implements Cancellable {
+public class CauldronLevelChangeEvent extends CancellableBlockEvent {
 
     private final @Nullable Entity entity;
     private final CauldronChangeReason reason;

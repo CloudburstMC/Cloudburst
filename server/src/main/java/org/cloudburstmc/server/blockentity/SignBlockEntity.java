@@ -96,7 +96,7 @@ public class SignBlockEntity extends BaseBlockEntity implements Sign {
         SignChangeEvent event = new SignChangeEvent(this.getBlock(), player, text);
 
         if (!tag.containsKey("TextOwner") || !Objects.equals(player.getXuid(), tag.getString("TextOwner"))) {
-            event.setCancelled();
+            event.cancellation().cancel();
         }
 
         if (player.isRemoveFormat()) {
@@ -108,7 +108,7 @@ public class SignBlockEntity extends BaseBlockEntity implements Sign {
 
         this.server.getEventManager().fire(event);
 
-        if (!event.isCancelled()) {
+        if (!event.cancellation().isCancelled()) {
             this.setText(event.getLines());
             return true;
         }
