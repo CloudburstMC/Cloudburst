@@ -42,7 +42,7 @@ public class TimeCommand extends AdvertisedCommand {
     );
 
     private static final CommandNetworkData NETWORK_DATA = new CommandNetworkData(
-            Set.of(), CommandPermission.GAME_DIRECTORS,
+            Set.of(), CommandPermission.ANY,
             Map.of(
                     "add", new CommandNetworkData.LiteralParameter("mode", "TimeModeAdd"),
                     "set", new CommandNetworkData.LiteralParameter("mode", "TimeModeSet"),

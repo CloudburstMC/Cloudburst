@@ -13,11 +13,12 @@ import org.cloudburstmc.api.level.Difficulty;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.command.AdvertisedCommand;
 import org.cloudburstmc.server.command.CommandUtils;
+import org.cloudburstmc.server.command.network.CommandNetworkData;
 
 public class DifficultyCommand extends AdvertisedCommand {
 
     public DifficultyCommand() {
-        super("difficulty", "commands.difficulty.description", GamemodeCommand.NETWORK_DATA,
+        super("difficulty", "commands.difficulty.description", CommandNetworkData.DEFAULT,
                 "cloudburst.command.difficulty");
     }
 

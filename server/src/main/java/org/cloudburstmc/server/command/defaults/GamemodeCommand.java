@@ -12,7 +12,6 @@ import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
 import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.event.player.PlayerGameModeChangeCause;
 import org.cloudburstmc.api.player.GameMode;
-import org.cloudburstmc.protocol.bedrock.data.command.CommandPermission;
 import org.cloudburstmc.server.command.AdvertisedCommand;
 import org.cloudburstmc.server.command.CommandUtils;
 import org.cloudburstmc.server.command.argument.GameModeArguments;
@@ -20,15 +19,11 @@ import org.cloudburstmc.server.command.network.CommandNetworkData;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 public class GamemodeCommand extends AdvertisedCommand {
 
-    static final CommandNetworkData NETWORK_DATA = new CommandNetworkData(Set.of(), CommandPermission.GAME_DIRECTORS, Map.of());
-
     public GamemodeCommand() {
-        super("gamemode", "commands.gamemode.description", NETWORK_DATA, "cloudburst.command.gamemode");
+        super("gamemode", "commands.gamemode.description", CommandNetworkData.DEFAULT, "cloudburst.command.gamemode");
     }
 
     @Override

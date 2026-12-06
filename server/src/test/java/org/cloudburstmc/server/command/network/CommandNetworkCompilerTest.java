@@ -21,6 +21,7 @@ import org.cloudburstmc.api.registry.KeyedRegistry;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.protocol.bedrock.data.command.*;
 import org.cloudburstmc.server.command.CommandTreeValidator;
+import org.cloudburstmc.server.command.defaults.ClearCommand;
 import org.cloudburstmc.server.command.defaults.GameruleCommand;
 import org.cloudburstmc.server.command.defaults.GiveCommand;
 import org.cloudburstmc.server.command.defaults.TimeCommand;
@@ -239,6 +240,28 @@ class CommandNetworkCompilerTest {
     }
 
     @Test
+    void representsClearAsOneVanillaOverload() {
+        CloudCommandRegistry commandRegistry = new CloudCommandRegistry(BlockTestRegistry.get());
+        ClearCommand command = new ClearCommand();
+        LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal("clear");
+        command.configure(builder, "clear", commandRegistry.arguments());
+
+        List<CommandOverloadData> overloads = CommandNetworkCompiler.compileOverloads(builder.build(), source(), command.networkData());
+
+        assertEquals(1, overloads.size());
+        assertEquals(CommandPermission.ANY, command.networkData().permission());
+        CommandParamData[] parameters = overloads.getFirst().getOverloads();
+        assertEquals(List.of("player", "itemName", "data", "maxCount"),
+                Arrays.stream(parameters).map(CommandParamData::getName).toList());
+        assertEquals("Item", parameters[1].getEnumData().getName());
+        assertEquals(CommandParam.INT, parameters[2].getType());
+        assertEquals(CommandParam.INT, parameters[3].getType());
+        for (CommandParamData parameter : parameters) {
+            assertTrue(parameter.isOptional());
+        }
+    }
+
+    @Test
     void advertisesTimeOverloadsInClientOrder() {
         CloudCommandRegistry registry = new CloudCommandRegistry(BlockTestRegistry.get());
         TimeCommand command = new TimeCommand();
@@ -250,7 +273,7 @@ class CommandNetworkCompilerTest {
         List<CommandOverloadData> overloads =
                 CommandNetworkCompiler.compileOverloads(root, source(), command.networkData());
         assertEquals(12, overloads.size());
-        assertEquals(CommandPermission.GAME_DIRECTORS, command.networkData().permission());
+        assertEquals(CommandPermission.ANY, command.networkData().permission());
         assertTrue(command.networkData().flags().isEmpty());
 
         List<String> modes = List.of("add", "set", "set", "query", "pause", "resume");

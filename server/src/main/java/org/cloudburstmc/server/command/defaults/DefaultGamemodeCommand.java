@@ -11,12 +11,13 @@ import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.server.command.AdvertisedCommand;
 import org.cloudburstmc.server.command.argument.GameModeArguments;
+import org.cloudburstmc.server.command.network.CommandNetworkData;
 
 
 public class DefaultGamemodeCommand extends AdvertisedCommand {
 
     public DefaultGamemodeCommand() {
-        super("defaultgamemode", "commands.defaultgamemode.description", GamemodeCommand.NETWORK_DATA, "cloudburst.command.defaultgamemode");
+        super("defaultgamemode", "commands.defaultgamemode.description", CommandNetworkData.DEFAULT, "cloudburst.command.defaultgamemode");
     }
 
     @Override

@@ -373,6 +373,7 @@ public class CloudCommandRegistry implements Commands {
         this.registerInternal(new BanCommand());
         this.registerInternal(new BanIpCommand());
         this.registerInternal(new BanListCommand());
+        this.registerInternal(new ClearCommand());
         this.registerInternal(new DefaultGamemodeCommand());
         this.registerInternal(new DeopCommand());
         this.registerInternal(new DifficultyCommand());

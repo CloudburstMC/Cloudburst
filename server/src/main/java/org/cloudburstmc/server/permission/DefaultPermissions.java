@@ -74,6 +74,7 @@ public class DefaultPermissions {
         definitions.add(new Permission(ROOT + ".command.me", "Allows the user to perform a chat action", PermissionDefault.EVERYONE), commands);
         definitions.add(new Permission(ROOT + ".command.tell", "Allows the user to privately message another player", PermissionDefault.EVERYONE), commands);
         definitions.add(new Permission(ROOT + ".command.say", "Allows the user to talk as the console", PermissionDefault.OPERATORS), commands);
+        definitions.add(new Permission(ROOT + ".command.clear", "Allows the user to clear items from player inventories", PermissionDefault.OPERATORS), commands);
         definitions.add(new Permission(ROOT + ".command.give", "Allows the user to give items to players", PermissionDefault.OPERATORS), commands);
         definitions.add(new Permission(ROOT + ".command.effect", "Allows the user to give/take potion effects", PermissionDefault.OPERATORS), commands);
         definitions.add(new Permission(ROOT + ".command.particle", "Allows the user to create particle effects", PermissionDefault.OPERATORS), commands);
