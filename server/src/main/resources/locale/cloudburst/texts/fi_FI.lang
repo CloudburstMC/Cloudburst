@@ -5,12 +5,10 @@
 #
 
 cloudburst.language.selected=Valittiin %1$2s oletuskieleksi.
-
 cloudburst.data.playerNotFound=Pelaajatietoja ei löytynyt pelaajalle "%1$2s", luodaan uusi profiili
 cloudburst.data.playerCorrupted=Vioittunut data löytyi pelaajalle "%1$2s", luodaan uusi profiili
 cloudburst.data.playerOld=Vanhat pelaajatiedot löytyi pelaajalle "%1$2s", päivitetään profiilia
 cloudburst.data.saveError=Ei voida tallentaa pelaajaa "%1$2s": %2$2s
-
 cloudburst.level.notFound=Maailmaa "%1$2s" ei löydy
 cloudburst.level.loadError=Ei voida ladata maailmaa '%1$2s': %2$2s
 cloudburst.level.generationError=Ei voida generoida maailmaa '%1$2s': %2$2s
@@ -21,13 +19,12 @@ cloudburst.level.defaultError=Oletusmaailmaa ei ole ladattu
 cloudburst.level.preparing=Valmistellaan maailmaa "%1$2s"
 cloudburst.level.unloading=Suljetaan maailmaa "%1$2s"
 cloudburst.level.updating=Maailmalle "%1$2s" löytyi vanhentuneet tiedot, muunnetaan formaattia
-
 cloudburst.server.start=Käynnistetään Minecraft: Bedrock Edition -palvelimen versio %1$2s
 cloudburst.server.networkError=[Network] Pysäytettiin liittymä %1$2s: %2$2s
 cloudburst.server.networkStart=Avataan palvelin osoitteessa %1$2s:%2$2s
 cloudburst.server.info=Tämä pälvelin käyttää %1$2s versiota %2$2s "%3$2s" (API %4$2s)
 cloudburst.server.info.extended=Tämä palvelin käyttää %1$2s%2$2s API versiolla %3$2s Minecraft: Bedrock Edition versiolle %4$2s (protokollaversio %5$2s)
-cloudburst.server.license=%1$2s jaetaan GPL-lisenssin alaisena
+cloudburst.server.license=%1$s jaetaan LGPL-3.0-or-later-lisenssillä
 cloudburst.server.tickOverload=Ei pysy mukana! Onko palvelin ylikuormitettu?
 cloudburst.server.startFinished=Valmis (%1$2ss)! Kirjoita "help" tai "?" saadaksesi apua
 cloudburst.server.defaultGameMode=Oletuspelitila: %1$2s
@@ -40,24 +37,19 @@ cloudburst.server.upnp.unavailable=UPnP on käytössä, mutta UPnP yhdyskäytäv
 cloudburst.server.upnp.success=UDP-portti %1$2s uudelleenohjattu onnistuneesti UPnP:llä.
 cloudburst.server.upnp.fail=UDP-portin %1$2s uudelleenohjaus UPnP:llä epäonnistui.
 cloudburst.server.upnp.closed=UDP-portin %1$2s uudelleenohjaus poistettiin käyttäen UPnP:tä.
-
 cloudburst.command.alias.illegal=Aliasta %1$2s ei voida rekisteröidä, koska se sisältää kiellettyjä merkkejä
 cloudburst.command.alias.notFound=Aliasta %1$2s ei voida rekisteröidä, koska se sisältää komentoja, joita ei ole olemassa: %2$2s
 cloudburst.command.exception=Käsittelemätön virhe suorittaessa komentoa '%1$2s' paikassa %2$2s: %3$2s
-
 cloudburst.command.version.description=Näytä palvelimen versio mukaan lukien kaikki käytössä olevat lisäosat
 cloudburst.command.version.usage=/version [lisäosan nimi]
 cloudburst.command.version.server=Tämä palvelin käyttää %1$2s versiota %2$2s (MC: %3$2s) (API-versio %4$2s)
 cloudburst.command.version.plugin=%1$2s versio %1$2s
 cloudburst.command.version.noSuchPlugin=Tämän nimistä lisäosaa ei löytynyt. Käytä /plugins -komentoa saadaksesi listan lisäosista.
-
 cloudburst.command.plugins.description=Näytä lista käytössä olevista lisäosista
 cloudburst.command.plugins.success=Lisäosat (%1$2s): %2$2s
 cloudburst.command.plugins.usage=/plugins
-
 cloudburst.command.status.description=Tietoa palvelimen suorituskyvystä
 cloudburst.command.status.usage=/status
-
 cloudburst.command.timings.description=Tallenna ajoitukset saadaksesi tietoa palvelimen suorituskyvystä
 cloudburst.command.timings.usage=/timings <reset|report/paste|on|off|verbon|verboff>
 cloudburst.command.timings.enable=Ajoitukset otettu käyttöön ja nollattu
@@ -73,23 +65,18 @@ cloudburst.command.timings.reportError=Virhe liittäessä raporttia, katso lisä
 cloudburst.command.timings.timingsLocation=Näytä ajoitusraportti: %1$2s
 cloudburst.command.timings.timingsResponse=Ajoitusten vastaus: %1$2s
 cloudburst.command.timings.timingsWrite=Ajoitukset tallennettiin paikkaan %1$2s
-
 cloudburst.crash.create=Peruuttamaton virhe on tapahtunut ja palvelin on kaatunut. Luodaan kaatumisvedosta
 cloudburst.crash.error=Kaatumisvedoksen luonti epäonnistui: %1$2s
 cloudburst.crash.submit=Lähetä tiedosto "%1$2s" Crash Archiveen ja lähetä linkki Bug Reporting-sivulle. Anna niin paljon tietoa kuin mahdollista.
 cloudburst.crash.archive=Kaatumisvedos on automaattisesti lähetetty Crash Archiveen. Voit tarkastella sitä osoitteessa %1$2s tai käyttää tunnusta #%2$2s.
-
 cloudburst.debug.enable=LevelDB tuki aktivoitu
-
 cloudburst.bugreport.create=Virhe on havaittu, luodaan virheraporttia.
 cloudburst.bugreport.error=Virheraportin luonti epäonnistui: %1$2s
 cloudburst.bugreport.archive=Virheraportti luotu: %1$2s
-
 cloudburst.player.invalidMove=%1$2s liikkui virheellisesti!
 cloudburst.player.logIn=%1$2s[%2$2s] kirjautui sisään olennon tunnuksella %3$2s paikassa ([%4$2s]%5$2s, %6$2s, %7$2s)
 cloudburst.player.logOut=%1$2s[%2$2s] kirjautui ulos: %3$2s
 cloudburst.player.invalidEntity=%1$2s yritti vahingoittaa virheellistä olentoa
-
 cloudburst.plugin.load=Ladataan %1$2s
 cloudburst.plugin.enable=Otetaan käyttöön %1$2s
 cloudburst.plugin.disable=Poistetaan käytöstä %1$2s
@@ -106,7 +93,6 @@ cloudburst.plugin.commandError=Ei voitu ladata komentoa %1$2s lisäosalle %2$2s
 cloudburst.plugin.aliasError=Ei voitu ladata aliasta %1$2s lisäosalle %2$2s
 cloudburst.plugin.deprecatedEvent=Lisäosa '%1$2s' on rekisteröinyt kuuntelijan '%2$2s' paikassa '%3$2s' mutta tapahtuma on vanhentunut.
 cloudburst.plugin.eventError=Tapahtumaa '%1$2s' ei voida suorittaa lisäosalle '%2$2s': %3$2s paikassa %4$2s
-
 cloudburst.resources.invalid-path=Resurssipaketin polku '%1$2s' on olemassa ja se ei ole hakemisto
 cloudburst.resources.unknown-format=Ei voida ladata '%1$2s', koska formaattia ei tunnisteta
 cloudburst.resources.fail=Ei voida ladata '%1$2s': %2$2s
@@ -114,3 +100,9 @@ cloudburst.resources.success=Ladattiin onnistuneesti %1$2s resurssipakettia
 cloudburst.resources.zip.not-found=Tiedostoa '%1$2s' ei löydy
 cloudburst.resources.zip.no-manifest='manifest.json' ei löytynyt
 cloudburst.resources.zip.invalid-manifest='manifest.json' on virheellinen tai puutteellinen
+cloudburst.command.clear.success.single=Poistettiin %1$2s esinettä pelaajalta %2$2s
+cloudburst.command.clear.test.multiple=Löydettiin %1$2s vastaavaa esinettä %2$2s pelaajalta
+cloudburst.command.clear.failed.single=Esineitä ei löytynyt pelaajalta %1$2s
+cloudburst.command.clear.success.multiple=Poistettiin %1$2s esinettä %2$2s pelaajalta
+cloudburst.command.clear.failed.multiple=Esineitä ei löytynyt %1$2s pelaajalta
+cloudburst.command.clear.test.single=Löydettiin %1$2s vastaavaa esinettä pelaajalta %2$2s
