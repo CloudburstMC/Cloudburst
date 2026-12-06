@@ -1,31 +1,25 @@
-#X-Generator: crowdin.com
-# Localizations for Cloudburst
-#
-# These are custom localizations that need to be converted before being sent or used in the console.
-#
-
-cloudburst.language.selected=Selected %1$2s as the default locale.
+cloudburst.command.clear.failed.multiple=No se encontraron objetos en %1$2s jugadores
+cloudburst.command.clear.failed.single=No se encontraron objetos en el jugador %1$2s
+cloudburst.command.clear.success.multiple=Se eliminaron %1$2s objeto(s) de %2$2s jugadores
+cloudburst.command.clear.success.single=Se eliminaron %1$2s objeto(s) del jugador %2$2s
+cloudburst.command.clear.test.multiple=Se encontraron %1$2s objeto(s) coincidente(s) en %2$2s jugadores
+cloudburst.command.clear.test.single=Se encontraron %1$2s objeto(s) coincidente(s) en el jugador %2$2s
+cloudburst.command.exception=Unhandled exception executing command '%1$2s' in %2$2s: %3$2s
+cloudburst.command.plugins.description=Gets a list of plugins running on the server
+cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
+cloudburst.command.version.description=Gets the version of this server including any plugins in use
+cloudburst.command.version.noSuchPlugin=This server is not running any plugin by that name. Use /plugins to get a list of plugins.
+cloudburst.command.version.plugin=%1$2s running version %1$2s
 cloudburst.data.playerNotFound=Player data not found for "%1$2s", creating new profile
+cloudburst.language.selected=Selected %1$2s as the default locale.
 cloudburst.level.defaultError=No default level has been loaded
-cloudburst.server.start=Starting Minecraft: Bedrock Edition server version %1$2s
-cloudburst.server.networkStart=Opening server on %1$2s:%2$2s
+cloudburst.player.invalidEntity=%1$2s tried to attack an invalid entity
+cloudburst.player.logIn=%1$2s[%2$2s] logged in with entity id %3$2s at ([%4$2s]%5$2s, %6$2s, %7$2s)
+cloudburst.player.logOut=%1$2s[%2$2s] logged out due to %3$2s
+cloudburst.server.defaultGameMode=Default game type: %1$2s
 cloudburst.server.info=This server is running %1$2s version %2$2s "%3$2s" (API %4$2s)
 cloudburst.server.info.extended=This server is running %1$2s %2$2s implementing API version %3$2s for Minecraft: Bedrock Edition %4$2s (protocol version %5$2s)
 cloudburst.server.license=%1$s se distribuye bajo la licencia LGPL-3.0-or-later
+cloudburst.server.networkStart=Opening server on %1$2s:%2$2s
+cloudburst.server.start=Starting Minecraft: Bedrock Edition server version %1$2s
 cloudburst.server.startFinished=Done (%1$2ss)! For help, type "help" or "?"
-cloudburst.server.defaultGameMode=Default game type: %1$2s
-cloudburst.command.exception=Unhandled exception executing command '%1$2s' in %2$2s: %3$2s
-cloudburst.command.version.description=Gets the version of this server including any plugins in use
-cloudburst.command.version.plugin=%1$2s running version %1$2s
-cloudburst.command.version.noSuchPlugin=This server is not running any plugin by that name. Use /plugins to get a list of plugins.
-cloudburst.command.plugins.description=Gets a list of plugins running on the server
-cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
-cloudburst.player.logIn=%1$2s[%2$2s] logged in with entity id %3$2s at ([%4$2s]%5$2s, %6$2s, %7$2s)
-cloudburst.player.logOut=%1$2s[%2$2s] logged out due to %3$2s
-cloudburst.player.invalidEntity=%1$2s tried to attack an invalid entity
-cloudburst.command.clear.failed.single=No se encontraron objetos en el jugador %1$2s
-cloudburst.command.clear.success.single=Se eliminaron %1$2s objeto(s) del jugador %2$2s
-cloudburst.command.clear.test.multiple=Se encontraron %1$2s objeto(s) coincidente(s) en %2$2s jugadores
-cloudburst.command.clear.success.multiple=Se eliminaron %1$2s objeto(s) de %2$2s jugadores
-cloudburst.command.clear.failed.multiple=No se encontraron objetos en %1$2s jugadores
-cloudburst.command.clear.test.single=Se encontraron %1$2s objeto(s) coincidente(s) en el jugador %2$2s

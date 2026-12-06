@@ -1,31 +1,25 @@
-#X-Generator: crowdin.com
-# Localizations for Cloudburst
-#
-# These are custom localizations that need to be converted before being sent or used in the console.
-#
-
-cloudburst.language.selected=Выбран %1$2s как язык по умолчанию.
+cloudburst.command.clear.failed.multiple=Предметы не найдены у игроков (%1$2s)
+cloudburst.command.clear.failed.single=Предметы не найдены у игрока %1$2s
+cloudburst.command.clear.success.multiple=Удалено предметов: %1$2s (игроков: %2$2s)
+cloudburst.command.clear.success.single=Удалено предметов у игрока %2$2s: %1$2s
+cloudburst.command.clear.test.multiple=Найдено подходящих предметов: %1$2s (игроков: %2$2s)
+cloudburst.command.clear.test.single=Найдено подходящих предметов у игрока %2$2s: %1$2s
+cloudburst.command.exception=Необработанное исключение при выполнение команды '%1$2s' в %2$2s: %3$2s
+cloudburst.command.plugins.description=Выводит список плагинов на этом сервере
+cloudburst.command.plugins.success=Плагины (%1$2s): %2$2s
+cloudburst.command.version.description=Выводит версию сервера, включая любые плагины
+cloudburst.command.version.noSuchPlugin=На этом сервере нет плагина с таким названием. Используйте /plugins для получения списка всех плагинов.
+cloudburst.command.version.plugin=%1$2s работает на версии %1$2s
 cloudburst.data.playerNotFound=Данные игрока "%1$2s" не найдены, создание нового профиля
+cloudburst.language.selected=Выбран %1$2s как язык по умолчанию.
 cloudburst.level.defaultError=Уровень по умолчанию не был загружен
-cloudburst.server.start=Запуск Minecraft: Bedrock Edition сервера версии %1$2s
-cloudburst.server.networkStart=Открытие сервера на %1$2s:%2$2s
+cloudburst.player.invalidEntity=%1$2s попытался атаковать некорректную сущность
+cloudburst.player.logIn=%1$2s[%2$2s] вошёл с идентификатором существа %3$2s на ([%4$2s]%5$2s, %6$2s, %7$2s)
+cloudburst.player.logOut=%1$2s[%2$2s] вышел по причине %3$2s
+cloudburst.server.defaultGameMode=Режим игры по умолчанию: %1$2s
 cloudburst.server.info=На этом сервере %1$2s версии %2$2s "%3$2s" (API %4$2s)
 cloudburst.server.info.extended=Этот сервер работает на %1$2s %2$2s версии API %3$2s для Minecraft: Bedrock Edition %4$2s (версия протокола %5$2s)
 cloudburst.server.license=%1$s распространяется по лицензии LGPL-3.0-or-later
+cloudburst.server.networkStart=Открытие сервера на %1$2s:%2$2s
+cloudburst.server.start=Запуск Minecraft: Bedrock Edition сервера версии %1$2s
 cloudburst.server.startFinished=Выполнено (%1$2s)! Для получения помощи, используйте команду "help" или "?"
-cloudburst.server.defaultGameMode=Режим игры по умолчанию: %1$2s
-cloudburst.command.exception=Необработанное исключение при выполнение команды '%1$2s' в %2$2s: %3$2s
-cloudburst.command.version.description=Выводит версию сервера, включая любые плагины
-cloudburst.command.version.plugin=%1$2s работает на версии %1$2s
-cloudburst.command.version.noSuchPlugin=На этом сервере нет плагина с таким названием. Используйте /plugins для получения списка всех плагинов.
-cloudburst.command.plugins.description=Выводит список плагинов на этом сервере
-cloudburst.command.plugins.success=Плагины (%1$2s): %2$2s
-cloudburst.player.logIn=%1$2s[%2$2s] вошёл с идентификатором существа %3$2s на ([%4$2s]%5$2s, %6$2s, %7$2s)
-cloudburst.player.logOut=%1$2s[%2$2s] вышел по причине %3$2s
-cloudburst.player.invalidEntity=%1$2s попытался атаковать некорректную сущность
-cloudburst.command.clear.failed.single=Предметы не найдены у игрока %1$2s
-cloudburst.command.clear.test.multiple=Найдено подходящих предметов: %1$2s (игроков: %2$2s)
-cloudburst.command.clear.failed.multiple=Предметы не найдены у игроков (%1$2s)
-cloudburst.command.clear.success.multiple=Удалено предметов: %1$2s (игроков: %2$2s)
-cloudburst.command.clear.success.single=Удалено предметов у игрока %2$2s: %1$2s
-cloudburst.command.clear.test.single=Найдено подходящих предметов у игрока %2$2s: %1$2s

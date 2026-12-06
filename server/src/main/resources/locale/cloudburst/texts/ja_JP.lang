@@ -1,31 +1,25 @@
-#X-Generator: crowdin.com
-# Localizations for Cloudburst
-#
-# These are custom localizations that need to be converted before being sent or used in the console.
-#
-
-cloudburst.language.selected=言語の初期値を %1$2s に設定しました。
+cloudburst.command.clear.failed.multiple=%1$2s 人のプレイヤーからアイテムが見つかりませんでした
+cloudburst.command.clear.failed.single=プレイヤー %1$2s からアイテムが見つかりませんでした
+cloudburst.command.clear.success.multiple=%2$2s 人のプレイヤーから %1$2s 個のアイテムを削除しました
+cloudburst.command.clear.success.single=プレイヤー %2$2s から %1$2s 個のアイテムを削除しました
+cloudburst.command.clear.test.multiple=%2$2s 人のプレイヤーに一致するアイテムが %1$2s 個見つかりました
+cloudburst.command.clear.test.single=プレイヤー %2$2s に一致するアイテムが %1$2s 個見つかりました
+cloudburst.command.exception=コマンド '%1$2s' を '%2$2s:%3$2s' で実行中に未処理の例外が発生しました。
+cloudburst.command.plugins.description=サーバー上で実行されているプラグインの一覧を取得します。
+cloudburst.command.plugins.success=プラグイン(%1$2s): %2$2s
+cloudburst.command.version.description=使用中の全てのプラグインを含むサーバーのバージョンを取得します。
+cloudburst.command.version.noSuchPlugin=このサーバーはその名前のプラグインは実行していません。/plugins を使用してプラグインの一覧を取得してください。
+cloudburst.command.version.plugin=%1$2s はバージョン %1$2s で動作しています。
 cloudburst.data.playerNotFound="%1$2s"のプレイヤーデータが見つかりませんでした。新しいプロファイルを作成します。
+cloudburst.language.selected=言語の初期値を %1$2s に設定しました。
 cloudburst.level.defaultError=初期値のワールドが読み込まれませんでした。
-cloudburst.server.start=Minecraft: Bedrock Edition サーバー (ver. %1$2s) を起動しています。
-cloudburst.server.networkStart=%1$2s:%2$2s でサーバーを開放しています。
+cloudburst.player.invalidEntity=%1$2s が無効なエンティティを攻撃しようとしました。
+cloudburst.player.logIn=%1$2s [%2$2s] がエンティティ Id %3$2s として ([%4$2s]%5$2s、%6$2s、%7$2s) にログインしました。
+cloudburst.player.logOut=%1$2s[%2$2s] が %3$2s によってログアウトされました。
+cloudburst.server.defaultGameMode=ゲームモードの初期値: %1$2s
 cloudburst.server.info=このサーバーは %1$2s バージョン %2$2s「%3$2s」(API %4$2s) を実行しています。
 cloudburst.server.info.extended=このサーバーは Minecraft: Bedrock Edition %4$2s (プロトコルバージョン %5$2s) 用APIバージョン %3$2s を実装する %1$2s %2$2s を実行しています。
 cloudburst.server.license=%1$s は LGPL-3.0-or-later ライセンスの下で配布されています
+cloudburst.server.networkStart=%1$2s:%2$2s でサーバーを開放しています。
+cloudburst.server.start=Minecraft: Bedrock Edition サーバー (ver. %1$2s) を起動しています。
 cloudburst.server.startFinished=完了 (%1$2s 秒)! ヘルプを表示するには "help" または "?" を実行してください。
-cloudburst.server.defaultGameMode=ゲームモードの初期値: %1$2s
-cloudburst.command.exception=コマンド '%1$2s' を '%2$2s:%3$2s' で実行中に未処理の例外が発生しました。
-cloudburst.command.version.description=使用中の全てのプラグインを含むサーバーのバージョンを取得します。
-cloudburst.command.version.plugin=%1$2s はバージョン %1$2s で動作しています。
-cloudburst.command.version.noSuchPlugin=このサーバーはその名前のプラグインは実行していません。/plugins を使用してプラグインの一覧を取得してください。
-cloudburst.command.plugins.description=サーバー上で実行されているプラグインの一覧を取得します。
-cloudburst.command.plugins.success=プラグイン(%1$2s): %2$2s
-cloudburst.player.logIn=%1$2s [%2$2s] がエンティティ Id %3$2s として ([%4$2s]%5$2s、%6$2s、%7$2s) にログインしました。
-cloudburst.player.logOut=%1$2s[%2$2s] が %3$2s によってログアウトされました。
-cloudburst.player.invalidEntity=%1$2s が無効なエンティティを攻撃しようとしました。
-cloudburst.command.clear.success.multiple=%2$2s 人のプレイヤーから %1$2s 個のアイテムを削除しました
-cloudburst.command.clear.test.multiple=%2$2s 人のプレイヤーに一致するアイテムが %1$2s 個見つかりました
-cloudburst.command.clear.failed.multiple=%1$2s 人のプレイヤーからアイテムが見つかりませんでした
-cloudburst.command.clear.failed.single=プレイヤー %1$2s からアイテムが見つかりませんでした
-cloudburst.command.clear.success.single=プレイヤー %2$2s から %1$2s 個のアイテムを削除しました
-cloudburst.command.clear.test.single=プレイヤー %2$2s に一致するアイテムが %1$2s 個見つかりました

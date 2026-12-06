@@ -1,31 +1,25 @@
-#X-Generator: crowdin.com
-# Localizations for Cloudburst
-#
-# These are custom localizations that need to be converted before being sent or used in the console.
-#
-
-cloudburst.language.selected=%1$2s sélectionné en tant que langage par défaut.
+cloudburst.command.clear.failed.multiple=Aucun objet n'a été trouvé sur %1$2s joueurs
+cloudburst.command.clear.failed.single=Aucun objet n'a été trouvé sur le joueur %1$2s
+cloudburst.command.clear.success.multiple=%1$2s objet(s) retiré(s) de %2$2s joueurs
+cloudburst.command.clear.success.single=%1$2s objet(s) retiré(s) du joueur %2$2s
+cloudburst.command.clear.test.multiple=%1$2s objet(s) correspondant(s) trouvé(s) sur %2$2s joueurs
+cloudburst.command.clear.test.single=%1$2s objet(s) correspondant(s) trouvé(s) sur le joueur %2$2s
+cloudburst.command.exception=Commande d'exécution d'exception non gérée '%1$2s' dans %2$2s: %3$2s
+cloudburst.command.plugins.description=Obtenir une liste de plugins en cours d'exécution sur le serveur
+cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
+cloudburst.command.version.description=Obtient la version du serveur incluant les plugins utilisés
+cloudburst.command.version.noSuchPlugin=Plugin inexistant. Utilisez /plugins pour obtenir la liste de plugins.
+cloudburst.command.version.plugin=%1$2s tourne sur la version %1$2s
 cloudburst.data.playerNotFound=Données de joueur non trouvées pour "%1$2s", création d'un nouveau profil
+cloudburst.language.selected=%1$2s sélectionné en tant que langage par défaut.
 cloudburst.level.defaultError=Aucun niveau par défaut n'a été chargé
-cloudburst.server.start=Démarrage du serveur Minecraft Bedrock Edition version "%1$2s"
-cloudburst.server.networkStart=Ouverture du serveur sur "%1$2s" : "%2$2s"
+cloudburst.player.invalidEntity=%1$2s a essayé d'attaquer une entité invalide
+cloudburst.player.logIn=%1$2s[%2$2s] est connecté avec comme identifiant d'entité %3$2s à ([%4$2s]%5$2s, %6$2s, %7$2s)
+cloudburst.player.logOut=%1$2s[%2$2s] déconnecté en raison de %3$2s
+cloudburst.server.defaultGameMode=Mode de jeu par défaut : %1$2s
 cloudburst.server.info=Ce serveur utilise "%1$2s" version "%2$2s" "%3$2s" (API "%4$2s")
 cloudburst.server.info.extended=Ce serveur tourne sur %1$2s%2$2s avec l'implémentation de l'API version %3$2s pour Minecraft: Bedrock Edition %4$2s (version du protocole: %5$2s)
 cloudburst.server.license=%1$s est distribué sous la licence LGPL-3.0-or-later
+cloudburst.server.networkStart=Ouverture du serveur sur "%1$2s" : "%2$2s"
+cloudburst.server.start=Démarrage du serveur Minecraft Bedrock Edition version "%1$2s"
 cloudburst.server.startFinished=Terminé (%1$2ss) ! Pour obtenir de l'aide, tapez "help" ou "?"
-cloudburst.server.defaultGameMode=Mode de jeu par défaut : %1$2s
-cloudburst.command.exception=Commande d'exécution d'exception non gérée '%1$2s' dans %2$2s: %3$2s
-cloudburst.command.version.description=Obtient la version du serveur incluant les plugins utilisés
-cloudburst.command.version.plugin=%1$2s tourne sur la version %1$2s
-cloudburst.command.version.noSuchPlugin=Plugin inexistant. Utilisez /plugins pour obtenir la liste de plugins.
-cloudburst.command.plugins.description=Obtenir une liste de plugins en cours d'exécution sur le serveur
-cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
-cloudburst.player.logIn=%1$2s[%2$2s] est connecté avec comme identifiant d'entité %3$2s à ([%4$2s]%5$2s, %6$2s, %7$2s)
-cloudburst.player.logOut=%1$2s[%2$2s] déconnecté en raison de %3$2s
-cloudburst.player.invalidEntity=%1$2s a essayé d'attaquer une entité invalide
-cloudburst.command.clear.success.multiple=%1$2s objet(s) retiré(s) de %2$2s joueurs
-cloudburst.command.clear.test.multiple=%1$2s objet(s) correspondant(s) trouvé(s) sur %2$2s joueurs
-cloudburst.command.clear.failed.single=Aucun objet n'a été trouvé sur le joueur %1$2s
-cloudburst.command.clear.success.single=%1$2s objet(s) retiré(s) du joueur %2$2s
-cloudburst.command.clear.failed.multiple=Aucun objet n'a été trouvé sur %1$2s joueurs
-cloudburst.command.clear.test.single=%1$2s objet(s) correspondant(s) trouvé(s) sur le joueur %2$2s

@@ -1,31 +1,25 @@
-#X-Generator: crowdin.com
-# Localizations for Cloudburst
-#
-# These are custom localizations that need to be converted before being sent or used in the console.
-#
-
-cloudburst.language.selected=%1$2s varsayılan dil olarak seçildi.
+cloudburst.command.clear.failed.multiple=%1$2s oyuncuda hiç eşya bulunamadı
+cloudburst.command.clear.failed.single=%1$2s adlı oyuncuda hiç eşya bulunamadı
+cloudburst.command.clear.success.multiple=%2$2s oyuncudan %1$2s eşya kaldırıldı
+cloudburst.command.clear.success.single=%2$2s adlı oyuncudan %1$2s eşya kaldırıldı
+cloudburst.command.clear.test.multiple=%2$2s oyuncuda eşleşen %1$2s eşya bulundu
+cloudburst.command.clear.test.single=%2$2s adlı oyuncuda eşleşen %1$2s eşya bulundu
+cloudburst.command.exception='%1$2s' Komutu %2$2s içinde çalıştırılırken işlenmeyen hata: %3$2s
+cloudburst.command.plugins.description=Sunucuda çalışan eklentilerin bir listesini alır
+cloudburst.command.plugins.success=Eklentiler (%1$2s): %2$2s
+cloudburst.command.version.description=Kullanımdaki tüm eklentiler dahil bu sunucunun sürümünü gösterir
+cloudburst.command.version.noSuchPlugin=Bu sunucu bu isimde herhangi bir eklenti çalıştırmıyor. Eklenti listesini görmek için /plugins kullanın.
+cloudburst.command.version.plugin=%1$2s, %1$2s sürümünde çalışıyor
 cloudburst.data.playerNotFound="%1$2s" için oyuncu verileri bulunamadı, yeni profil oluşturuluyor
+cloudburst.language.selected=%1$2s varsayılan dil olarak seçildi.
 cloudburst.level.defaultError=Varsayılan dünya yüklenmedi
-cloudburst.server.start=Minecraft: Bedrock Edition %1$2s versiyonu ile sunucu başlatılıyor
-cloudburst.server.networkStart=Sunucu, %1$2s:%2$2s üzerinde açılıyor
+cloudburst.player.invalidEntity=%1$2s geçersiz bir varlığa saldırmayı denedi
+cloudburst.player.logIn=%1$2s[%2$2s] varlık kimliği %3$2s ile ([%4$2s]%5$2s, %6$2s, %7$2s) konumunda giriş yaptı
+cloudburst.player.logOut=%1$2s[%2$2s] %3$2s nedeniyle çıkış yaptı
+cloudburst.server.defaultGameMode=Varsayılan oyun modu: %1$2s
 cloudburst.server.info=Bu sunucu %1$2s sürüm %2$2s "%3$2s" (API %4$2s) ile çalışıyor
 cloudburst.server.info.extended=Bu sunucu %1$2s %2$2s tamamlanan API sürümü %3$2s birlikte Minecraft: Bedrock Edition %4$2s (protokol sürümü %5$2s) ile çalışıyor
 cloudburst.server.license=%1$s, LGPL-3.0-or-later lisansı altında dağıtılmaktadır
+cloudburst.server.networkStart=Sunucu, %1$2s:%2$2s üzerinde açılıyor
+cloudburst.server.start=Minecraft: Bedrock Edition %1$2s versiyonu ile sunucu başlatılıyor
 cloudburst.server.startFinished=Hazır (%1$2ss)! Yardım için, "help" veya "?" yaz
-cloudburst.server.defaultGameMode=Varsayılan oyun modu: %1$2s
-cloudburst.command.exception='%1$2s' Komutu %2$2s içinde çalıştırılırken işlenmeyen hata: %3$2s
-cloudburst.command.version.description=Kullanımdaki tüm eklentiler dahil bu sunucunun sürümünü gösterir
-cloudburst.command.version.plugin=%1$2s, %1$2s sürümünde çalışıyor
-cloudburst.command.version.noSuchPlugin=Bu sunucu bu isimde herhangi bir eklenti çalıştırmıyor. Eklenti listesini görmek için /plugins kullanın.
-cloudburst.command.plugins.description=Sunucuda çalışan eklentilerin bir listesini alır
-cloudburst.command.plugins.success=Eklentiler (%1$2s): %2$2s
-cloudburst.player.logIn=%1$2s[%2$2s] varlık kimliği %3$2s ile ([%4$2s]%5$2s, %6$2s, %7$2s) konumunda giriş yaptı
-cloudburst.player.logOut=%1$2s[%2$2s] %3$2s nedeniyle çıkış yaptı
-cloudburst.player.invalidEntity=%1$2s geçersiz bir varlığa saldırmayı denedi
-cloudburst.command.clear.failed.single=%1$2s adlı oyuncuda hiç eşya bulunamadı
-cloudburst.command.clear.success.single=%2$2s adlı oyuncudan %1$2s eşya kaldırıldı
-cloudburst.command.clear.failed.multiple=%1$2s oyuncuda hiç eşya bulunamadı
-cloudburst.command.clear.test.multiple=%2$2s oyuncuda eşleşen %1$2s eşya bulundu
-cloudburst.command.clear.success.multiple=%2$2s oyuncudan %1$2s eşya kaldırıldı
-cloudburst.command.clear.test.single=%2$2s adlı oyuncuda eşleşen %1$2s eşya bulundu
