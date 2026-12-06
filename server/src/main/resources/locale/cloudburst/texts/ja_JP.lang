@@ -5,12 +5,10 @@
 #
 
 cloudburst.language.selected=言語の初期値を %1$2s に設定しました。
-
 cloudburst.data.playerNotFound="%1$2s"のプレイヤーデータが見つかりませんでした。新しいプロファイルを作成します。
 cloudburst.data.playerCorrupted="%1$2s"の破損したデータが見つかりました。新しいプロファイルを作成します。
 cloudburst.data.playerOld="%1$2s"の古いプレイヤーデータが見つかりました。プロファイルを改修します。
 cloudburst.data.saveError=プレイヤー "%1$2s" を保存できませんでした: %2$2s
-
 cloudburst.level.notFound=ワールド "%1$2s" は見つかりませんでした。
 cloudburst.level.loadError=ワールド "%1$2s" を読み込めませんでした: %2$2s
 cloudburst.level.generationError=ワールド "%1$2s" を生成できませんでした: %2$2s
@@ -21,13 +19,12 @@ cloudburst.level.defaultError=初期値のワールドが読み込まれませ�
 cloudburst.level.preparing=ワールド "%1$2s" を準備しています。
 cloudburst.level.unloading=ワールド "%1$2s" をアンロードしています。
 cloudburst.level.updating=ワールド"%1$2s"に古いデータが見つかりました。フォーマットを変換しています。
-
 cloudburst.server.start=Minecraft: Bedrock Edition サーバー (ver. %1$2s) を起動しています。
 cloudburst.server.networkError=[Network] インターフェイス %1$2s が %2$2s のため停止しました。
 cloudburst.server.networkStart=%1$2s:%2$2s でサーバーを開放しています。
 cloudburst.server.info=このサーバーは %1$2s バージョン %2$2s「%3$2s」(API %4$2s) を実行しています。
 cloudburst.server.info.extended=このサーバーは Minecraft: Bedrock Edition %4$2s (プロトコルバージョン %5$2s) 用APIバージョン %3$2s を実装する %1$2s %2$2s を実行しています。
-cloudburst.server.license=%1$2s は GPL ライセンスのもとで配布されています。
+cloudburst.server.license=%1$s は LGPL-3.0-or-later ライセンスの下で配布されています
 cloudburst.server.tickOverload=注意! サーバーに負荷をかけすぎていませんか?
 cloudburst.server.startFinished=完了 (%1$2s 秒)! ヘルプを表示するには "help" または "?" を実行してください。
 cloudburst.server.defaultGameMode=ゲームモードの初期値: %1$2s
@@ -40,24 +37,19 @@ cloudburst.server.upnp.unavailable=UPnPは有効ですが、UPnPに対応した�
 cloudburst.server.upnp.success=UPnPを使用してUDPポート %1$2s を正常にポートフォワードしました。
 cloudburst.server.upnp.fail=UPnPでUDPポート %1$2s をポートフォワードできませんでした。
 cloudburst.server.upnp.closed=UPnPを使用してUDPポート %1$2s のポートフォワード・ルールを削除しました。
-
 cloudburst.command.alias.illegal=エイリアス "%1$2s" は不当な文字が含まれているため登録できませんでした。
 cloudburst.command.alias.notFound=エイリアス "%1$2s" は存在しないコマンド "%2$2s" を含むため登録できませんでした。
 cloudburst.command.exception=コマンド '%1$2s' を '%2$2s:%3$2s' で実行中に未処理の例外が発生しました。
-
 cloudburst.command.version.description=使用中の全てのプラグインを含むサーバーのバージョンを取得します。
 cloudburst.command.version.usage=/version [プラグインの名称]
 cloudburst.command.version.server=このサーバーは %1$2s バージョン %2$2s (MC: %3$2s) (実装API バージョン: %4$2s) を実行しています。
 cloudburst.command.version.plugin=%1$2s はバージョン %1$2s で動作しています。
 cloudburst.command.version.noSuchPlugin=このサーバーはその名前のプラグインは実行していません。/plugins を使用してプラグインの一覧を取得してください。
-
 cloudburst.command.plugins.description=サーバー上で実行されているプラグインの一覧を取得します。
 cloudburst.command.plugins.success=プラグイン(%1$2s): %2$2s
 cloudburst.command.plugins.usage=/plugins
-
 cloudburst.command.status.description=サーバーの状態を調査します。
 cloudburst.command.status.usage=/status
-
 cloudburst.command.timings.description=サーバーの状態を記録するためにタイミングを記録します。
 cloudburst.command.timings.usage=/timings <reset|report/paste|on|off|verbon|verboff>
 cloudburst.command.timings.enable=タイミングがリセット・有効化されたました。
@@ -73,23 +65,18 @@ cloudburst.command.timings.reportError=An error happened while pasting the repor
 cloudburst.command.timings.timingsLocation=View timings report: %1$2s
 cloudburst.command.timings.timingsResponse=Timings response: %1$2s
 cloudburst.command.timings.timingsWrite=Timings written to %1$2s
-
 cloudburst.crash.create=An unrecoverable error has occurred and the server has crashed. Creating a crash dump
 cloudburst.crash.error=Could not create crash dump: %1$2s
 cloudburst.crash.submit=Please upload the "%1$2s" file to the Crash Archive and submit the link to the Bug Reporting page. Give as much info as you can.
 cloudburst.crash.archive=クラッシュダンプが自動的にクラッシュアーカイブに提出されました。%1$2s で確認または ID #%2$2s を使用できます。
-
 cloudburst.debug.enable=LevelDBへの対応が有効になっています。
-
 cloudburst.bugreport.create=エラーが検出されました。バグレポートを作成しています。
 cloudburst.bugreport.error=バグレポートを作成できませんでした: %1$2s
 cloudburst.bugreport.archive=バグレポートが作成されました: %1$2s
-
 cloudburst.player.invalidMove=%1$2s 異常に移動しました。
 cloudburst.player.logIn=%1$2s [%2$2s] がエンティティ Id %3$2s として ([%4$2s]%5$2s、%6$2s、%7$2s) にログインしました。
 cloudburst.player.logOut=%1$2s[%2$2s] が %3$2s によってログアウトされました。
 cloudburst.player.invalidEntity=%1$2s が無効なエンティティを攻撃しようとしました。
-
 cloudburst.plugin.load=%1$2s を読み込んでいます。
 cloudburst.plugin.enable=%1$2s を有効化しています。
 cloudburst.plugin.disable=%1$2s を無効化しています。
@@ -106,7 +93,6 @@ cloudburst.plugin.commandError=プラグイン '%2$2s' のコマンド '%1$2s' �
 cloudburst.plugin.aliasError=プラグイン '%2$2s' のエイリアス '%1$2s' を読み込めませんでした。
 cloudburst.plugin.deprecatedEvent=プラグイン '%1$2s' はメソッド '%3$2s' で '%2$2s' のリスナーを登録しましたが、このイベントは廃止されています。
 cloudburst.plugin.eventError=イベント '%1$2s' を '%2$2s' に渡せませんでした: %4$2s での %3$2s
-
 cloudburst.resources.invalid-path=リソースパックのパス '%1$2s' は存在し、ディレクトリではありません。
 cloudburst.resources.unknown-format=フォーマットが認識されなかったため '%1$2s' を読み込めませんでした。
 cloudburst.resources.fail='%1$2s' を読み込めませんでした: %2$2s
@@ -114,3 +100,9 @@ cloudburst.resources.success=%1$2s 個のリソースパックが正常に読み
 cloudburst.resources.zip.not-found=ファイル '%1$2s' が見つかりませんでした。
 cloudburst.resources.zip.no-manifest='manifest.json' が見つかりませんでした。
 cloudburst.resources.zip.invalid-manifest='manifest.json' が無効または不完全です。
+cloudburst.command.clear.success.multiple=%2$2s 人のプレイヤーから %1$2s 個のアイテムを削除しました
+cloudburst.command.clear.test.multiple=%2$2s 人のプレイヤーに一致するアイテムが %1$2s 個見つかりました
+cloudburst.command.clear.failed.multiple=%1$2s 人のプレイヤーからアイテムが見つかりませんでした
+cloudburst.command.clear.failed.single=プレイヤー %1$2s からアイテムが見つかりませんでした
+cloudburst.command.clear.success.single=プレイヤー %2$2s から %1$2s 個のアイテムを削除しました
+cloudburst.command.clear.test.single=プレイヤー %2$2s に一致するアイテムが %1$2s 個見つかりました
