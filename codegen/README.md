@@ -1,6 +1,6 @@
 # Code generation
 
-The `codegen` module generates API catalogs from vanilla data. It writes Java source files to `api/src/main/java`.
+The `codegen` module generates catalogs from vanilla data. It writes plugin API catalogs to `api/src/main/java` and the block and item definition component catalogs, which only the server uses, to `server/src/main/java`.
 
 Run the generator from the repository root:
 
@@ -17,6 +17,7 @@ The command runs all generators:
 | Generator         | Output                                                                           |
 | ----------------- | -------------------------------------------------------------------------------- |
 | `BiomeDataGen`    | `BiomeTypes`, `BiomeBehaviorComponentTypes`, and `BiomeAppearanceComponentTypes` |
+| `BlockDataGen`    | `BlockDefinitionComponents`                                                      |
 | `ItemDataGen`     | `ItemTypes` and `ItemDefinitionComponents`                                       |
 | `ParticleDataGen` | `ParticleTypes` and `ParticleEmitterTypes`                                       |
 | `SoundDataGen`    | `SoundTypes`                                                                     |
@@ -25,7 +26,7 @@ Do not edit generated outputs by hand. Update their inputs and run the generator
 
 ## Source layout
 
-Under `org.cloudburstmc.codegen`, the `biome`, `item`, `particle`, and `sound` packages contain the generators. Shared helpers are in `support`, and `VanillaDataGen` is the entry point.
+Under `org.cloudburstmc.codegen`, the `biome`, `block`, `item`, `particle`, and `sound` packages contain the generators. Shared helpers are in `support`, and `VanillaDataGen` is the entry point.
 
 Input catalogs under `codegen/src/main/resources` use matching domain folders.
 
@@ -51,11 +52,14 @@ The following identifier catalogs are stored in `codegen/src/main/resources`:
 | ---------------------------------------- | --------------------------------------- |
 | `biome/biome_behavior_components.json`   | Server-side biome component identifiers |
 | `biome/biome_appearance_components.json` | Client-side biome component identifiers |
+| `block/block_definition_components.json` | Block-definition component identifiers  |
 | `item/item_definition_components.json`   | Item-definition component identifiers   |
 | `particle/particle_emitters.json`        | Named particle emitter identifiers      |
 | `sound/sound_types.json`                 | Named sound identifiers                 |
 
-Each catalog records its source version in `format_version`. Component catalogs have a sorted `components` array of fully qualified identifiers. The emitter catalog has a sorted `emitters` array of fully qualified identifiers. The sound catalog has a sorted `sounds` array of names as they appear in `sound_definitions.json`, including dots and underscores.
+Component catalogs have a sorted `components` array of fully qualified identifiers. The emitter catalog has a sorted `emitters` array of fully qualified identifiers. The sound catalog has a sorted `sounds` array of names as they appear in `sound_definitions.json`, including dots and underscores.
+
+The block-definition catalog lists component identifiers, not server features. Cloudburst uses those identifiers when encoding custom blocks for clients.
 
 The particle generator reads `ParticleType` from the configured Protocol dependency and excludes `UNDEFINED`.
 
@@ -74,6 +78,7 @@ Paths below are relative to the extracted samples:
 
 - Collect biome behavior components from the `components` objects in `behavior_pack/biomes/*.biome.json`.
 - Collect biome appearance components from the `components` objects in `resource_pack/biomes/*.client_biome.json`.
+- Collect block-definition components from the property names in `metadata/json_schemas/server/block_components/<version>/Block Components.json`.
 - Collect item-definition components from the property names in `metadata/json_schemas/server/item/<version>/Item Components.json`.
 - Collect sound names from the keys of `sound_definitions` in `resource_pack/sounds/sound_definitions.json`.
 - Collect emitter identifiers from `particle_effect.description.identifier` in JSON files under `resource_pack/particles`.

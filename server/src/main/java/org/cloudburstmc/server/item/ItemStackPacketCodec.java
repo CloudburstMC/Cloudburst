@@ -93,15 +93,8 @@ public class ItemStackPacketCodec {
         int damage = CloudItemRegistry.get().getSerializer(item.getType()).getAuxValue(item);
         ItemDefinition definition = CloudItemRegistry.get().getDefinition(identifier, damage);
 
-        BlockDefinition blockDefinition = null;
         BlockState blockState = item.getBlockState().orElse(null);
-        if (blockState != null) {
-            try {
-                blockDefinition = BlockPalette.INSTANCE.getDefinition(blockState);
-            } catch (IllegalArgumentException e) {
-                // Some creative entries reference block states absent from the palette.
-            }
-        }
+        BlockDefinition blockDefinition = blockState == null ? null : BlockPalette.INSTANCE.network().findDefinition(blockState);
 
         return encode(item, definition, damage, blockDefinition);
     }

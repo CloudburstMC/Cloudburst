@@ -6,6 +6,11 @@ import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.nbt.NbtMap;
+import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
+import org.cloudburstmc.server.block.BlockPalette;
+import org.cloudburstmc.server.item.ItemStackNbtCodec;
+import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.item.ToolUtils;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.cloudburstmc.server.testutil.BlockTestWorld;
@@ -28,6 +33,18 @@ class VanillaBlockItemsTest {
         assertSame(ItemTypes.WHEAT_SEEDS, BlockTypes.WHEAT.asItem().orElseThrow());
         assertSame(BlockTypes.WHEAT.getDefaultState(), placement(ItemStack.from(ItemTypes.WHEAT_SEEDS)).orElseThrow());
         assertTrue(placement(ItemStack.from(ItemTypes.WHEAT)).isEmpty());
+    }
+
+    @Test
+    void givenUnknownItemPlacesTheUnknownBlock() {
+        BlockState state = BlockTypes.UNKNOWN.getDefaultState();
+        ItemStack given = ItemStackNbtCodec.deserializeItem(ItemTypes.UNKNOWN.getId(), (short) 0, 1, NbtMap.EMPTY);
+        ItemData network = ItemStackPacketCodec.toNetwork(given);
+
+        assertSame(ItemTypes.UNKNOWN, given.getType());
+        assertSame(ItemTypes.UNKNOWN, BlockTypes.UNKNOWN.asItem().orElseThrow());
+        assertSame(state, placement(given).orElseThrow());
+        assertSame(BlockPalette.INSTANCE.network().getDefinition(state), network.getBlockDefinition());
     }
 
     @Test

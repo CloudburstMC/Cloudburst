@@ -7,6 +7,7 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.event.block.CompostItemEvent;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
 import org.cloudburstmc.api.event.entity.EntityCompostItemEvent;
@@ -39,23 +40,23 @@ public class ComposterBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, _, _, item) -> {
         if (!(player instanceof CloudPlayer cloudPlayer)) {
-            return false;
+            return UseResult.PASS;
         }
 
         int fill = level(block);
         if (fill == READY) {
             empty(block);
             world(block).dropBlockContents(block.getPosition().add(0, 1, 0), boneMeal());
-            return true;
+            return UseResult.CONSUME;
         }
 
         Integer chance = compostingChance(item);
         if (chance == null) {
-            return false;
+            return UseResult.PASS;
         }
 
         if (fill == FULL) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         BlockState before = block.getState();
@@ -66,12 +67,12 @@ public class ComposterBlockHandlers {
             EntityChangeBlockEvent change = new EntityChangeBlockEvent(cloudPlayer, block, after);
             cloudPlayer.getServer().getEventManager().fire(change);
             if (change.cancellation().isCancelled()) {
-                return true;
+                return UseResult.CONSUME;
             }
         }
 
         if (event.cancellation().isCancelled() || cloudPlayer.getLevel() != block.getLevel() || isStale(block, before) || !item.equals(cloudPlayer.getInventory().getSelectedItem())) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         if (!cloudPlayer.isCreative()) {
@@ -80,7 +81,7 @@ public class ComposterBlockHandlers {
 
         applyFill(block, before, after);
 
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final TickBlockHandler ON_TICK = (block, _) -> {

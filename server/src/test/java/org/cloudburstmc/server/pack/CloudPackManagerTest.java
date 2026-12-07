@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
@@ -35,6 +36,20 @@ class CloudPackManagerTest {
 
         assertThrows(IOException.class, () -> this.manager.loadPack(this.source("second", id, "")));
         assertSame(registered, this.manager.get(id).orElseThrow());
+    }
+
+    @Test
+    void registersAPluginPackFromAnArchiveStream() throws Exception {
+        UUID id = UUID.randomUUID();
+        Path archive = CloudPackTestFiles.archive(this.source("bundled", id, ""), this.directory.resolve("bundled.mcpack"));
+        try (InputStream input = Files.newInputStream(archive)) {
+            this.manager.loadPack(input);
+        }
+        Files.delete(archive);
+
+        this.manager.close();
+
+        assertEquals(id, this.manager.get(id).orElseThrow().getId());
     }
 
     @Test

@@ -25,6 +25,7 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.BannerPattern;
 import org.cloudburstmc.api.util.data.Bucket;
 import org.cloudburstmc.api.util.data.DyeColor;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.potion.CloudPotionColor;
@@ -126,7 +127,7 @@ class CauldronBlockHandlersTest {
         List<ItemStack> given = new ArrayList<>();
         Player player = player(world, held, given, false);
 
-        assertTrue(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]));
+        assertEquals(UseResult.CONSUME, CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]));
 
         assertSame(ItemTypes.BUCKET, held[0].getType());
         assertSame(cauldron(Bucket.WATER, 6), world.state(POSITION));
@@ -161,7 +162,7 @@ class CauldronBlockHandlersTest {
         ItemStack[] held = {ItemStack.from(ItemTypes.RED_DYE, 3)};
         Player player = player(world, held, new ArrayList<>(), false);
 
-        assertTrue(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]));
+        assertEquals(UseResult.CONSUME, CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]));
 
         assertEquals(0xB02E26, contents[0].color());
         assertEquals(2, held[0].getCount());
@@ -432,7 +433,8 @@ class CauldronBlockHandlersTest {
                 ItemStack[] held = {original};
                 Player player = player(world, held, new ArrayList<>(), false);
 
-                assertFalse(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), original));
+                assertEquals(UseResult.PASS,
+                        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), original));
 
                 assertSame(original, held[0]);
                 assertSame(cauldron(liquid, 6), world.state(POSITION));
@@ -453,7 +455,7 @@ class CauldronBlockHandlersTest {
         attachContents(world, new CauldronContents(PotionTypes.POISON, PotionForm.DRINKABLE, null));
         Player player = player(world, held, new ArrayList<>(), false);
 
-        assertFalse(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), original));
+        assertEquals(UseResult.PASS, CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), original));
 
         assertSame(original, held[0]);
         assertTrue(world.getEvents(CauldronLevelChangeEvent.class).isEmpty());

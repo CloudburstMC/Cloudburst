@@ -2,11 +2,8 @@ package org.cloudburstmc.server.level.provider.migration;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.block.BlockTypes;
-import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
@@ -18,18 +15,13 @@ import org.cloudburstmc.server.level.chunk.ChunkGenerationStatus;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Reads named Bedrock data without applying another format's numeric ID mappings.
- * Unregistered block names become {@code minecraft:unknown} with one warning per name.
+ * Unregistered block names become {@code minecraft:unknown}.
  */
-@Log4j2
 public class BedrockLevelDBChunkCodec implements LevelDBChunkCodec {
-
-    private final Set<Identifier> unknownBlocks = new HashSet<>();
 
     @Override
     public BlockStorage[] readSection(byte[] data, int sectionY) throws IOException {
@@ -54,7 +46,7 @@ public class BedrockLevelDBChunkCodec implements LevelDBChunkCodec {
 
             BlockStorage[] layers = {new BlockStorage(), new BlockStorage()};
             for (int layer = 0; layer < count; layer++) {
-                layers[layer] = BlockStorage.readFromStorage(input, this::readBlockState);
+                layers[layer] = BlockStorage.readFromStorage(input);
             }
 
             if (input.isReadable()) {
@@ -81,7 +73,7 @@ public class BedrockLevelDBChunkCodec implements LevelDBChunkCodec {
             throw new IOException("Bedrock pending tick requires a named block state");
         }
 
-        return this.readBlockState(state);
+        return BlockStateCodec.read(state);
     }
 
     @Override
@@ -128,16 +120,6 @@ public class BedrockLevelDBChunkCodec implements LevelDBChunkCodec {
         }
 
         return convertNamedItems(tag);
-    }
-
-    private BlockState readBlockState(NbtMap tag) {
-        return BlockStateCodec.read(tag, id -> {
-            if (this.unknownBlocks.add(id)) {
-                log.warn("Replacing unregistered block '{}' with minecraft:unknown", id);
-            }
-
-            return BlockTypes.UNKNOWN.getDefaultState();
-        });
     }
 
     private static NbtMap convertNamedItems(NbtMap tag) {

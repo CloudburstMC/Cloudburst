@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.nbt.module;
 
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.block.BlockStateCodec;
 import org.cloudburstmc.server.nbt.annotation.NbtShortBlockState;
 import org.cloudburstmc.server.nbt.serializer.NbtTags;
@@ -48,7 +47,7 @@ public class BlockStateNbtModule extends SimpleModule {
 
         @Override
         public void serialize(BlockState value, JsonGenerator gen, SerializationContext provider) {
-            gen.writeEmbeddedObject(shortForm ? BlockPalette.INSTANCE.getDefinition(value).getState() : BlockPalette.INSTANCE.getSerialized(value));
+            gen.writeEmbeddedObject(this.shortForm ? BlockStateCodec.writeKey(value) : BlockStateCodec.write(value));
         }
     }
 

@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.entity.vehicle;
 
 import org.cloudburstmc.api.block.BlockStates;
+import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.level.Level;
@@ -135,10 +136,26 @@ class AbstractMinecartPersistenceTest {
     void malformedDisplayBlockFailsWithoutFlag() {
         TestMinecart minecart = minecart();
         NbtMap tag = NbtMap.builder()
-                .putCompound("DisplayBlock", NbtMap.builder().putString("name", "no_such_block_xyz").build())
+                .putCompound("DisplayBlock", NbtMap.builder()
+                        .putString("name", "minecraft:stone")
+                        .putString("states", "not a compound")
+                        .build())
                 .build();
 
         assertThrows(IllegalArgumentException.class, () -> minecart.loadAdditionalData(tag));
+    }
+
+    @Test
+    void unregisteredDisplayBlockLoadsAsUnknown() {
+        TestMinecart minecart = minecart();
+        NbtMap tag = NbtMap.builder()
+                .putBoolean("CustomDisplayTile", true)
+                .putCompound("DisplayBlock", NbtMap.builder().putString("name", "test:unregistered_block").build())
+                .build();
+
+        minecart.loadAdditionalData(tag);
+
+        assertEquals(BlockTypes.UNKNOWN.getDefaultState(), minecart.getDisplayBlock());
     }
 
     @Test

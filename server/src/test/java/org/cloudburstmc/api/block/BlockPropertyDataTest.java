@@ -9,6 +9,7 @@ import org.cloudburstmc.api.util.data.CrackedState;
 import org.cloudburstmc.api.util.data.DripstoneThickness;
 import org.cloudburstmc.api.util.data.TurtleEggCount;
 import org.cloudburstmc.server.block.CloudBlockSnapshot;
+import org.cloudburstmc.server.block.CloudBlockType;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,7 @@ class BlockPropertyDataTest {
         assertEquals(6, BlockTypes.CAULDRON.getDefaultState().getData(Levelled.class).orElseThrow().getMaximumLevel());
         assertEquals(8, BlockTypes.COMPOSTER.getDefaultState().getData(Levelled.class).orElseThrow().getMaximumLevel());
 
-        BlockState ambiguous = BlockRegistry.get().createType(Identifier.parse("test:ambiguous_levels"),
+        BlockState ambiguous = new CloudBlockType(Identifier.parse("test:ambiguous_levels"),
                 BlockTraits.FILL_LEVEL, BlockTraits.COMPOSTER_FILL_LEVEL).getDefaultState();
         assertTrue(ambiguous.getData(Levelled.class).isEmpty());
     }

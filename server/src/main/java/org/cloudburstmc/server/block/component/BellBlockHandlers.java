@@ -87,11 +87,11 @@ public class BellBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, face, _, _) -> {
         if (player == null || player.isSpectator() || !acceptsStrike(block.getState(), face)) {
-            return false;
+            return UseResult.PASS;
         }
 
         ring(block, player, face);
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final ProjectileHitBlockHandler ON_PROJECTILE_HIT = (hit, projectile) -> {

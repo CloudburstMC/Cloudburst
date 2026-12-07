@@ -30,10 +30,10 @@ public class TntBlockHandlers {
     public static final UseBlockHandler USE = (block, player, face, _, item) -> {
         if (player instanceof CloudPlayer cloudPlayer && isIgnitionItem(item)) {
             cloudPlayer.getInventory().setSelectedItem(ignite(block, cloudPlayer, item));
-            return true;
+            return UseResult.CONSUME;
         }
 
-        return false;
+        return UseResult.PASS;
     };
 
     public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, source, sourceBlock) -> {

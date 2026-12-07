@@ -1,10 +1,10 @@
 package org.cloudburstmc.api.block;
 
 import org.cloudburstmc.api.block.data.*;
-import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.data.CardinalDirection;
+import org.cloudburstmc.server.block.CloudBlockType;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -99,7 +99,7 @@ class BlockDataAccessTest {
         assertTrue(stone.getData(BlockData.class).isEmpty());
         assertThrows(NullPointerException.class, () -> stone.getData(null));
 
-        BlockState custom = BlockRegistry.get().createType(Identifier.parse("test:directional"),
+        BlockState custom = new CloudBlockType(Identifier.parse("test:directional"),
                 BlockTraits.CARDINAL_DIRECTION).getDefaultState();
         Directional facing = custom.getData(Directional.class).orElseThrow();
         assertSame(custom.withTrait(BlockTraits.CARDINAL_DIRECTION, CardinalDirection.WEST),

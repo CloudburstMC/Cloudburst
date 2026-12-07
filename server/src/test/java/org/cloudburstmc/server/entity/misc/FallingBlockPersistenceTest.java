@@ -26,7 +26,7 @@ class FallingBlockPersistenceTest {
             "OnGround", "Invulnerable", "Scale", "Tags");
 
     private static NbtMap stateTag(BlockState state) {
-        return BlockPalette.INSTANCE.getDefinition(state).getState();
+        return BlockPalette.INSTANCE.network().getDefinition(state).getState();
     }
 
     private static NbtMap save(CloudEntity entity) {

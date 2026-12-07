@@ -6,6 +6,7 @@ import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.PlacementStateHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.gameevent.GameEvents;
@@ -34,7 +35,7 @@ public class TrapdoorBlockHandlers {
         playSound(block.getLevel(), block.getPosition(), toggled);
         block.getLevel().sendGameEvent(player, toggled.ensureTrait(BlockTraits.IS_OPEN) ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE,
                 block.getPosition());
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, source, movedByPiston) -> {
@@ -57,7 +58,7 @@ public class TrapdoorBlockHandlers {
 
     private static void playSound(Level level, Vector3i position, BlockState state) {
         if (level instanceof CloudLevel cloudLevel) {
-            int soundData = BlockPalette.INSTANCE.getDefinition(state).getRuntimeId();
+            int soundData = BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId();
             cloudLevel.addLevelSoundEvent(position, state.ensureTrait(BlockTraits.IS_OPEN) ? SoundEvent.TRAPDOOR_OPEN : SoundEvent.TRAPDOOR_CLOSE, soundData);
         }
     }

@@ -2,6 +2,7 @@ package org.cloudburstmc.server.item;
 
 import lombok.experimental.UtilityClass;
 import lombok.extern.log4j.Log4j2;
+import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.nbt.NBTInputStream;
@@ -188,11 +189,14 @@ public class RecipeItemCodec {
         if (isRecipeBlockItem(rawDefinition, identifier)) {
             NbtMap specificStates = RECIPE_BLOCK_STATES.get(identifier.toString());
             if (specificStates != null) {
-                blockDefinition = BlockPalette.INSTANCE.getDefinitionByStates(identifier, specificStates);
+                BlockState state = BlockPalette.INSTANCE.getState(identifier, specificStates);
+                if (state != null) {
+                    blockDefinition = BlockPalette.INSTANCE.network().findDefinition(state);
+                }
             }
 
             if (blockDefinition == null) {
-                blockDefinition = BlockPalette.INSTANCE.getFirstDefinition(identifier);
+                blockDefinition = BlockPalette.INSTANCE.network().getFirstDefinition(identifier);
             }
         }
 

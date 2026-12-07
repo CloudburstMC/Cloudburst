@@ -29,7 +29,7 @@ public class ParticlePacketFactory {
         org.cloudburstmc.protocol.bedrock.data.ParticleType type = NetworkUtils.particleToNetwork(options.getType());
         int data = switch (options) {
             case BlockParticleOptions block -> switch (type) {
-                case TERRAIN, FALLING_DUST -> BlockPalette.INSTANCE.getDefinition(block.state()).getRuntimeId();
+                case TERRAIN, FALLING_DUST -> BlockPalette.INSTANCE.network().getDefinition(block.state()).getRuntimeId();
                 default -> throw unsupported(options);
             };
             case ItemParticleOptions item -> {

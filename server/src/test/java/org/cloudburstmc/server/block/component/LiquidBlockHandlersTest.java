@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.block.component;
 
 import org.cloudburstmc.api.block.*;
-import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.server.block.CloudBlockType;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,7 @@ class LiquidBlockHandlersTest {
     }
 
     private static LiquidState liquidState(String id, LiquidType liquidType) {
-        BlockType blockType = BlockRegistry.get().createType(Identifier.parse("test:" + id), BlockTraits.LIQUID_DEPTH);
+        BlockType blockType = new CloudBlockType(Identifier.parse("test:" + id), BlockTraits.LIQUID_DEPTH);
         CloudBlockType.require(blockType).bindLiquidType(liquidType);
         return blockType.getDefaultState().getLiquidState();
     }

@@ -57,11 +57,6 @@ public class BlockComponents {
     public static final ComponentType<BooleanBlockStateHandler> CAN_BE_REPLACED_BY_FALLING_BLOCK = ComponentType.of("can_be_replaced_by_falling_block", BooleanBlockStateHandler.class);
 
     /**
-     * Checks whether block interaction may call {@link #USE}.
-     */
-    public static final ComponentType<UseCheckHandler> CAN_BE_USED = ComponentType.of("can_be_used", UseCheckHandler.class);
-
-    /**
      * TODO: Implement block command eligibility checks.
      */
     public static final ComponentType<BooleanBlockHandler> CAN_BE_USED_IN_COMMANDS = ComponentType.of("can_be_used_in_commands", BooleanBlockHandler.class);
@@ -453,7 +448,7 @@ public class BlockComponents {
     public static final ComponentType<ShapeUpdateHandler> UPDATE_SHAPE = ComponentType.of("update_shape", ShapeUpdateHandler.class);
 
     /**
-     * Handles block interaction after {@link #CAN_BE_USED} permits it. Returning {@code true} consumes the interaction.
+     * Handles a player or other source using the block.
      */
     public static final ComponentType<UseBlockHandler> USE = ComponentType.of("use", UseBlockHandler.class);
 }

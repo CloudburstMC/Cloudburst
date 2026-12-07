@@ -46,7 +46,7 @@ public class DoorBlockHandlers {
         block.getLevel().setBlockState(block.getPosition(), opened, BlockUpdateFlags.IMMEDIATE);
         playSound(block.getLevel(), block.getPosition(), opened);
         block.getLevel().sendGameEvent(player, isOpen(opened) ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, block.getPosition());
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, source, movedByPiston) -> {
@@ -110,7 +110,7 @@ public class DoorBlockHandlers {
 
     private static void playSound(Level level, Vector3i position, BlockState state) {
         if (level instanceof CloudLevel cloudLevel) {
-            int soundData = BlockPalette.INSTANCE.getDefinition(state).getRuntimeId();
+            int soundData = BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId();
             cloudLevel.addLevelSoundEvent(position, isOpen(state) ? SoundEvent.DOOR_OPEN : SoundEvent.DOOR_CLOSE, soundData);
         }
     }

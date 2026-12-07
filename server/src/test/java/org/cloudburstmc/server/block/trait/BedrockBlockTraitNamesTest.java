@@ -3,10 +3,10 @@ package org.cloudburstmc.server.block.trait;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.trait.BooleanBlockTrait;
-import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
+import org.cloudburstmc.server.block.CloudBlockType;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,7 +25,7 @@ class BedrockBlockTraitNamesTest {
     void customNamespacesPreventUnrelatedTraitNamesFromColliding() {
         BooleanBlockTrait first = BooleanBlockTrait.of("first:mode");
         BooleanBlockTrait second = BooleanBlockTrait.of("second:mode", true);
-        BlockState state = BlockRegistry.get().createType(Identifier.parse("test:namespaces"), first, second)
+        BlockState state = new CloudBlockType(Identifier.parse("test:namespaces"), first, second)
                 .getDefaultState();
         BlockTraitSerializers.init();
         NbtMapBuilder builder = NbtMap.builder();

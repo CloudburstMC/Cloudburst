@@ -12,6 +12,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -20,14 +21,17 @@ import java.util.zip.ZipOutputStream;
 @UtilityClass
 public class CloudPackLoader {
 
+    public static boolean isArchive(Path source) {
+        String name = source.getFileName().toString().toLowerCase(Locale.ROOT);
+        return name.endsWith(".zip") || name.endsWith(".mcpack");
+    }
+
     /**
      * Prepares an owned archive before publishing its metadata or digest.
      * Later edits to the source cannot change an active transfer.
      */
     public static CloudResourcePack load(Path source) throws IOException {
-        Path archive = Files.createTempFile("cloudburst-pack-", ".zip");
-        boolean transferred = false;
-        try {
+        return loadArchive(archive -> {
             if (Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
                 archiveDirectory(source, archive);
             } else if (Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
@@ -35,7 +39,18 @@ public class CloudPackLoader {
             } else {
                 throw new IOException("Pack source must be a regular file or directory");
             }
+        });
+    }
 
+    public static CloudResourcePack load(InputStream source) throws IOException {
+        return loadArchive(archive -> Files.copy(source, archive, StandardCopyOption.REPLACE_EXISTING));
+    }
+
+    private static CloudResourcePack loadArchive(ArchiveWriter writer) throws IOException {
+        Path archive = Files.createTempFile("cloudburst-pack-", ".zip");
+        boolean transferred = false;
+        try {
+            writer.write(archive);
             CloudPackManifest manifest;
             try (ZipFile zip = new ZipFile(archive.toFile())) {
                 ZipEntry entry = zip.getEntry("manifest.json");
@@ -114,5 +129,11 @@ public class CloudPackLoader {
                 throw new IOException("Pack dependencies must declare a UUID and version");
             }
         }
+    }
+
+    @FunctionalInterface
+    private interface ArchiveWriter {
+
+        void write(Path archive) throws IOException;
     }
 }

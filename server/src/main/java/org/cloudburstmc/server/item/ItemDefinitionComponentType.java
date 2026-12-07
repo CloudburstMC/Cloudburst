@@ -1,4 +1,4 @@
-package org.cloudburstmc.api.item;
+package org.cloudburstmc.server.item;
 
 import lombok.Value;
 import org.cloudburstmc.api.util.Identifier;
@@ -16,6 +16,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  */
 @Value
 public class ItemDefinitionComponentType {
+
     private static final Map<Identifier, ItemDefinitionComponentType> TYPES = new LinkedHashMap<>();
 
     Identifier id;

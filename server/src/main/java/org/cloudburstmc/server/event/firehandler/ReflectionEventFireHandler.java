@@ -6,6 +6,7 @@ import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.event.EventFireHandler;
 import org.cloudburstmc.api.event.Listener;
+import org.cloudburstmc.api.event.server.RegistrationEvent;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -43,7 +44,7 @@ public class ReflectionEventFireHandler implements EventFireHandler {
         }
 
         long differenceTaken = System.nanoTime() - start;
-        if (differenceTaken >= LONG_RUNNING_EVENT_TIME) {
+        if (differenceTaken >= LONG_RUNNING_EVENT_TIME && !(event instanceof RegistrationEvent<?>)) {
             log.warn("Event {} took {} ms to fire", event.getClass().getName(), BigDecimal.valueOf(differenceTaken, 6)
                     .setScale(2, RoundingMode.HALF_UP));
         }

@@ -181,7 +181,7 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
     }
 
     public void setDisplayBlock(BlockState blockState) {
-        CloudBlockDefinition definition = BlockPalette.INSTANCE.getDefinition(blockState);
+        CloudBlockDefinition definition = BlockPalette.INSTANCE.network().getDefinition(blockState);
         this.data.set(DISPLAY_BLOCK_STATE, definition);
     }
 

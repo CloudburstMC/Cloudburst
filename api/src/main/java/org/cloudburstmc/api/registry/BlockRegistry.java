@@ -2,7 +2,6 @@ package org.cloudburstmc.api.registry;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
-import org.cloudburstmc.api.block.trait.BlockTrait;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.Identifier;
@@ -26,16 +25,6 @@ public interface BlockRegistry extends ComponentRegistry<BlockType>, KeyedRegist
     static BlockRegistry get() {
         return BlockRegistryHolder.INSTANCE;
     }
-
-    /**
-     * Creates an unregistered type containing every combination of the supplied trait values.
-     *
-     * @param id     the block identifier
-     * @param traits the supported traits
-     * @return an unregistered block type
-     * @throws IllegalArgumentException if trait names repeat or the state count exceeds list capacity
-     */
-    BlockType createType(Identifier id, BlockTrait<?>... traits);
 
     /**
      * @return the canonical state representing the absence of liquid
@@ -72,6 +61,7 @@ public interface BlockRegistry extends ComponentRegistry<BlockType>, KeyedRegist
      * Returns every registered block state.
      *
      * @return immutable list of block states
+     * @throws IllegalStateException if block registration has not closed
      */
     List<BlockState> getBlockStates();
 

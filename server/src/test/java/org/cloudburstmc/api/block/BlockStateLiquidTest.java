@@ -64,7 +64,7 @@ class BlockStateLiquidTest {
     }
 
     private static LiquidState liquidState(int liquidDepth) {
-        BlockType type = BlockRegistry.get().createType(Identifier.parse("test:flowing_water"), BlockTraits.LIQUID_DEPTH);
+        BlockType type = new CloudBlockType(Identifier.parse("test:flowing_water"), BlockTraits.LIQUID_DEPTH);
         CloudBlockType.require(type).bindLiquidType(LiquidTypes.FLOWING_WATER);
         BlockState state = type.getDefaultState().withTrait(BlockTraits.LIQUID_DEPTH, liquidDepth);
         LiquidState liquid = state.getLiquidState();

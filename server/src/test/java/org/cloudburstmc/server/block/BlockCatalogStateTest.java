@@ -30,7 +30,7 @@ class BlockCatalogStateTest {
             BlockType registeredType = registry.getBlock(type).getType();
             assertEquals(count.intValue(), registeredType.getStates().size(), type.getId().toString());
             for (BlockState state : registeredType.getStates()) {
-                CloudBlockDefinition definition = BlockPalette.INSTANCE.getDefinition(state);
+                CloudBlockDefinition definition = BlockPalette.INSTANCE.network().getDefinition(state);
                 assertSame(state, definition.getCloudState(), state.toString());
                 assertSame(state, BlockStateCodec.read(definition.getState()), state.toString());
             }

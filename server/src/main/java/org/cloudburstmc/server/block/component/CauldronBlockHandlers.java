@@ -7,6 +7,7 @@ import org.cloudburstmc.api.block.component.ComplexBlockHandler;
 import org.cloudburstmc.api.block.component.EntityInsideBlockHandler;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.Cauldron;
 import org.cloudburstmc.api.blockentity.CauldronContents;
 import org.cloudburstmc.api.entity.Entity;
@@ -31,11 +32,10 @@ public class CauldronBlockHandlers {
     private static final int BOTTLE = 2;
 
     public static final UseBlockHandler USE = (block, player, face, _, item) ->
-            player != null && !player.isSpectator() && CauldronItemInteractions.use(block, player, face, item);
+            player != null && !player.isSpectator() && CauldronItemInteractions.use(block, player, face, item) ? UseResult.CONSUME : UseResult.PASS;
 
     public static final ComplexBlockHandler ON_STATE_CHANGED = block -> {
-        if (block.getLevel().getBlockEntity(block.getPosition()) instanceof Cauldron cauldron
-                && (fill(block) == 0 || content(block) != Bucket.WATER)) {
+        if (block.getLevel().getBlockEntity(block.getPosition()) instanceof Cauldron cauldron && (fill(block) == 0 || content(block) != Bucket.WATER)) {
             cauldron.setContents(CauldronContents.PLAIN);
         }
     };

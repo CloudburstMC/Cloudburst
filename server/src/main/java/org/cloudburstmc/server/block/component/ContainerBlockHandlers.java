@@ -4,6 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.server.container.screen.*;
 import org.cloudburstmc.server.player.CloudPlayer;
 
@@ -35,19 +36,19 @@ public class ContainerBlockHandlers {
     private static UseBlockHandler open(ScreenFactory factory) {
         return (block, player, direction, _, item) -> {
             if (!(player instanceof CloudPlayer cloudPlayer)) {
-                return false;
+                return UseResult.PASS;
             }
-            return openScreen(cloudPlayer, block, factory);
+            return openScreen(cloudPlayer, block, factory) ? UseResult.CONSUME : UseResult.PASS;
         };
     }
 
     private static UseBlockHandler openChest(ScreenFactory factory) {
         return (block, player, _, _, _) -> {
             if (!(player instanceof CloudPlayer cloudPlayer)) {
-                return false;
+                return UseResult.PASS;
             }
             openScreen(cloudPlayer, block, factory);
-            return true;
+            return UseResult.CONSUME;
         };
     }
 

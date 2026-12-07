@@ -17,6 +17,7 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.ban.BanEntry;
 import org.cloudburstmc.api.block.*;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityTypes;
@@ -411,8 +412,10 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         startGamePacket.setScenarioId("");
         startGamePacket.setOwnerId("");
         session.getPeer().getCodecHelper().setItemDefinitions(CloudItemRegistry.get().getPalette());
-        session.getPeer().getCodecHelper().setBlockDefinitions(BlockPalette.INSTANCE);
+        session.getPeer().getCodecHelper().setBlockDefinitions(BlockPalette.INSTANCE.network());
         VanillaBlockNetworkData.addBlockProperties(startGamePacket);
+        startGamePacket.getBlockProperties().addAll(BlockPalette.INSTANCE.network().customBlockProperties());
+        startGamePacket.setBlockNetworkIdsHashed(true);
         this.sendPacket(VanillaJigsawStructureNetworkData.createPacket());
         this.sendPacket(VanillaBlockNetworkData.createVoxelShapesPacket());
         this.sendPacket(startGamePacket);
@@ -2403,10 +2406,10 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     @Override
     public void openContainer(Block block) {
         if (hasOpenContainer()) return;
-        if (!block.requireComponent(BlockComponents.CAN_BE_USED).execute(block, this)) {
+        UseResult result = block.requireComponent(BlockComponents.USE).execute(block, this, Direction.DOWN, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY);
+        if (result != UseResult.CONSUME) {
             throw new IllegalArgumentException("Block is not a container: " + block.getState().getType().getId());
         }
-        block.requireComponent(BlockComponents.USE).execute(block, this, Direction.DOWN, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY);
     }
 
     @Override

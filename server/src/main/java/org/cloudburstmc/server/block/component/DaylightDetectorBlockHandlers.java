@@ -9,6 +9,7 @@ import org.cloudburstmc.api.block.component.BlockLootHandler;
 import org.cloudburstmc.api.block.component.RedstoneSignalHandler;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.SignalGetter;
@@ -40,12 +41,12 @@ public class DaylightDetectorBlockHandlers {
     public static UseBlockHandler use(PeriodicKeyframeTrack sunAngle) {
         return (block, player, _, _, _) -> {
             if (player == null || !player.isSurvival() && !player.isCreative()) {
-                return false;
+                return UseResult.PASS;
             }
 
             setInverted(block, !isInverted(block.getState()));
             updateSignalStrength(block, block.getLevel().getBlockState(block.getPosition()), sunAngle);
-            return true;
+            return UseResult.CONSUME;
         };
     }
 

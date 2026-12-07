@@ -28,7 +28,7 @@ class CloudBlockTypeTest {
             assertEquals(type.getId(), registry.getId(type));
         }
 
-        BlockType unregistered = registry.createType(BlockTypes.STONE.getId());
+        BlockType unregistered = new CloudBlockType(BlockTypes.STONE.getId());
         assertNotSame(BlockTypes.STONE, unregistered);
         assertThrows(IllegalArgumentException.class, () -> registry.getId(unregistered));
     }
@@ -38,7 +38,7 @@ class CloudBlockTypeTest {
         IntegerBlockTrait age = IntegerBlockTrait.of("test_age", 0, 3, 2);
         BooleanBlockTrait active = BooleanBlockTrait.of("test_active", false);
         BlockTrait<?>[] traits = {age, active};
-        BlockType type = BlockRegistry.get().createType(Identifier.parse("test:canonical_states"), traits);
+        BlockType type = new CloudBlockType(Identifier.parse("test:canonical_states"), traits);
         traits[0] = active;
         BlockState initial = type.getDefaultState();
 
@@ -48,12 +48,13 @@ class CloudBlockTypeTest {
         assertSame(initial, initial.toggleTrait(active).toggleTrait(active));
         assertThrows(UnsupportedOperationException.class, () -> type.getStates().clear());
         assertThrows(UnsupportedOperationException.class, () -> initial.getTraits().clear());
-        assertThrows(IllegalArgumentException.class, () -> BlockRegistry.get().createType(Identifier.parse("test:duplicate_traits"), age, age));
+        assertThrows(IllegalArgumentException.class,
+                () -> new CloudBlockType(Identifier.parse("test:duplicate_traits"), age, age));
     }
 
     @Test
     void physicalPropertiesBindOnce() {
-        BlockType type = BlockRegistry.get().createType(Identifier.parse("test:properties"));
+        BlockType type = new CloudBlockType(Identifier.parse("test:properties"));
         BlockState state = type.getDefaultState();
         BlockStateProperties properties = new BlockStateProperties(
                 CloudVoxelShapes.block(), CloudVoxelShapes.empty(), 2, 4, 0.6f, 0, 1,

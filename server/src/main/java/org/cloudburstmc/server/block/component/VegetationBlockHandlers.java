@@ -119,14 +119,14 @@ public class VegetationBlockHandlers {
     public static final UseBlockHandler SWEET_BERRY_BUSH_USE = (block, player, direction, _, item) -> {
         int age = block.getState().ensureTrait(BlockTraits.GROWTH);
         if (player == null || age < 2 || (item.getType() == ItemTypes.BONE_MEAL && age < 3)) {
-            return false;
+            return UseResult.PASS;
         }
 
         int count = ThreadLocalRandom.current().nextInt(1, 3) + (age == 3 ? 1 : 0);
         PlayerHarvestBlockEvent event = new PlayerHarvestBlockEvent(player, block, List.of(ItemStack.from(ItemTypes.SWEET_BERRIES, count)));
         ((CloudLevel) block.getLevel()).getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled()) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         block.set(block.getState().withTrait(BlockTraits.GROWTH, 1));
@@ -134,7 +134,7 @@ public class VegetationBlockHandlers {
             block.getLevel().dropItem(block.getPosition().toFloat().add(0.5f, 0.5f, 0.5f), harvested);
         }
         block.getLevel().playSound(block.getPosition(), SoundTypes.BLOCK_SWEET_BERRY_BUSH_PICK);
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static SurviveBlockHandler supportedBy(BlockTagKey supportTag) {

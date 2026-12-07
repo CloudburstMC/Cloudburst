@@ -47,7 +47,7 @@ public class LevelEffectPacketFactory {
 
     public static LevelEventPacket blockDestruction(Vector3f position, BlockState state, boolean sound) {
         return event(position, sound ? LevelEvent.PARTICLE_DESTROY_BLOCK : LevelEvent.PARTICLE_DESTROY_BLOCK_NO_SOUND,
-                BlockPalette.INSTANCE.getDefinition(state).getRuntimeId());
+                BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId());
     }
 
     public static LevelEventPacket blockPunch(Vector3f position, BlockState state, Direction face) {
@@ -60,7 +60,7 @@ public class LevelEffectPacketFactory {
             case EAST -> LevelEvent.PARTICLE_BREAK_BLOCK_EAST;
         };
 
-        return event(position, type, BlockPalette.INSTANCE.getDefinition(state).getRuntimeId());
+        return event(position, type, BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId());
     }
 
     public static LevelEventPacket dragonEggTeleport(Vector3i origin, Vector3i destination) {

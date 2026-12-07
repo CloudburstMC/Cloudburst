@@ -43,10 +43,10 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
     private final Object2ReferenceMap<Identifier, ItemType> typeMap = new Object2ReferenceOpenHashMap<>();
     private final Reference2ObjectMap<ItemType, ItemSerializer> serializers = new Reference2ObjectOpenHashMap<>();
     private final Map<ItemDataComponentType<?>, ItemDataComponentSerializer<?>> dataComponentSerializers = new LinkedHashMap<>();
-    private final List<ItemType> types;
+    private volatile List<ItemType> types;
     @Getter
     private final List<ItemDataComponentType<?>> serializedDataComponents;
-    private final List<ItemStack> pendingCreativeItems = new ArrayList<>();
+    private final List<CreativeEntry> pendingCreativeItems = new ArrayList<>();
     private final ItemPalette itemPalette = new ItemPalette();
 
     private volatile boolean closed;
@@ -90,6 +90,30 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
         CloudComponentMap components = this.getComponents(type);
         this.serializers.put(type, serializer);
         return components;
+    }
+
+    public synchronized ItemType registerCustomBlockItem(BlockType block) {
+        Identifier id = block.getId();
+        this.checkCustomBlockItemRegistration(id);
+
+        ItemType item = ItemType.of(id);
+        this.itemPalette.registerCustomBlockItem(id);
+        this.putComponents(item, new CloudComponentMap(this));
+        this.typeMap.put(id, item);
+        this.registerBlockItem(item, block, List.of());
+
+        List<ItemType> registeredTypes = new ArrayList<>(this.types);
+        registeredTypes.add(item);
+        this.types = List.copyOf(registeredTypes);
+        return item;
+    }
+
+    synchronized void checkCustomBlockItemRegistration(Identifier id) {
+        this.requireOpen();
+        if (this.typeMap.containsKey(id)) {
+            throw new RegistryException("Item identifier is already registered: " + id);
+        }
+        this.itemPalette.checkCustomBlockItemRegistration(id);
     }
 
     public synchronized void registerBlockItem(ItemType itemType, BlockType placement, List<BlockType> forms) {
@@ -188,15 +212,17 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
     }
 
     @Override
-    public synchronized void registerCreativeItem(ItemStack item) {
+    public synchronized void registerCreativeItem(ItemStack item, CreativeCategory category, String group) {
         this.requireOpen();
         checkNotNull(item, "item");
+        checkNotNull(category, "category");
+        checkNotNull(group, "group");
         if (item.isEmpty()) {
             throw new RegistryException("Creative inventory entries must not be empty");
         }
 
         this.getComponents(item.getType());
-        this.pendingCreativeItems.add(item);
+        this.pendingCreativeItems.add(new CreativeEntry(item, category, group));
     }
 
     public CreativeContentPacket getCreativeContent() {
@@ -219,7 +245,9 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
         this.reconcileVanillaDefinitions();
         VanillaRegistryDiagnostics.flush();
         this.itemPalette.registerVanillaCreativeItems();
-        this.pendingCreativeItems.forEach(this.itemPalette::addCreativeItem);
+        for (CreativeEntry entry : this.pendingCreativeItems) {
+            this.itemPalette.addCreativeItem(entry.item(), entry.category(), entry.group());
+        }
 
         this.freezeComponentMaps();
         this.itemPalette.freeze();
@@ -389,5 +417,6 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
         this.registerComponent(SpawnsEntity.COMPONENT);
     }
 
-
+    private record CreativeEntry(ItemStack item, CreativeCategory category, String group) {
+    }
 }

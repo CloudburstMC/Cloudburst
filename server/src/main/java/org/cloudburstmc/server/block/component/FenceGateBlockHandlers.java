@@ -8,6 +8,7 @@ import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.PlacementStateHandler;
 import org.cloudburstmc.api.block.component.ShapeUpdateHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.gameevent.GameEvents;
@@ -52,7 +53,7 @@ public class FenceGateBlockHandlers {
         block.getLevel().setBlockState(block.getPosition(), state, BlockUpdateFlags.IMMEDIATE);
         playSound(block.getLevel(), block.getPosition(), state);
         block.getLevel().sendGameEvent(player, nowOpen ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, block.getPosition());
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, source, movedByPiston) -> {
@@ -84,7 +85,7 @@ public class FenceGateBlockHandlers {
 
     private static void playSound(Level level, Vector3i position, BlockState state) {
         if (level instanceof CloudLevel cloudLevel) {
-            int soundData = BlockPalette.INSTANCE.getDefinition(state).getRuntimeId();
+            int soundData = BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId();
             cloudLevel.addLevelSoundEvent(position, state.ensureTrait(BlockTraits.IS_OPEN) ? SoundEvent.FENCE_GATE_OPEN : SoundEvent.FENCE_GATE_CLOSE, soundData);
         }
     }

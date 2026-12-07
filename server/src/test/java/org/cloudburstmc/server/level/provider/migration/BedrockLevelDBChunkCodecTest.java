@@ -82,7 +82,6 @@ class BedrockLevelDBChunkCodecTest {
         assertSame(BlockTypes.UNKNOWN.getDefaultState(), restored[0].getBlock(4095));
         assertSame(BlockTypes.WATER.getDefaultState(), restored[1].getBlock(0));
         assertSame(BlockTypes.UNKNOWN.getDefaultState(), codec.readTickState(NbtMap.builder().putCompound("blockState", custom).build()));
-        assertThrows(IllegalArgumentException.class, () -> BlockStateCodec.read(custom));
 
         ByteBuf persisted = Unpooled.buffer();
         try {

@@ -1,8 +1,5 @@
 package org.cloudburstmc.server.block;
 
-import it.unimi.dsi.fastutil.ints.Int2ReferenceMap;
-import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
-import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
@@ -11,8 +8,6 @@ import org.cloudburstmc.api.block.trait.BlockTrait;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.blockstateupdater.BlockStateUpdaters;
 import org.cloudburstmc.nbt.*;
-import org.cloudburstmc.protocol.bedrock.data.definitions.BlockDefinition;
-import org.cloudburstmc.protocol.common.DefinitionRegistry;
 import org.cloudburstmc.server.block.serializer.BlockSerializer;
 import org.cloudburstmc.server.block.trait.BlockTraitSerializers;
 import org.cloudburstmc.server.block.util.BlockStateHash;
@@ -22,112 +17,108 @@ import org.cloudburstmc.server.registry.VanillaRegistryDiagnostics;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Resolves registered states to their named serialization, geometry and Bedrock definitions.
- * States that differ only in server-only traits share the serialization and definition of the
- * state that keeps those traits at their default values.
+ * Indexes named block states and builds the network palette when registration closes. States
+ * that differ only in server-only traits share the serialization and definition of the state
+ * that keeps those traits at their default values.
  */
-@NoArgsConstructor
-public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
+public class BlockPalette {
 
-    public static final BlockPalette INSTANCE = new BlockPalette();
+    public static final BlockPalette INSTANCE = new BlockPalette(BlockPalette::loadVanillaPalette);
 
+    private static final int FIRST_CUSTOM_BLOCK_ID = 10_000;
+
+    private final Supplier<List<NbtMap>> vanillaPalette;
     private final Map<Identifier, SerializedStates> blocks = new LinkedHashMap<>();
     private final Map<NbtMap, BlockState> statesByTag = new LinkedHashMap<>();
-    private final Map<BlockState, NbtMap> tagsByState = new IdentityHashMap<>();
-    private final Map<BlockState, Identifier> identifiersByState = new IdentityHashMap<>();
+    private final Map<BlockState, SerializedRegistration> serializedByState = new IdentityHashMap<>();
     private final Map<BlockState, BlockState> canonicalStates = new IdentityHashMap<>();
     private final Map<BlockType, Set<Identifier>> identifiersByType = new IdentityHashMap<>();
 
-    private final Int2ReferenceMap<CloudBlockDefinition> runtimeDefinitions = new Int2ReferenceOpenHashMap<>();
-    private final Map<BlockState, CloudBlockDefinition> stateDefinitions = new IdentityHashMap<>();
-    private final Map<Identifier, CloudBlockDefinition> firstDefinitions = new LinkedHashMap<>();
-    private final Map<BlockState, BlockGeometryData> geometryByState = new IdentityHashMap<>();
+    private final Map<BlockState, BlockPropertyData.StateData> vanillaProperties = new IdentityHashMap<>();
 
-    private boolean initialized;
+    private final Map<String, CustomRegistration> customBlocks = new TreeMap<>();
+    private @Nullable List<WireState> preparedVanillaStates;
+    private volatile @Nullable BlockNetworkPalette network;
 
-    public void addBlock(BlockType type, BlockSerializer serializer) {
-        Objects.requireNonNull(type, "type");
-        Objects.requireNonNull(serializer, "serializer");
-
-        if (this.initialized) {
-            throw new IllegalStateException("Block palette registration is closed");
-        }
-
-        if (this.blocks.containsKey(type.getId()) || this.identifiersByType.containsKey(type)) {
-            throw new IllegalArgumentException("Duplicate block type: " + type.getId());
-        }
-
-        List<SerializedRegistration> registrations = new ArrayList<>(type.getStates().size());
-        Set<NbtMap> serializedStates = new HashSet<>();
-        List<BlockState> variants = new ArrayList<>();
-        for (BlockState state : type.getStates()) {
-            BlockState canonical = canonical(state);
-            if (canonical != state) {
-                variants.add(state);
-                continue;
-            }
-
-            NbtMap tag = serialize(state, serializer);
-            Identifier identifier = Identifier.parse(tag.getString("name"));
-            NbtMap key = stateKey(tag);
-            SerializedStates existing = this.blocks.get(identifier);
-
-            if (existing != null && existing.type != type) {
-                throw new IllegalArgumentException("Block identifier already belongs to another type: " + identifier);
-            }
-
-            if (!serializedStates.add(key) || this.statesByTag.containsKey(key)) {
-                throw new IllegalArgumentException("Duplicate serialized block state: " + key);
-            }
-
-            registrations.add(new SerializedRegistration(identifier, state, tag, key));
-        }
-
-        Set<Identifier> identifiers = new LinkedHashSet<>();
-        for (SerializedRegistration registration : registrations) {
-            Identifier identifier = registration.identifier();
-            BlockState state = registration.state();
-            NbtMap properties = registration.key().getCompound("states");
-
-            this.blocks.computeIfAbsent(identifier, ignored -> new SerializedStates(type)).add(state, properties);
-            this.statesByTag.put(registration.key(), state);
-            this.tagsByState.put(state, registration.tag());
-            this.identifiersByState.put(state, identifier);
-            this.canonicalStates.put(state, state);
-            identifiers.add(identifier);
-        }
-
-        for (BlockState variant : variants) {
-            BlockState canonical = canonical(variant);
-            this.tagsByState.put(variant, this.tagsByState.get(canonical));
-            this.identifiersByState.put(variant, this.identifiersByState.get(canonical));
-            this.canonicalStates.put(variant, canonical);
-        }
-
-        this.identifiersByType.put(type, Collections.unmodifiableSet(identifiers));
+    public BlockPalette(Supplier<List<NbtMap>> vanillaPalette) {
+        this.vanillaPalette = Objects.requireNonNull(vanillaPalette, "vanillaPalette");
     }
 
-    public void generateRuntimeIds() {
-        if (this.initialized) {
-            throw new IllegalStateException("Block palette runtime definitions are already initialized");
+    public void addBlock(BlockType type, BlockSerializer serializer) {
+        if (this.preparedVanillaStates != null) {
+            throw new IllegalStateException("Vanilla block registration is closed");
         }
 
-        List<NbtMap> vanillaPalette = loadVanillaPalette();
-        List<RuntimeRegistration> registrations = new ArrayList<>(vanillaPalette.size());
+        this.publishBlock(type, this.collectStates(type, serializer));
+    }
+
+    public void addCustomBlock(CustomBlockDefinition definition) {
+        if (this.preparedVanillaStates == null || this.network != null) {
+            throw new IllegalStateException("Custom blocks must be registered after vanilla preparation and before freeze");
+        }
+
+        BlockType type = definition.type();
+        List<SerializedRegistration> registrations = this.collectStates(type, definition.serializer());
+        for (SerializedRegistration registration : registrations) {
+            if (!registration.identifier().equals(type.getId())) {
+                throw new IllegalArgumentException("Custom states must use their registered block identifier: " + type.getId());
+            }
+
+            CloudBlockState.require(registration.state());
+        }
+
+        String name = type.getId().toString();
+        requireClientProperties(definition, registrations);
+        List<WireState> slots = new ArrayList<>(registrations.size());
+        for (SerializedRegistration registration : registrations) {
+            NbtMap states = registration.key().getCompound("states");
+            long hash = Integer.toUnsignedLong(BlockStateHash.compute(name, states));
+            slots.add(new WireState(registration.key(), registration.state(), hash));
+        }
+
+        for (BlockState state : type.getStates()) {
+            CloudBlockState.require(state).bindProperties(definition.stateProperties().get(state));
+        }
+
+        this.publishBlock(type, registrations);
+        this.customBlocks.put(name, new CustomRegistration(definition, List.copyOf(slots)));
+    }
+
+    private static void requireClientProperties(CustomBlockDefinition definition, List<SerializedRegistration> registrations) {
+        for (NbtMap property : definition.clientProperties().getList("properties", NbtType.COMPOUND)) {
+            String name = property.getString("name");
+            Set<Object> declared = new HashSet<>((List<?>) property.get("enum"));
+            Set<Object> serialized = new HashSet<>();
+            registrations.forEach(registration -> serialized.add(registration.key().getCompound("states").get(name)));
+            if (!declared.equals(serialized)) {
+                throw new IllegalArgumentException("Client property " + name + " does not match the states of " + definition.type().getId());
+            }
+        }
+    }
+
+    public void prepareVanillaStates() {
+        if (this.network != null || this.preparedVanillaStates != null) {
+            throw new IllegalStateException("Vanilla block states are already prepared");
+        }
+
+        List<NbtMap> vanillaPalette = this.vanillaPalette.get();
+        List<WireState> slots = new ArrayList<>(vanillaPalette.size());
+        Map<BlockState, BlockPropertyData.StateData> propertiesByState = new IdentityHashMap<>();
         List<String> missingProperties = new ArrayList<>();
         Set<BlockType> missingTypes = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<BlockState> runtimeStates = Collections.newSetFromMap(new IdentityHashMap<>());
 
-        for (int runtimeId = 0; runtimeId < vanillaPalette.size(); runtimeId++) {
-            NbtMap entry = vanillaPalette.get(runtimeId);
+        for (NbtMap entry : vanillaPalette) {
+            String name = entry.getString("name");
             NbtMap key = stateKey(entry);
 
             BlockState state = this.statesByTag.get(key);
             if (state == null) {
-                VanillaRegistryDiagnostics.missingVanillaBlockState(entry.getString("name"), entry.getCompound("states", NbtMap.EMPTY));
+                VanillaRegistryDiagnostics.missingVanillaBlockState(name, key.getCompound("states"));
                 continue;
             }
 
@@ -135,7 +126,7 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
                 throw new IllegalStateException("Multiple runtime definitions for block state: " + state);
             }
 
-            long hash = Integer.toUnsignedLong(BlockStateHash.compute(entry.getString("name"), entry.getCompound("states", NbtMap.EMPTY)));
+            long hash = Integer.toUnsignedLong(BlockStateHash.compute(name, key.getCompound("states")));
             BlockPropertyData.StateData properties = BlockPropertyData.get(hash);
             if (properties == null) {
                 missingProperties.add(state + " (state hash " + Long.toUnsignedString(hash) + ')');
@@ -143,7 +134,8 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
                 continue;
             }
 
-            registrations.add(new RuntimeRegistration(runtimeId, key, state, hash, properties));
+            propertiesByState.put(state, properties);
+            slots.add(new WireState(key, state, hash));
         }
 
         if (!missingProperties.isEmpty()) {
@@ -151,26 +143,61 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
                     "Block property data is incompatible with the vanilla palette: "
                             + missingProperties.size() + " state(s) across " + missingTypes.size()
                             + " block type(s) are missing. Update the data export. Examples: "
-                            + missingProperties.stream().limit(10).collect(Collectors.joining(", ")));
-        }
-
-        Map<BlockState, BlockPropertyData.StateData> propertiesByState = new IdentityHashMap<>();
-        for (RuntimeRegistration registration : registrations) {
-            propertiesByState.put(registration.state(), registration.properties());
+                            + missingProperties.stream().limit(10).collect(Collectors.joining(", "))
+            );
         }
 
         this.canonicalStates.forEach((state, canonical) -> {
             BlockPropertyData.StateData properties = propertiesByState.get(canonical);
             if (properties != null) {
                 bindProperties(state, properties);
+                this.vanillaProperties.put(state, properties);
             }
         });
 
-        for (RuntimeRegistration registration : registrations) {
-            this.registerRuntimeDefinition(registration);
+        this.preparedVanillaStates = List.copyOf(slots);
+    }
+
+    /**
+     * Assigns each state its state hash as runtime ID. Clients are told that runtime IDs are hashes, so
+     * the order in which a client enumerates a custom block's states does not matter.
+     */
+    public void freeze() {
+        List<WireState> slots = this.preparedVanillaStates;
+        if (this.network != null || slots == null) {
+            throw new IllegalStateException("Block palette must be prepared and unfrozen");
         }
 
-        this.initialized = true;
+        List<WireState> combined = new ArrayList<>(slots);
+        this.customBlocks.values().forEach(registration -> combined.addAll(registration.slots()));
+
+        List<CloudBlockDefinition> definitions = new ArrayList<>(combined.size());
+        Map<Integer, BlockState> runtimeIds = new HashMap<>();
+        for (WireState state : combined) {
+            int runtimeId = (int) state.hash();
+            BlockState previous = runtimeIds.putIfAbsent(runtimeId, state.state());
+            if (previous != null) {
+                throw new IllegalStateException("Block states share runtime ID " + runtimeId + ": " + previous + " and " + state.state());
+            }
+            definitions.add(new CloudBlockDefinition(state.state(), state.key(), runtimeId, state.hash()));
+        }
+
+        List<org.cloudburstmc.protocol.bedrock.data.BlockPropertyData> declarations = new ArrayList<>(this.customBlocks.size());
+        int blockId = FIRST_CUSTOM_BLOCK_ID;
+        for (CustomRegistration registration : this.customBlocks.values()) {
+            declarations.add(registration.definition().toClientDeclaration(blockId++));
+        }
+        this.network = new BlockNetworkPalette(definitions, this.canonicalStates, declarations);
+        this.customBlocks.clear();
+        this.preparedVanillaStates = null;
+    }
+
+    public BlockNetworkPalette network() {
+        BlockNetworkPalette snapshot = this.network;
+        if (snapshot == null) {
+            throw new IllegalStateException("Block network palette has not been frozen");
+        }
+        return snapshot;
     }
 
     public @Nullable BlockType getType(Identifier id) {
@@ -188,11 +215,7 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
     }
 
     public Identifier getIdentifier(BlockState state) {
-        Identifier identifier = this.identifiersByState.get(state);
-        if (identifier == null) {
-            throw new IllegalArgumentException("Unregistered block state: " + state);
-        }
-        return identifier;
+        return this.requireSerialized(state).identifier();
     }
 
     public @Nullable BlockState getState(Identifier id, Map<String, Object> properties) {
@@ -214,26 +237,30 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
         return Collections.unmodifiableMap(this.requireStates(id).states);
     }
 
-    public BlockState getBlockState(int runtimeId) {
-        return this.getDefinition(runtimeId).getCloudState();
+    public @Nullable BlockState getBlockState(NbtMap tag) {
+        return this.statesByTag.get(stateKey(tag));
     }
 
-    @Override
-    public CloudBlockDefinition getDefinition(int runtimeId) {
-        CloudBlockDefinition definition = this.runtimeDefinitions.get(runtimeId);
-        if (definition == null) {
-            throw new IllegalArgumentException("Invalid runtime ID: " + runtimeId);
-        }
-        return definition;
+    public @Nullable BlockGeometryData getGeometry(BlockState state) {
+        BlockPropertyData.StateData properties = this.vanillaProperties.get(state);
+        return properties == null ? null : properties.geometry();
     }
 
-    public @Nullable CloudBlockDefinition getFirstDefinition(Identifier id) {
-        return this.firstDefinitions.get(id);
+    public @Nullable String getTranslationKey(BlockState state) {
+        BlockPropertyData.StateData properties = this.vanillaProperties.get(state);
+        return properties == null ? null : properties.translationKey();
     }
 
-    public @Nullable CloudBlockDefinition getDefinitionByStates(Identifier id, NbtMap properties) {
-        BlockState state = this.getState(id, properties);
-        return state == null ? null : this.stateDefinitions.get(state);
+    public NbtMap getSerialized(BlockState state) {
+        return this.requireSerialized(state).tag();
+    }
+
+    public NbtMap getStateKey(BlockState state) {
+        return this.requireSerialized(state).key();
+    }
+
+    public Map<NbtMap, BlockState> getSerializedPalette() {
+        return Collections.unmodifiableMap(this.statesByTag);
     }
 
     /**
@@ -250,41 +277,75 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
         return canonical;
     }
 
-    @Override
-    public boolean isRegistered(BlockDefinition definition) {
-        return definition instanceof CloudBlockDefinition cloudDefinition && this.runtimeDefinitions.get(cloudDefinition.getRuntimeId()) == cloudDefinition;
-    }
+    private List<SerializedRegistration> collectStates(BlockType type, BlockSerializer serializer) {
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(serializer, "serializer");
 
-    public @Nullable BlockState getBlockState(NbtMap tag) {
-        return this.statesByTag.get(stateKey(tag));
-    }
-
-    public CloudBlockDefinition getDefinition(BlockState state) {
-        CloudBlockDefinition definition = this.stateDefinitions.get(this.canonicalStates.getOrDefault(state, state));
-        if (definition == null) {
-            throw new IllegalArgumentException("Block state has no runtime definition: " + state);
+        if (this.network != null) {
+            throw new IllegalStateException("Block palette registration is closed");
         }
-        return definition;
+
+        if (this.blocks.containsKey(type.getId()) || this.identifiersByType.containsKey(type)) {
+            throw new IllegalArgumentException("Duplicate block type: " + type.getId());
+        }
+
+        List<SerializedRegistration> registrations = new ArrayList<>(type.getStates().size());
+        Set<NbtMap> serializedStates = new HashSet<>();
+        for (BlockState state : type.getStates()) {
+            if (canonical(state) != state) {
+                continue;
+            }
+
+            NbtMap tag = serialize(state, serializer);
+            Identifier identifier = Identifier.parse(tag.getString("name"));
+            NbtMap key = stateKey(tag);
+            SerializedStates existing = this.blocks.get(identifier);
+
+            if (existing != null && existing.type != type) {
+                throw new IllegalArgumentException("Block identifier already belongs to another type: " + identifier);
+            }
+
+            if (!serializedStates.add(key) || this.statesByTag.containsKey(key)) {
+                throw new IllegalArgumentException("Duplicate serialized block state: " + key);
+            }
+
+            registrations.add(new SerializedRegistration(identifier, state, tag, key));
+        }
+
+        return registrations;
     }
 
-    public @Nullable BlockGeometryData getGeometry(BlockState state) {
-        return this.geometryByState.get(this.canonicalStates.getOrDefault(state, state));
+    private void publishBlock(BlockType type, List<SerializedRegistration> registrations) {
+        Set<Identifier> identifiers = new LinkedHashSet<>();
+        for (SerializedRegistration registration : registrations) {
+            Identifier identifier = registration.identifier();
+            BlockState state = registration.state();
+            NbtMap properties = registration.key().getCompound("states");
+
+            this.blocks.computeIfAbsent(identifier, ignored -> new SerializedStates(type)).add(state, properties);
+            this.statesByTag.put(registration.key(), state);
+            this.serializedByState.put(state, registration);
+            this.canonicalStates.put(state, state);
+            identifiers.add(identifier);
+        }
+
+        for (BlockState state : type.getStates()) {
+            BlockState canonical = canonical(state);
+            if (canonical != state) {
+                this.serializedByState.put(state, this.serializedByState.get(canonical));
+                this.canonicalStates.put(state, canonical);
+            }
+        }
+
+        this.identifiersByType.put(type, Collections.unmodifiableSet(identifiers));
     }
 
-    public NbtMap getSerialized(BlockState state) {
-        NbtMap tag = this.tagsByState.get(state);
-        if (tag == null) {
+    private SerializedRegistration requireSerialized(BlockState state) {
+        SerializedRegistration registration = this.serializedByState.get(state);
+        if (registration == null) {
             throw new IllegalArgumentException("Unregistered block state: " + state);
         }
-        return tag;
-    }
-
-    public Map<NbtMap, BlockState> getSerializedPalette() {
-        return Collections.unmodifiableMap(this.statesByTag);
-    }
-
-    public Map<Integer, CloudBlockDefinition> getRuntimeMap() {
-        return Collections.unmodifiableMap(this.runtimeDefinitions);
+        return registration;
     }
 
     private SerializedStates requireStates(Identifier id) {
@@ -369,21 +430,6 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
         ));
     }
 
-    private void registerRuntimeDefinition(RuntimeRegistration registration) {
-        CloudBlockDefinition definition = new CloudBlockDefinition(
-                registration.state(),
-                registration.key(),
-                registration.runtimeId(),
-                registration.hash(),
-                registration.properties().translationKey()
-        );
-
-        this.runtimeDefinitions.put(registration.runtimeId(), definition);
-        this.stateDefinitions.put(registration.state(), definition);
-        this.geometryByState.put(registration.state(), registration.properties().geometry());
-        this.firstDefinitions.putIfAbsent(this.identifiersByState.get(registration.state()), definition);
-    }
-
     @RequiredArgsConstructor
     private static class SerializedStates {
 
@@ -404,6 +450,9 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
     private record SerializedRegistration(Identifier identifier, BlockState state, NbtMap tag, NbtMap key) {
     }
 
-    private record RuntimeRegistration(int runtimeId, NbtMap key, BlockState state, long hash, BlockPropertyData.StateData properties) {
+    private record WireState(NbtMap key, BlockState state, long hash) {
+    }
+
+    private record CustomRegistration(CustomBlockDefinition definition, List<WireState> slots) {
     }
 }

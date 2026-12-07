@@ -19,7 +19,7 @@ public interface UseBlockHandler {
      * @param clickPosition where the face was clicked, relative to the block's corner
      * @param item          the item held by the player at the time of interaction,
      *                      or {@link ItemStack#EMPTY} when invoked without a player context
-     * @return {@code true} if the interaction was consumed
+     * @return whether the block consumed the interaction
      */
-    boolean execute(Block block, Player player, Direction direction, Vector3f clickPosition, ItemStack item);
+    UseResult execute(Block block, Player player, Direction direction, Vector3f clickPosition, ItemStack item);
 }

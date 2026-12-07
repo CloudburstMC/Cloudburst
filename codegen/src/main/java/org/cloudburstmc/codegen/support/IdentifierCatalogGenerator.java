@@ -7,7 +7,8 @@ import java.nio.file.Path;
 
 @UtilityClass
 public class IdentifierCatalogGenerator {
-    public static void generate(String packageName, String typeName, String catalogName,
+
+    public static void generate(String sourceRoot, String packageName, String typeName, String catalogName,
                                 String description, Iterable<String> identifiers) throws IOException {
         StringBuilder source = new StringBuilder("""
                 package %s;
@@ -60,7 +61,7 @@ public class IdentifierCatalogGenerator {
                     }
                 }
                 """.formatted(typeName, typeName, typeName, typeName));
-        Path output = DataGenSupport.resolveProjectRoot().resolve("api/src/main/java")
+        Path output = DataGenSupport.resolveProjectRoot().resolve(sourceRoot)
                 .resolve(packageName.replace('.', '/')).resolve(catalogName + ".java");
         DataGenSupport.writeSource(output, source.toString());
     }

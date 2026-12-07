@@ -6,6 +6,7 @@ import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.Identifiers;
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
+import org.cloudburstmc.protocol.bedrock.data.inventory.ItemVersion;
 import org.cloudburstmc.server.ServerJson;
 import org.cloudburstmc.server.registry.RegistryUtils;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,19 @@ class ItemPaletteTest {
 
         first.registerItem(id);
         assertSame(definition, first.getDefinition(id));
+    }
+
+    @Test
+    void customBlockItemsUseTheClientBlockItemDefinition() {
+        ItemPalette palette = new ItemPalette();
+        Identifier id = Identifier.parse("test:block_item");
+        palette.registerCustomBlockItem(id);
+
+        CloudItemDefinition definition = requireNonNull(palette.getDefinition(id));
+        assertSame(ItemVersion.NONE, definition.getVersion());
+        assertFalse(definition.isComponentBased());
+        assertSame(definition, palette.getDefinition(definition.getRuntimeId()));
+        assertThrows(RegistryException.class, () -> palette.registerCustomBlockItem(id));
     }
 
     @Test

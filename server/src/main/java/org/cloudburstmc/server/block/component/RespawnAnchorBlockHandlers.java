@@ -4,6 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.ExplosionBlockInteraction;
@@ -34,7 +35,7 @@ public class RespawnAnchorBlockHandlers {
 
     public static final UseBlockHandler RESPAWN_ANCHOR = (block, player, direction, _, item) -> {
         if (!(player instanceof CloudPlayer cloudPlayer)) {
-            return false;
+            return UseResult.PASS;
         }
 
         CloudLevel level = (CloudLevel) block.getLevel();
@@ -47,23 +48,23 @@ public class RespawnAnchorBlockHandlers {
                 cloudPlayer.getInventory().setSelectedItem(item.decreaseCount());
             }
 
-            return true;
+            return UseResult.CONSUME;
         }
 
         if (currentCharge <= 0) {
-            return false;
+            return UseResult.PASS;
         }
 
         if (level.getDimension() != CloudLevel.DIMENSION_NETHER) {
             if (!level.getGameRules().get(GameRules.RESPAWN_BLOCKS_EXPLODE)) {
-                return true;
+                return UseResult.CONSUME;
             }
 
             Block sourceBlock = level.getBlock(pos);
             level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), BlockLayer.PRIMARY, BlockStates.AIR);
             level.explode(Vector3f.from(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f),
                     new ExplosionSettings(5, ExplosionBlockInteraction.DESTROY_WITH_DECAY, true, null, sourceBlock));
-            return true;
+            return UseResult.CONSUME;
         }
 
         Location anchorLoc = Location.from(pos.toFloat(), 0f, 0f, level);
@@ -72,7 +73,7 @@ public class RespawnAnchorBlockHandlers {
             level.addLevelSoundEvent(pos, SoundEvent.RESPAWN_ANCHOR_SET_SPAWN);
         }
 
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static void charge(@Nullable Entity entity, CloudLevel level, Vector3i pos, BlockState state) {

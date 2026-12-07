@@ -4,9 +4,9 @@ import org.cloudburstmc.api.block.trait.BlockTrait;
 import org.cloudburstmc.api.block.trait.BooleanBlockTrait;
 import org.cloudburstmc.api.block.trait.EnumBlockTrait;
 import org.cloudburstmc.api.block.trait.IntegerBlockTrait;
-import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.IntRange;
+import org.cloudburstmc.server.block.CloudBlockType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -91,13 +91,13 @@ class BlockTraitValidationTest {
     @Test
     void integerStepsDoNotOverflowAtEitherBoundary() {
         IntegerBlockTrait high = IntegerBlockTrait.of("test:high", Integer.MAX_VALUE - 1, Integer.MAX_VALUE, Integer.MAX_VALUE);
-        BlockState maximum = BlockRegistry.get().createType(Identifier.parse("test:high_state"), high).getDefaultState();
+        BlockState maximum = new CloudBlockType(Identifier.parse("test:high_state"), high).getDefaultState();
         assertSame(maximum, maximum.incrementTrait(high));
         assertEquals(Integer.MAX_VALUE - 1, maximum.decrementTrait(high).ensureTrait(high));
         assertSame(maximum, maximum.decrementTrait(high).incrementTrait(high));
 
         IntegerBlockTrait low = IntegerBlockTrait.of("test:low", Integer.MIN_VALUE, Integer.MIN_VALUE + 1);
-        BlockState minimum = BlockRegistry.get().createType(Identifier.parse("test:low_state"), low).getDefaultState();
+        BlockState minimum = new CloudBlockType(Identifier.parse("test:low_state"), low).getDefaultState();
         assertSame(minimum, minimum.decrementTrait(low));
         assertEquals(Integer.MIN_VALUE + 1, minimum.incrementTrait(low).ensureTrait(low));
         assertSame(minimum, minimum.incrementTrait(low).decrementTrait(low));
@@ -107,15 +107,13 @@ class BlockTraitValidationTest {
     void invalidTraitSetsFailBeforeConstructingStateTables() {
         BooleanBlockTrait first = BooleanBlockTrait.of("test:same");
         BooleanBlockTrait second = BooleanBlockTrait.of("test:same", true);
-        assertThrows(IllegalArgumentException.class, () -> BlockRegistry.get()
-                .createType(Identifier.parse("test:duplicate"), first, second));
+        assertThrows(IllegalArgumentException.class, () -> new CloudBlockType(Identifier.parse("test:duplicate"), first, second));
 
         BlockTrait<?>[] traits = new BlockTrait<?>[31];
         for (int index = 0; index < traits.length; index++) {
             traits[index] = BooleanBlockTrait.of("test:flag_" + index);
         }
-        assertThrows(IllegalArgumentException.class, () -> BlockRegistry.get()
-                .createType(Identifier.parse("test:too_many_states"), traits));
+        assertThrows(IllegalArgumentException.class, () -> new CloudBlockType(Identifier.parse("test:too_many_states"), traits));
         assertThrows(IllegalArgumentException.class, () -> BlockTypes.STONE.getDefaultState().ensureTrait(first));
     }
 

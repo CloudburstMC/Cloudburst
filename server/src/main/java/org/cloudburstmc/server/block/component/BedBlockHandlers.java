@@ -100,11 +100,11 @@ public class BedBlockHandlers {
 
     public static final UseBlockHandler BED = (block, player, direction, _, item) -> {
         if (!(player instanceof CloudPlayer cloudPlayer)) {
-            return false;
+            return UseResult.PASS;
         }
 
         Vector3i headPos = resolveHeadPos(block);
-        return cloudPlayer.sleepOn(headPos);
+        return cloudPlayer.sleepOn(headPos) ? UseResult.CONSUME : UseResult.PASS;
     };
 
     public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {

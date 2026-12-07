@@ -34,7 +34,7 @@ public class LeverBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         if (!RedstoneEvents.callBinaryRedstoneChange(block, !isPowered(block.getState()))) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         Level level = block.getLevel();
@@ -47,7 +47,7 @@ public class LeverBlockHandlers {
         }
         level.sendGameEvent(player, isPowered(pulled) ? GameEvents.BLOCK_ACTIVATE : GameEvents.BLOCK_DEACTIVATE, position);
 
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final BlockRemovedHandler ON_REMOVE = (block, movedByPiston) -> {

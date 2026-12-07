@@ -4,8 +4,8 @@ import org.cloudburstmc.api.block.trait.BlockTrait;
 import org.cloudburstmc.api.block.trait.BooleanBlockTrait;
 import org.cloudburstmc.api.block.trait.EnumBlockTrait;
 import org.cloudburstmc.api.block.trait.IntegerBlockTrait;
-import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Identifier;
+import org.cloudburstmc.server.block.CloudBlockType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -52,7 +52,7 @@ class BlockTraitAccessTest {
         BooleanBlockTrait enabled = BooleanBlockTrait.of("test:enabled");
         IntegerBlockTrait charge = IntegerBlockTrait.of("test:charge", 0, 2, 1);
         EnumBlockTrait<Mode> mode = EnumBlockTrait.of("test:mode", Mode.class);
-        BlockType type = BlockRegistry.get().createType(Identifier.parse("test:trait_access"), enabled, charge, mode);
+        BlockType type = new CloudBlockType(Identifier.parse("test:trait_access"), enabled, charge, mode);
         BlockState initial = type.getDefaultState();
         BlockState changed = initial.toggleTrait(enabled).incrementTrait(charge).withTrait(mode, Mode.HIGH);
 

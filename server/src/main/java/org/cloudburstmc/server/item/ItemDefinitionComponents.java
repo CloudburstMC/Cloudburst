@@ -1,7 +1,8 @@
-package org.cloudburstmc.api.item;
+package org.cloudburstmc.server.item;
 
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.internal.BuiltInTypeCatalog;
+import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.util.Identifier;
 
 import java.util.List;

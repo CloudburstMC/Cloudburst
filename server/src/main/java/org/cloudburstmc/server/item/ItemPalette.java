@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
 import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.item.CreativeCategory;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
@@ -14,10 +15,7 @@ import org.cloudburstmc.nbt.NBTInputStream;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition;
-import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemCategory;
-import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemData;
-import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemGroup;
-import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
+import org.cloudburstmc.protocol.bedrock.data.inventory.*;
 import org.cloudburstmc.protocol.bedrock.packet.CreativeContentPacket;
 import org.cloudburstmc.protocol.common.DefinitionRegistry;
 import org.cloudburstmc.server.ServerJson;
@@ -45,7 +43,7 @@ public class ItemPalette implements DefinitionRegistry<ItemDefinition> {
     private final Set<Identifier> creativeItemTypes = new HashSet<>();
 
     private int nextRuntimeId;
-    private int customCreativeGroup = -1;
+    private final Map<CreativeItemCategory, Integer> unnamedCreativeGroups = new EnumMap<>(CreativeItemCategory.class);
     private boolean vanillaCreativeLoaded;
     private volatile boolean frozen;
 
@@ -98,17 +96,36 @@ public class ItemPalette implements DefinitionRegistry<ItemDefinition> {
     public void registerItem(Identifier id) {
         this.requireOpen();
         Objects.requireNonNull(id, "id");
-        if (this.definitions.containsKey(id)) {
-            return;
+        if (!this.definitions.containsKey(id)) {
+            this.addDefinition(id, ItemVersion.LEGACY);
         }
+    }
 
+    public void registerCustomBlockItem(Identifier id) {
+        this.checkCustomBlockItemRegistration(id);
+        this.addDefinition(id, ItemVersion.NONE);
+    }
+
+    public void checkCustomBlockItemRegistration(Identifier id) {
+        this.requireOpen();
+        Objects.requireNonNull(id, "id");
+        if (this.definitions.containsKey(id)) {
+            throw new RegistryException("Item definition is already registered: " + id);
+        }
+        this.requireRuntimeIdAvailable();
+    }
+
+    private void addDefinition(Identifier id, ItemVersion version) {
+        this.requireRuntimeIdAvailable();
+        CloudItemDefinition definition = new CloudItemDefinition(id, this.nextRuntimeId++, false, version, NbtMap.EMPTY);
+        this.definitions.put(id, definition);
+        this.runtimeDefinitions.put(definition.getRuntimeId(), definition);
+    }
+
+    private void requireRuntimeIdAvailable() {
         if (this.nextRuntimeId > Short.MAX_VALUE) {
             throw new RegistryException("Item runtime ID space is exhausted");
         }
-
-        CloudItemDefinition definition = new CloudItemDefinition(id, this.nextRuntimeId++, false);
-        this.definitions.put(id, definition);
-        this.runtimeDefinitions.put(definition.getRuntimeId(), definition);
     }
 
     public @Nullable CreativeItemData getCreativeItem(int networkId) {
@@ -126,22 +143,39 @@ public class ItemPalette implements DefinitionRegistry<ItemDefinition> {
         return packet;
     }
 
-    public void addCreativeItem(ItemStack item) {
+    public void addCreativeItem(ItemStack item, CreativeCategory category, String group) {
         this.requireOpen();
         Objects.requireNonNull(item, "item");
+        Objects.requireNonNull(category, "category");
+        Objects.requireNonNull(group, "group");
         if (item.isEmpty() || this.getDefinition(item.getType().getId()) == null) {
             throw new RegistryException("Creative inventory entry must have a registered, nonempty item type");
         }
 
         int networkId = this.creativeItems.size() + 1;
-        ItemData data = ItemStackPacketCodec.toNetwork(item).toBuilder().netId(networkId).build();
-        if (this.customCreativeGroup == -1) {
-            this.customCreativeGroup = this.creativeGroups.size();
-            this.creativeGroups.add(new CreativeItemGroup(CreativeItemCategory.ITEMS, "", ItemData.AIR));
+        ItemData icon = ItemStackPacketCodec.toNetwork(item);
+        ItemData data = icon.toBuilder().netId(networkId).build();
+        int groupId = this.creativeGroup(CreativeItemCategory.valueOf(category.name()), group, icon);
+        this.creativeItems.add(new CreativeItemData(data, networkId, groupId));
+        this.creativeItemTypes.add(item.getType().getId());
+    }
+
+    private int creativeGroup(CreativeItemCategory category, String name, ItemData icon) {
+        if (!name.isBlank()) {
+            for (int index = 0; index < this.creativeGroups.size(); index++) {
+                CreativeItemGroup group = this.creativeGroups.get(index);
+                if (group.getCategory() == category && group.getName().equals(name)) {
+                    return index;
+                }
+            }
+            this.creativeGroups.add(new CreativeItemGroup(category, name, icon));
+            return this.creativeGroups.size() - 1;
         }
 
-        this.creativeItems.add(new CreativeItemData(data, networkId, this.customCreativeGroup));
-        this.creativeItemTypes.add(item.getType().getId());
+        return this.unnamedCreativeGroups.computeIfAbsent(category, _ -> {
+            this.creativeGroups.add(new CreativeItemGroup(category, "", ItemData.AIR));
+            return this.creativeGroups.size() - 1;
+        });
     }
 
     public void registerVanillaCreativeItems() {
@@ -240,7 +274,7 @@ public class ItemPalette implements DefinitionRegistry<ItemDefinition> {
             ItemData.Builder item = ItemData.builder().definition(definition).count(1).damage((damage & 0x7fff) == 0x7fff ? -1 : damage);
             if (entry.blockState() != null) {
                 BlockState state = BlockStateCodec.read(decodeNbt(entry.blockState()));
-                item.blockDefinition(BlockPalette.INSTANCE.getDefinition(state));
+                item.blockDefinition(BlockPalette.INSTANCE.network().getDefinition(state));
             }
 
             if (entry.tag() != null) {

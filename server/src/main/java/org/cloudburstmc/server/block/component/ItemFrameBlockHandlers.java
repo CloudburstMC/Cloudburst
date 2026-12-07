@@ -61,13 +61,13 @@ public class ItemFrameBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, direction, _, held) -> {
         if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof ItemFrame frame) || frame.isFixed()) {
-            return false;
+            return UseResult.PASS;
         }
 
         ItemStack displayed = frame.getItem();
         boolean placing = displayed.isEmpty();
         if (placing && held.isEmpty()) {
-            return false;
+            return UseResult.PASS;
         }
 
         PlayerItemFrameChangeEvent event = new PlayerItemFrameChangeEvent(player, frame,
@@ -75,7 +75,7 @@ public class ItemFrameBlockHandlers {
                 placing ? ItemFrameChangeAction.PLACE : ItemFrameChangeAction.ROTATE);
         player.getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled() || frame.isFixed() || !frame.getItem().equals(displayed) || !player.getInventory().getSelectedItem().equals(held)) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         frame.setItem(event.getItemStack());
@@ -88,7 +88,7 @@ public class ItemFrameBlockHandlers {
         }
 
         block.getLevel().playSound(block.getPosition(), placing ? SoundTypes.BLOCK_ITEMFRAME_ADD_ITEM : SoundTypes.BLOCK_ITEMFRAME_ROTATE_ITEM, 1, 1);
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final AttackBlockHandler ATTACK = (block, player, direction) -> {

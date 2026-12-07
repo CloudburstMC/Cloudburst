@@ -1,9 +1,11 @@
 package org.cloudburstmc.server.item;
 
+import org.cloudburstmc.api.item.CreativeCategory;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.potion.PotionTypes;
+import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemCategory;
 import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemData;
 import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemGroup;
 import org.cloudburstmc.protocol.bedrock.packet.CreativeContentPacket;
@@ -35,7 +37,7 @@ class CreativeItemRegistrationTest {
                 .amount(12)
                 .setData(ItemDataComponents.POTION_TYPE, PotionTypes.POISON)
                 .build();
-        palette.addCreativeItem(arrow);
+        palette.addCreativeItem(arrow, CreativeCategory.ITEMS, "");
 
         List<CreativeItemData> entries = palette.getCreativeContentPacket().getContents();
         CreativeItemData appended = entries.getLast();
@@ -58,11 +60,33 @@ class CreativeItemRegistrationTest {
     }
 
     @Test
+    void entriesShareGroupsByCategoryAndName() {
+        ItemPalette palette = new ItemPalette();
+        palette.addCreativeItem(ItemStack.from(ItemTypes.APPLE), CreativeCategory.NATURE, "");
+        palette.addCreativeItem(ItemStack.from(ItemTypes.ARROW), CreativeCategory.EQUIPMENT, "");
+        palette.addCreativeItem(ItemStack.from(ItemTypes.BREAD), CreativeCategory.NATURE, "example.food");
+        palette.addCreativeItem(ItemStack.from(ItemTypes.CARROT), CreativeCategory.NATURE, "example.food");
+        palette.addCreativeItem(ItemStack.from(ItemTypes.COOKIE), CreativeCategory.NATURE, "");
+
+        CreativeContentPacket packet = palette.getCreativeContentPacket();
+        List<CreativeItemData> entries = packet.getContents();
+        assertEquals(3, packet.getGroups().size());
+        assertEquals(entries.get(0).getGroupId(), entries.get(4).getGroupId());
+        assertNotEquals(entries.get(0).getGroupId(), entries.get(1).getGroupId());
+        assertEquals(entries.get(2).getGroupId(), entries.get(3).getGroupId());
+
+        CreativeItemGroup food = packet.getGroups().get(entries.get(2).getGroupId());
+        assertEquals(CreativeItemCategory.NATURE, food.getCategory());
+        assertEquals("example.food", food.getName());
+        assertEquals(CreativeItemCategory.EQUIPMENT, packet.getGroups().get(entries.get(1).getGroupId()).getCategory());
+    }
+
+    @Test
     void appendingInvalidatesTheCreativeContentSnapshot() {
         ItemPalette palette = new ItemPalette();
         CreativeContentPacket before = palette.getCreativeContentPacket();
 
-        palette.addCreativeItem(ItemStack.from(ItemTypes.APPLE));
+        palette.addCreativeItem(ItemStack.from(ItemTypes.APPLE), CreativeCategory.NATURE, "");
 
         CreativeContentPacket after = palette.getCreativeContentPacket();
         assertNotSame(before, after);

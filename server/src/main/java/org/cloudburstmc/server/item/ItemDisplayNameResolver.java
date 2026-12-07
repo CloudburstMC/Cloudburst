@@ -33,10 +33,10 @@ public class ItemDisplayNameResolver {
         }
 
         if (item.isBlock()) {
-            String translationKey = BlockPalette.INSTANCE
-                    .getDefinition(item.requireBlockState())
-                    .getTranslationKey();
-            return Component.translatable(translationKey);
+            String translationKey = BlockPalette.INSTANCE.getTranslationKey(item.requireBlockState());
+            if (translationKey != null) {
+                return Component.translatable(translationKey);
+            }
         }
 
         SpawnEggComponent spawnEgg = CloudItemRegistry.get().getComponent(item.getType(), ItemBehaviors.SPAWN_EGG);

@@ -414,7 +414,7 @@ public class PistonBlockHandlers {
     }
 
     private static void playSound(CloudLevel level, Vector3i position, BlockState state, SoundEvent sound) {
-        level.addLevelSoundEvent(position, sound, BlockPalette.INSTANCE.getDefinition(state).getRuntimeId());
+        level.addLevelSoundEvent(position, sound, BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId());
     }
 
     private record PositionKey(Vector3i position) {

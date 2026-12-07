@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.item;
 
 import lombok.experimental.UtilityClass;
-import org.cloudburstmc.api.item.ItemDefinitionComponents;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.nbt.NbtMap;

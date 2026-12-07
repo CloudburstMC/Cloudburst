@@ -10,6 +10,7 @@ import org.cloudburstmc.protocol.bedrock.packet.ResourcePacksInfoPacket;
 import org.cloudburstmc.server.network.VanillaExperiments;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -29,8 +30,7 @@ public class CloudPackManager implements ResourcePackRegistry {
 
         try (Stream<Path> paths = Files.list(directory)) {
             for (Path source : paths.sorted().toList()) {
-                String name = source.getFileName().toString().toLowerCase(Locale.ROOT);
-                if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS) && !name.endsWith(".zip") && !name.endsWith(".mcpack")) {
+                if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS) && !CloudPackLoader.isArchive(source)) {
                     continue;
                 }
 
@@ -47,8 +47,15 @@ public class CloudPackManager implements ResourcePackRegistry {
 
     public synchronized void loadPack(Path source) throws IOException {
         this.checkRegistrationOpen();
+        this.registerPack(CloudPackLoader.load(source));
+    }
 
-        CloudResourcePack pack = CloudPackLoader.load(source);
+    public synchronized void loadPack(InputStream source) throws IOException {
+        this.checkRegistrationOpen();
+        this.registerPack(CloudPackLoader.load(source));
+    }
+
+    private void registerPack(CloudResourcePack pack) throws IOException {
         if (this.packs.containsKey(pack.getId())) {
             pack.close();
             throw new IOException("A resource pack with UUID " + pack.getId() + " is already registered");

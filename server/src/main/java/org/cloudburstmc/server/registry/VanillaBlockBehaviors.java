@@ -322,7 +322,6 @@ public class VanillaBlockBehaviors {
         registry.configure(CARVED_PUMPKIN).set(BlockComponents.ON_PLACE, new CarvedPumpkinPlaceHandler());
 
         registry.configure(CAULDRON)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, CauldronBlockHandlers.USE)
                 .set(BlockComponents.ON_STATE_CHANGED, CauldronBlockHandlers.ON_STATE_CHANGED)
                 .set(BlockComponents.ON_TICK, CauldronBlockHandlers.ON_TICK)
@@ -423,7 +422,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.ON_TICK, DispenserBlockHandlers.DISPENSE);
         configureFalling(registry, DRAGON_EGG, SoundTypes.LAND_STONE, SoundTypes.DIG_STONE)
                 .set(BlockComponents.ATTACK, DragonEggBlockHandlers.ATTACK)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, DragonEggBlockHandlers.USE);
 
         registry.configure(DRIED_GHAST)
@@ -484,7 +482,6 @@ public class VanillaBlockBehaviors {
         configureItemFrame(registry, FRAME);
 
         registry.configure(FLOWER_POT)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, FlowerPotBlockHandlers.USE)
                 .set(BlockComponents.CAN_SURVIVE, FlowerPotBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED,
@@ -597,7 +594,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, _, _) -> LiquidBlockHandlers.schedule(block))
                 .set(BlockComponents.ON_ENTITY_INSIDE, DefaultBlockHandlers.LAVA_ENTITY_INSIDE);
         registry.configure(LECTERN)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, LecternBlockHandlers.USE)
                 .set(BlockComponents.ATTACK, LecternBlockHandlers.ATTACK)
                 .set(BlockComponents.GET_REDSTONE_SIGNAL, LecternBlockHandlers.GET_REDSTONE_SIGNAL)
@@ -611,7 +607,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, LeverBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.GET_REDSTONE_SIGNAL, LeverBlockHandlers.GET_REDSTONE_SIGNAL)
                 .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, LeverBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, LeverBlockHandlers.USE)
                 .set(BlockComponents.UPDATE_SHAPE, LeverBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.ON_REMOVE, LeverBlockHandlers.ON_REMOVE)
@@ -757,7 +752,6 @@ public class VanillaBlockBehaviors {
         registry.configure(REDSTONE_WIRE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, RedstoneWireBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.CAN_SURVIVE, RedstoneWireBlockHandlers.CAN_SURVIVE)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, RedstoneWireBlockHandlers.USE)
                 .set(BlockComponents.UPDATE_SHAPE, RedstoneWireBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.UPDATE_INDIRECT_NEIGHBOUR_SHAPES, RedstoneWireBlockHandlers.UPDATE_INDIRECT_NEIGHBOUR_SHAPES)
@@ -884,13 +878,11 @@ public class VanillaBlockBehaviors {
         registry.configure(SWEET_BERRY_BUSH)
                 .set(BlockComponents.ON_ENTITY_INSIDE, VegetationBlockHandlers.SWEET_BERRY_BUSH_ENTITY_INSIDE)
                 .set(BlockComponents.GET_LOOT, VanillaBlockLoot.sweetBerryBush())
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, VegetationBlockHandlers.SWEET_BERRY_BUSH_USE);
 
         BlockTypes.values().stream()
                 .filter(type -> type.getTraits().contains(BlockTraits.EXPLODE))
                 .forEach(type -> registry.configure(type)
-                        .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                         .set(BlockComponents.USE, TntBlockHandlers.USE)
                         .set(BlockComponents.GET_EXPLOSION_LOOT, DefaultBlockHandlers.NO_LOOT)
                         .set(BlockComponents.ON_EXPLOSION_HIT, TntBlockHandlers.ON_EXPLOSION_HIT)
@@ -998,7 +990,6 @@ public class VanillaBlockBehaviors {
                         .set(BlockComponents.RESOLVE_PLACEMENT_STATE, placement)
                         .set(BlockComponents.CAN_SURVIVE, StandingWallBlockHandlers.CAN_SURVIVE)
                         .set(BlockComponents.UPDATE_SHAPE, StandingWallBlockHandlers.UPDATE_SHAPE)
-                        .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                         .set(BlockComponents.USE, SignBlockHandlers.USE);
             }
         }
@@ -1046,7 +1037,6 @@ public class VanillaBlockBehaviors {
                         entity -> DamageSource.of(DamageTypes.FALLING_ANVIL, entity))
                 .set(BlockComponents.ON_FALLING_LAND, FallingBlockHandlers.ANVIL_LAND)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, AnvilBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, ContainerBlockHandlers.ANVIL);
     }
 
@@ -1156,7 +1146,6 @@ public class VanillaBlockBehaviors {
 
     private void configureBed(CloudBlockRegistry registry, BlockType type) {
         registry.configure(type)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, BedBlockHandlers.BED)
                 .set(BlockComponents.ON_PLACE, BedBlockHandlers.PLACE)
                 .set(BlockComponents.ON_DESTROY, BedBlockHandlers.ON_DESTROY)
@@ -1237,7 +1226,6 @@ public class VanillaBlockBehaviors {
 
         for (BlockType type : List.of(CAVE_VINES, CAVE_VINES_HEAD_WITH_BERRIES, CAVE_VINES_BODY_WITH_BERRIES)) {
             configureGrowingVine(registry, type, GrowingVines.CAVE)
-                    .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                     .set(BlockComponents.USE, GrowingVines.HARVEST_BERRIES)
                     .set(BlockComponents.GET_LOOT, GrowingVines.CAVE_LOOT)
                     .set(BlockComponents.GET_PICK_BLOCK, GrowingVines.PICK_CAVE_VINE);
@@ -1305,9 +1293,8 @@ public class VanillaBlockBehaviors {
         registry.configure(type)
                 .set(BlockComponents.CAN_SURVIVE, DoorBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_PLACE, new DoorPlaceHandler())
-                .set(BlockComponents.CAN_BE_USED, openableByHand(type))
                 .set(BlockComponents.GET_LOOT, DoorBlockHandlers.GET_LOOT)
-                .set(BlockComponents.USE, DoorBlockHandlers.USE)
+                .set(BlockComponents.USE, openableByHand(type, DoorBlockHandlers.USE))
                 .set(BlockComponents.UPDATE_SHAPE, DoorBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, DoorBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.ON_DESTROY, DoorBlockHandlers.ON_DESTROY);
@@ -1369,7 +1356,6 @@ public class VanillaBlockBehaviors {
             registry.configure(type)
                     .set(BlockComponents.GET_BLOCK_SUPPORT_SHAPE, DefaultBlockHandlers.FENCE_GATE_BLOCK_SUPPORT_SHAPE)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, FenceGateBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                    .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                     .set(BlockComponents.USE, FenceGateBlockHandlers.USE)
                     .set(BlockComponents.UPDATE_SHAPE, FenceGateBlockHandlers.UPDATE_SHAPE)
                     .set(BlockComponents.ON_NEIGHBOUR_CHANGED, FenceGateBlockHandlers.ON_NEIGHBOUR_CHANGED);
@@ -1415,7 +1401,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_SURVIVE, HangingSignBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.UPDATE_SHAPE, HangingSignBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.GET_BLOCK_SUPPORT_SHAPE, DefaultBlockHandlers.OUTLINE_BLOCK_SUPPORT_SHAPE)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, SignBlockHandlers.USE);
     }
 
@@ -1479,7 +1464,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ItemFrameBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.CAN_SURVIVE, ItemFrameBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_PLACE, ItemFrameBlockHandlers.ON_PLACE)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, ItemFrameBlockHandlers.USE)
                 .set(BlockComponents.ATTACK, ItemFrameBlockHandlers.ATTACK)
                 .set(BlockComponents.ON_PROJECTILE_HIT, ItemFrameBlockHandlers.ON_PROJECTILE_HIT)
@@ -1744,7 +1728,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.GET_CREATIVE_LOOT, ShulkerBoxBlockHandlers.GET_CREATIVE_LOOT)
                 .set(BlockComponents.EXPLOSION_LOOT_DECAYS, block -> false)
                 .set(BlockComponents.ON_PLACE, new ShulkerBoxPlaceHandler())
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, ContainerBlockHandlers.SHULKER_BOX);
     }
 
@@ -1802,7 +1785,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.BUTTON_PRESS_DURATION_TICKS, ButtonBlockHandlers.STONE_PRESS_TICKS)
                 .set(BlockComponents.CAN_SURVIVE, ButtonBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ButtonBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, ButtonBlockHandlers.USE)
                 .set(BlockComponents.ON_TICK, ButtonBlockHandlers.ON_TICK)
                 .set(BlockComponents.UPDATE_SHAPE, ButtonBlockHandlers.UPDATE_SHAPE)
@@ -1817,21 +1799,19 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.UPDATE_SHAPE, TorchBlockHandlers.UPDATE_SHAPE);
     }
 
-    private UseCheckHandler openableByHand(BlockType type) {
-        return SIGNAL_ONLY_OPENABLES.contains(type) ? (block, player) -> false : DefaultBlockHandlers.CAN_BE_USED;
+    private UseBlockHandler openableByHand(BlockType type, UseBlockHandler handler) {
+        return SIGNAL_ONLY_OPENABLES.contains(type) ? (_, _, _, _, _) -> UseResult.PASS : handler;
     }
 
     private void configureTrapdoor(CloudBlockRegistry registry, BlockType type) {
         registry.configure(type)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, TrapdoorBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.CAN_BE_USED, openableByHand(type))
-                .set(BlockComponents.USE, TrapdoorBlockHandlers.USE)
+                .set(BlockComponents.USE, openableByHand(type, TrapdoorBlockHandlers.USE))
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, TrapdoorBlockHandlers.ON_NEIGHBOUR_CHANGED);
     }
 
     private void configureUsable(CloudBlockRegistry registry, BlockType type, UseBlockHandler handler) {
         registry.configure(type)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, handler);
     }
 
@@ -1899,7 +1879,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.BUTTON_PRESS_DURATION_TICKS, ButtonBlockHandlers.WOODEN_PRESS_TICKS)
                 .set(BlockComponents.CAN_SURVIVE, ButtonBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ButtonBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, ButtonBlockHandlers.USE)
                 .set(BlockComponents.ON_TICK, ButtonBlockHandlers.ON_TICK)
                 .set(BlockComponents.UPDATE_SHAPE, ButtonBlockHandlers.UPDATE_SHAPE)

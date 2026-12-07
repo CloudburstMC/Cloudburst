@@ -7,6 +7,7 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.data.*;
 import org.cloudburstmc.server.block.CloudBlockSnapshot;
+import org.cloudburstmc.server.block.CloudBlockType;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -238,6 +239,6 @@ class BlockTransformTest {
     }
 
     private static BlockState state(String name, BlockTrait<?>... traits) {
-        return BlockRegistry.get().createType(Identifier.parse("test:" + name), traits).getDefaultState();
+        return new CloudBlockType(Identifier.parse("test:" + name), traits).getDefaultState();
     }
 }

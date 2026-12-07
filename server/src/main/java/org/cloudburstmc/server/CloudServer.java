@@ -340,8 +340,8 @@ public class CloudServer implements Server {
         this.eventManager.fire(new ServerInitializationEvent());
         this.eventManager.fire(new CommandRegistrationEvent(this.commandRegistry));
 
-        // load packs before registry closes to register new blocks and after plugins to register block factories.
-        this.loadPacks();
+        this.loadResourcePacks();
+        this.registerCustomBlocks();
 
         // Close registries
         try {
@@ -1372,7 +1372,7 @@ public class CloudServer implements Server {
         log.info("Loaded §a{}§r plugins.", pluginManager.getAllPlugins().size());
     }
 
-    private void loadPacks() {
+    private void loadResourcePacks() {
         Path resourcePath = this.files.resourcePacks();
         if (Files.notExists(resourcePath)) {
             try {
@@ -1382,6 +1382,21 @@ public class CloudServer implements Server {
             }
         }
         this.packManager.loadPacks(resourcePath);
+        try (RegistrationPhase phase = new RegistrationPhase()) {
+            this.eventManager.fire(new ResourcePackRegistrationEvent(archive -> {
+                phase.requireOpen();
+                this.packManager.loadPack(archive);
+            }));
+        }
+    }
+
+    private void registerCustomBlocks() {
+        try (RegistrationPhase phase = new RegistrationPhase()) {
+            this.eventManager.fire(new BlockRegistrationEvent(definition -> {
+                phase.requireOpen();
+                return this.blockRegistry.registerCustomBlock(definition);
+            }));
+        }
     }
 
     private void registerVanillaComponents() {

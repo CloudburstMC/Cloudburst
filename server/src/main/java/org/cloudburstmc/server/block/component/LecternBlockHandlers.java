@@ -21,26 +21,26 @@ public class LecternBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         if (!(player instanceof CloudPlayer cloudPlayer)) {
-            return false;
+            return UseResult.PASS;
         }
 
         if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof LecternBlockEntity lectern)) {
-            return false;
+            return UseResult.PASS;
         }
 
         if (lectern.hasBook()) {
             cloudPlayer.getInventoryManager().openScreen(new CloudLecternContainerScreen(cloudPlayer, lectern));
-            return true;
+            return UseResult.CONSUME;
         }
 
         if (!LecternBlockEntity.isBook(item)) {
-            return false;
+            return UseResult.PASS;
         }
 
         PlayerInsertLecternBookEvent event = new PlayerInsertLecternBookEvent(cloudPlayer, lectern, item.withCount(1));
         cloudPlayer.getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled() || lectern.isClosed() || lectern.hasBook() || !item.equals(cloudPlayer.getInventory().getSelectedItem()) || !LecternBlockEntity.isBook(event.getBook())) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         if (!cloudPlayer.isCreative()) {
@@ -50,7 +50,7 @@ public class LecternBlockHandlers {
         lectern.setBook(event.getBook());
         lectern.getLevel().addLevelSoundEvent(block.getPosition(), SoundEvent.LECTERN_BOOK_PLACE);
 
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final AttackBlockHandler ATTACK = (block, player, direction) -> {

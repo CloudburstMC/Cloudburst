@@ -10,6 +10,7 @@ import org.cloudburstmc.math.vector.Vector3i;
 public record BlockBreakSession(Vector3i position, BlockState state, ItemStack tool, Direction face, double progress, long inputTick) {
 
     private static final double MINIMUM_PREDICTION_PROGRESS = 0.65D;
+    private static final double COMPLETION_EPSILON = 1e-9;
 
     public boolean matches(Vector3i position) {
         return this.position.equals(position);
@@ -29,6 +30,10 @@ public record BlockBreakSession(Vector3i position, BlockState state, ItemStack t
 
     public boolean canConfirmPrediction() {
         return this.progress >= MINIMUM_PREDICTION_PROGRESS;
+    }
+
+    public boolean isComplete() {
+        return this.progress >= 1D - COMPLETION_EPSILON;
     }
 
     public @Nullable BlockBreakSession continueAfterBreak(BlockState remaining, ItemStack tool) {

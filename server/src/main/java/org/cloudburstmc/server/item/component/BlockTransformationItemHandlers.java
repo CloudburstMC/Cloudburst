@@ -116,7 +116,7 @@ public class BlockTransformationItemHandlers {
         if (rule.soundOverride() != null) {
             level.playSound(clicked.block().getPosition(), rule.soundOverride());
         } else {
-            int soundData = rule.sound() == SoundEvent.ITEM_USE_ON ? BlockPalette.INSTANCE.getDefinition(clicked.newState()).getRuntimeId() : -1;
+            int soundData = rule.sound() == SoundEvent.ITEM_USE_ON ? BlockPalette.INSTANCE.network().getDefinition(clicked.newState()).getRuntimeId() : -1;
             level.addLevelSoundEvent(clicked.block().getPosition(), rule.sound(), soundData);
         }
 

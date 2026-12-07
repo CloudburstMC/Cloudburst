@@ -46,15 +46,15 @@ public class CampfireBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, face, _, item) -> {
         if (player == null) {
-            return false;
+            return UseResult.PASS;
         }
 
         if (item.getOrDefault(ItemDataComponents.ENCHANTMENTS, Map.of()).containsKey(EnchantmentTypes.FIRE_ASPECT) && ignite(block, player, BlockIgniteCause.FIRE_ASPECT)) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof CampfireBlockEntity campfire) || !campfire.addItem(item, player)) {
-            return false;
+            return UseResult.PASS;
         }
 
         if (!player.isCreative()) {
@@ -65,7 +65,7 @@ public class CampfireBlockHandlers {
             level.addLevelEvent(block.getPosition().toFloat().add(0.5f, 0.5f, 0.5f), LevelEvent.SOUND_ITEMFRAME_ITEM_ADD, 0);
         }
 
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final LiquidChangeBlockHandler ON_LIQUID_CHANGED = (block, previous) -> {

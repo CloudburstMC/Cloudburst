@@ -10,8 +10,7 @@ import java.util.Set;
 
 /**
  * A kind of block and its possible states.
- * Create unregistered types through
- * {@link org.cloudburstmc.api.registry.BlockRegistry#createType(Identifier, BlockTrait[])}.
+ * Custom types are created when a {@link BlockDefinition} is registered.
  */
 public interface BlockType {
 

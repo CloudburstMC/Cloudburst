@@ -3,10 +3,11 @@ package org.cloudburstmc.server.registry;
 import lombok.NoArgsConstructor;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
-import org.cloudburstmc.api.block.trait.BlockTrait;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Direction;
@@ -23,10 +24,7 @@ import org.cloudburstmc.server.container.ItemTransfer;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 import org.cloudburstmc.server.registry.component.CloudComponentMap;
 
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
@@ -38,9 +36,10 @@ import static com.google.common.base.Preconditions.checkState;
 public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implements BlockRegistry {
 
     private final BlockPalette palette = BlockPalette.INSTANCE;
-    private final Map<Identifier, BlockType> typesById = VanillaBlockTypes.create();
-    private final List<BlockType> types = List.copyOf(this.typesById.values());
+    private final Map<Identifier, BlockType> typesById = new LinkedHashMap<>(VanillaBlockTypes.create());
+    private final Set<BlockType> customTypes = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<BlockType, BlockVariants> variants = new IdentityHashMap<>();
+    private volatile List<BlockType> types = List.copyOf(this.typesById.values());
     private volatile List<BlockState> states = List.of();
     private boolean initialized;
     private volatile boolean closed;
@@ -68,9 +67,46 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         return (CloudBlockRegistry) registry;
     }
 
-    @Override
-    public BlockType createType(Identifier id, BlockTrait<?>... traits) {
-        return new CloudBlockType(id, traits);
+    public synchronized BlockType registerCustomBlock(BlockDefinition definition) {
+        this.requireOpen();
+        checkState(this.initialized, "Vanilla block types have not been initialized");
+        Identifier id = checkNotNull(definition, "definition").getId();
+        if (this.typesById.containsKey(id)) {
+            throw new RegistryException("Block type is already registered: " + id);
+        }
+
+        CloudComponentMap components = new CloudComponentMap(this);
+        definition.getBehavior().accept(components);
+        if (!components.isSet(BlockComponents.RESOLVE_PLACEMENT_STATE)) {
+            components.set(BlockComponents.RESOLVE_PLACEMENT_STATE, PlacementTraitHandler.INSTANCE);
+        }
+
+        CustomBlockDefinition compiled = CustomBlockCompiler.compile(definition, components.isSet(BlockComponents.USE));
+        CloudBlockType type = CloudBlockType.require(compiled.type());
+
+        CloudItemRegistry items = CloudItemRegistry.get();
+        Optional<BlockItemDefinition> item = definition.getItem();
+        if (item.isPresent()) {
+            items.checkCustomBlockItemRegistration(id);
+        }
+
+        this.palette.addCustomBlock(compiled);
+        VanillaBlockTags.bindCustom(type, definition.getTags());
+        item.ifPresent(itemDefinition -> {
+            ItemType itemType = items.registerCustomBlockItem(type);
+            itemDefinition.getCreativeCategory().ifPresent(category -> items.registerCreativeItem(
+                    ItemStack.from(itemType), category, itemDefinition.getCreativeGroup()));
+        });
+
+        this.putComponents(type, components);
+        this.typesById.put(id, type);
+        this.customTypes.add(type);
+        this.types = List.copyOf(this.typesById.values());
+        return type;
+    }
+
+    public boolean isCustomBlock(BlockType type) {
+        return this.customTypes.contains(type);
     }
 
     @Override
@@ -117,6 +153,7 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
 
     @Override
     public List<BlockState> getBlockStates() {
+        checkState(this.closed, "Block states are listed once registration closes");
         return this.states;
     }
 
@@ -234,6 +271,8 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         }
 
         checkState(this.initialized, "Block registry has not been initialized");
+        this.states = this.collectRegisteredStates();
+        this.palette.freeze();
         this.freezeComponentMaps();
         this.closed = true;
     }
@@ -248,17 +287,38 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerDefaultComponents();
         this.types.forEach(this::registerVanilla);
 
-        this.palette.generateRuntimeIds();
-        this.states = this.palette.getSerializedPalette().values().stream().distinct()
-                .flatMap(canonical -> canonical.getType().getStates().stream()
-                        .filter(state -> this.palette.getCanonicalState(state) == canonical))
-                .toList();
+        this.palette.prepareVanillaStates();
         this.types.forEach(this::configureModelOffsetShapes);
 
         VanillaBlockItems.register(itemRegistry);
         VanillaBlockBehaviors.configure(this);
         VanillaBlockTags.freeze();
         this.initialized = true;
+    }
+
+    private List<BlockState> collectRegisteredStates() {
+        Map<BlockState, List<BlockState>> byCanonical = new LinkedHashMap<>();
+        for (BlockState canonical : this.palette.getSerializedPalette().values()) {
+            byCanonical.putIfAbsent(canonical, new ArrayList<>());
+        }
+
+        Set<BlockType> collected = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (BlockState canonical : byCanonical.keySet()) {
+            if (!collected.add(canonical.getType())) {
+                continue;
+            }
+
+            for (BlockState state : canonical.getType().getStates()) {
+                List<BlockState> aliases = byCanonical.get(this.palette.getCanonicalState(state));
+                if (aliases != null) {
+                    aliases.add(state);
+                }
+            }
+        }
+
+        List<BlockState> registered = new ArrayList<>();
+        byCanonical.values().forEach(registered::addAll);
+        return List.copyOf(registered);
     }
 
     private void registerDefaultComponents() {
@@ -270,7 +330,6 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.CAN_BE_PLACED, block -> block.isSupported(block.getLevel(), block.getPosition()));
         this.registerComponent(BlockComponents.CAN_BE_REPLACED, (block, replacement, context) -> block.getState().isReplaceable() && block.getState().getType() != replacement.getType());
         this.registerComponent(BlockComponents.CAN_BE_REPLACED_BY_FALLING_BLOCK, BlockState::isReplaceable);
-        this.registerComponent(BlockComponents.CAN_BE_USED, (block, player) -> false);
         this.registerComponent(BlockComponents.CAN_BE_USED_IN_COMMANDS, DefaultBlockHandlers.CAN_BE_USED_IN_COMMANDS);
         this.registerComponent(BlockComponents.CAN_RANDOM_TICK, false);
         this.registerComponent(BlockComponents.CAN_SLIDE, (block) -> false);
@@ -350,7 +409,7 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.SUPPORTS_REDSTONE_WIRE, false);
         this.registerComponent(BlockComponents.UPDATE_INDIRECT_NEIGHBOUR_SHAPES, (block, flags, limit) -> {});
         this.registerComponent(BlockComponents.UPDATE_SHAPE, (block, direction, neighbor) -> block.getState());
-        this.registerComponent(BlockComponents.USE, (block, player, direction, clickPosition, item) -> false);
+        this.registerComponent(BlockComponents.USE, (block, player, direction, clickPosition, item) -> UseResult.PASS);
     }
 
     private void registerVanilla(BlockType type) {

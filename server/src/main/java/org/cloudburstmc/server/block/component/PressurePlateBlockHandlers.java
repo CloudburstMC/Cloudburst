@@ -101,7 +101,7 @@ public class PressurePlateBlockHandlers {
 
     private static void playSound(Level level, Vector3i position, BlockState state, SoundEvent sound) {
         if (level instanceof CloudLevel cloudLevel) {
-            cloudLevel.addLevelSoundEvent(position, sound, BlockPalette.INSTANCE.getDefinition(state).getRuntimeId());
+            cloudLevel.addLevelSoundEvent(position, sound, BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId());
         }
     }
 

@@ -14,6 +14,9 @@ import java.util.*;
 @UtilityClass
 public class DataGenSupport {
 
+    public static final String API_SOURCES = "api/src/main/java";
+    public static final String SERVER_SOURCES = "server/src/main/java";
+
     private static final Comparator<String> NATURAL_ORDER = (left, right) -> {
         int leftIndex = 0;
         int rightIndex = 0;

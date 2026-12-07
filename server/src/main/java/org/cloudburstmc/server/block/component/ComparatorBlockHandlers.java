@@ -100,7 +100,7 @@ public class ComparatorBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, face, _, item) -> {
         if (!player.getAbilities().get(Ability.BUILD)) {
-            return false;
+            return UseResult.PASS;
         }
 
         Level level = block.getLevel();
@@ -112,7 +112,7 @@ public class ComparatorBlockHandlers {
             refreshOutputState(level, position, state);
         }
 
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final TickBlockHandler ON_TICK = BEHAVIOR::tick;

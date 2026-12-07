@@ -1,7 +1,8 @@
 package org.cloudburstmc.api.util.data;
 
 /**
- * A horizontal rotation around the vertical axis, viewed from above.
+ * A rotation in quarter turns about an axis, viewed from the positive end of that axis.
+ * About the vertical axis it is viewed from above.
  */
 public enum BlockRotation {
     /**

@@ -126,7 +126,7 @@ public class BlockStorage {
         }
 
         for (BlockState state : this.palette) {
-            VarInts.writeInt(buffer, BlockPalette.INSTANCE.getDefinition(state).getRuntimeId());
+            VarInts.writeInt(buffer, BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId());
         }
     }
 
@@ -153,7 +153,8 @@ public class BlockStorage {
     /**
      * Reads one named-state layer from the current buffer position.
      * Bytes following the layer remain unread.
-     * Runtime-ID palettes, invalid indices and unknown states are rejected.
+     * Runtime-ID palettes and invalid indices are rejected.
+     * Unregistered block names load as {@code minecraft:unknown}.
      */
     public static BlockStorage readFromStorage(ByteBuf buffer) {
         return readFromStorage(buffer, BlockStateCodec::read);

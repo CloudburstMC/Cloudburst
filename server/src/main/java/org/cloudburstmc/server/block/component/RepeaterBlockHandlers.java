@@ -41,13 +41,13 @@ public class RepeaterBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         if (!player.getAbilities().get(Ability.BUILD)) {
-            return false;
+            return UseResult.PASS;
         }
 
         BlockState state = block.getState();
         int delay = (state.ensureTrait(BlockTraits.REPEATER_DELAY) + 1) % (BlockTraits.REPEATER_DELAY.getRange().getEnd() + 1);
         block.getLevel().setBlockState(block.getPosition(), state.withTrait(BlockTraits.REPEATER_DELAY, delay), BlockUpdateFlags.DEFAULT);
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final TickBlockHandler ON_TICK = BEHAVIOR::tick;

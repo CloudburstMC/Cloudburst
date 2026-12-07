@@ -38,6 +38,20 @@ class BlockBreakSessionTest {
     }
 
     @Test
+    void serverCompletionUsesTheWholeMiningDuration() {
+        double progressPerTick = 1d / 45;
+        BlockBreakSession session = new BlockBreakSession(
+                POSITION, BlockStates.STONE, ItemStack.EMPTY, Direction.UP, progressPerTick, 0);
+        for (int tick = 1; tick < 44; tick++) {
+            session = session.advance(Direction.UP, progressPerTick, tick);
+        }
+
+        assertTrue(session.canConfirmPrediction());
+        assertFalse(session.isComplete());
+        assertTrue(session.advance(Direction.UP, progressPerTick, 44).isComplete());
+    }
+
+    @Test
     void continuousMiningTracksEveryEggWithoutANewStartAction() {
         BlockTestWorld world = new BlockTestWorld(REGISTRY);
         world.setState(POSITION, BlockStates.TURTLE_EGG.withTrait(BlockTraits.TURTLE_EGG_COUNT, TurtleEggCount.FOUR_EGG));

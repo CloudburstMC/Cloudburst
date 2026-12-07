@@ -18,6 +18,7 @@ import org.cloudburstmc.api.util.component.ComponentMap;
 import org.cloudburstmc.api.util.data.CardinalDirection;
 import org.cloudburstmc.api.util.data.LeverDirection;
 import org.cloudburstmc.api.util.data.RedstoneSide;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
@@ -475,6 +476,6 @@ class RedstoneWireBlockHandlersTest {
             throw new AssertionError("Unexpected ability access: " + method);
         });
         Player player = InterfaceProxy.create(Player.class, Map.of("getAbilities", abilities));
-        return RedstoneWireBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY);
+        return RedstoneWireBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY) == UseResult.CONSUME;
     }
 }

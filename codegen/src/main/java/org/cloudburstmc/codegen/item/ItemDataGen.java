@@ -15,14 +15,12 @@ import static org.cloudburstmc.codegen.support.DataGenSupport.*;
 public class ItemDataGen {
 
     private static final Path ITEM_TYPES_PATH = Path.of("org", "cloudburstmc", "api", "item", "ItemTypes.java");
-    private static final Path ITEM_DEFINITION_COMPONENTS_PATH = Path.of("org", "cloudburstmc", "api", "item", "ItemDefinitionComponents.java");
+    private static final Path ITEM_DEFINITION_COMPONENTS_PATH = Path.of("org", "cloudburstmc", "server", "item", "ItemDefinitionComponents.java");
 
     public static void generate() throws IOException {
         Path projectRoot = resolveProjectRoot();
-        Path outputRoot = projectRoot.resolve("api/src/main/java");
-
-        writeSource(outputRoot.resolve(ITEM_TYPES_PATH), generateItemTypes(projectRoot));
-        writeSource(outputRoot.resolve(ITEM_DEFINITION_COMPONENTS_PATH), generateItemDefinitionComponents());
+        writeSource(projectRoot.resolve(API_SOURCES).resolve(ITEM_TYPES_PATH), generateItemTypes(projectRoot));
+        writeSource(projectRoot.resolve(SERVER_SOURCES).resolve(ITEM_DEFINITION_COMPONENTS_PATH), generateItemDefinitionComponents());
     }
 
     private static String generateItemTypes(Path projectRoot) {
@@ -119,15 +117,16 @@ public class ItemDataGen {
 
         StringBuilder source = new StringBuilder();
         source.append("""
-                package org.cloudburstmc.api.item;
-                
+                package org.cloudburstmc.server.item;
+
                 import lombok.experimental.UtilityClass;
                 import org.cloudburstmc.api.internal.BuiltInTypeCatalog;
+                import org.cloudburstmc.api.item.ItemDataComponents;
                 import org.cloudburstmc.api.util.Identifier;
-                
+
                 import java.util.List;
                 import java.util.Optional;
-                
+
                 /**
                  * Component identifiers for item definitions, distinct from per-stack values in {@link ItemDataComponents}.
                  *

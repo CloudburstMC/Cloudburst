@@ -39,7 +39,7 @@ public class CopperBulbBlockHandlers {
     private static void playSound(Block block, BlockState state) {
         if (block.getLevel() instanceof CloudLevel level) {
             SoundEvent sound = state.ensureTrait(BlockTraits.IS_LIT) ? SoundEvent.COPPER_BULB_ON : SoundEvent.COPPER_BULB_OFF;
-            level.addLevelSoundEvent(block.getPosition(), sound, BlockPalette.INSTANCE.getDefinition(state).getRuntimeId());
+            level.addLevelSoundEvent(block.getPosition(), sound, BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId());
         }
     }
 }

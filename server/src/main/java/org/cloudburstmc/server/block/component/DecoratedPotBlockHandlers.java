@@ -58,7 +58,7 @@ public class DecoratedPotBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, face, clickPosition, item) -> {
         if (player == null || !(block.getLevel().getBlockEntity(block.getPosition()) instanceof DecoratedPotBlockEntity pot)) {
-            return false;
+            return UseResult.PASS;
         }
 
         CloudLevel level = (CloudLevel) block.getLevel();
@@ -68,7 +68,7 @@ public class DecoratedPotBlockHandlers {
             level.addLevelSoundEvent(position.toFloat(), SoundEvent.DECORATED_POT_INSERT_FAILED, -1);
             pot.startWobble(DecoratedPotWobbleStyle.NEGATIVE);
             level.sendGameEvent(player, GameEvents.BLOCK_CHANGE, position);
-            return true;
+            return UseResult.CONSUME;
         }
 
         if (!player.isCreative()) {
@@ -82,7 +82,7 @@ public class DecoratedPotBlockHandlers {
         level.addLevelSoundEvent(position.toFloat(), SoundEvent.DECORATED_POT_INSERT,
                 MIN_PITCH + PITCH_RANGE * next.getCount() / maxStackSize(next));
         level.sendGameEvent(player, GameEvents.BLOCK_CHANGE, position);
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final AnalogOutputHandler ANALOG_OUTPUT = (block, direction) ->

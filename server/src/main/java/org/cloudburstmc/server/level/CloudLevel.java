@@ -19,6 +19,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.BlockShapeContext;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.entity.Entity;
@@ -725,7 +726,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     public void sendBlocks(Player[] target, Block[] blocks, Set<UpdateBlockPacket.Flag> flags) {
         BlockUpdateBatch batch;
         try {
-            batch = BlockUpdateBatch.capture(blocks, flags, this::getClientBlockState, BlockPalette.INSTANCE::getDefinition);
+            batch = BlockUpdateBatch.capture(blocks, flags, this::getClientBlockState, BlockPalette.INSTANCE.network()::getDefinition);
         } catch (RegistryException exception) {
             throw new IllegalStateException("Unable to create block updates in " + getName(), exception);
         }
@@ -1548,7 +1549,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         packet.setEntityBlockSyncType(syncType);
 
         try {
-            packet.setDefinition(BlockPalette.INSTANCE.getDefinition(block.getState()));
+            packet.setDefinition(BlockPalette.INSTANCE.network().getDefinition(block.getState()));
         } catch (RegistryException e) {
             throw new IllegalStateException("Unable to create synchronized block update at "
                     + block.getPosition() + " in " + this.getName(), e);
@@ -2110,12 +2111,10 @@ public class CloudLevel implements Level, BlockStateRegion {
                 return BlockInteractionResult.PASS;
             }
 
-            boolean canUse = targetBehaviors.require(BlockComponents.CAN_BE_USED).execute(target, player);
-            return canUse && targetBehaviors.require(BlockComponents.USE).execute(target, player, face, clickPosition, item)
+            return targetBehaviors.require(BlockComponents.USE).execute(target, player, face, clickPosition, item) == UseResult.CONSUME
                     ? BlockInteractionResult.CONSUMED : BlockInteractionResult.PASS;
         } else {
-            return targetBehaviors.require(BlockComponents.CAN_BE_USED).execute(target, null)
-                    && targetBehaviors.require(BlockComponents.USE).execute(target, null, face, clickPosition, ItemStack.EMPTY)
+            return targetBehaviors.require(BlockComponents.USE).execute(target, null, face, clickPosition, ItemStack.EMPTY) == UseResult.CONSUME
                     ? BlockInteractionResult.CONSUMED : BlockInteractionResult.PASS;
         }
     }
@@ -2276,7 +2275,8 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         if (playSound) {
-            this.addLevelSoundEvent(block.getPosition(), SoundEvent.PLACE, BlockPalette.INSTANCE.getDefinition(hand).getRuntimeId());
+            int runtimeId = BlockPalette.INSTANCE.network().getDefinition(hand).getRuntimeId();
+            this.addLevelSoundEvent(block.getPosition(), SoundEvent.PLACE, runtimeId);
         }
 
         return new BlockPlacementResult(blockPos, item.getCount() <= 0 ? ItemStack.EMPTY : item);

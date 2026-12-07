@@ -1,7 +1,9 @@
 package org.cloudburstmc.server.block;
 
 import lombok.experimental.UtilityClass;
+import lombok.extern.log4j.Log4j2;
 import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.blockstateupdater.BlockStateUpdaters;
 import org.cloudburstmc.nbt.NbtMap;
@@ -9,33 +11,26 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
 
 import java.util.Objects;
-import java.util.function.Function;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reads and writes named block states for persistence.
  * Reads upgrade saved states and fill omitted properties from registered defaults.
  */
+@Log4j2
 @UtilityClass
 public class BlockStateCodec {
 
+    private static final Set<Identifier> UNKNOWN_BLOCKS = ConcurrentHashMap.newKeySet();
+
     /**
-     * Decodes a registered named state, rejecting unknown names and invalid properties.
+     * Decodes a named state, replacing an unregistered block name with {@code minecraft:unknown}.
+     * Each replaced name is logged once. Malformed data and invalid properties on registered blocks are rejected.
      * Legacy numeric metadata must be converted before calling this method.
      */
     public static BlockState read(NbtMap tag) {
-        return read(tag, id -> {
-            throw new IllegalArgumentException("Unknown persisted block: " + id);
-        });
-    }
-
-    /**
-     * Decodes a state using the supplied resolver only when its block name is unregistered.
-     * Malformed data and invalid properties on registered blocks remain errors.
-     * The resolver receives the upgraded identifier and must return a non-null state.
-     */
-    public static BlockState read(NbtMap tag, Function<Identifier, BlockState> unknownBlock) {
         Objects.requireNonNull(tag, "tag");
-        Objects.requireNonNull(unknownBlock, "unknownBlock");
         if (tag.containsKey("val")) {
             throw new UnsupportedOperationException("Numeric block metadata is no longer supported: " + tag);
         }
@@ -66,7 +61,10 @@ public class BlockStateCodec {
         Identifier id = Identifier.parse(updated.getString("name"));
         BlockState defaultState = BlockPalette.INSTANCE.getState(id);
         if (defaultState == null) {
-            return Objects.requireNonNull(unknownBlock.apply(id), "resolved unknown block");
+            if (UNKNOWN_BLOCKS.add(id)) {
+                log.warn("Replacing unregistered block '{}' with minecraft:unknown", id);
+            }
+            return BlockTypes.UNKNOWN.getDefaultState();
         }
 
         NbtMap defaults = BlockPalette.INSTANCE.getSerialized(defaultState).getCompound("states");
@@ -87,5 +85,12 @@ public class BlockStateCodec {
      */
     public static NbtMap write(BlockState state) {
         return BlockPalette.INSTANCE.getSerialized(Objects.requireNonNull(state, "state"));
+    }
+
+    /**
+     * Writes the block name and properties without persistence metadata.
+     */
+    public static NbtMap writeKey(BlockState state) {
+        return BlockPalette.INSTANCE.getStateKey(Objects.requireNonNull(state, "state"));
     }
 }

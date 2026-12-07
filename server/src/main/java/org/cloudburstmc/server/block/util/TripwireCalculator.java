@@ -213,7 +213,7 @@ public record TripwireCalculator(BlockType hook, BlockType wire) {
             return;
         }
 
-        cloudLevel.addLevelSoundEvent(pos, sound, BlockPalette.INSTANCE.getDefinition(state).getRuntimeId());
+        cloudLevel.addLevelSoundEvent(pos, sound, BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId());
         cloudLevel.sendGameEvent(null, event, pos);
     }
 }

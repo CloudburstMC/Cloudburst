@@ -32,7 +32,6 @@ import org.cloudburstmc.protocol.bedrock.packet.UnlockedRecipesPacket;
 import org.cloudburstmc.server.ServerJson;
 import org.cloudburstmc.server.crafting.*;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
-import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.item.RecipeItemCodec;
 import org.cloudburstmc.server.item.serializer.ItemSerializer;
 import tools.jackson.core.type.TypeReference;
@@ -51,7 +50,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
 
     public static final Comparator<ItemStack> recipeComparator = Comparator
             .comparing((ItemStack i) -> i.isEmpty() ? "" : i.getType().getId().toString())
-            .thenComparingInt(i -> i.isEmpty() ? 0 : ItemStackPacketCodec.toNetwork(i).getDamage())
+            .thenComparingInt(i -> i.isEmpty() ? 0 : CloudItemRegistry.get().getSerializer(i.getType()).getAuxValue(i))
             .thenComparingInt(ItemStack::getCount);
 
     private static final String VANILLA_RECIPES = "/data/recipes.json";

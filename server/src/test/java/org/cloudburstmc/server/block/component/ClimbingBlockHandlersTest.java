@@ -13,6 +13,7 @@ import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.BlockPlacementTarget;
@@ -204,8 +205,8 @@ class ClimbingBlockHandlersTest {
 
         Block vine = world.block(POSITION);
         Player player = InterfaceProxy.create(Player.class, Map.of());
-        assertTrue(vine.requireComponent(BlockComponents.CAN_BE_USED).execute(vine, player));
-        assertTrue(vine.requireComponent(BlockComponents.USE).execute(vine, player, Direction.NORTH, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY));
+        assertEquals(UseResult.CONSUME,
+                vine.requireComponent(BlockComponents.USE).execute(vine, player, Direction.NORTH, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY));
 
         assertEquals(1, world.getEvents(EntityChangeBlockEvent.class).size());
         assertEquals(1, world.getEvents(PlayerHarvestBlockEvent.class).size());

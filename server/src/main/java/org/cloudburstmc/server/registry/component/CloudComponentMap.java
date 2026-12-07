@@ -57,6 +57,14 @@ public final class CloudComponentMap implements ComponentBuilder {
         return this;
     }
 
+    /**
+     * @return whether this map sets the component itself instead of using the registry default
+     */
+    public synchronized boolean isSet(ComponentType<?> type) {
+        checkNotNull(type, "type");
+        return this.frozen ? this.components.containsKey(type) : this.mutableComponents.containsKey(type);
+    }
+
     public synchronized void freeze() {
         if (this.frozen) {
             throw new IllegalStateException("Components have already been frozen");

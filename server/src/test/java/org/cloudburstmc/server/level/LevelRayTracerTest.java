@@ -6,7 +6,6 @@ import org.cloudburstmc.api.level.BlockShapeMode;
 import org.cloudburstmc.api.level.FluidCollisionMode;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.RayTraceContext;
-import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.*;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -119,7 +118,7 @@ class LevelRayTracerTest {
 
     @Test
     void fluidModesSelectSourceAndFlowingLiquid() {
-        BlockType type = BlockRegistry.get().createType(Identifier.parse("test:clip_water"), BlockTraits.LIQUID_DEPTH);
+        BlockType type = new CloudBlockType(Identifier.parse("test:clip_water"), BlockTraits.LIQUID_DEPTH);
         CloudBlockType.require(type).bindLiquidType(LiquidTypes.FLOWING_WATER);
         BlockState source = type.getDefaultState().withTrait(BlockTraits.LIQUID_DEPTH, 0);
         BlockState flowing = type.getDefaultState().withTrait(BlockTraits.LIQUID_DEPTH, 1);
@@ -145,7 +144,7 @@ class LevelRayTracerTest {
 
     @Test
     void sourceTraceFindsWaterAroundAPartialOutline() {
-        BlockType type = BlockRegistry.get().createType(Identifier.parse("test:waterlogged_outline"), BlockTraits.LIQUID_DEPTH);
+        BlockType type = new CloudBlockType(Identifier.parse("test:waterlogged_outline"), BlockTraits.LIQUID_DEPTH);
         CloudBlockType.require(type).bindLiquidType(LiquidTypes.WATER);
 
         LiquidState liquid = type.getDefaultState().withTrait(BlockTraits.LIQUID_DEPTH, 0).getLiquidState();

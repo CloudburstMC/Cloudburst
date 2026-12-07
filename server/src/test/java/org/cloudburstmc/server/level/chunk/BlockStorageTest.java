@@ -52,7 +52,7 @@ class BlockStorageTest {
 
     @Test
     void everyBitWidthPreservesStatesAcrossNetworkAndDiskEncoding() {
-        List<BlockState> states = BlockPalette.INSTANCE.getRuntimeMap().values().stream()
+        List<BlockState> states = BlockPalette.INSTANCE.network().getRuntimeMap().values().stream()
                 .map(CloudBlockDefinition::getCloudState)
                 .filter(state -> state != BlockStates.AIR)
                 .limit(300)
@@ -97,7 +97,8 @@ class BlockStorageTest {
                 for (int index = 0; index < SIZE; index++) {
                     BlockState expected = index < count ? states.get(index) : BlockStates.AIR;
                     assertSame(expected, restored.getBlock(index));
-                    assertEquals(BlockPalette.INSTANCE.getDefinition(expected).getRuntimeId(), runtimeIds[indices.get(index)]);
+                    assertEquals(BlockPalette.INSTANCE.network().getDefinition(expected).getRuntimeId(),
+                            runtimeIds[indices.get(index)]);
                 }
             } finally {
                 network.release();
@@ -187,20 +188,27 @@ class BlockStorageTest {
     }
 
     @Test
-    void rejectsOutOfRangeIndicesAndUnknownStatesInsteadOfSubstitutingAir() throws IOException {
+    void rejectsOutOfRangeIndicesInsteadOfSubstitutingAir() throws IOException {
         BitArray indices = BitArrayVersion.V2.createArray(SIZE);
         indices.set(20, 2);
         ByteBuf invalidIndex = paletteBuffer(indices,
                 BlockStateCodec.write(BlockStates.STONE), BlockStateCodec.write(BlockStates.AIR));
+        try {
+            assertThrows(IllegalArgumentException.class, () -> BlockStorage.readFromStorage(invalidIndex));
+        } finally {
+            invalidIndex.release();
+        }
+    }
+
+    @Test
+    void unregisteredBlocksLoadAsUnknown() throws IOException {
         ByteBuf unknownState = paletteBuffer(null, NbtMap.builder()
                 .putString("name", "cloudburst:unknown_storage_test")
                 .putCompound("states", NbtMap.EMPTY)
                 .build());
         try {
-            assertThrows(IllegalArgumentException.class, () -> BlockStorage.readFromStorage(invalidIndex));
-            assertThrows(IllegalArgumentException.class, () -> BlockStorage.readFromStorage(unknownState));
+            assertSame(BlockTypes.UNKNOWN.getDefaultState(), BlockStorage.readFromStorage(unknownState).getBlock(0));
         } finally {
-            invalidIndex.release();
             unknownState.release();
         }
     }
@@ -222,7 +230,7 @@ class BlockStorageTest {
         try {
             storage.writeToNetwork(network);
             assertEquals(1, network.readUnsignedByte());
-            assertEquals(BlockPalette.INSTANCE.getDefinition(expected).getRuntimeId(), VarInts.readInt(network));
+            assertEquals(BlockPalette.INSTANCE.network().getDefinition(expected).getRuntimeId(), VarInts.readInt(network));
             assertFalse(network.isReadable());
         } finally {
             network.release();

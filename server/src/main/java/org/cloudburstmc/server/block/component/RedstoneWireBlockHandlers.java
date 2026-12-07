@@ -74,23 +74,23 @@ public class RedstoneWireBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, _, _, _) -> {
         if (player == null || !player.getAbilities().get(Ability.BUILD)) {
-            return false;
+            return UseResult.PASS;
         }
 
         BlockState state = block.getState();
         if (!isCross(state) && !isDot(state)) {
-            return false;
+            return UseResult.PASS;
         }
 
         BlockState toggled = withAllSides(state, isCross(state) ? RedstoneSide.NONE : RedstoneSide.SIDE);
         BlockState updated = connectionState(block.getLevel(), block.getPosition(), toggled);
         if (updated == state) {
-            return false;
+            return UseResult.PASS;
         }
 
         block.getLevel().setBlockState(block.getPosition(), updated, BlockUpdateFlags.DEFAULT);
         updateOnShapeChange(block.getLevel(), block.getPosition(), state, updated);
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final ComplexBlockHandler ON_PLACED = block -> {

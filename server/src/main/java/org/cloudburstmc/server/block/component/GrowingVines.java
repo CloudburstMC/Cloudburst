@@ -26,11 +26,11 @@ public enum GrowingVines {
     public static final UseBlockHandler HARVEST_BERRIES = (block, player, face, _, held) -> {
         BlockState original = block.getState();
         if (player == null || held.getType() == ItemTypes.BONE_MEAL || !hasBerries(original)) {
-            return false;
+            return UseResult.PASS;
         }
 
         if (held.getType() == ItemTypes.SHEARS && CAVE.age(original) < MAX_AGE && CAVE.isTip(block)) {
-            return false;
+            return UseResult.PASS;
         }
 
         Level level = block.getLevel();
@@ -38,13 +38,13 @@ public enum GrowingVines {
         EntityChangeBlockEvent change = new EntityChangeBlockEvent(player, block, picked);
         level.getServer().getEventManager().fire(change);
         if (change.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != original) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         PlayerHarvestBlockEvent harvest = new PlayerHarvestBlockEvent(player, block, List.of(ItemStack.from(ItemTypes.GLOW_BERRIES)));
         level.getServer().getEventManager().fire(harvest);
         if (harvest.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != original) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         block.set(picked);
@@ -56,7 +56,7 @@ public enum GrowingVines {
         }
 
         level.playSound(block.getPosition(), SoundTypes.PICK_BERRIES_CAVE_VINES);
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final BlockLootHandler CAVE_LOOT = (block, context) -> hasBerries(block.getState()) ? List.of(ItemStack.from(ItemTypes.GLOW_BERRIES)) : List.of();

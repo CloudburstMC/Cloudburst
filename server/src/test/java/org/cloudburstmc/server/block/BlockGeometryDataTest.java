@@ -86,7 +86,7 @@ class BlockGeometryDataTest {
 
     @Test
     void allPositionedPaletteShapesHavePositionAwareHandlers() {
-        for (CloudBlockDefinition definition : BlockPalette.INSTANCE.getRuntimeMap().values()) {
+        for (CloudBlockDefinition definition : BlockPalette.INSTANCE.network().getRuntimeMap().values()) {
             BlockState state = definition.getCloudState();
             BlockType type = state.getType();
             BlockGeometryData geometry = BlockPalette.INSTANCE.getGeometry(state);

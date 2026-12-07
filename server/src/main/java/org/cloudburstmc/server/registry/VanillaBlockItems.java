@@ -1181,6 +1181,7 @@ public class VanillaBlockItems {
             binding(ItemTypes.UNDERWATER_TNT, BlockTypes.UNDERWATER_TNT),
             binding(ItemTypes.UNDERWATER_TORCH, BlockTypes.UNDERWATER_TORCH),
             binding(ItemTypes.UNDYED_SHULKER_BOX, BlockTypes.UNDYED_SHULKER_BOX),
+            binding(ItemTypes.UNKNOWN, BlockTypes.UNKNOWN),
             binding(ItemTypes.VAULT, BlockTypes.VAULT),
             binding(ItemTypes.VERDANT_FROGLIGHT, BlockTypes.VERDANT_FROGLIGHT),
             binding(ItemTypes.VINE, BlockTypes.VINE),
@@ -1363,7 +1364,6 @@ public class VanillaBlockItems {
             BlockTypes.RESERVED6,
             BlockTypes.SOUL_FIRE,
             BlockTypes.STICKY_PISTON_ARM_COLLISION,
-            BlockTypes.UNKNOWN,
             BlockTypes.WATER,
             BlockTypes.WHITE_CANDLE_CAKE,
             BlockTypes.YELLOW_CANDLE_CAKE

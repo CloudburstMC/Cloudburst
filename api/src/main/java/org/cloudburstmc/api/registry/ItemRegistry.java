@@ -1,10 +1,7 @@
 package org.cloudburstmc.api.registry;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
-import org.cloudburstmc.api.item.ItemStack;
-import org.cloudburstmc.api.item.ItemTag;
-import org.cloudburstmc.api.item.ItemTagKey;
-import org.cloudburstmc.api.item.ItemType;
+import org.cloudburstmc.api.item.*;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.component.ComponentBuilder;
 import org.cloudburstmc.api.util.component.ComponentMap;
@@ -17,12 +14,14 @@ import java.util.Collection;
 public interface ItemRegistry extends ComponentRegistry<ItemType>, KeyedRegistry<ItemType> {
 
     /**
-     * Adds a nonempty item stack to the creative inventory listing during initialization.
+     * Adds a nonempty item stack to the creative inventory during initialization.
      *
-     * @param item creative inventory entry
+     * @param item     creative inventory entry
+     * @param category the tab to list it in
+     * @param group    collapsible group within the tab, or blank for none
      * @throws RegistryException if the item type is unknown, the stack is empty or registration has closed
      */
-    void registerCreativeItem(ItemStack item);
+    void registerCreativeItem(ItemStack item, CreativeCategory category, String group);
 
     /**
      * Returns the resolved component map for an item type.

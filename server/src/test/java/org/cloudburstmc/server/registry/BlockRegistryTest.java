@@ -88,7 +88,8 @@ class BlockRegistryTest {
                 .toList();
 
         assertAll(
-                () -> assertEquals(vanillaPalette.size(), BlockPalette.INSTANCE.getRuntimeMap().size(), "Every vanilla state must have one runtime definition"),
+                () -> assertEquals(vanillaPalette.size(), BlockPalette.INSTANCE.network().getRuntimeMap().size(),
+                        "Every vanilla state must have one runtime definition"),
                 () -> assertTrue(missingStates.isEmpty(), () -> missingStates.size() + " vanilla states are absent from the serialized palette: " + missingStates.stream().limit(5).toList())
         );
     }
@@ -98,9 +99,7 @@ class BlockRegistryTest {
         assertAll(
                 () -> assertSame(AnvilBlockHandlers.RESOLVE_PLACEMENT_STATE, component(BlockTypes.ANVIL, BlockComponents.RESOLVE_PLACEMENT_STATE)),
                 () -> assertSlabPlaceHandler(BlockTypes.BAMBOO_MOSAIC_SLAB),
-                () -> assertSame(DefaultBlockHandlers.CAN_BE_USED, component(BlockTypes.ENCHANTING_TABLE, BlockComponents.CAN_BE_USED)),
                 () -> assertSame(ContainerBlockHandlers.ENCHANTING_TABLE, component(BlockTypes.ENCHANTING_TABLE, BlockComponents.USE)),
-                () -> assertSame(DefaultBlockHandlers.CAN_BE_USED, component(BlockTypes.ENDER_CHEST, BlockComponents.CAN_BE_USED)),
                 () -> assertSame(ContainerBlockHandlers.ENDER_CHEST, component(BlockTypes.ENDER_CHEST, BlockComponents.USE)),
                 () -> assertSame(FarmlandBlockHandlers.FALL_ON, component(BlockTypes.FARMLAND, BlockComponents.ON_FALL_ON)),
                 () -> assertSame(DefaultBlockHandlers.NO_LOOT, component(BlockTypes.FIRE, BlockComponents.GET_LOOT)),
@@ -117,7 +116,6 @@ class BlockRegistryTest {
         for (BlockType type : BlockTypes.values()) {
             if (type.getTraits().contains(BlockTraits.EXPLODE)) {
                 assertAll(type.toString(),
-                        () -> assertSame(DefaultBlockHandlers.CAN_BE_USED, component(type, BlockComponents.CAN_BE_USED)),
                         () -> assertSame(TntBlockHandlers.USE, component(type, BlockComponents.USE)),
                         () -> assertSame(TntBlockHandlers.ON_EXPLOSION_HIT, component(type, BlockComponents.ON_EXPLOSION_HIT)),
                         () -> assertSame(TntBlockHandlers.ON_PROJECTILE_HIT, component(type, BlockComponents.ON_PROJECTILE_HIT)));

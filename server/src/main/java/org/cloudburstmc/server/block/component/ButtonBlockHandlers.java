@@ -37,7 +37,7 @@ public class ButtonBlockHandlers {
     public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         BlockState state = block.getState();
         if (isPowered(state) || !RedstoneEvents.callBinaryRedstoneChange(block, true)) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         Level level = block.getLevel();
@@ -48,7 +48,7 @@ public class ButtonBlockHandlers {
         level.scheduleUpdate(position, state.getType(), block.requireComponent(BlockComponents.BUTTON_PRESS_DURATION_TICKS));
         playSound(level, position, pressed);
         level.sendGameEvent(player, GameEvents.BLOCK_ACTIVATE, position);
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final TickBlockHandler ON_TICK = (block, random) -> {
@@ -87,7 +87,7 @@ public class ButtonBlockHandlers {
 
     private static void playSound(Level level, Vector3i position, BlockState state) {
         if (level instanceof CloudLevel cloudLevel) {
-            int soundData = BlockPalette.INSTANCE.getDefinition(state).getRuntimeId();
+            int soundData = BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId();
             cloudLevel.addLevelSoundEvent(position, isPowered(state) ? SoundEvent.BUTTON_CLICK_ON : SoundEvent.BUTTON_CLICK_OFF, soundData);
         }
     }

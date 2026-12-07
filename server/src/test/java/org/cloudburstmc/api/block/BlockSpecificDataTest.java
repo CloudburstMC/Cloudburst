@@ -5,6 +5,7 @@ import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.data.*;
+import org.cloudburstmc.server.block.CloudBlockType;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -245,15 +246,15 @@ class BlockSpecificDataTest {
             assertTrue(BlockStates.STONE.getData(view).isEmpty());
         }
 
-        BlockState partialDoor = BlockRegistry.get().createType(Identifier.parse("test:partial_door"),
+        BlockState partialDoor = new CloudBlockType(Identifier.parse("test:partial_door"),
                 BlockTraits.IS_DOOR_HINGE).getDefaultState();
         assertTrue(partialDoor.getData(Door.class).isEmpty());
 
-        BlockState unpoweredCustom = BlockRegistry.get().createType(Identifier.parse("test:delay_only"),
+        BlockState unpoweredCustom = new CloudBlockType(Identifier.parse("test:delay_only"),
                 BlockTraits.CARDINAL_DIRECTION, BlockTraits.REPEATER_DELAY).getDefaultState();
         assertTrue(unpoweredCustom.getData(Repeater.class).isEmpty());
 
-        BlockState customDoor = BlockRegistry.get().createType(Identifier.parse("test:door"),
+        BlockState customDoor = new CloudBlockType(Identifier.parse("test:door"),
                 BlockTraits.CARDINAL_DIRECTION, BlockTraits.IS_DOOR_HINGE,
                 BlockTraits.IS_OPEN, BlockTraits.IS_UPPER_BLOCK).getDefaultState();
         assertTrue(customDoor.getData(Door.class).isPresent());
@@ -262,7 +263,7 @@ class BlockSpecificDataTest {
 
     @Test
     void blockSpecificViewsUseTheirOwnFacingTraitOnCustomBlocks() {
-        BlockState door = BlockRegistry.get().createType(Identifier.parse("test:multiple_door_facings"),
+        BlockState door = new CloudBlockType(Identifier.parse("test:multiple_door_facings"),
                 BlockTraits.CARDINAL_DIRECTION, BlockTraits.IS_DOOR_HINGE, BlockTraits.IS_OPEN,
                 BlockTraits.IS_UPPER_BLOCK, BlockTraits.FACING_DIRECTION).getDefaultState()
                 .withTrait(BlockTraits.FACING_DIRECTION, Direction.UP);
@@ -272,7 +273,7 @@ class BlockSpecificDataTest {
         assertSame(door.withTrait(BlockTraits.CARDINAL_DIRECTION, CardinalDirection.NORTH), doorView.withFacing(Direction.NORTH));
         assertEquals(Direction.UP, doorView.withFacing(Direction.NORTH).ensureTrait(BlockTraits.FACING_DIRECTION));
 
-        BlockState hive = BlockRegistry.get().createType(Identifier.parse("test:multiple_hive_facings"),
+        BlockState hive = new CloudBlockType(Identifier.parse("test:multiple_hive_facings"),
                 BlockTraits.DIRECTION, BlockTraits.HONEY_LEVEL, BlockTraits.FACING_DIRECTION).getDefaultState()
                 .withTrait(BlockTraits.FACING_DIRECTION, Direction.DOWN);
         Beehive hiveView = hive.getData(Beehive.class).orElseThrow();

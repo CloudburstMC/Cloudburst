@@ -7,6 +7,7 @@ import org.cloudburstmc.api.block.component.BlockLootHandler;
 import org.cloudburstmc.api.block.component.PickBlockHandler;
 import org.cloudburstmc.api.block.component.SurviveBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.FlowerPot;
 import org.cloudburstmc.api.event.player.PlayerFlowerPotManipulateEvent;
 import org.cloudburstmc.api.item.ItemStack;
@@ -25,7 +26,7 @@ public class FlowerPotBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, face, _, held) -> {
         if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof FlowerPot pot)) {
-            return false;
+            return UseResult.PASS;
         }
 
         BlockState contents = pot.getPlant();
@@ -36,13 +37,13 @@ public class FlowerPotBlockHandlers {
         if (placing) {
             BlockState heldBlock = held.getBlockState().orElse(BlockStates.AIR);
             if (!heldBlock.is(BlockTags.POTTABLE_PLANTS)) {
-                return false;
+                return UseResult.PASS;
             }
             next = heldBlock.getType().getDefaultState();
             plantItem = held.withCount(1);
         } else {
             if (!held.isEmpty()) {
-                return false;
+                return UseResult.PASS;
             }
             plantItem = ItemStack.from(contents);
         }
@@ -53,7 +54,7 @@ public class FlowerPotBlockHandlers {
                 || block.getLevel().getBlockState(block.getPosition()).getType() != BlockTypes.FLOWER_POT
                 || block.getLevel().getBlockEntity(block.getPosition()) != pot
                 || pot.isClosed() || pot.getPlant() != contents) {
-            return true;
+            return UseResult.CONSUME;
         }
 
         pot.setPlant(next);
@@ -68,7 +69,7 @@ public class FlowerPotBlockHandlers {
             }
         }
 
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final BlockLootHandler GET_LOOT = (block, context) -> {

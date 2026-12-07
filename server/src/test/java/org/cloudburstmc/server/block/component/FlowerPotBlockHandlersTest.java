@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.block.component;
 
 import org.cloudburstmc.api.block.*;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.FlowerPot;
 import org.cloudburstmc.api.event.player.PlayerFlowerPotManipulateEvent;
 import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
@@ -96,8 +97,7 @@ class FlowerPotBlockHandlersTest {
 
     private static boolean use(BlockTestWorld world, Player player, ItemStack held) {
         Block pot = world.block(POSITION);
-        assertTrue(pot.getComponents().require(BlockComponents.CAN_BE_USED).execute(pot, player));
-        return pot.getComponents().require(BlockComponents.USE).execute(pot, player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held);
+        return pot.getComponents().require(BlockComponents.USE).execute(pot, player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held) == UseResult.CONSUME;
     }
 
     private static Player player(BlockTestWorld world, ItemStack[] held, List<ItemStack> received) {

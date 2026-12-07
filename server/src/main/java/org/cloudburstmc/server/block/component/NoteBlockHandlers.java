@@ -10,6 +10,7 @@ import org.cloudburstmc.api.block.component.ComplexBlockHandler;
 import org.cloudburstmc.api.block.component.EntityBlockHandler;
 import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.event.block.NotePlayEvent;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
@@ -54,22 +55,22 @@ public class NoteBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, face, _, item) -> {
         if (player == null || player.isSpectator()) {
-            return false;
+            return UseResult.PASS;
         }
 
         if (face == Direction.UP && isHeadItem(block, item)) {
-            return false;
+            return UseResult.PASS;
         }
 
         NoteBlockEntity music = noteBlock(block);
         if (music == null) {
-            return false;
+            return UseResult.PASS;
         }
 
         music.setNote((music.getNote() + 1) % 25);
         music.play();
 
-        return true;
+        return UseResult.CONSUME;
     };
 
     public static final EntityBlockHandler ON_START_MINING = (block, entity) -> {

@@ -149,6 +149,33 @@ class VanillaBlockTags {
         CloudBlockType.require(type).bindTags(tags);
     }
 
+    static void bindCustom(BlockType type, Set<BlockTagKey> tags) {
+        Set<BlockTagKey> bound = Collections.newSetFromMap(new IdentityHashMap<>());
+        tags.forEach(tag -> includeWithParents(tag, bound));
+        CloudBlockType.require(type).bindTags(bound);
+
+        for (BlockTagKey key : bound) {
+            Set<BlockType> values = Collections.newSetFromMap(new IdentityHashMap<>());
+            BlockTag current = RESOLVED.get(key);
+            if (current != null) {
+                values.addAll(current.getValues());
+            }
+            values.add(type);
+            RESOLVED.put(key, new ResolvedBlockTag(key, Collections.unmodifiableSet(values)));
+        }
+    }
+
+    private static void includeWithParents(BlockTagKey tag, Set<BlockTagKey> bound) {
+        if (!bound.add(tag)) {
+            return;
+        }
+        INCLUDES.forEach((target, sources) -> {
+            if (sources.contains(tag)) {
+                includeWithParents(target, bound);
+            }
+        });
+    }
+
     static void freeze() {
         for (BlockTagKey key : keys()) {
             RESOLVED.put(key, new ResolvedBlockTag(key, values(key)));

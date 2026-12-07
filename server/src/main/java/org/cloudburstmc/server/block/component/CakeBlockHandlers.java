@@ -7,6 +7,7 @@ import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.block.component.SurviveBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
@@ -25,7 +26,7 @@ public class CakeBlockHandlers {
     public static UseBlockHandler cake(Map<ItemType, BlockType> candleCakes) {
         return (block, player, direction, _, item) -> {
             if (!(player instanceof CloudPlayer cloudPlayer) || player.isSneaking() && !item.isEmpty()) {
-                return false;
+                return UseResult.PASS;
             }
 
             int bites = block.getState().ensureTrait(BlockTraits.BITE_COUNTER);
@@ -38,21 +39,21 @@ public class CakeBlockHandlers {
                     cloudPlayer.getInventory().setSelectedItem(item.decreaseCount());
                 }
 
-                return true;
+                return UseResult.CONSUME;
             }
 
-            return eatSlice(block, player, false);
+            return eatSlice(block, player, false) ? UseResult.CONSUME : UseResult.PASS;
         };
     }
 
     public static UseBlockHandler candleCake(ItemType candle) {
         return (block, player, direction, _, item) -> {
             if (!eatSlice(block, player, true)) {
-                return false;
+                return UseResult.PASS;
             }
 
             block.getLevel().dropItem(block.getPosition().toFloat().add(0.5f, 0.5f, 0.5f), ItemStack.from(candle));
-            return true;
+            return UseResult.CONSUME;
         };
     }
 

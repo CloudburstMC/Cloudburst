@@ -2,6 +2,7 @@ package org.cloudburstmc.server.block.component;
 
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.SignText;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
@@ -21,7 +22,7 @@ public class SignBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         if (!(player instanceof CloudPlayer cloudPlayer) || !(block.getLevel().getBlockEntity(block.getPosition()) instanceof SignBlockEntity sign)) {
-            return false;
+            return UseResult.PASS;
         }
 
         boolean front = sign.isFacingFront(cloudPlayer);
@@ -31,20 +32,20 @@ public class SignBlockHandlers {
                 cloudPlayer.getInventory().setSelectedItem(item.decreaseCount());
             }
 
-            return true;
+            return UseResult.CONSUME;
         }
 
         if (sign.isWaxed()) {
             sign.getLevel().addLevelSoundEvent(sign.getPosition(), SoundEvent.WAXED_SIGN_INTERACT_FAIL);
-            return true;
+            return UseResult.CONSUME;
         }
 
         if (sign.isEditedByOther(cloudPlayer) || cloudPlayer.isAdventure()) {
-            return false;
+            return UseResult.PASS;
         }
 
         sign.openEditor(cloudPlayer, front);
-        return true;
+        return UseResult.CONSUME;
     };
 
     private static boolean applyItem(SignBlockEntity sign, CloudPlayer player, boolean front, ItemStack item) {
