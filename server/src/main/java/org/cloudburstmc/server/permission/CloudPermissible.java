@@ -38,6 +38,11 @@ public final class CloudPermissible implements Permissible {
     }
 
     @Override
+    public int getOperatorLevel() {
+        return this.operator.getOperatorLevel();
+    }
+
+    @Override
     public void setOp(boolean value) {
         this.operator.setOp(value);
     }
@@ -128,16 +133,16 @@ public final class CloudPermissible implements Permissible {
 
     private void rebuild() {
         this.effectivePermissions.clear();
-        boolean operator = this.isOp();
+        int operatorLevel = this.getOperatorLevel();
         Collection<Permission> definitions = this.manager.permissions();
         for (Permission permission : definitions) {
-            if (permission.defaultValue().grants(operator)) {
+            if (permission.defaultValue().grants(operatorLevel)) {
                 this.apply(this.effectivePermissions, permission.name(), true, null, new LinkedHashSet<>());
             }
         }
 
         for (Permission permission : definitions) {
-            if (permission.defaultValue().grants(operator)) {
+            if (permission.defaultValue().grants(operatorLevel)) {
                 this.effectivePermissions.put(permission.name(),
                         new EffectivePermission(permission.name(), true, null));
             }

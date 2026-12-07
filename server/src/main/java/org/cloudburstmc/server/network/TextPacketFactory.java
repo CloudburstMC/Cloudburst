@@ -8,6 +8,7 @@ import net.kyori.adventure.text.TranslationArgument;
 import net.kyori.adventure.translation.GlobalTranslator;
 import org.cloudburstmc.protocol.adventure.BedrockComponent;
 import org.cloudburstmc.protocol.adventure.BedrockLegacyTextSerializer;
+import org.cloudburstmc.protocol.bedrock.packet.SetTitlePacket;
 import org.cloudburstmc.protocol.bedrock.packet.TextPacket;
 
 import java.util.Locale;
@@ -16,10 +17,11 @@ import java.util.Objects;
 import static java.util.Objects.requireNonNull;
 
 /**
- * Creates text packets for messages sent to players.
+ * Creates text and title packets for players.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class TextPacketFactory {
+
     private static final int MAX_TRANSLATION_PARAMETERS = 4;
     private static final BedrockLegacyTextSerializer LEGACY_TEXT_SERIALIZER = BedrockLegacyTextSerializer.getInstance();
 
@@ -77,14 +79,30 @@ public class TextPacketFactory {
         return localized(TextPacket.Type.TIP, message, locale);
     }
 
+    public static SetTitlePacket title(SetTitlePacket.Type type, Component message, Locale locale, int fadeIn, int stay, int fadeOut) {
+        SetTitlePacket packet = new SetTitlePacket();
+        packet.setType(type);
+        packet.setText(message instanceof TranslatableComponent translation && canTranslateClientSide(translation) ? new BedrockComponent(message) : render(message, locale));
+        packet.setFadeInTime(fadeIn);
+        packet.setStayTime(stay);
+        packet.setFadeOutTime(fadeOut);
+        packet.setXuid("");
+        packet.setPlatformOnlineId("");
+        return packet;
+    }
+
     private static TextPacket localized(TextPacket.Type type, Component message, Locale locale) {
         TextPacket packet = base(type);
         packet.setNeedsTranslation(false);
-        packet.setMessage(new BedrockComponent(GlobalTranslator.render(
+        packet.setMessage(render(message, locale));
+        return packet;
+    }
+
+    private static BedrockComponent render(Component message, Locale locale) {
+        return new BedrockComponent(GlobalTranslator.render(
                 requireNonNull(message, "message"),
                 requireNonNull(locale, "locale")
-        )));
-        return packet;
+        ));
     }
 
     private static boolean canTranslateClientSide(TranslatableComponent translation) {

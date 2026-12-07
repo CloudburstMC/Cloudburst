@@ -101,6 +101,9 @@ public interface OfflinePlayer extends ServerOperator {
     @Override
     boolean isOp();
 
+    @Override
+    int getOperatorLevel();
+
     /**
      * Changes this player's operator status. While the UUID is unknown the name is reserved,
      * and the entry gains the UUID when an authenticated player with that name first joins.
@@ -109,6 +112,13 @@ public interface OfflinePlayer extends ServerOperator {
      */
     @Override
     void setOp(boolean value);
+
+    /**
+     * Sets this player's operator level. Level 0 keeps operator status but grants no operator privileges.
+     *
+     * @param level operator level from 0 to 4
+     */
+    void setOperatorLevel(int level);
 
     /**
      * Returns when this player first joined.

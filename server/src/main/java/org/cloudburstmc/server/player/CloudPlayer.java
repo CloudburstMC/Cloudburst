@@ -19,6 +19,7 @@ import org.cloudburstmc.api.ban.BanEntry;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.BlockEntity;
+import org.cloudburstmc.api.command.CommandPermissions;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.KnockbackCause;
@@ -62,7 +63,6 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.netty.channel.nethernet.NetherNetChannel;
-import org.cloudburstmc.protocol.adventure.BedrockComponent;
 import org.cloudburstmc.protocol.adventure.BedrockLegacyTextSerializer;
 import org.cloudburstmc.protocol.bedrock.BedrockDisconnectReasons;
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
@@ -384,7 +384,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         startGamePacket.setGeneratorId(1);
         startGamePacket.setXblBroadcastMode(GamePublishSetting.PUBLIC);
         startGamePacket.setPlatformBroadcastMode(GamePublishSetting.PUBLIC);
-        startGamePacket.setDefaultPlayerPermission(this.isOp() ? PlayerPermission.OPERATOR : PlayerPermission.MEMBER);
+        startGamePacket.setDefaultPlayerPermission(this.abilities.playerPermission());
         startGamePacket.setServerChunkTickRange(4);
         startGamePacket.setBehaviorPackLocked(false);
         startGamePacket.setResourcePackLocked(false);
@@ -809,10 +809,14 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     private CloudPlayerAbilities buildAbilitiesForGameMode(GameMode mode) {
         CloudPlayerAbilities abilities = new CloudPlayerAbilities(this);
         abilities.setAll(mode.getDefaultAbilities());
-        abilities.set(Ability.OPERATOR_COMMANDS, this.isOp());
-        abilities.set(Ability.TELEPORT, this.isOp());
+        this.applyCommandAbilities(abilities);
         abilities.setWalkSpeed(this.getMovementSpeed());
         return abilities;
+    }
+
+    private void applyCommandAbilities(CloudPlayerAbilities target) {
+        target.set(Ability.OPERATOR_COMMANDS, this.getOperatorLevel() >= 2);
+        target.set(Ability.TELEPORT, this.hasPermission(CommandPermissions.TELEPORT));
     }
 
     @Override
@@ -823,6 +827,11 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     @Override
     public boolean isOp() {
         return this.server.isOperator(this.getServerId());
+    }
+
+    @Override
+    public int getOperatorLevel() {
+        return this.server.getOperatorLevel(this.getServerId());
     }
 
     @Override
@@ -873,17 +882,20 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         return this.perm.addTemporaryAttachment(plugin, permissions, ticks);
     }
 
-    private void onPermissionsChanged() {
-        if (this.spawned) {
-            this.syncClientAuthorityState(true);
-        }
-    }
-
     public void refreshOperatorStatus() {
-        this.abilities = buildAbilitiesForGameMode(this.getGameMode());
         CloudPermissible permissions = this.perm;
         if (permissions != null) {
             permissions.refresh();
+        }
+    }
+
+    private void onPermissionsChanged() {
+        if (this.abilities != null) {
+            this.applyCommandAbilities(this.abilities);
+        }
+
+        if (this.spawned) {
+            this.syncClientAuthorityState(true);
         }
     }
 
@@ -895,7 +907,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     private boolean syncClientCommandsEnabled() {
-        boolean operatorAbilities = this.isOp();
+        boolean operatorAbilities = this.abilities.get(Ability.OPERATOR_COMMANDS);
         boolean enabledStateChanged = !this.clientCommandsEnabledStateSent
                 || this.lastSentOperatorAbilities != operatorAbilities;
 
@@ -3589,38 +3601,30 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     @Override
     public void clearTitle() {
-        this.sendTitlePacket(SetTitlePacket.Type.CLEAR, "", 0, 0, 0);
+        this.sendTitlePacket(SetTitlePacket.Type.CLEAR, Component.empty(), 0, 0, 0);
     }
 
     @Override
     public void resetTitle() {
-        this.sendTitlePacket(SetTitlePacket.Type.RESET, "", 0, 0, 0);
+        this.sendTitlePacket(SetTitlePacket.Type.RESET, Component.empty(), 0, 0, 0);
     }
 
     @Override
     public void sendSubtitle(Component subtitle) {
-        this.sendTitlePacket(SetTitlePacket.Type.SUBTITLE, new BedrockComponent(subtitle), 0, 0, 0);
+        this.sendTitlePacket(SetTitlePacket.Type.SUBTITLE, subtitle, 0, 0, 0);
     }
 
     @Override
     public void setTitleTimes(int fadeIn, int duration, int fadeOut) {
-        this.sendTitlePacket(SetTitlePacket.Type.TIMES, "", fadeIn, duration, fadeOut);
+        this.sendTitlePacket(SetTitlePacket.Type.TIMES, Component.empty(), fadeIn, duration, fadeOut);
     }
 
     private void setTitle(Component text) {
-        this.sendTitlePacket(SetTitlePacket.Type.TITLE, new BedrockComponent(text), 0, 0, 0);
+        this.sendTitlePacket(SetTitlePacket.Type.TITLE, text, 0, 0, 0);
     }
 
-    private void sendTitlePacket(SetTitlePacket.Type type, CharSequence text, int fadeIn, int stay, int fadeOut) {
-        SetTitlePacket packet = new SetTitlePacket();
-        packet.setType(type);
-        packet.setText(text);
-        packet.setFadeInTime(fadeIn);
-        packet.setStayTime(stay);
-        packet.setFadeOutTime(fadeOut);
-        packet.setXuid("");
-        packet.setPlatformOnlineId("");
-        this.sendPacket(packet);
+    private void sendTitlePacket(SetTitlePacket.Type type, Component text, int fadeIn, int stay, int fadeOut) {
+        this.sendPacket(TextPacketFactory.title(type, text, this.getLocale(), fadeIn, stay, fadeOut));
     }
 
     @Override
@@ -3674,7 +3678,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     @Override
     public void sendActionBar(Component title, int fadeIn, int duration, int fadeout) {
-        this.sendTitlePacket(SetTitlePacket.Type.ACTIONBAR, new BedrockComponent(title), fadeIn, duration, fadeout);
+        this.sendTitlePacket(SetTitlePacket.Type.ACTIONBAR, title, fadeIn, duration, fadeout);
     }
 
     private int ticks(Duration duration) {

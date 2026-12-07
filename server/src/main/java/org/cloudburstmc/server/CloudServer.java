@@ -828,12 +828,12 @@ public class CloudServer implements Server {
     }
 
     @Override
-    public int getSpawnRadius() {
+    public int getSpawnProtectionRadius() {
         return this.configuration.getSpawnProtection();
     }
 
     @Override
-    public void setSpawnRadius(int radius) {
+    public void setSpawnProtectionRadius(int radius) {
         this.configuration.setSpawnProtection(radius);
     }
 
@@ -1184,15 +1184,43 @@ public class CloudServer implements Server {
         return this.ipBans;
     }
 
+    public boolean hasOperators() {
+        return !this.operators.isEmpty();
+    }
+
     public boolean isOperator(UUID uuid) {
         return this.operators.contains(uuid);
     }
 
     /**
-     * Returns the operator's permission level from 1 to 4, or 0 when the player is not an operator.
+     * Returns the operator's permission level, or 0 when there is no operator entry.
      */
     public int getOperatorLevel(UUID uuid) {
         return this.operators.getLevel(uuid);
+    }
+
+    public void setOperator(UUID uuid, @Nullable String name, boolean value) {
+        if (value == this.operators.contains(uuid)) {
+            return;
+        }
+
+        if (value) {
+            this.setOperatorLevel(uuid, name, this.configuration.getOpPermissionLevel());
+            return;
+        }
+
+        this.operators.remove(uuid);
+        this.getPlayer(uuid).ifPresent(player -> ((CloudPlayer) player).refreshOperatorStatus());
+        this.kickUnlistedPlayers();
+    }
+
+    public void setOperatorLevel(UUID uuid, @Nullable String name, int level) {
+        boolean wasPrivileged = this.getOperatorLevel(uuid) > 0;
+        this.operators.add(new ServerOpListEntry(uuid, name, level, this.operators.canBypassPlayerLimit(uuid)));
+        this.getPlayer(uuid).ifPresent(player -> ((CloudPlayer) player).refreshOperatorStatus());
+        if (wasPrivileged && level == 0) {
+            this.kickUnlistedPlayers();
+        }
     }
 
     /**
@@ -1202,32 +1230,28 @@ public class CloudServer implements Server {
         return this.operators.getReserved(name).isPresent();
     }
 
+    public int getReservedOperatorLevel(String name) {
+        return this.operators.getReserved(name).map(ServerOpListEntry::level).orElse(0);
+    }
+
     /**
      * Reserves operator status for a player who has not signed in yet, or removes the reservation.
      */
     public void setReservedOperator(String name, boolean value) {
         if (value) {
-            this.operators.add(new ServerOpListEntry(null, name, this.configuration.getOpPermissionLevel(), false));
+            if (!this.isReservedOperator(name)) {
+                this.setReservedOperatorLevel(name, this.configuration.getOpPermissionLevel());
+            }
         } else {
             this.operators.removeReserved(name);
         }
     }
 
-    public void setOperator(UUID uuid, @Nullable String name, boolean value) {
-        if (value == this.operators.contains(uuid)) {
-            return;
-        }
-
-        if (value) {
-            this.operators.add(new ServerOpListEntry(uuid, name, this.configuration.getOpPermissionLevel(), false));
-        } else {
-            this.operators.remove(uuid);
-        }
-
-        this.getPlayer(uuid).ifPresent(player -> ((CloudPlayer) player).refreshOperatorStatus());
-        if (!value) {
-            this.kickUnlistedPlayers();
-        }
+    public void setReservedOperatorLevel(String name, int level) {
+        boolean bypassesLimit = this.operators.getReserved(name)
+                .map(ServerOpListEntry::bypassesPlayerLimit)
+                .orElse(false);
+        this.operators.add(new ServerOpListEntry(null, name, level, bypassesLimit));
     }
 
     public boolean isWhitelisted(UUID uuid) {
@@ -1262,7 +1286,7 @@ public class CloudServer implements Server {
     }
 
     public boolean mayJoin(UUID uuid) {
-        return !this.hasWhitelist() || this.isOperator(uuid) || this.isWhitelisted(uuid);
+        return !this.hasWhitelist() || this.getOperatorLevel(uuid) > 0 || this.isWhitelisted(uuid);
     }
 
     public boolean canBypassPlayerLimit(UUID uuid) {

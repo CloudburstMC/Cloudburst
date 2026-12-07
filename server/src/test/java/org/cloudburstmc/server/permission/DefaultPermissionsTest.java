@@ -18,7 +18,7 @@ class DefaultPermissionsTest {
         for (String name : new TimeCommand().getAccessPermissions()) {
             Permission permission = manager.getPermission(name).orElseThrow();
 
-            assertEquals(PermissionDefault.OPERATORS, permission.defaultValue());
+            assertEquals(PermissionDefault.GAMEPLAY, permission.defaultValue());
             assertEquals(Boolean.TRUE, parent.children().get(name));
         }
 

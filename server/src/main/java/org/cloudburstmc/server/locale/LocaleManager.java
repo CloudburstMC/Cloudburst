@@ -305,6 +305,7 @@ public final class LocaleManager {
         }
 
         this.adventureRegistry = TranslationStore.messageFormat(Key.key("cloudburst", "locale"));
+        this.adventureRegistry.defaultLocale(locale);
 
         for (String key : this.texts.stringPropertyNames()) {
             String value = this.texts.getProperty(key);

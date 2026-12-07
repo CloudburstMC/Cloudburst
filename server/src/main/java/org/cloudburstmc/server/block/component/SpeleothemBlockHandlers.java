@@ -90,7 +90,7 @@ public class SpeleothemBlockHandlers {
             if (player.getGameMode() == GameMode.ADVENTURE
                     && !trident.getTrident().getOrDefault(ItemDataComponents.CAN_DESTROY, List.of()).contains(block.getState().getType())
                     || player.isSpectator()
-                    || !player.isOp() && block.getLevel() instanceof CloudLevel level && level.isInSpawnRadius(block.getPosition())) {
+                    || block.getLevel() instanceof CloudLevel level && level.isUnderSpawnProtection(block.getPosition(), player)) {
                 return;
             }
         } else if (trident.getOwner() != null && !block.getLevel().getGameRules().get(GameRules.MOB_GRIEFING)) {

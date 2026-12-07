@@ -108,6 +108,11 @@ public class CloudConsoleCommandSender implements CommandSender {
     }
 
     @Override
+    public int getOperatorLevel() {
+        return 4;
+    }
+
+    @Override
     public void setOp(boolean value) {
         throw new UnsupportedOperationException("Cannot change op status of the console");
     }

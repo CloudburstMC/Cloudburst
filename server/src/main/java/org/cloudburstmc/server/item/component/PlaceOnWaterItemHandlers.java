@@ -33,7 +33,8 @@ public class PlaceOnWaterItemHandlers {
         Vector3f end = eye.add(player.getDirectionVector().mul(5));
         if (!(level.rayTraceBlocks(new RayTraceContext(eye, end, BlockShapeMode.OUTLINE,
                 FluidCollisionMode.SOURCE_ONLY, CollisionContext.of(player))) instanceof BlockHitResult hit)
-                || !player.canInteractWithBlock(hit.block().getPosition())) {
+                || !player.canInteractWithBlock(hit.block().getPosition())
+                || level.isUnderSpawnProtection(hit.block().getPosition(), player)) {
             return item;
         }
 

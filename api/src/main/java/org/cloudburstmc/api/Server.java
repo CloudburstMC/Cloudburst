@@ -178,9 +178,10 @@ public interface Server {
     int getSimulationDistance();
 
     /**
-     * Returns the radius around the world spawn in which only operators may build.
+     * Returns the radius of the protected square centered on the default world's spawn.
+     * Zero disables protection, as does an empty operator list.
      */
-    int getSpawnRadius();
+    int getSpawnProtectionRadius();
 
     /**
      * Sets the spawn protection radius and persists the setting.
@@ -188,7 +189,7 @@ public interface Server {
      * @param radius the radius in blocks, zero or more
      * @throws IllegalArgumentException if the radius is negative
      */
-    void setSpawnRadius(int radius);
+    void setSpawnProtectionRadius(int radius);
 
     /**
      * Returns the number of minutes after which idle players are kicked, or zero when they are not kicked.

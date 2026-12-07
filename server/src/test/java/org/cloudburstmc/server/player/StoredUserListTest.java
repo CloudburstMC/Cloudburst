@@ -17,6 +17,19 @@ class StoredUserListTest {
     Path directory;
 
     @Test
+    void operatorListCountsLevelZeroEntriesUntilRemoved() {
+        ServerOpList list = new ServerOpList(directory.resolve("ops.json"));
+        UUID uuid = UUID.randomUUID();
+        assertTrue(list.isEmpty());
+
+        list.add(new ServerOpListEntry(uuid, "Player", 0, false));
+        assertFalse(list.isEmpty());
+
+        list.remove(uuid);
+        assertTrue(list.isEmpty());
+    }
+
+    @Test
     void jsonListsUseConsistentMultilineFormatting() throws Exception {
         Path file = directory.resolve("ops.json");
         ServerOpList list = new ServerOpList(file);

@@ -184,7 +184,7 @@ public class BucketItemHandlers {
             CloudLevel level = player.getLevel();
             Block clicked = level.getBlock(position);
             Vector3i target = clicked.getState().isReplaceable() ? position : face.relative(position);
-            if (!level.getBlockState(target).isReplaceable()) {
+            if (level.isUnderSpawnProtection(target, player) || !level.getBlockState(target).isReplaceable()) {
                 return item;
             }
 
@@ -248,7 +248,7 @@ public class BucketItemHandlers {
         Block clicked = hit.block();
         Vector3i position = clicked.getPosition();
         Direction face = hit.face() == null ? Direction.UP : hit.face();
-        if (!player.isOp() && level.isInSpawnRadius(position)) {
+        if (level.isUnderSpawnProtection(position, player)) {
             return item;
         }
 
@@ -306,11 +306,11 @@ public class BucketItemHandlers {
             Block clicked = level.getBlock(position);
             Vector3i target = LiquidBlockHandlers.canOccupySecondaryLayer(liquid)
                     && clicked.getState().canContainLiquidSource() ? position : face.relative(position);
-            if (level.canSetLiquidState(target, liquid)) {
-                return emptyLiquidBucket(item, player, level, clicked, target, face, liquid, entityType);
+            if (level.isUnderSpawnProtection(target, player) || !level.canSetLiquidState(target, liquid)) {
+                return item;
             }
 
-            return item;
+            return emptyLiquidBucket(item, player, level, clicked, target, face, liquid, entityType);
         };
     }
 

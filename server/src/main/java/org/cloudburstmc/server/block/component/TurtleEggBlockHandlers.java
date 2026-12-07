@@ -127,7 +127,7 @@ public class TurtleEggBlockHandlers {
 
         Level level = block.getLevel();
         if (entity instanceof Player player) {
-            if (player.isSpectator() || level instanceof CloudLevel cloud && !player.isOp() && cloud.isInSpawnRadius(block.getPosition())) {
+            if (player.isSpectator() || level instanceof CloudLevel cloud && cloud.isUnderSpawnProtection(block.getPosition(), player)) {
                 return;
             }
 

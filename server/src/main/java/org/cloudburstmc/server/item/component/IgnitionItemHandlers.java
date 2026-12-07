@@ -45,7 +45,7 @@ public class IgnitionItemHandlers {
             BlockState ignited = level.getServer().getBlockRegistry()
                     .requireComponent(clicked.getState().getType(), BlockComponents.GET_IGNITED_STATE).execute(clicked);
             Block target = ignited == null ? level.getBlock(face.relative(blockPosition)) : clicked;
-            if (ignited == null && target.getState().getType() != BlockTypes.AIR) {
+            if (level.isUnderSpawnProtection(target.getPosition(), player) || ignited == null && target.getState().getType() != BlockTypes.AIR) {
                 return item;
             }
 

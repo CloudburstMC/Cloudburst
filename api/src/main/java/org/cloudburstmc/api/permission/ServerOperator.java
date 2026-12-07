@@ -1,24 +1,24 @@
 package org.cloudburstmc.api.permission;
 
-import org.cloudburstmc.api.player.Player;
-
 /**
- * Represents an object that may become a server operator, such as a
- * {@link Player}.
+ * A subject that can hold operator status.
  */
 public interface ServerOperator {
 
     /**
-     * Checks if this object is a server operator
-     *
-     * @return true if this is an operator
+     * {@return whether this subject has operator status, even at level 0}
      */
     boolean isOp();
 
     /**
-     * Sets the operator status of this object
+     * Grants operator status at the configured default level or removes it.
      *
-     * @param value true if operator status should be given
+     * @param value {@code true} to grant status, {@code false} to remove it
      */
     void setOp(boolean value);
+
+    /**
+     * {@return the operator level from 0 to 4, or 0 if the subject is not an operator}
+     */
+    int getOperatorLevel();
 }

@@ -91,7 +91,7 @@ public class CloudSpark implements SparkPlugin, AutoCloseable {
      */
     public void registerPermissions() {
         this.server.getPermissionManager().registerAll(this.permissions.stream()
-                .map(name -> new Permission(name, "Allows using the spark profiler", PermissionDefault.OPERATORS))
+                .map(name -> new Permission(name, "Allows using the spark profiler", PermissionDefault.SERVER_ADMINISTRATION))
                 .toList());
     }
 

@@ -1,5 +1,7 @@
 package org.cloudburstmc.server.permission;
 
+import org.cloudburstmc.api.block.BlockPermissions;
+import org.cloudburstmc.api.command.CommandPermissions;
 import org.cloudburstmc.api.permission.Permission;
 import org.cloudburstmc.api.permission.PermissionDefault;
 import org.cloudburstmc.api.permission.ServerOperator;
@@ -55,6 +57,36 @@ class CloudPermissibleTest {
         assertTrue(permissible.hasPermission("test.child"));
     }
 
+    @Test
+    void builtInPrivilegesFollowTheStoredLevelAndRefreshOnChange() {
+        CloudPermissionManager manager = new CloudPermissionManager();
+        DefaultPermissions.registerCorePermissions(manager);
+        TestOperator operator = new TestOperator(true);
+        CloudPermissible permissible = new CloudPermissible(manager, operator, () -> {});
+
+        for (int level = 0; level <= 4; level++) {
+            operator.level = level;
+            permissible.refresh();
+
+            assertTrue(permissible.isOp());
+            assertTrue(permissible.hasPermission("cloudburst.command.help"));
+            assertEquals(level >= 1, permissible.hasPermission(BlockPermissions.BYPASS_SPAWN_PROTECTION));
+            assertEquals(level >= 2, permissible.hasPermission("cloudburst.command.gamemode"));
+            assertEquals(level >= 2, permissible.hasPermission(CommandPermissions.TELEPORT));
+            assertEquals(level >= 2, permissible.hasPermission("cloudburst.command.give"));
+            assertEquals(level >= 3, permissible.hasPermission("cloudburst.command.kick"));
+            assertEquals(level >= 3, permissible.hasPermission("cloudburst.command.ban"));
+            assertEquals(level >= 3, permissible.hasPermission("cloudburst.command.op.give"));
+            assertEquals(level == 4, permissible.hasPermission(CommandPermissions.MANAGE_HIGHER_OPERATORS));
+            assertEquals(level == 4, permissible.hasPermission("cloudburst.command.stop"));
+        }
+
+        operator.setOp(false);
+        permissible.refresh();
+        assertFalse(permissible.hasPermission("cloudburst.command.stop"));
+        assertFalse(permissible.hasPermission(BlockPermissions.BYPASS_SPAWN_PROTECTION));
+    }
+
     private static Permission permission(String name, PermissionDefault defaultValue, Map<String, Boolean> children) {
         return new Permission(name, "", defaultValue, children);
     }
@@ -62,9 +94,10 @@ class CloudPermissibleTest {
     private static final class TestOperator implements ServerOperator {
 
         private boolean operator;
+        private int level;
 
         private TestOperator(boolean operator) {
-            this.operator = operator;
+            this.setOp(operator);
         }
 
         @Override
@@ -73,8 +106,14 @@ class CloudPermissibleTest {
         }
 
         @Override
+        public int getOperatorLevel() {
+            return this.level;
+        }
+
+        @Override
         public void setOp(boolean value) {
             this.operator = value;
+            this.level = value ? 4 : 0;
         }
     }
 }

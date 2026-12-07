@@ -54,7 +54,6 @@ import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.*;
 import org.cloudburstmc.api.util.component.ComponentMap;
 import org.cloudburstmc.math.GenericMath;
-import org.cloudburstmc.math.vector.Vector2i;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.math.vector.Vector4i;
@@ -1920,7 +1919,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             ev.setExpToDrop(dropExp);
             if (!player.isCreative() && !targetBehaviors.require(BlockComponents.IS_BREAKABLE).execute(target, item)) {
                 ev.cancellation().cancel();
-            } else if (!player.isOp() && isInSpawnRadius(target.getPosition())) {
+            } else if (this.isUnderSpawnProtection(target.getPosition(), player)) {
                 ev.cancellation().cancel();
             }
 
@@ -2090,11 +2089,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         ComponentMap targetBehaviors = target.getComponents();
         if (player != null) {
             PlayerInteractEvent ev = new PlayerInteractEvent(player, item, target, face, PlayerInteractAction.RIGHT_CLICK_BLOCK);
-            if (player.getGameMode() == GameMode.SPECTATOR) {
-                ev.cancellation().cancel();
-            }
-
-            if (!player.isOp() && isInSpawnRadius(target.getPosition())) {
+            if (player.isSpectator() || this.isUnderSpawnProtection(target.getPosition(), player)) {
                 ev.cancellation().cancel();
             }
             this.server.getEventManager().fire(ev);
@@ -2247,7 +2242,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             boolean canBuild = (player.getGameMode() != GameMode.ADVENTURE
                     || itemRegistry.requireComponent(item.getType(), ItemBehaviors.CAN_BE_PLACED_ON)
                     .execute(item, target))
-                    && (player.isOp() || !isInSpawnRadius(block.getPosition()));
+                    && !this.isUnderSpawnProtection(block.getPosition(), player);
             BlockPlaceEvent event = new BlockPlaceEvent(prospectiveBlock, block.getState(), target, item, player,
                     canBuild, EquipmentSlot.MAIN_HAND);
 
@@ -2280,16 +2275,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         return new BlockPlacementResult(blockPos, item.getCount() <= 0 ? ItemStack.EMPTY : item);
-    }
-
-    public boolean isInSpawnRadius(Vector3i vector3) {
-        int distance = this.server.getSpawnRadius();
-        if (distance > -1) {
-            Vector2i t = vector3.toVector2(true);
-            Vector2i s = this.getSpawnLocation().toInt().toVector2(true);
-            return t.distance(s) <= distance;
-        }
-        return false;
     }
 
     public Entity getEntityByRuntimeId(long entityId) {
@@ -2640,6 +2625,18 @@ public class CloudLevel implements Level, BlockStateRegion {
         packet.setSpawnType(SetSpawnPositionPacket.Type.WORLD_SPAWN);
         packet.setBlockPosition(blockPos);
         CloudServer.broadcastPacket(this.players.values().toArray(new CloudPlayer[0]), packet);
+    }
+
+    public boolean isUnderSpawnProtection(Vector3i position, Player player) {
+        int radius = this.server.getSpawnProtectionRadius();
+        if (radius <= 0 || this != this.server.getDefaultLevel() || !this.server.hasOperators()) {
+            return false;
+        }
+
+        Vector3i spawn = this.levelData.getSpawn();
+        long deltaX = Math.abs((long) position.getX() - spawn.getX());
+        long deltaZ = Math.abs((long) position.getZ() - spawn.getZ());
+        return Math.max(deltaX, deltaZ) <= radius && !player.hasPermission(BlockPermissions.BYPASS_SPAWN_PROTECTION);
     }
 
     public void scheduleEntityUpdate(Entity entity) {

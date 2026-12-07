@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.cloudburstmc.api.command.CommandPermissions;
 import org.cloudburstmc.api.command.CommandSender;
 import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
@@ -33,6 +34,10 @@ public class DeopCommand extends AdvertisedCommand {
         OfflinePlayer player = sender.getServer().getOfflinePlayer(playerName);
         if (player.getUniqueId() == null && !player.isOp()) {
             return failure(context, Component.translatable("commands.generic.player.notFound"));
+        }
+
+        if (player.getOperatorLevel() > sender.getOperatorLevel() && !sender.hasPermission(CommandPermissions.MANAGE_HIGHER_OPERATORS)) {
+            return failure(context, Component.translatable("cloudburst.command.deop.higherLevel"));
         }
 
         player.setOp(false);

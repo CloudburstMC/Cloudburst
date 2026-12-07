@@ -171,11 +171,11 @@ public class CloudPlayerAbilities implements PlayerAbilities {
     }
 
     public PlayerPermission playerPermission() {
-        return player.isOp() ? PlayerPermission.OPERATOR : PlayerPermission.MEMBER;
+        return player.getOperatorLevel() > 0 ? PlayerPermission.OPERATOR : PlayerPermission.MEMBER;
     }
 
     public CommandPermission commandPermission() {
-        int operatorLevel = player.getServer().getOperatorLevel(player.getServerId());
+        int operatorLevel = player.getOperatorLevel();
         return switch (operatorLevel) {
             case 0 -> CommandPermission.ANY;
             case 1 -> CommandPermission.GAME_DIRECTORS;

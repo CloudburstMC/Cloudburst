@@ -45,6 +45,10 @@ public class StoredJsonList<K, E> {
         reload();
     }
 
+    public boolean isEmpty() {
+        return this.entries.isEmpty();
+    }
+
     public boolean contains(K key) {
         return entries.containsKey(Objects.requireNonNull(key, "key"));
     }

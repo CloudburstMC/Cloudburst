@@ -121,12 +121,28 @@ public class CloudOfflinePlayer implements OfflinePlayer {
     }
 
     @Override
+    public int getOperatorLevel() {
+        UUID uuid = this.getUniqueId();
+        return uuid != null ? this.server.getOperatorLevel(uuid) : this.server.getReservedOperatorLevel(this.requireName());
+    }
+
+    @Override
     public void setOp(boolean value) {
         UUID uuid = this.getUniqueId();
         if (uuid != null) {
             this.server.setOperator(uuid, this.getName(), value);
         } else {
             this.server.setReservedOperator(this.requireName(), value);
+        }
+    }
+
+    @Override
+    public void setOperatorLevel(int level) {
+        UUID uuid = this.getUniqueId();
+        if (uuid != null) {
+            this.server.setOperatorLevel(uuid, this.getName(), level);
+        } else {
+            this.server.setReservedOperatorLevel(this.requireName(), level);
         }
     }
 

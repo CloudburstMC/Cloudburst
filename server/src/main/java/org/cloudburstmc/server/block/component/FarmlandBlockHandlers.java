@@ -24,7 +24,7 @@ public class FarmlandBlockHandlers {
         }
 
         if (entity instanceof Player player) {
-            if (player.isSpectator() || !player.isOp() && level.isInSpawnRadius(block.getPosition())) {
+            if (player.isSpectator() || level.isUnderSpawnProtection(block.getPosition(), player)) {
                 return;
             }
 

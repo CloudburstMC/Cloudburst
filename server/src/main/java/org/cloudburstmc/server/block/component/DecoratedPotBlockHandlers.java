@@ -148,7 +148,7 @@ public class DecoratedPotBlockHandlers {
         if (owner instanceof Player player) {
             return !player.isSpectator()
                     && player.getGameMode() != GameMode.ADVENTURE
-                    && (player.isOp() || !(block.getLevel() instanceof CloudLevel level) || !level.isInSpawnRadius(block.getPosition()));
+                    && (!(block.getLevel() instanceof CloudLevel level) || !level.isUnderSpawnProtection(block.getPosition(), player));
         }
 
         if (owner != null) {

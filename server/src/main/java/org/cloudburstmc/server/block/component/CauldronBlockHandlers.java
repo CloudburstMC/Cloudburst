@@ -160,7 +160,7 @@ public class CauldronBlockHandlers {
 
     private static boolean mayChangeContents(Block block, Entity entity) {
         if (entity instanceof Player player) {
-            return !player.isSpectator() && (player.isOp() || !(block.getLevel() instanceof CloudLevel level) || !level.isInSpawnRadius(block.getPosition()));
+            return !player.isSpectator() && (!(block.getLevel() instanceof CloudLevel level) || !level.isUnderSpawnProtection(block.getPosition(), player));
         }
 
         return block.getLevel().getGameRules().get(GameRules.MOB_GRIEFING);

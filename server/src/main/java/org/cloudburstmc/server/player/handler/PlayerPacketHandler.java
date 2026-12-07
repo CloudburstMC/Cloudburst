@@ -413,13 +413,17 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         PlayerInteractAction action = targetState == BlockStates.AIR ? PlayerInteractAction.LEFT_CLICK_AIR : PlayerInteractAction.LEFT_CLICK_BLOCK;
         PlayerInteractEvent playerInteractEvent = new PlayerInteractEvent(player, tool, target, face, action);
+        boolean protectedAtSpawn = level.isUnderSpawnProtection(blockPos, player);
+        if (protectedAtSpawn) {
+            playerInteractEvent.cancellation().cancel();
+        }
+
         player.getServer().getEventManager().fire(playerInteractEvent);
         if (playerInteractEvent.cancellation().isCancelled()) {
-            if (player.isCreative()) {
-                restorePredictedBlock(blockPos);
-            } else {
-                player.getInventoryManager().sendAllInventories();
+            if (protectedAtSpawn) {
+                sendSpawnProtectionMessage();
             }
+            rollbackBlock(blockPos, face);
             return;
         }
 
@@ -433,6 +437,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         Block block = target.getSide(face);
         if (block.getState().getType() == BlockTypes.FIRE) {
+            if (level.isUnderSpawnProtection(block.getPosition(), player)) {
+                sendSpawnProtectionMessage();
+                rollbackBlock(blockPos, face);
+                return;
+            }
+
             block.set(BlockStates.AIR, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);
             level.addLevelSoundEvent(block.getPosition(), SoundEvent.EXTINGUISH_FIRE);
             return;
@@ -750,7 +760,11 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         Block side = target.getSide(face);
         ItemStack item = player.getInventory().getSelectedItem();
 
-        if (level.interactWithBlock(target, face, clickPos, item, player) != BlockInteractionResult.PASS) {
+        BlockInteractionResult result = level.interactWithBlock(target, face, clickPos, item, player);
+        if (result != BlockInteractionResult.PASS) {
+            if (result == BlockInteractionResult.DENIED && !interaction.repeated() && level.isUnderSpawnProtection(blockPos, player)) {
+                sendSpawnProtectionMessage();
+            }
             rollbackBlock(blockPos, face);
             return;
         }
@@ -838,6 +852,10 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         } else {
             sendBlockCorrections(List.of(clicked, adjacent));
         }
+    }
+
+    private void sendSpawnProtectionMessage() {
+        player.sendActionBar(Component.translatable("cloudburst.spawnprotection.denied"));
     }
 
     private void rollbackBlock(Vector3i blockPos, Direction face) {
@@ -1540,10 +1558,11 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return PacketSignal.HANDLED;
         }
 
-        BaseBlockEntity blockEntity = (BaseBlockEntity) player.getLevel().getLoadedBlockEntity(blockPos);
+        CloudLevel level = player.getLevel();
+        BaseBlockEntity blockEntity = (BaseBlockEntity) level.getLoadedBlockEntity(blockPos);
         if (blockEntity != null && blockEntity.isSpawnable()) {
-            if (!blockEntity.updateFromClient(packet.getData(), player)) {
-                player.getLevel().sendBlockEntityUpdate(blockEntity, player);
+            if (level.isUnderSpawnProtection(blockPos, player) || !blockEntity.updateFromClient(packet.getData(), player)) {
+                level.sendBlockEntityUpdate(blockEntity, player);
             }
         }
         return PacketSignal.HANDLED;
