@@ -12,6 +12,8 @@ import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.crafting.*;
 import org.cloudburstmc.api.item.*;
+import org.cloudburstmc.api.map.MapView;
+import org.cloudburstmc.api.potion.PotionType;
 import org.cloudburstmc.api.potion.PotionTypes;
 import org.cloudburstmc.api.registry.RecipeRegistry;
 import org.cloudburstmc.api.registry.RegistryException;
@@ -43,6 +45,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.LongFunction;
 import java.util.stream.Stream;
 
 @Log4j2
@@ -93,6 +96,8 @@ public class CloudRecipeRegistry implements RecipeRegistry {
     private final List<CloudStonecuttingRecipe> taggedStonecutting = new ArrayList<>();
     private final Map<Identifier, List<CloudBrewingRecipe>> brewingByBase = new HashMap<>();
     private final Map<Identifier, List<CloudContainerRecipe>> containerByBase = new HashMap<>();
+    private final Set<Recipe> fireworkSamples = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<Recipe> tippedArrowRecipes = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private final Reference2IntMap<Identifier> netIdMap = new Reference2IntOpenHashMap<>();
     private final Int2ReferenceMap<Identifier> idNetMap = new Int2ReferenceOpenHashMap<>();
@@ -160,6 +165,9 @@ public class CloudRecipeRegistry implements RecipeRegistry {
         }
 
         recipeMap.remove(recipe.getId());
+        this.fireworkSamples.remove(recipe);
+        this.tippedArrowRecipes.remove(recipe);
+
         if (recipe instanceof SmithingRecipe smithing) {
             this.smithingRecipes.remove(smithing);
         }
@@ -345,6 +353,9 @@ public class CloudRecipeRegistry implements RecipeRegistry {
             recipe.setUnlockContext(RecipeUnlockContext.valueOf(unlockContext.asString()));
         }
         this.register(recipe);
+        if (CRAFTING_TABLE.equals(block) && isFirework(recipe.getResult())) {
+            this.fireworkSamples.add(recipe);
+        }
     }
 
     private void parseShulkerBox(Identifier id, JsonNode entry, Identifier block) {
@@ -394,6 +405,9 @@ public class CloudRecipeRegistry implements RecipeRegistry {
         }
 
         this.register(recipe);
+        if (CRAFTING_TABLE.equals(block) && isTippedArrow(primary)) {
+            this.tippedArrowRecipes.add(recipe);
+        }
     }
 
     private void parseCooking(Identifier id, JsonNode entry, Identifier block) {
@@ -434,7 +448,12 @@ public class CloudRecipeRegistry implements RecipeRegistry {
 
     private void parseComplex(Identifier id, JsonNode entry) {
         UUID uuid = UUID.fromString(entry.get("uuid").asString());
-        this.register(uuid.equals(CloudDecoratedPotRecipe.RECIPE_UUID) ? new CloudDecoratedPotRecipe(id) : new CloudComplexRecipe(id, uuid));
+        if (uuid.equals(CloudDecoratedPotRecipe.RECIPE_UUID)) {
+            this.register(new CloudDecoratedPotRecipe(id));
+        } else {
+            SpecialRecipeKind kind = SpecialRecipeKind.fromUuid(uuid);
+            this.register(kind == null ? new CloudComplexRecipe(id, uuid) : new CloudSpecialRecipe(id, kind));
+        }
     }
 
     private void parseSmithingTransform(JsonNode entry, Identifier block) {
@@ -621,38 +640,85 @@ public class CloudRecipeRegistry implements RecipeRegistry {
     }
 
     /**
-     * Finds the crafting table recipe that a crafting grid holds, without knowing its result.
-     * Each slot counts as one item.
-     *
-     * @param grid the rows of the grid, with empty stacks where nothing lies
-     * @return the recipe with the lowest priority among the matches, or null when none matches
+     * Assembles the matching crafting-table recipe with the lowest priority value, or returns null if none match.
      */
-    public @Nullable CraftingRecipe matchCraftingGrid(ItemStack[][] grid) {
+    public @Nullable CraftingMatch matchCraftingGrid(ItemStack[][] grid, LongFunction<@Nullable MapView> findMap) {
         ItemStack[][] input = trimGrid(grid);
         if (input.length == 0) {
             return null;
         }
 
-        CraftingRecipe match = null;
+        CraftingMatch match = null;
         for (Recipe recipe : this.recipeMap.values()) {
-            if (!CRAFTING_TABLE.equals(recipe.getBlock()) || !(recipe instanceof CraftingRecipe crafting)
-                    || match != null && match.getPriority() <= crafting.getPriority()) {
+            if (!CRAFTING_TABLE.equals(recipe.getBlock()) || !(recipe instanceof CraftingRecipe crafting) || match != null && match.recipe().getPriority() <= crafting.getPriority()) {
                 continue;
             }
 
-            boolean matches = switch (recipe) {
-                case CloudShapedRecipe shaped -> this.matchesShapedGrid(shaped, input, false) || this.matchesShapedGrid(shaped, input, true);
-                case CloudShapelessRecipe shapeless -> this.matchesShapelessGrid(shapeless, input);
-                case DecoratedPotRecipe pot -> pot.assemble(input) != null;
-                default -> false;
-            };
+            if (this.fireworkSamples.contains(crafting)) {
+                continue;
+            }
 
-            if (matches) {
-                match = crafting;
+            if (this.usesDynamicAssembly(crafting)) {
+                CraftingAssembly assembly = this.assembleCraftingGrid(crafting, grid, findMap);
+                if (assembly != null) {
+                    match = new CraftingMatch(crafting, assembly);
+                }
+            } else if (this.matchesFixedGrid(crafting, input) && !crafting.getResult().isEmpty()) {
+                match = new CraftingMatch(crafting, new CraftingAssembly(crafting.getResult()));
             }
         }
 
         return match;
+    }
+
+    public boolean usesDynamicAssembly(CraftingRecipe recipe) {
+        return recipe instanceof CloudSpecialRecipe || recipe instanceof DecoratedPotRecipe || this.fireworkSamples.contains(recipe) || this.tippedArrowRecipes.contains(recipe);
+    }
+
+    public @Nullable CraftingAssembly assembleCraftingGrid(CraftingRecipe recipe, ItemStack[][] grid, LongFunction<@Nullable MapView> findMap) {
+        if (recipe instanceof CloudSpecialRecipe special) {
+            return SpecialCrafting.assemble(special.kind(), grid, findMap);
+        }
+
+        if (recipe instanceof DecoratedPotRecipe pot) {
+            ItemStack result = pot.assemble(grid);
+            return result == null ? null : new CraftingAssembly(result);
+        }
+
+        ItemStack result = recipe.getResult();
+        if (this.fireworkSamples.contains(recipe)) {
+            CraftingAssembly assembly = SpecialCrafting.assemble(SpecialRecipeKind.FIREWORKS, grid, findMap);
+            return assembly != null && assembly.result().getType() == result.getType() ? assembly : null;
+        }
+
+        if (this.tippedArrowRecipes.contains(recipe) && grid.length == 3 && this.matchesFixedGrid(recipe, trimGrid(grid))) {
+            PotionType potion = grid[1][1].getOrDefault(ItemDataComponents.POTION_TYPE, PotionTypes.WATER);
+            ItemStack arrows = result.toBuilder()
+                    .setData(ItemDataComponents.POTION_TYPE, potion)
+                    .build();
+            return new CraftingAssembly(arrows);
+        }
+
+        return null;
+    }
+
+    private static boolean isFirework(ItemStack result) {
+        return result.getType() == ItemTypes.FIREWORK_ROCKET || result.getType() == ItemTypes.FIREWORK_STAR;
+    }
+
+    private static boolean isTippedArrow(ItemStack result) {
+        return result.getType() == ItemTypes.ARROW && result.has(ItemDataComponents.POTION_TYPE);
+    }
+
+    private boolean matchesFixedGrid(CraftingRecipe recipe, ItemStack[][] input) {
+        return switch (recipe) {
+            case CloudShapedRecipe shaped -> this.matchesShapedGrid(shaped, input, false) || this.matchesShapedGrid(shaped, input, true);
+            case CloudShapelessRecipe shapeless -> this.matchesShapelessGrid(shapeless, input);
+            default -> false;
+        };
+    }
+
+    public record CraftingMatch(CraftingRecipe recipe, CraftingAssembly assembly) {
     }
 
     private boolean matchesShapedGrid(CloudShapedRecipe recipe, ItemStack[][] input, boolean mirrored) {

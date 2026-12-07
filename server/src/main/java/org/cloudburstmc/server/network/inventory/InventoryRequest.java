@@ -2,7 +2,6 @@ package org.cloudburstmc.server.network.inventory;
 
 import lombok.extern.log4j.Log4j2;
 import org.cloudburstmc.api.crafting.CraftingRecipe;
-import org.cloudburstmc.api.crafting.DecoratedPotRecipe;
 import org.cloudburstmc.api.crafting.Recipe;
 import org.cloudburstmc.api.crafting.ShulkerBoxRecipe;
 import org.cloudburstmc.api.event.inventory.ActionType;
@@ -27,6 +26,7 @@ import org.cloudburstmc.server.container.screen.*;
 import org.cloudburstmc.server.container.screen.ResultContainerScreen.ResultQuote;
 import org.cloudburstmc.server.container.screen.ResultContainerScreen.ResultTake;
 import org.cloudburstmc.server.container.view.CloudBeaconView;
+import org.cloudburstmc.server.crafting.CraftingAssembly;
 import org.cloudburstmc.server.item.ShulkerBoxItems;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
@@ -43,12 +43,11 @@ public class InventoryRequest {
 
     private static final int CREATED_OUTPUT_PROTOCOL_SLOT = 50;
     private static final int HOTBAR_SIZE = 9;
-    private static final int CRAFTING_TABLE_GRID = 3;
 
     private final CloudPlayer player;
     private final Map<ContainerSlotType, Set<Integer>> affectedSlots = new LinkedHashMap<>();
     private final InventorySlotChanges changes = new InventorySlotChanges();
-    private @Nullable Set<Integer> assembledConsumes;
+    private @Nullable Map<Integer, Integer> assembledConsumes;
     private final List<Runnable> effects = new ArrayList<>();
     private final Set<InventorySlotChanges.SlotKey> stationSlots = new HashSet<>();
     private @Nullable PendingResult pendingResult;
@@ -168,8 +167,7 @@ public class InventoryRequest {
         switch (action.getType()) {
             case CRAFT_RESULTS_DEPRECATED, CREATE -> {
             }
-            case CRAFT_NON_IMPLEMENTED_DEPRECATED,
-                 LAB_TABLE_COMBINE -> {
+            case CRAFT_NON_IMPLEMENTED_DEPRECATED, LAB_TABLE_COMBINE -> {
                 log.debug("Unimplemented inventory action type {} for {}", action.getType(), player.getName());
                 requestFailed = true;
             }
@@ -763,10 +761,12 @@ public class InventoryRequest {
         }
 
         int numberOfCrafts = Math.max(1, action.getNumberOfRequestedCrafts());
-        switch (recipe) {
-            case ShulkerBoxRecipe dyeRecipe -> this.dyeShulkerBox(dyeRecipe, numberOfCrafts);
-            case DecoratedPotRecipe potRecipe -> this.assembleDecoratedPot(potRecipe, numberOfCrafts);
-            default -> this.placeRecipeOutput(recipe, numberOfCrafts);
+        if (recipe instanceof ShulkerBoxRecipe dyeRecipe) {
+            this.dyeShulkerBox(dyeRecipe, numberOfCrafts);
+        } else if (CloudRecipeRegistry.get().usesDynamicAssembly(recipe)) {
+            this.assembleCraftingRecipe(recipe, numberOfCrafts);
+        } else {
+            this.placeRecipeOutput(recipe, numberOfCrafts);
         }
     }
 
@@ -850,8 +850,11 @@ public class InventoryRequest {
         int consumeCount = action.getCount();
 
         if (this.assembledConsumes != null) {
-            if (consumeCount != 1 || !this.assembledConsumes.remove(sourceSlot)) {
+            int remaining = this.assembledConsumes.getOrDefault(sourceSlot, 0);
+            if (consumeCount <= 0 || consumeCount > remaining) {
                 this.requestFailed = true;
+            } else {
+                this.assembledConsumes.put(sourceSlot, remaining - consumeCount);
             }
             return;
         }
@@ -951,47 +954,102 @@ public class InventoryRequest {
         this.stageSlot(grid, boxSlot, box.decreaseCount());
         this.stageSlot(grid, dyeSlot, dye.decreaseCount());
         this.stageSlot(ContainerSlotType.CREATED_OUTPUT, CREATED_OUTPUT_PROTOCOL_SLOT, result);
-        this.assembledConsumes = new HashSet<>(Set.of(boxSlot, dyeSlot));
+        this.assembledConsumes = new HashMap<>(Map.of(boxSlot, 1, dyeSlot, 1));
     }
 
-    private void assembleDecoratedPot(DecoratedPotRecipe recipe, int crafts) {
-        if (crafts != 1) {
-            throw new IllegalArgumentException("Only one decorated pot may be crafted per request");
-        }
-
+    private void assembleCraftingRecipe(CraftingRecipe recipe, int crafts) {
         ContainerSlotType grid = ContainerSlotType.CRAFTING_INPUT;
         SlotGroup group = Objects.requireNonNull(this.screen.resolveSlotGroup(grid), "crafting grid");
-        if (group.size() != CRAFTING_TABLE_GRID * CRAFTING_TABLE_GRID) {
-            throw new IllegalArgumentException("Decorated pots need a crafting table grid");
+        int width = this.screen.getType() == ScreenTypes.CRAFTING_TABLE ? 3 : 2;
+        if (group.size() != width * width) {
+            this.requestFailed = true;
+            return;
         }
 
-        ItemStack[][] rows = new ItemStack[CRAFTING_TABLE_GRID][CRAFTING_TABLE_GRID];
+        ItemStack[][] rows = new ItemStack[width][width];
         for (int slot = 0; slot < group.size(); slot++) {
             ItemStack item = this.changes.read(group, slot);
             if (!item.isEmpty() && item.get(ItemDataComponents.ITEM_LOCK) != null) {
-                throw new IllegalArgumentException("Cannot craft a decorated pot with locked ingredients");
+                this.requestFailed = true;
+                return;
             }
 
-            rows[slot / CRAFTING_TABLE_GRID][slot % CRAFTING_TABLE_GRID] = item;
+            rows[slot / width][slot % width] = item;
         }
 
-        ItemStack result = recipe.assemble(rows);
-        if (result == null) {
-            throw new IllegalArgumentException("Crafting grid does not hold a decorated pot");
+        CraftingAssembly assembly = CloudRecipeRegistry.get().assembleCraftingGrid(recipe, rows, id -> this.player.getServer().maps().get(id).orElse(null));
+        if (assembly == null) {
+            this.requestFailed = true;
+            return;
         }
 
-        Set<Integer> consumed = new HashSet<>();
-        for (int slot = 0; slot < group.size(); slot++) {
-            ItemStack item = this.changes.read(group, slot);
-            if (!item.isEmpty()) {
-                int protocolSlot = this.screen.resolveProtocolSlot(grid, slot);
-                this.stageSlot(grid, protocolSlot, item.decreaseCount());
-                consumed.add(protocolSlot);
-            }
+        ItemStack result = assembly.result();
+        int maxStack = CloudItemRegistry.get()
+                .requireComponent(result.getType(), ItemBehaviors.GET_MAX_STACK_SIZE)
+                .execute(result);
+        if (crafts > maxStack / result.getCount() || (assembly.mapToExtend() != null && crafts != 1)) {
+            this.requestFailed = true;
+            return;
+        }
+
+        Map<Integer, Integer> consumed = this.stageCraftingIngredients(rows, assembly.remainders(), crafts);
+        if (consumed == null) {
+            this.requestFailed = true;
+            return;
+        }
+
+        result = result.withCount(result.getCount() * crafts);
+        if (assembly.mapToExtend() != null) {
+            CraftingAssembly.PreparedMap map = assembly.prepareMapExtension(this.player.getServer().maps(), result);
+            result = map.result();
+            this.effects.add(map.publish());
         }
 
         this.stageSlot(ContainerSlotType.CREATED_OUTPUT, CREATED_OUTPUT_PROTOCOL_SLOT, result);
         this.assembledConsumes = consumed;
+        this.requiresFullSlotUpdate = true;
+    }
+
+    private @Nullable Map<Integer, Integer> stageCraftingIngredients(
+            ItemStack[][] rows, Map<Integer, ItemStack> remainders, int crafts
+    ) {
+        Map<Integer, Integer> consumed = new HashMap<>();
+        int width = rows.length;
+        ContainerSlotType grid = ContainerSlotType.CRAFTING_INPUT;
+        for (int slot = 0; slot < width * width; slot++) {
+            ItemStack item = rows[slot / width][slot % width];
+            if (item.isEmpty()) {
+                continue;
+            }
+
+            ItemStack remainder = remainders.get(slot);
+            boolean retained = remainder != null && remainder.getCount() == 1 && item.isStackableWith(remainder);
+            if (!retained && item.getCount() < crafts) {
+                return null;
+            }
+
+            ItemStack remaining = retained ? item : item.withCount(item.getCount() - crafts);
+            if (remainder != null && !retained) {
+                ItemStack returned = remainder.withCount(remainder.getCount() * crafts);
+                if (remaining.isEmpty()) {
+                    remaining = returned;
+                } else {
+                    this.effects.add(() -> this.giveCraftingRemainder(returned));
+                }
+            }
+
+            int protocolSlot = this.screen.resolveProtocolSlot(grid, slot);
+            this.stageSlot(grid, protocolSlot, remaining);
+            consumed.put(protocolSlot, crafts);
+        }
+
+        return consumed;
+    }
+
+    private void giveCraftingRemainder(ItemStack remainder) {
+        for (ItemStack leftover : this.player.getInventory().addItem(remainder)) {
+            this.player.getLevel().dropItem(this.player.getPosition(), leftover, null, true, 0);
+        }
     }
 
     private void rejectFurnaceResultInsert(ItemStackRequestSlotData slot) {

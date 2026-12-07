@@ -1,5 +1,6 @@
 package org.cloudburstmc.server.map;
 
+import lombok.extern.slf4j.Slf4j;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.blockentity.ItemFrame;
 import org.cloudburstmc.api.event.server.MapInitializeEvent;
@@ -18,8 +19,6 @@ import org.cloudburstmc.server.container.Container;
 import org.cloudburstmc.server.container.screen.CloudCartographyContainerScreen;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.player.CloudPlayer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
@@ -27,9 +26,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
+@Slf4j
 public class CloudMapManager implements Maps {
 
-    private static final Logger log = LoggerFactory.getLogger(CloudMapManager.class);
     private final CloudServer server;
     private final Path directory;
     private final Map<Long, CloudMapView> maps = new HashMap<>();
@@ -132,6 +131,29 @@ public class CloudMapManager implements Maps {
     }
 
     public CloudMapView copy(MapView original, MapScale scale, boolean locked, boolean tracking) {
+        CloudMapView copy = this.createCopy(original, scale, locked, tracking, true);
+        this.publishCopy(copy);
+        return copy;
+    }
+
+    /**
+     * Prepares a map one scale larger without registering or saving it.
+     */
+    public CloudMapView prepareExtension(MapView original) {
+        MapScale scale = original.getScale();
+        if (original.isLocked() || scale == MapScale.FARTHEST) {
+            throw new IllegalArgumentException("Map cannot be extended");
+        }
+
+        MapScale nextScale = MapScale.values()[scale.ordinal() + 1];
+        return this.createCopy(original, nextScale, false, original.isTrackingPosition(), false);
+    }
+
+    public void publishExtension(CloudMapView copy) {
+        this.publishCopy(copy);
+    }
+
+    private CloudMapView createCopy(MapView original, MapScale scale, boolean locked, boolean tracking, boolean reuseAncestor) {
         Objects.requireNonNull(scale, "scale");
         if (!(original instanceof CloudMapView source) || this.maps.get(source.getId()) != source) {
             throw new IllegalArgumentException("Map belongs to a different server");
@@ -139,8 +161,7 @@ public class CloudMapManager implements Maps {
 
         long[] mapIds = source.mapIds();
         int scaleDifference = scale.ordinal() - source.getScale().ordinal();
-        if (scaleDifference > 0 && scaleDifference < mapIds.length
-                && !this.maps.containsKey(mapIds[scaleDifference]) && !Files.exists(this.path(mapIds[scaleDifference]))) {
+        if (reuseAncestor && scaleDifference > 0 && scaleDifference < mapIds.length && !this.maps.containsKey(mapIds[scaleDifference]) && !Files.exists(this.path(mapIds[scaleDifference]))) {
             mapIds = Arrays.copyOfRange(mapIds, scaleDifference, mapIds.length);
         } else {
             mapIds = this.ids.allocate(MapScale.values().length - scale.ordinal());
@@ -155,11 +176,13 @@ public class CloudMapManager implements Maps {
         copy.setTrackingPosition(tracking);
         copy.setUnlimitedTracking(source.isUnlimitedTracking());
 
+        return copy;
+    }
+
+    private void publishCopy(CloudMapView copy) {
         this.maps.put(copy.getId(), copy);
         this.server.getEventManager().fire(new MapInitializeEvent(copy));
         this.save(copy);
-
-        return copy;
     }
 
     public void request(CloudPlayer player, long id) {
@@ -167,10 +190,12 @@ public class CloudMapManager implements Maps {
             return;
         }
 
-        this.get(id).ifPresent(map -> {
-            this.subscriptions.computeIfAbsent(player, ignored -> new HashSet<>()).add(id);
-            this.pendingRequests.computeIfAbsent(player, ignored -> new HashSet<>()).add(id);
-        });
+        if (this.get(id).isEmpty()) {
+            return;
+        }
+
+        this.subscriptions.computeIfAbsent(player, _ -> new HashSet<>()).add(id);
+        this.pendingRequests.computeIfAbsent(player, _ -> new HashSet<>()).add(id);
     }
 
     public void sendLockedPreview(CloudPlayer player, long originalId, long previewId) {

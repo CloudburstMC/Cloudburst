@@ -8,7 +8,6 @@ import org.cloudburstmc.api.block.component.PlaceBlockHandler;
 import org.cloudburstmc.api.block.component.PlacementStateHandler;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.crafting.CraftingRecipe;
-import org.cloudburstmc.api.crafting.DecoratedPotRecipe;
 import org.cloudburstmc.api.event.block.CrafterCraftEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
@@ -23,11 +22,12 @@ import org.cloudburstmc.server.block.util.PlacementSupport;
 import org.cloudburstmc.server.blockentity.CrafterBlockEntity;
 import org.cloudburstmc.server.container.ItemTransfer;
 import org.cloudburstmc.server.container.TransferContainer;
+import org.cloudburstmc.server.crafting.CraftingAssembly;
 import org.cloudburstmc.server.dispenser.DropItemDispenseBehavior;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.registry.CloudRecipeRegistry;
+import org.cloudburstmc.server.registry.CloudRecipeRegistry.CraftingMatch;
 
-import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 @UtilityClass
@@ -92,30 +92,58 @@ public class CrafterBlockHandlers {
             grid[slot / GRID_SIZE][slot % GRID_SIZE] = crafter.getItem(slot);
         }
 
-        CraftingRecipe recipe = CloudRecipeRegistry.get().matchCraftingGrid(grid);
-        if (recipe == null) {
+        CraftingMatch match = CloudRecipeRegistry.get().matchCraftingGrid(grid, id -> level.getServer().maps().get(id).orElse(null));
+        if (match == null) {
             level.addLevelSoundEvent(position, SoundEvent.CRAFTER_FAILED);
             return;
         }
 
-        ItemStack result = recipe instanceof DecoratedPotRecipe pot
-                ? Objects.requireNonNullElse(pot.assemble(grid), ItemStack.EMPTY)
-                : recipe.getResult();
-        CrafterCraftEvent event = new CrafterCraftEvent(level.getBlock(position), recipe, result);
+        CraftingRecipe recipe = match.recipe();
+        CraftingAssembly assembly = match.assembly();
+        CrafterCraftEvent event = new CrafterCraftEvent(level.getBlock(position), recipe, assembly.result());
         level.getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled()) {
             return;
         }
 
-        result = event.getResult();
+        ItemStack result = event.getResult();
         if (result.isEmpty()) {
             level.addLevelSoundEvent(position, SoundEvent.CRAFTER_FAILED);
             return;
         }
 
+        if (level.getBlockEntity(position) != crafter || !level.getBlockState(position).equals(state)) {
+            return;
+        }
+
+        for (int slot = 0; slot < crafter.size(); slot++) {
+            if (!crafter.getItem(slot).equals(grid[slot / GRID_SIZE][slot % GRID_SIZE])) {
+                return;
+            }
+        }
+
+        CraftingAssembly.PreparedMap map = null;
+        if (assembly.mapToExtend() != null && result.equals(assembly.result())) {
+            map = assembly.prepareMapExtension(level.getServer().maps(), result);
+            result = map.result();
+        }
+
         crafter.setCraftingTicksRemaining(CRAFTING_TICKS);
         level.setBlockState(position, state.withTrait(BlockTraits.CRAFTER_CRAFTING, true), BlockUpdateFlags.NONE);
+
+        for (int slot = 0; slot < crafter.size(); slot++) {
+            ItemStack item = grid[slot / GRID_SIZE][slot % GRID_SIZE];
+            if (!item.isEmpty()) {
+                crafter.setItem(slot, item.decreaseCount());
+            }
+        }
+
+        if (map != null) {
+            map.publish().run();
+        }
+
         dispenseItem(level, position, crafter, result, state, random);
+
         for (ItemStack remaining : recipe.getExtraResults()) {
             if (!remaining.isEmpty()) {
                 dispenseItem(level, position, crafter, remaining, state, random);
@@ -123,21 +151,19 @@ public class CrafterBlockHandlers {
         }
 
         for (int slot = 0; slot < crafter.size(); slot++) {
-            ItemStack item = crafter.getItem(slot);
-            if (!item.isEmpty()) {
-                crafter.setItem(slot, item.decreaseCount());
+            ItemStack remainder = assembly.remainders().get(slot);
+            if (remainder != null && !remainder.isEmpty()) {
+                dispenseItem(level, position, crafter, remainder, state, random);
             }
         }
     }
 
-    private static void dispenseItem(CloudLevel level, Vector3i position, CrafterBlockEntity crafter, ItemStack result, BlockState state,
-                                     RandomGenerator random) {
+    private static void dispenseItem(CloudLevel level, Vector3i position, CrafterBlockEntity crafter, ItemStack result, BlockState state, RandomGenerator random) {
         Direction direction = state.ensureTrait(BlockTraits.CRAFTER_ORIENTATION).front();
         ItemStack remaining = result;
         TransferContainer target = ItemTransfer.containerAt(level, direction.relative(position));
         if (target != null) {
-            while (!remaining.isEmpty()
-                    && ItemTransfer.moveIn(level, crafter, target, remaining.withCount(1), direction.getOpposite(), crafter).isEmpty()) {
+            while (!remaining.isEmpty() && ItemTransfer.moveIn(level, crafter, target, remaining.withCount(1), direction.getOpposite(), crafter).isEmpty()) {
                 remaining = remaining.decreaseCount();
             }
         }
@@ -147,11 +173,10 @@ public class CrafterBlockHandlers {
         }
 
         Vector3f center = position.toFloat().add(0.5f, 0.5f, 0.5f);
-        Vector3f front = center.add((float) (direction.getStepX() * DISPENSE_OFFSET), (float) (direction.getStepY() * DISPENSE_OFFSET),
-                (float) (direction.getStepZ() * DISPENSE_OFFSET));
+        Vector3f front = center.add((float) (direction.getStepX() * DISPENSE_OFFSET), (float) (direction.getStepY() * DISPENSE_OFFSET), (float) (direction.getStepZ() * DISPENSE_OFFSET));
         DropItemDispenseBehavior.spawnItem(level, remaining, direction, front, random);
         level.addLevelSoundEvent(position.toFloat(), SoundEvent.CRAFTER_CRAFT);
-        level.addLevelEvent(front.sub(0, SMOKE_DROP, 0), LevelEvent.PARTICLE_SHOOT_WHITE_SMOKE,
-                direction.getStepX() + 1 + (direction.getStepZ() + 1) * 3);
+        int smokeDirection = direction.getStepX() + 1 + (direction.getStepZ() + 1) * 3;
+        level.addLevelEvent(front.sub(0, SMOKE_DROP, 0), LevelEvent.PARTICLE_SHOOT_WHITE_SMOKE, smokeDirection);
     }
 }

@@ -66,9 +66,13 @@ class CloudDecoratedPotRecipeTest {
     }
 
     @Test
-    void registryServesTheRecipeForTheClientRecipeId() {
-        assertTrue(CloudRecipeRegistry.get().matchCraftingGrid(diamond(ItemTypes.BRICK, ItemTypes.FLOW_POTTERY_SHERD,
-                ItemTypes.BRICK, ItemTypes.BRICK)) instanceof CloudDecoratedPotRecipe);
+    void registryAssemblesTheDecoratedPotFromTheGrid() {
+        CloudRecipeRegistry.CraftingMatch match = CloudRecipeRegistry.get().matchCraftingGrid(
+                diamond(ItemTypes.BRICK, ItemTypes.FLOW_POTTERY_SHERD, ItemTypes.BRICK, ItemTypes.BRICK), id -> null);
+
+        assertNotNull(match);
+        assertInstanceOf(CloudDecoratedPotRecipe.class, match.recipe());
+        assertEquals(ItemTypes.DECORATED_POT, match.assembly().result().getType());
     }
 
     @Test
