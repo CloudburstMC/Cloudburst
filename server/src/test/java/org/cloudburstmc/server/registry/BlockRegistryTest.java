@@ -62,6 +62,11 @@ class BlockRegistryTest {
     }
 
     @Test
+    void blockStatesAreUnavailableUntilRegistrationCloses() {
+        assertThrows(IllegalStateException.class, () -> new CloudBlockRegistry().getBlockStates());
+    }
+
+    @Test
     void closingAgainDoesNotReopenOrReconfigureTheRegistry() {
         assertDoesNotThrow(REGISTRY::close);
         assertThrows(RegistryException.class, () -> REGISTRY.configure(BlockTypes.STONE));
