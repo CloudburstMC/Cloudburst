@@ -111,7 +111,7 @@ class BannerPersistenceTest {
 
         NbtMap saved = entity.getServerTag();
         assertEquals(Set.of("id", "x", "y", "z", "isMovable", "Base", "Type"), saved.keySet());
-        assertEquals(DyeColor.WHITE.getDyeData(), saved.getInt("Base"));
+        assertEquals(DyeColor.WHITE.getDyeId(), saved.getInt("Base"));
         assertEquals(NbtType.INT, NbtType.byClass(saved.get("Base").getClass()));
 
         NbtMap client = entity.getClientTag();
@@ -167,7 +167,7 @@ class BannerPersistenceTest {
         assertEquals("bo", layers.get(1).getString("Pattern"));
 
         java.util.List<BannerPattern> patterns = new java.util.ArrayList<>(entity.getBannerData().getPatterns());
-        patterns.add(new BannerPattern(BannerPattern.Type.getByName("cre"), DyeColor.NONE));
+        patterns.add(new BannerPattern(BannerPattern.Type.getByName("cre"), DyeColor.WHITE));
         entity.setBannerData(BannerData.of(entity.getBannerData().getType(),
                 entity.getBannerData().getBase(), patterns));
         List<NbtMap> relayers = entity.getServerTag().getList("Patterns", NbtType.COMPOUND);

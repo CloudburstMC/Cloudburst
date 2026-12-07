@@ -2,6 +2,7 @@ package org.cloudburstmc.server.entity;
 
 import com.google.gson.JsonParseException;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
@@ -10,10 +11,7 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.block.BlockComponents;
-import org.cloudburstmc.api.block.LiquidState;
-import org.cloudburstmc.api.block.LiquidTypes;
+import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.entity.*;
 import org.cloudburstmc.api.entity.component.Buoyancy;
 import org.cloudburstmc.api.entity.component.InteractEntityHandler;
@@ -32,6 +30,8 @@ import org.cloudburstmc.api.event.vehicle.VehicleExitEvent;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.persistence.PersistentDataContainer;
@@ -146,11 +146,15 @@ public abstract class CloudEntity implements Entity {
     @Getter
     private boolean onGround;
     private boolean horizontalCollision;
-    @Nullable Vector3i supportingBlockPosition;
-    boolean onGroundNoBlocks;
+    @Setter(AccessLevel.PACKAGE)
+    private @Nullable Vector3i supportingBlockPosition;
+    private boolean onGroundNoBlocks;
+    private final PistonMovementLimit pistonMovementLimit = new PistonMovementLimit();
     @Getter
     private FallTrajectory fallTrajectory = new FallTrajectory(0);
     private float fallDistance;
+    private float moveDist;
+    private float nextStep = 1;
 
     // Riding
     @Getter
@@ -1122,7 +1126,33 @@ public abstract class CloudEntity implements Entity {
 
     private void updateGroundContact(boolean onGround, @Nullable Vector3f movement) {
         this.onGround = onGround;
-        EntityMovementController.checkSupportingBlock(this, onGround && this.level != null, movement);
+        this.checkSupportingBlock(onGround && this.level != null, movement);
+    }
+
+    private void checkSupportingBlock(boolean onGround, @Nullable Vector3f movement) {
+        if (!onGround) {
+            this.onGroundNoBlocks = false;
+            this.supportingBlockPosition = null;
+            return;
+        }
+
+        BoundingBox box = this.getBoundingBox();
+        BoundingBox testArea = new BoundingBox(
+                box.getMinX(), box.getMinY() - this.supportSearchDepth(), box.getMinZ(),
+                box.getMaxX(), box.getMinY(), box.getMaxZ()
+        );
+        Optional<Vector3i> supportingBlock = this.level.findSupportingBlock(this, testArea);
+        if (supportingBlock.isEmpty() && !this.onGroundNoBlocks && movement != null) {
+            BoundingBox fallbackArea = testArea.move(-movement.getX(), 0, -movement.getZ());
+            supportingBlock = this.level.findSupportingBlock(this, fallbackArea);
+        }
+
+        this.supportingBlockPosition = supportingBlock.orElse(null);
+        this.onGroundNoBlocks = supportingBlock.isEmpty();
+    }
+
+    Vector3f limitPistonMovement(Vector3f movement) {
+        return this.pistonMovementLimit.limit(movement, this.level.getGameTime());
     }
 
     protected final boolean hasHorizontalCollision() {
@@ -1172,6 +1202,15 @@ public abstract class CloudEntity implements Entity {
         }
 
         this.movementSegments.add(new EntityMovementSegment(previousBox, currentBox));
+    }
+
+    /**
+     * Drops the last recorded movement, for a movement whose block effects were already applied.
+     */
+    public void removeLatestMovementSegment() {
+        if (!this.movementSegments.isEmpty()) {
+            this.movementSegments.removeLast();
+        }
     }
 
     public List<EntityMovementSegment> drainMovementSegments() {
@@ -1257,6 +1296,15 @@ public abstract class CloudEntity implements Entity {
 
     public boolean isPushable() {
         return false;
+    }
+
+    /**
+     * Returns whether this entity moves through blocks and other entities without colliding.
+     *
+     * @return whether physics are off
+     */
+    public boolean hasNoPhysics() {
+        return this.noPhysics;
     }
 
     protected boolean sharesRootVehicle(Entity entity) {
@@ -1576,6 +1624,73 @@ public abstract class CloudEntity implements Entity {
                 this.fall(transmittedDistance);
             }
         }
+
+        if (fallDistance > 0) {
+            BlockState landedOn = this.level.getBlockState(this.getLandingBlockPosition());
+            this.level.sendGameEvent(GameEvents.HIT_GROUND, this.position, GameEventContext.of(this, landedOn));
+        }
+    }
+
+    protected float supportSearchDepth() {
+        return CloudVoxelShapes.EPSILON;
+    }
+
+    protected boolean emitsMovementEvents() {
+        return true;
+    }
+
+    void applyMovementEmission(Vector3f clippedMovement) {
+        if (!this.emitsMovementEvents() || this.vehicle != null) {
+            return;
+        }
+
+        float movedDistance = clippedMovement.length() * 0.6f;
+        float horizontalMovedDistance = (float) Math.sqrt(clippedMovement.getX() * clippedMovement.getX()
+                + clippedMovement.getZ() * clippedMovement.getZ()) * 0.6f;
+        Vector3i supportingPos = this.supportingBlockPosition != null
+                ? this.supportingBlockPosition
+                : Vector3i.from(this.position.getFloorX(), GenericMath.floor(this.position.getY() - 1.0E-5f),
+                this.position.getFloorZ());
+        BlockState supportingState = this.level.getBlockState(supportingPos);
+        this.moveDist += isClimbable(supportingState) ? movedDistance : horizontalMovedDistance;
+        if (this.moveDist <= this.nextStep || supportingState == BlockStates.AIR) {
+            return;
+        }
+
+        Vector3i effectPos = this.getLandingBlockPosition();
+        BlockState effectState = this.level.getBlockState(effectPos);
+        boolean onlyEffectState = supportingPos.equals(effectPos);
+        boolean producedSideEffects = this.stepVibrationFromBlock(effectState, onlyEffectState, clippedMovement);
+        if (!onlyEffectState) {
+            producedSideEffects |= this.stepVibrationFromBlock(supportingState, true, clippedMovement);
+        }
+
+        if (producedSideEffects) {
+            this.nextStep = (int) this.moveDist + 1;
+        } else if (this.isTouchingWater()) {
+            this.nextStep = (int) this.moveDist + 1;
+            this.level.sendGameEvent(this, GameEvents.SWIM, this.position);
+        }
+    }
+
+    private boolean stepVibrationFromBlock(BlockState state, boolean vibrate, Vector3f clippedMovement) {
+        if (state == BlockStates.AIR) {
+            return false;
+        }
+
+        boolean crouching = this instanceof HumanEntity human && human.isSneaking();
+        boolean swimming = this instanceof HumanEntity human && human.isSwimming();
+        if ((this.onGround || isClimbable(state) || crouching && clippedMovement.getY() == 0) && !swimming) {
+            if (vibrate) {
+                this.level.sendGameEvent(GameEvents.STEP, this.position, GameEventContext.of(this, state));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isClimbable(BlockState state) {
+        return state.is(BlockTags.CLIMBABLE) || state.getType() == BlockTypes.POWDER_SNOW;
     }
 
     protected void fall(float fallDistance) {

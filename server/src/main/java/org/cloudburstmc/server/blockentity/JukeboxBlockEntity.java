@@ -1,14 +1,21 @@
 package org.cloudburstmc.server.blockentity;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockTraits;
+import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Jukebox;
+import org.cloudburstmc.api.inventory.ItemContainer;
 import org.cloudburstmc.api.inventory.view.SlotGroupType;
 import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.data.JukeboxSong;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.chunk.Chunk;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.level.particle.ParticleEmission;
 import org.cloudburstmc.api.level.particle.ParticleTypes;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
@@ -62,6 +69,9 @@ public class JukeboxBlockEntity extends BaseBlockEntity implements Jukebox, Auto
         this.clearPlayback();
         ItemStack record = this.getRecord();
         this.data().setRecordItem(record.isEmpty() ? null : record.withCount(1));
+        boolean hasRecord = !record.isEmpty();
+        this.updateStateInChunk(state -> state.getType() == BlockTypes.JUKEBOX
+                ? state.withTrait(BlockTraits.HAS_RECORD, hasRecord) : state);
 
         int elapsed = tag.getInt("PlaybackTicks", -1);
         JukeboxSong song = songFor(record);
@@ -123,13 +133,19 @@ public class JukeboxBlockEntity extends BaseBlockEntity implements Jukebox, Auto
     }
 
     @Override
-    public boolean blocksInsertionFrom(int slot, Direction side, ItemStack item) {
-        return slot != 0 || !this.getRecord().isEmpty() || songFor(item) == null;
+    public boolean canPlaceItem(int slot, ItemStack item, @Nullable Direction face) {
+        return songFor(item) != null && this.getItem(slot).isEmpty();
     }
 
     @Override
-    public boolean blocksExtractionBelow(int slot) {
-        return slot != 0 || this.isPlaying();
+    public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+        for (int index = 0; index < into.size(); index++) {
+            if (into.getItem(index).isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     @Override
@@ -152,13 +168,14 @@ public class JukeboxBlockEntity extends BaseBlockEntity implements Jukebox, Auto
 
         this.clearPlayback();
         this.data().setRecordItem(stored.isEmpty() ? null : stored);
+        this.setHasRecord(!stored.isEmpty());
         if (song != null) {
             this.beginPlayback(song, 0);
         }
         this.setDirty();
         this.queueClientUpdate();
         this.updateSignals();
-        this.getLevel().updateComparatorOutputLevel(this.getPosition());
+        this.getLevel().updateNeighbourForOutputSignal(this.getPosition(), this.getBlockState().getType());
     }
 
     @Override
@@ -327,7 +344,16 @@ public class JukeboxBlockEntity extends BaseBlockEntity implements Jukebox, Auto
         return this.getPosition().toFloat().add(0.5f, 0.5f, 0.5f);
     }
 
+    private void setHasRecord(boolean hasRecord) {
+        BlockState state = this.getBlockState();
+        if (state.getType() == BlockTypes.JUKEBOX && state.ensureTrait(BlockTraits.HAS_RECORD) != hasRecord) {
+            BlockState updated = state.withTrait(BlockTraits.HAS_RECORD, hasRecord);
+            this.getLevel().setBlockState(this.getPosition(), updated, BlockUpdateFlags.NONE);
+            this.getLevel().sendGameEvent(GameEvents.BLOCK_CHANGE, this.getPosition(), GameEventContext.of(updated));
+        }
+    }
+
     private void updateSignals() {
-        this.getLevel().updateAroundRedstone(this.getPosition(), null);
+        this.getLevel().updateNeighborsAt(this.getPosition(), this.getBlockState().getType());
     }
 }

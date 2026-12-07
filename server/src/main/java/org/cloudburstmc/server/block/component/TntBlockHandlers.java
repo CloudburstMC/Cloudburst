@@ -5,9 +5,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.component.BlockExplosionHandler;
-import org.cloudburstmc.api.block.component.ProjectileHitBlockHandler;
-import org.cloudburstmc.api.block.component.UseBlockHandler;
+import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.misc.PrimedTnt;
@@ -16,7 +14,9 @@ import org.cloudburstmc.api.event.block.TntPrimeEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.level.gamerule.GameRules;
+import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.server.item.component.DefaultItemHandlers;
@@ -27,7 +27,7 @@ import org.cloudburstmc.server.registry.CloudEntityRegistry;
 @UtilityClass
 public class TntBlockHandlers {
 
-    public static final UseBlockHandler USE = (block, player, face, item) -> {
+    public static final UseBlockHandler USE = (block, player, face, _, item) -> {
         if (player instanceof CloudPlayer cloudPlayer && isIgnitionItem(item)) {
             cloudPlayer.getInventory().setSelectedItem(ignite(block, cloudPlayer, item));
             return true;
@@ -40,17 +40,38 @@ public class TntBlockHandlers {
         CloudLevel level = (CloudLevel) block.getLevel();
         return !level.getGameRules().get(GameRules.TNT_EXPLODES)
                 || spawnPrimed(block, block.getPosition().toFloat().add(0.5f, 0, 0.5f),
-                        source, sourceBlock, TntPrimeCause.EXPLOSION, true);
+                        source, ownerOf(source), sourceBlock, TntPrimeCause.EXPLOSION, true);
     };
+
+    public static final ComplexBlockHandler ON_PLACED = TntBlockHandlers::primeIfPowered;
+
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, source, movedByPiston) -> primeIfPowered(block);
 
     public static final ProjectileHitBlockHandler ON_PROJECTILE_HIT = (hit, projectile) -> {
         Block block = hit.block();
         if (projectile.isOnFire()) {
-            prime(block, projectile.getOwner(), TntPrimeCause.PROJECTILE);
+            prime(block, projectile.getOwner(), null, TntPrimeCause.PROJECTILE);
         }
     };
 
-    public static boolean prime(Block block, @Nullable Entity source, TntPrimeCause cause) {
+    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
+        if (cause instanceof Player player && !player.isCreative() && block.getState().ensureTrait(BlockTraits.EXPLODE)
+                && block.getLevel().getGameRules().get(GameRules.TNT_EXPLODES)
+                && spawnPrimed(block, block.getPosition().toFloat().add(0.5f, 0, 0.5f), player, null, null,
+                TntPrimeCause.BLOCK_BREAK, false)) {
+            block.getLevel().sendGameEvent((Entity) null, GameEvents.PRIME_FUSE, block.getPosition());
+        }
+
+        DefaultBlockHandlers.ON_DESTROY.execute(block, cause);
+    };
+
+    private static void primeIfPowered(Block block) {
+        if (block.getLevel().hasNeighborSignal(block.getPosition())) {
+            prime(block, null, null, TntPrimeCause.REDSTONE);
+        }
+    }
+
+    public static boolean prime(Block block, @Nullable Entity source, @Nullable Block sourceBlock, TntPrimeCause cause) {
         if (!isTnt(block)) {
             return false;
         }
@@ -61,16 +82,17 @@ public class TntBlockHandlers {
         }
 
         Vector3f position = block.getPosition().toFloat().add(0.5f, 0, 0.5f);
-        if (!spawnPrimed(block, position, source, null, cause, false)) {
+        if (!spawnPrimed(block, position, source, ownerOf(source), sourceBlock, cause, false)) {
             return false;
         }
 
         block.set(BlockStates.AIR);
+        level.sendGameEvent(source, GameEvents.PRIME_FUSE, block.getPosition());
         return true;
     }
 
     public static ItemStack ignite(Block block, CloudPlayer player, ItemStack item) {
-        if (!isIgnitionItem(item) || !prime(block, player, TntPrimeCause.PLAYER) || player.isCreative()) {
+        if (!isIgnitionItem(item) || !prime(block, player, null, TntPrimeCause.PLAYER) || player.isCreative()) {
             return item;
         }
 
@@ -93,7 +115,7 @@ public class TntBlockHandlers {
         return source instanceof PrimedTnt primed && primed.getSource() != null ? primed.getSource() : source;
     }
 
-    private static boolean spawnPrimed(Block block, Vector3f position, @Nullable Entity source,
+    private static boolean spawnPrimed(Block block, Vector3f position, @Nullable Entity source, @Nullable Entity owner,
                                        @Nullable Block sourceBlock, TntPrimeCause cause, boolean shortFuse) {
         CloudLevel level = (CloudLevel) block.getLevel();
         TntPrimeEvent event = new TntPrimeEvent(block, cause, source, sourceBlock);
@@ -103,7 +125,6 @@ public class TntBlockHandlers {
         }
 
         PrimedTnt tnt = CloudEntityRegistry.get().newEntity(EntityTypes.TNT, Location.from(position, level));
-        Entity owner = ownerOf(source);
         if (owner != null) {
             tnt.setSource(owner);
         }

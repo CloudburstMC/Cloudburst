@@ -8,6 +8,7 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.cloudburstmc.server.testutil.BlockTestWorld;
@@ -96,7 +97,7 @@ class FlowerPotBlockHandlersTest {
     private static boolean use(BlockTestWorld world, Player player, ItemStack held) {
         Block pot = world.block(POSITION);
         assertTrue(pot.getComponents().require(BlockComponents.CAN_BE_USED).execute(pot, player));
-        return pot.getComponents().require(BlockComponents.USE).execute(pot, player, Direction.UP, held);
+        return pot.getComponents().require(BlockComponents.USE).execute(pot, player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held);
     }
 
     private static Player player(BlockTestWorld world, ItemStack[] held, List<ItemStack> received) {

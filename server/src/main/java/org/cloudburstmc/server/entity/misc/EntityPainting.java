@@ -1,10 +1,7 @@
 package org.cloudburstmc.server.entity.misc;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.block.BlockStates;
-import org.cloudburstmc.api.block.BlockType;
-import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.damage.DamageSource;
@@ -221,7 +218,7 @@ public class EntityPainting extends CloudEntity implements Painting {
                     return Fit.OBSTRUCTED;
                 }
 
-                if (!back.getState().isSolid() && !isRedstoneSupport(back.getState().getType())) {
+                if (!back.getState().isSolid() && !back.requireComponent(BlockComponents.IS_DIODE)) {
                     return Fit.UNSUPPORTED;
                 }
             }
@@ -320,11 +317,6 @@ public class EntityPainting extends CloudEntity implements Painting {
 
     private static boolean isFrame(BlockType type) {
         return type == BlockTypes.FRAME || type == BlockTypes.GLOW_FRAME;
-    }
-
-    private static boolean isRedstoneSupport(BlockType type) {
-        return type == BlockTypes.POWERED_REPEATER || type == BlockTypes.UNPOWERED_REPEATER
-                || type == BlockTypes.POWERED_COMPARATOR || type == BlockTypes.UNPOWERED_COMPARATOR;
     }
 
     private static boolean isPlaceable(PaintingVariant variant) {

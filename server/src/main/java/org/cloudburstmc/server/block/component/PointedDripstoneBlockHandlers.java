@@ -14,7 +14,6 @@ import org.cloudburstmc.api.util.data.DripstoneThickness;
 import org.cloudburstmc.server.block.util.BlockShapeTransitions;
 import org.cloudburstmc.server.level.CloudLevel;
 
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.random.RandomGenerator;
 
 import static org.cloudburstmc.server.block.component.SpeleothemBlockHandlers.hanging;
@@ -31,10 +30,9 @@ public class PointedDripstoneBlockHandlers {
     private static final BoundingBox DRIP_SPACE = new BoundingBox(6 / 16f, 0, 6 / 16f, 10 / 16f, 1, 10 / 16f);
 
     public static final TickBlockHandler ON_RANDOM_TICK = (block, random) -> {
-        RandomGenerator source = random == null ? ThreadLocalRandom.current() : random;
-        transferFluid(block, source.nextFloat());
-        if (source.nextFloat() < GROWTH_CHANCE) {
-            grow(block, source);
+        transferFluid(block, random.nextFloat());
+        if (random.nextFloat() < GROWTH_CHANCE) {
+            grow(block, random);
         }
     };
 
@@ -103,7 +101,7 @@ public class PointedDripstoneBlockHandlers {
             }
 
             if (CauldronBlockHandlers.canReceiveDrip(below, source.fluid())) {
-                below.getLevel().scheduleUpdate(below.getPosition(), 50 + distance);
+                below.getLevel().scheduleUpdate(below.getPosition(), below.getState().getType(), 50 + distance);
                 drip(tip, source.fluid());
                 return;
             }

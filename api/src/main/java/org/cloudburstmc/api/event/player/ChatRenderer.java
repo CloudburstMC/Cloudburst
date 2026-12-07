@@ -20,7 +20,7 @@ import org.cloudburstmc.api.player.Player;
 public interface ChatRenderer {
 
     /**
-     * Returns a renderer that formats messages using the vanilla {@code chat.type.text}
+     * Returns a renderer that formats messages using the built-in {@code chat.type.text}
      * translatable key: {@code <sourceName>: <message>}.
      *
      * @return the default chat renderer

@@ -24,15 +24,21 @@ public class BlockUpdateBatch {
         this.packets = packets;
     }
 
-    public static BlockUpdateBatch capture(Block[] blocks, Set<UpdateBlockPacket.Flag> flags,
-                                    Function<BlockState, BlockDefinition> definitions) {
+    /**
+     * @param blocks        the blocks to send
+     * @param flags         the update flags
+     * @param primaryStates the primary state clients see for each block
+     * @param definitions   the network definition of each state
+     * @return the batch
+     */
+    public static BlockUpdateBatch capture(Block[] blocks, Set<UpdateBlockPacket.Flag> flags, Function<Block, BlockState> primaryStates, Function<BlockState, BlockDefinition> definitions) {
         for (Block block : blocks) {
             Objects.requireNonNull(block, "Null block in update array");
         }
 
         List<UpdateBlockPacket> packets = new ArrayList<>(Math.multiplyExact(blocks.length, 2));
         for (Block block : blocks) {
-            BlockState[] layers = {block.getState(), block.getSecondaryState()};
+            BlockState[] layers = {primaryStates.apply(block), block.getSecondaryState()};
             for (int layer = 0; layer < layers.length; layer++) {
                 UpdateBlockPacket packet = new UpdateBlockPacket();
                 packet.setBlockPosition(block.getPosition());

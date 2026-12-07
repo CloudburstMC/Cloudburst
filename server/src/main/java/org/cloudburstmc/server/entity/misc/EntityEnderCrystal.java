@@ -219,4 +219,9 @@ public class EntityEnderCrystal extends CloudEntity implements EnderCrystal {
             this.markChunkDirty();
         }
     }
+
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
+    }
 }

@@ -1,5 +1,7 @@
 package org.cloudburstmc.server.level.light.oracle;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.level.chunk.Chunk;
@@ -7,8 +9,6 @@ import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.LongFunction;
 
 public class OracleChunkLightAccess implements OracleLightAccess {
@@ -18,7 +18,7 @@ public class OracleChunkLightAccess implements OracleLightAccess {
     private final int maxHeight;
     private final Type type;
     private final LongFunction<Chunk> loadedChunks;
-    private final Map<Long, @Nullable Chunk> chunks = new HashMap<>();
+    private final Long2ObjectMap<@Nullable Chunk> chunks = new Long2ObjectOpenHashMap<>();
 
     public OracleChunkLightAccess(BlockRegistry registry, int minHeight, int maxHeight, Type type, LongFunction<Chunk> loadedChunks) {
         this.registry = registry;
@@ -86,10 +86,13 @@ public class OracleChunkLightAccess implements OracleLightAccess {
 
         long key = CloudChunk.key(x, z);
 
-        if (!this.chunks.containsKey(key)) {
-            this.chunks.put(key, this.loadedChunks.apply(key));
+        Chunk chunk = this.chunks.get(key);
+
+        if (chunk == null && !this.chunks.containsKey(key)) {
+            chunk = this.loadedChunks.apply(key);
+            this.chunks.put(key, chunk);
         }
 
-        return this.chunks.get(key);
+        return chunk;
     }
 }

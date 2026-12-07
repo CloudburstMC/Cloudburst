@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import lombok.experimental.UtilityClass;
 import net.daporkchop.lib.random.impl.FastPRandom;
 import org.cloudburstmc.api.block.BlockLayer;
+import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.server.level.DimensionHeight;
 import org.cloudburstmc.server.level.chunk.ChunkGenerationStatus;
@@ -23,8 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Generated overworld chunks for light tests.
@@ -154,17 +154,21 @@ public class LightTestChunks {
     }
 
     private static void assertPrimary(CloudChunk expectedChunk, CloudChunk actualChunk, int x, int y, int z) {
-        assertEquals(expectedChunk.getBlockState(x, y, z, BlockLayer.PRIMARY),
-                actualChunk.getBlockState(x, y, z, BlockLayer.PRIMARY),
-                () -> "First primary difference at x=" + ((expectedChunk.getX() << 4) + x)
-                        + " y=" + y + " z=" + ((expectedChunk.getZ() << 4) + z));
+        BlockState expected = expectedChunk.getBlockState(x, y, z, BlockLayer.PRIMARY);
+        BlockState actual = actualChunk.getBlockState(x, y, z, BlockLayer.PRIMARY);
+        if (expected != actual) {
+            assertEquals(expected, actual, "First primary difference at x=" + ((expectedChunk.getX() << 4) + x)
+                    + " y=" + y + " z=" + ((expectedChunk.getZ() << 4) + z));
+        }
     }
 
     private static void assertSecondary(CloudChunk expectedChunk, CloudChunk actualChunk, int x, int y, int z) {
-        assertEquals(expectedChunk.getBlockState(x, y, z, BlockLayer.SECONDARY),
-                actualChunk.getBlockState(x, y, z, BlockLayer.SECONDARY),
-                () -> "First secondary difference at x=" + ((expectedChunk.getX() << 4) + x)
-                        + " y=" + y + " z=" + ((expectedChunk.getZ() << 4) + z));
+        BlockState expected = expectedChunk.getBlockState(x, y, z, BlockLayer.SECONDARY);
+        BlockState actual = actualChunk.getBlockState(x, y, z, BlockLayer.SECONDARY);
+        if (expected != actual) {
+            assertEquals(expected, actual, "First secondary difference at x=" + ((expectedChunk.getX() << 4) + x)
+                    + " y=" + y + " z=" + ((expectedChunk.getZ() << 4) + z));
+        }
     }
 
     /**
@@ -200,8 +204,9 @@ public class LightTestChunks {
     }
 
     private static void assertChannel(int expected, int actual, int x, int y, int z, String channel) {
-        assertEquals(expected, actual,
-                () -> "First light difference at x=" + x + " y=" + y + " z=" + z + " channel=" + channel
-                        + " expected=" + expected + " actual=" + actual);
+        if (expected != actual) {
+            fail("First light difference at x=" + x + " y=" + y + " z=" + z + " channel=" + channel
+                    + " expected=" + expected + " actual=" + actual);
+        }
     }
 }

@@ -126,7 +126,7 @@ class CauldronBlockHandlersTest {
         List<ItemStack> given = new ArrayList<>();
         Player player = player(world, held, given, false);
 
-        assertTrue(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]));
+        assertTrue(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]));
 
         assertSame(ItemTypes.BUCKET, held[0].getType());
         assertSame(cauldron(Bucket.WATER, 6), world.state(POSITION));
@@ -143,7 +143,7 @@ class CauldronBlockHandlersTest {
             List<ItemStack> given = new ArrayList<>();
             Player player = player(world, held, given, creative);
 
-            CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+            CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
             assertEquals(creative ? 2 : 1, held[0].getCount());
             assertSame(ItemTypes.BUCKET, held[0].getType());
@@ -161,7 +161,7 @@ class CauldronBlockHandlersTest {
         ItemStack[] held = {ItemStack.from(ItemTypes.RED_DYE, 3)};
         Player player = player(world, held, new ArrayList<>(), false);
 
-        assertTrue(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]));
+        assertTrue(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]));
 
         assertEquals(0xB02E26, contents[0].color());
         assertEquals(2, held[0].getCount());
@@ -179,14 +179,14 @@ class CauldronBlockHandlersTest {
                 .setData(ItemDataComponents.CUSTOM_NAME, "Kept").build()};
         Player player = player(world, held, new ArrayList<>(), false);
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertEquals(0x123456, held[0].get(ItemDataComponents.DYED_COLOR));
         assertEquals("Kept", held[0].get(ItemDataComponents.CUSTOM_NAME));
         assertSame(cauldron(Bucket.WATER, 4), world.state(POSITION));
 
         contents[0] = CauldronContents.PLAIN;
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertNull(held[0].get(ItemDataComponents.DYED_COLOR));
         assertEquals("Kept", held[0].get(ItemDataComponents.CUSTOM_NAME));
@@ -202,7 +202,7 @@ class CauldronBlockHandlersTest {
         ItemStack[] held = {ItemStack.from(ItemTypes.LEATHER_HELMET)};
         Player player = player(world, held, new ArrayList<>(), false);
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertEquals(0x123456, held[0].get(ItemDataComponents.DYED_COLOR));
         assertSame(cauldron(Bucket.WATER, 0), world.state(POSITION));
@@ -219,7 +219,7 @@ class CauldronBlockHandlersTest {
                 .build()};
         Player player = player(world, held, new ArrayList<>(), false);
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertSame(ItemTypes.GLASS_BOTTLE, held[0].getType());
         assertSame(cauldron(Bucket.WATER, 4), world.state(POSITION));
@@ -235,13 +235,13 @@ class CauldronBlockHandlersTest {
                 .setData(ItemDataComponents.POTION_TYPE, PotionTypes.POISON).build()};
         Player player = player(world, held, new ArrayList<>(), false);
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertEquals(new CauldronContents(PotionTypes.POISON, PotionForm.LINGERING, null), contents[0]);
         assertSame(ItemTypes.GLASS_BOTTLE, held[0].getType());
         assertSame(cauldron(Bucket.WATER, 2), world.state(POSITION));
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertSame(ItemTypes.LINGERING_POTION, held[0].getType());
         assertSame(PotionTypes.POISON, held[0].get(ItemDataComponents.POTION_TYPE));
@@ -263,7 +263,7 @@ class CauldronBlockHandlersTest {
 
             for (int fill : List.of(2, 4, 6)) {
                 held[0] = potion;
-                CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+                CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
                 ParticleEmitter emitter = world.getParticleEmitters().getLast();
                 ParticleNumber count = assertInstanceOf(ParticleNumber.class, emitter.variables().get("variable.particlecount"));
@@ -281,7 +281,7 @@ class CauldronBlockHandlersTest {
             }
 
             held[0] = potion;
-            CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, held[0]);
+            CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
             assertEquals(3, world.getParticleEmitters().size());
         }
@@ -297,7 +297,7 @@ class CauldronBlockHandlersTest {
                 .build();
         ItemStack[] held = {potion};
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertSame(potion, held[0]);
         assertTrue(world.getParticleEmitters().isEmpty());
@@ -312,7 +312,7 @@ class CauldronBlockHandlersTest {
         ItemStack[] held = {ItemStack.builder(ItemTypes.POTION)
                 .setData(ItemDataComponents.POTION_TYPE, PotionTypes.WATER).build()};
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertSame(cauldron(Bucket.WATER, 0), world.state(POSITION));
         assertEquals(CauldronContents.PLAIN, contents[0]);
@@ -328,7 +328,7 @@ class CauldronBlockHandlersTest {
             ItemStack[] held = {ItemStack.from(ItemTypes.ARROW, 64)};
             List<ItemStack> given = new ArrayList<>();
 
-            CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, given, false), Direction.UP, held[0]);
+            CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, given, false), Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
             int expected = fill == 6 ? 64 : fill / 2 * 16;
             ItemStack output = expected == 64 ? held[0] : given.getFirst();
@@ -353,7 +353,7 @@ class CauldronBlockHandlersTest {
         ItemStack original = ItemStack.from(ItemTypes.RED_DYE, 3);
         ItemStack[] held = {original};
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertSame(original, held[0]);
         assertEquals(CauldronContents.PLAIN, contents[0]);
@@ -367,7 +367,7 @@ class CauldronBlockHandlersTest {
         world.onEvent(PlayerBucketFillEvent.class, event -> event.cancellation().cancel());
         ItemStack[] held = {ItemStack.from(ItemTypes.BUCKET)};
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.WEST, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.WEST, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertSame(ItemTypes.BUCKET, held[0].getType());
         assertSame(cauldron(Bucket.WATER, 6), world.state(POSITION));
@@ -383,7 +383,7 @@ class CauldronBlockHandlersTest {
         ItemStack[] held = {ItemStack.from(ItemTypes.BUCKET)};
         world.onEvent(CauldronLevelChangeEvent.class, event -> held[0] = ItemStack.from(ItemTypes.STICK));
 
-        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.UP, held[0]);
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false), Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
         assertSame(ItemTypes.STICK, held[0].getType());
         assertSame(cauldron(Bucket.WATER, 6), world.state(POSITION));
@@ -402,7 +402,7 @@ class CauldronBlockHandlersTest {
             ItemStack[] held = {original};
             List<ItemStack> given = new ArrayList<>();
 
-            CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, given, creative), Direction.UP, held[0]);
+            CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, given, creative), Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
             ItemStack output = creative ? given.getFirst() : held[0];
             BannerData data = output.get(ItemDataComponents.BANNER_DATA);
@@ -432,7 +432,7 @@ class CauldronBlockHandlersTest {
                 ItemStack[] held = {original};
                 Player player = player(world, held, new ArrayList<>(), false);
 
-                assertFalse(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, original));
+                assertFalse(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), original));
 
                 assertSame(original, held[0]);
                 assertSame(cauldron(liquid, 6), world.state(POSITION));
@@ -453,7 +453,7 @@ class CauldronBlockHandlersTest {
         attachContents(world, new CauldronContents(PotionTypes.POISON, PotionForm.DRINKABLE, null));
         Player player = player(world, held, new ArrayList<>(), false);
 
-        assertFalse(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, original));
+        assertFalse(CauldronBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), original));
 
         assertSame(original, held[0]);
         assertTrue(world.getEvents(CauldronLevelChangeEvent.class).isEmpty());

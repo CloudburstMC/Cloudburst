@@ -33,7 +33,7 @@ public class ContainerBlockHandlers {
     public static final UseBlockHandler STONECUTTER = open(CloudStonecutterContainerScreen::new);
 
     private static UseBlockHandler open(ScreenFactory factory) {
-        return (block, player, direction, item) -> {
+        return (block, player, direction, _, item) -> {
             if (!(player instanceof CloudPlayer cloudPlayer)) {
                 return false;
             }
@@ -42,7 +42,7 @@ public class ContainerBlockHandlers {
     }
 
     private static UseBlockHandler openChest(ScreenFactory factory) {
-        return (block, player, _, _) -> {
+        return (block, player, _, _, _) -> {
             if (!(player instanceof CloudPlayer cloudPlayer)) {
                 return false;
             }

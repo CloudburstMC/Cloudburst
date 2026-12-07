@@ -15,13 +15,13 @@ import org.cloudburstmc.api.potion.EffectTypes;
 import org.cloudburstmc.api.potion.PotionEffect;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
+import org.cloudburstmc.api.util.component.ComponentBuilder;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.block.component.GrowingVines;
+import org.cloudburstmc.server.dispenser.DispenseBehaviorList;
+import org.cloudburstmc.server.entity.vehicle.EntityBoat;
 import org.cloudburstmc.server.entity.vehicle.VanillaBoats;
-import org.cloudburstmc.server.item.ArmorMaterial;
-import org.cloudburstmc.server.item.ShulkerBoxItems;
-import org.cloudburstmc.server.item.VanillaArmorMaterials;
-import org.cloudburstmc.server.item.VanillaTools;
+import org.cloudburstmc.server.item.*;
 import org.cloudburstmc.server.item.component.*;
 import org.cloudburstmc.server.item.serializer.*;
 import org.cloudburstmc.server.registry.component.CloudComponentMap;
@@ -40,6 +40,7 @@ import static org.cloudburstmc.api.item.ItemTypes.*;
 public final class VanillaItemBehaviors {
 
     public static void configure(CloudItemRegistry registry) {
+        VanillaItemStackSizes.configure(registry);
         VanillaJukeboxSongs.configure(registry);
         configureWearableHeads(registry);
         registry.configure(ItemTypes.PAINTING).set(ItemBehaviors.USE_ON, PaintingItemHandlers.USE_ON);
@@ -58,8 +59,7 @@ public final class VanillaItemBehaviors {
         configureSpawnEgg(registry, ItemTypes.ALLAY_SPAWN_EGG, EntityTypes.ALLAY);
         configureSpawnEgg(registry, ItemTypes.ARMADILLO_SPAWN_EGG, EntityTypes.ARMADILLO);
         registry.configure(ItemTypes.ARROW, new ArrowItemSerializer());
-        registry.configure(ItemTypes.AXOLOTL_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.placeEntity(BlockStates.WATER, EntityTypes.AXOLOTL));
+        configureBucket(registry, ItemTypes.AXOLOTL_BUCKET, new BucketContents(BlockStates.WATER, EntityTypes.AXOLOTL));
         configureSpawnEgg(registry, ItemTypes.AXOLOTL_SPAWN_EGG, EntityTypes.AXOLOTL);
         registry.configure(ItemTypes.BANNER, new BannerSerializer());
         configureSpawnEgg(registry, ItemTypes.BAT_SPAWN_EGG, EntityTypes.BAT);
@@ -92,14 +92,11 @@ public final class VanillaItemBehaviors {
         configureArmor(registry, ItemTypes.CHAINMAIL_CHESTPLATE, VanillaArmorMaterials.CHAINMAIL, EquipmentSlot.CHEST);
         configureArmor(registry, ItemTypes.CHAINMAIL_HELMET, VanillaArmorMaterials.CHAINMAIL, EquipmentSlot.HEAD);
         configureArmor(registry, ItemTypes.CHAINMAIL_LEGGINGS, VanillaArmorMaterials.CHAINMAIL, EquipmentSlot.LEGS);
-        registry.configure(ItemTypes.CHEST_MINECART)
-                .set(ItemBehaviors.USE_ON, MinecartItemHandlers.useOn(EntityTypes.CHEST_MINECART));
+        configureMinecart(registry, ItemTypes.CHEST_MINECART, EntityTypes.CHEST_MINECART);
         configureSpawnEgg(registry, ItemTypes.CHICKEN_SPAWN_EGG, EntityTypes.CHICKEN);
-        registry.configure(ItemTypes.COD_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.placeEntity(BlockStates.WATER, EntityTypes.COD));
+        configureBucket(registry, ItemTypes.COD_BUCKET, new BucketContents(BlockStates.WATER, EntityTypes.COD));
         configureSpawnEgg(registry, ItemTypes.COD_SPAWN_EGG, EntityTypes.COD);
-        registry.configure(ItemTypes.COMMAND_BLOCK_MINECART)
-                .set(ItemBehaviors.USE_ON, MinecartItemHandlers.useOn(EntityTypes.COMMAND_BLOCK_MINECART));
+        configureMinecart(registry, ItemTypes.COMMAND_BLOCK_MINECART, EntityTypes.COMMAND_BLOCK_MINECART);
         configureAxe(registry, ItemTypes.COPPER_AXE, ToolMaterials.COPPER, 7, repairWith(ItemTags.COPPER_TOOL_MATERIALS));
         configureArmor(registry, ItemTypes.COPPER_BOOTS, VanillaArmorMaterials.COPPER, EquipmentSlot.FEET);
         configureArmor(registry, ItemTypes.COPPER_CHESTPLATE, VanillaArmorMaterials.COPPER, EquipmentSlot.CHEST);
@@ -201,8 +198,7 @@ public final class VanillaItemBehaviors {
         configureSpawnEgg(registry, ItemTypes.HAPPY_GHAST_SPAWN_EGG, EntityTypes.HAPPY_GHAST);
         configureSpawnEgg(registry, ItemTypes.HOGLIN_SPAWN_EGG, EntityTypes.HOGLIN);
         registry.configure(ItemTypes.HONEYCOMB).set(ItemBehaviors.USE_ON, BlockTransformationItemHandlers.useOn(VanillaBlockTransformations.HONEYCOMB));
-        registry.configure(ItemTypes.HOPPER_MINECART)
-                .set(ItemBehaviors.USE_ON, MinecartItemHandlers.useOn(EntityTypes.HOPPER_MINECART));
+        configureMinecart(registry, ItemTypes.HOPPER_MINECART, EntityTypes.HOPPER_MINECART);
         configureSpawnEgg(registry, ItemTypes.HORSE_SPAWN_EGG, EntityTypes.HORSE);
         configureSpawnEgg(registry, ItemTypes.HUSK_SPAWN_EGG, EntityTypes.HUSK);
         configureAxe(registry, IRON_AXE, ToolMaterials.IRON, 6, repairWith(ItemTags.IRON_TOOL_MATERIALS));
@@ -218,8 +214,7 @@ public final class VanillaItemBehaviors {
                 SoundEvent.IRON_SPEAR_ATTACK_HIT, SoundEvent.IRON_SPEAR_ATTACK_MISS, SoundEvent.IRON_SPEAR_USE,
                 new SpearProfile(19, 12, 0.95f, 50, 11, 135, 5.1f, 225, 4.6f));
         configureSword(registry, ItemTypes.IRON_SWORD, ToolMaterials.IRON, repairWith(ItemTags.IRON_TOOL_MATERIALS));
-        registry.configure(ItemTypes.LAVA_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.place(BlockStates.LAVA));
+        configureBucket(registry, ItemTypes.LAVA_BUCKET, new BucketContents(BlockStates.LAVA, null));
         configureArmor(registry, ItemTypes.LEATHER_BOOTS, VanillaArmorMaterials.LEATHER, EquipmentSlot.FEET);
         configureArmor(registry, ItemTypes.LEATHER_CHESTPLATE, VanillaArmorMaterials.LEATHER, EquipmentSlot.CHEST);
         configureArmor(registry, ItemTypes.LEATHER_HELMET, VanillaArmorMaterials.LEATHER, EquipmentSlot.HEAD);
@@ -243,8 +238,7 @@ public final class VanillaItemBehaviors {
                 EnchantmentTarget.VANISHABLE
         );
         configureSpawnEgg(registry, ItemTypes.MAGMA_CUBE_SPAWN_EGG, EntityTypes.MAGMA_CUBE);
-        registry.configure(ItemTypes.MINECART)
-                .set(ItemBehaviors.USE_ON, MinecartItemHandlers.useOn(EntityTypes.MINECART));
+        configureMinecart(registry, ItemTypes.MINECART, EntityTypes.MINECART);
         registry.configure(ItemTypes.MILK_BUCKET)
                 .set(ItemBehaviors.GET_MAX_STACK_SIZE, item -> 1)
                 .set(ItemBehaviors.CONSUMABLE, new ConsumableComponent(ItemTypes.BUCKET, SoundTypes.RANDOM_DRINK, List.of()))
@@ -289,16 +283,13 @@ public final class VanillaItemBehaviors {
                 .set(ItemBehaviors.USE, PotionItemHandlers.DRINK)
                 .set(ItemBehaviors.FINISH_USE, PotionItemHandlers.FINISH_DRINK);
         configureSpawnEgg(registry, ItemTypes.POLAR_BEAR_SPAWN_EGG, EntityTypes.POLAR_BEAR);
-        registry.configure(ItemTypes.POWDER_SNOW_BUCKET)
-                .set(ItemBehaviors.GET_BLOCK, item -> Optional.of(BlockTypes.POWDER_SNOW.getDefaultState()))
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.placePowderSnow(BlockTypes.POWDER_SNOW.getDefaultState()));
-        registry.configure(ItemTypes.PUFFERFISH_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.placeEntity(BlockStates.WATER, EntityTypes.PUFFERFISH));
+        configureBucket(registry, ItemTypes.POWDER_SNOW_BUCKET, new BucketContents(BlockTypes.POWDER_SNOW.getDefaultState(), null))
+                .set(ItemBehaviors.GET_BLOCK, item -> Optional.of(BlockTypes.POWDER_SNOW.getDefaultState()));
+        configureBucket(registry, ItemTypes.PUFFERFISH_BUCKET, new BucketContents(BlockStates.WATER, EntityTypes.PUFFERFISH));
         configureSpawnEgg(registry, ItemTypes.PUFFERFISH_SPAWN_EGG, EntityTypes.PUFFERFISH);
         configureSpawnEgg(registry, ItemTypes.RABBIT_SPAWN_EGG, EntityTypes.RABBIT);
         configureSpawnEgg(registry, ItemTypes.RAVAGER_SPAWN_EGG, EntityTypes.RAVAGER);
-        registry.configure(ItemTypes.SALMON_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.placeEntity(BlockStates.WATER, EntityTypes.SALMON));
+        configureBucket(registry, ItemTypes.SALMON_BUCKET, new BucketContents(BlockStates.WATER, EntityTypes.SALMON));
         configureSpawnEgg(registry, ItemTypes.SALMON_SPAWN_EGG, EntityTypes.SALMON);
         configureTool(registry, SHEARS, VanillaTools.shears(), 238, 1, 0, repairWith());
         registry.configure(SHEARS).set(ItemBehaviors.USE_ON,
@@ -334,14 +325,11 @@ public final class VanillaItemBehaviors {
         configureSword(registry, STONE_SWORD, ToolMaterials.STONE, repairWith(ItemTags.STONE_TOOL_MATERIALS));
         configureSpawnEgg(registry, ItemTypes.STRAY_SPAWN_EGG, EntityTypes.STRAY);
         configureSpawnEgg(registry, ItemTypes.STRIDER_SPAWN_EGG, EntityTypes.STRIDER);
-        registry.configure(ItemTypes.SULFUR_CUBE_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.placeEntity(EntityTypes.SULFUR_CUBE));
+        configureBucket(registry, ItemTypes.SULFUR_CUBE_BUCKET, new BucketContents(BlockStates.AIR, EntityTypes.SULFUR_CUBE));
         configureSpawnEgg(registry, ItemTypes.SULFUR_CUBE_SPAWN_EGG, EntityTypes.SULFUR_CUBE);
-        registry.configure(ItemTypes.TADPOLE_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.placeEntity(BlockStates.WATER, EntityTypes.TADPOLE));
+        configureBucket(registry, ItemTypes.TADPOLE_BUCKET, new BucketContents(BlockStates.WATER, EntityTypes.TADPOLE));
         configureSpawnEgg(registry, ItemTypes.TADPOLE_SPAWN_EGG, EntityTypes.TADPOLE);
-        registry.configure(ItemTypes.TNT_MINECART)
-                .set(ItemBehaviors.USE_ON, MinecartItemHandlers.useOn(EntityTypes.TNT_MINECART));
+        configureMinecart(registry, ItemTypes.TNT_MINECART, EntityTypes.TNT_MINECART);
         configureSpawnEgg(registry, ItemTypes.TRADER_LLAMA_SPAWN_EGG, EntityTypes.TRADER_LLAMA);
         registry.configure(ItemTypes.TOTEM_OF_UNDYING)
                 .set(ItemBehaviors.ALLOW_OFFHAND, () -> true)
@@ -366,8 +354,7 @@ public final class VanillaItemBehaviors {
         registry.configure(ItemTypes.TRIDENT)
                 .set(ItemBehaviors.USE, TridentItemHandlers.USE)
                 .set(ItemBehaviors.RELEASE_USE, TridentItemHandlers.RELEASE);
-        registry.configure(ItemTypes.TROPICAL_FISH_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.placeEntity(BlockStates.WATER, EntityTypes.TROPICAL_FISH));
+        configureBucket(registry, ItemTypes.TROPICAL_FISH_BUCKET, new BucketContents(BlockStates.WATER, EntityTypes.TROPICAL_FISH));
         configureSpawnEgg(registry, ItemTypes.TROPICAL_FISH_SPAWN_EGG, EntityTypes.TROPICAL_FISH);
         configureArmor(registry, ItemTypes.TURTLE_HELMET, VanillaArmorMaterials.TURTLE, EquipmentSlot.HEAD);
         configureSpawnEgg(registry, ItemTypes.TURTLE_SPAWN_EGG, EntityTypes.TURTLE);
@@ -384,8 +371,7 @@ public final class VanillaItemBehaviors {
                 EnchantmentTarget.BREAKABLE,
                 EnchantmentTarget.VANISHABLE
         );
-        registry.configure(ItemTypes.WATER_BUCKET)
-                .set(ItemBehaviors.USE_ON, BucketItemHandlers.place(BlockStates.WATER));
+        configureBucket(registry, ItemTypes.WATER_BUCKET, new BucketContents(BlockStates.WATER, null));
         registry.configure(ItemTypes.WATERLILY)
                 .set(ItemBehaviors.USE, PlaceOnWaterItemHandlers.USE)
                 .set(ItemBehaviors.USE_ON, PlaceOnWaterItemHandlers.USE_ON);
@@ -409,25 +395,63 @@ public final class VanillaItemBehaviors {
         configureSpawnEgg(registry, ItemTypes.ZOMBIE_SPAWN_EGG, EntityTypes.ZOMBIE);
         configureSpawnEgg(registry, ItemTypes.ZOMBIE_VILLAGER_SPAWN_EGG, EntityTypes.ZOMBIE_VILLAGER);
         VanillaFoodBehaviors.configure(registry);
+        configureProjectiles(registry);
+        VanillaDispenseBehaviors.configure(registry);
     }
 
     private static void configureBoats(CloudItemRegistry registry) {
         for (VanillaBoats.Definition definition : VanillaBoats.DEFINITIONS) {
+            SpawnsEntity boat = new SpawnsEntity(EntityTypes.BOAT, entity -> ((EntityBoat) entity).setBoatType(definition.type()));
+            SpawnsEntity chestBoat = new SpawnsEntity(EntityTypes.CHEST_BOAT, entity -> ((EntityBoat) entity).setBoatType(definition.type()));
             registry.configure(definition.boatItem())
                     .set(ItemBehaviors.USE, BoatItemHandlers.use(definition, false))
                     .set(ItemBehaviors.USE_ON, BoatItemHandlers.useOn(definition, false))
-                    .set(ItemBehaviors.GET_MAX_STACK_SIZE, item -> 1);
+                    .set(ItemBehaviors.GET_MAX_STACK_SIZE, item -> 1)
+                    .set(SpawnsEntity.COMPONENT, boat)
+                    .set(DispenseBehaviorList.COMPONENT, VanillaDispenseBehaviors.BOAT);
             registry.configure(definition.chestItem())
                     .set(ItemBehaviors.USE, BoatItemHandlers.use(definition, true))
                     .set(ItemBehaviors.USE_ON, BoatItemHandlers.useOn(definition, true))
-                    .set(ItemBehaviors.GET_MAX_STACK_SIZE, item -> 1);
+                    .set(ItemBehaviors.GET_MAX_STACK_SIZE, item -> 1)
+                    .set(SpawnsEntity.COMPONENT, chestBoat)
+                    .set(DispenseBehaviorList.COMPONENT, VanillaDispenseBehaviors.BOAT);
         }
+    }
+
+    private static ComponentBuilder configureBucket(CloudItemRegistry registry, ItemType type, BucketContents contents) {
+        return registry.configure(type)
+                .set(ItemBehaviors.USE_ON, BucketItemHandlers.place(contents))
+                .set(BucketContents.COMPONENT, contents)
+                .set(DispenseBehaviorList.COMPONENT, VanillaDispenseBehaviors.FILLED_BUCKET);
+    }
+
+    private static void configureMinecart(CloudItemRegistry registry, ItemType type, EntityType<?> entityType) {
+        registry.configure(type)
+                .set(ItemBehaviors.USE_ON, MinecartItemHandlers.useOn(entityType))
+                .set(SpawnsEntity.COMPONENT, SpawnsEntity.of(entityType))
+                .set(DispenseBehaviorList.COMPONENT, VanillaDispenseBehaviors.MINECART);
+    }
+
+    private static void configureProjectiles(CloudItemRegistry registry) {
+        registry.configure(ItemTypes.ARROW).set(ProjectileItem.COMPONENT, ProjectileItem.ARROW);
+        registry.configure(ItemTypes.SNOWBALL).set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.SNOWBALL));
+        for (ItemType egg : List.of(ItemTypes.EGG, ItemTypes.BLUE_EGG, ItemTypes.BROWN_EGG)) {
+            registry.configure(egg).set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.EGG));
+        }
+        registry.configure(ItemTypes.SPLASH_POTION).set(ProjectileItem.COMPONENT, ProjectileItem.potion(EntityTypes.SPLASH_POTION));
+        registry.configure(ItemTypes.LINGERING_POTION).set(ProjectileItem.COMPONENT, ProjectileItem.potion(EntityTypes.LINGERING_POTION));
+        registry.configure(ItemTypes.EXPERIENCE_BOTTLE).set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.THROWN_EXPERIENCE_BOTTLE));
+        registry.configure(ItemTypes.FIRE_CHARGE).set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.SMALL_FIREBALL));
+        registry.configure(ItemTypes.WIND_CHARGE).set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.WIND_CHARGE));
+        registry.configure(ItemTypes.FIREWORK_ROCKET).set(ProjectileItem.COMPONENT, ProjectileItem.FIREWORK_ROCKET);
     }
 
     private void configureSpawnEgg(CloudItemRegistry registry, ItemType itemType, EntityType<?> entityType) {
         registry.configure(itemType)
                 .set(ItemBehaviors.SPAWN_EGG, new SpawnEggComponent(entityType))
-                .set(ItemBehaviors.USE_ON, SpawnEggItemHandlers.useOn(entityType));
+                .set(ItemBehaviors.USE_ON, SpawnEggItemHandlers.useOn(entityType))
+                .set(SpawnsEntity.COMPONENT, SpawnsEntity.of(entityType))
+                .set(DispenseBehaviorList.COMPONENT, VanillaDispenseBehaviors.SPAWN_EGG);
     }
 
     private void configureWearableHeads(CloudItemRegistry registry) {
@@ -446,6 +470,7 @@ public final class VanillaItemBehaviors {
                 .set(ItemBehaviors.ARMOR, new ArmorComponent(material.defense(slot), material.toughness(), material.knockbackResistance()))
                 .set(ItemBehaviors.GET_EQUIPMENT_SLOT, item -> slot)
                 .set(ItemBehaviors.EQUIP_SOUND, material.equipSound())
+                .set(DispenseBehaviorList.COMPONENT, VanillaDispenseBehaviors.EQUIPMENT)
                 .set(
                         ItemBehaviors.CAN_ENCHANT_WITH,
                         enchantableWith(

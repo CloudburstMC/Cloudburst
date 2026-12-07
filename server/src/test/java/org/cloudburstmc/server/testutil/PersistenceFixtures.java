@@ -116,12 +116,9 @@ public class PersistenceFixtures {
         // Test ids stay in the singleton for the JVM's lifetime; registering them in
         // exactly this one place keeps every test order safe.
         TestBlockEntities.registerAll(registry);
-        if (!registry.isClosed()) {
-            registry.close();
-        }
+        registry.close();
         // The entity registry is a singleton too: vanilla types register on class load,
-        // and creation plus data-class lookups need it closed. Closing twice throws,
-        // so ignore the already-closed state to stay order-independent.
+        // and creation plus data-class lookups need it closed.
         try {
             TestEntities.registerAll(CloudEntityRegistry.get());
             CloudEntityRegistry.get().close();

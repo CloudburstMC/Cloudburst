@@ -534,6 +534,11 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
         super.remove(cause);
     }
 
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
+    }
+
     private enum OpenWaterType {
         ABOVE_WATER,
         INSIDE_WATER,

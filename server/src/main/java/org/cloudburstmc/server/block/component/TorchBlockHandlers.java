@@ -2,9 +2,10 @@ package org.cloudburstmc.server.block.component;
 
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.PlacementStateHandler;
+import org.cloudburstmc.api.block.component.ShapeUpdateHandler;
 import org.cloudburstmc.api.block.component.SurviveBlockHandler;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.Direction;
@@ -34,21 +35,8 @@ public class TorchBlockHandlers {
 
     public static final SurviveBlockHandler CAN_SURVIVE = block -> canAttach(block.getLevel(), block.getPosition(), supportFace(block.getState()));
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
-        Vector3i pos = block.getPosition();
-        Direction supportFace = supportFace(block.getState());
-        Vector3i supportPos = PlacementSupport.supportPosition(pos, supportFace);
-
-        if (!neighbor.getPosition().equals(supportPos)) {
-            return;
-        }
-
-        if (CAN_SURVIVE.execute(block)) {
-            return;
-        }
-
-        block.getLevel().breakBlock(pos, null, null, true);
-    };
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) ->
+            direction == attachedDirection(block.getState()) && !CAN_SURVIVE.execute(block) ? BlockStates.AIR : block.getState();
 
     public static boolean canAttach(Level level, Vector3i position, Direction face) {
         if (face == Direction.DOWN) {
@@ -56,6 +44,10 @@ public class TorchBlockHandlers {
         }
 
         return face == Direction.UP ? PlacementSupport.hasCenterFaceSupport(level, position, face) : PlacementSupport.hasFullFaceSupport(level, position, face);
+    }
+
+    public static Direction attachedDirection(BlockState state) {
+        return supportFace(state).getOpposite();
     }
 
     private static Direction supportFace(BlockState state) {

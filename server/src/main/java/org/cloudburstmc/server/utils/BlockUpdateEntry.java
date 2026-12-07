@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.utils;
 
 import org.cloudburstmc.api.block.BlockType;
+import org.cloudburstmc.api.level.TickPriority;
 import org.cloudburstmc.math.vector.Vector3i;
 
 import java.util.Comparator;
@@ -13,9 +14,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * <h2>Ordering</h2>
  * <p>Ordering is handled through explicit comparators rather than {@link Comparable}.
  * <ul>
- *   <li>{@link #DRAIN_ORDER}: sorts by {@code (delay, id)}. Used by per-chunk priority
+ *   <li>{@link #DRAIN_ORDER}: sorts by {@code (delay, priority, id)}. Used by per-chunk priority
  *       queues so entries fire in correct absolute tick order.</li>
- *   <li>{@link #INTRA_TICK_ORDER}: sorts by {@code id} only. Used when interleaving
+ *   <li>{@link #INTRA_TICK_ORDER}: sorts by {@code (priority, id)}. Used when interleaving
  *       entries across containers within a single tick, where all entries are already due.</li>
  * </ul>
  *
@@ -36,20 +37,22 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class BlockUpdateEntry {
 
     /**
-     * Full ordering: {@code delay → id}.
+     * Full ordering: {@code delay → priority → id}.
      * Used for the per-chunk {@link java.util.PriorityQueue}.
      */
     public static final Comparator<BlockUpdateEntry> DRAIN_ORDER =
             Comparator.comparingLong((BlockUpdateEntry e) -> e.delay)
+                    .thenComparing(e -> e.priority)
                     .thenComparingLong(e -> e.id);
 
     /**
-     * Intra-tick ordering: {@code id} only (no delay).
+     * Intra-tick ordering: {@code priority → id} (no delay).
      * Used when interleaving ticks across containers within a single game tick,
      * where all entries are already gated to be due.
      */
     public static final Comparator<BlockUpdateEntry> INTRA_TICK_ORDER =
-            Comparator.comparingLong((BlockUpdateEntry e) -> e.id);
+            Comparator.comparing((BlockUpdateEntry e) -> e.priority)
+                    .thenComparingLong(e -> e.id);
 
     /**
      * Monotonically increasing insertion counter for newly-scheduled ticks.
@@ -81,6 +84,11 @@ public final class BlockUpdateEntry {
     public final BlockType type;
 
     /**
+     * Order among entries due in the same tick.
+     */
+    public final TickPriority priority;
+
+    /**
      * Sub-tick insertion counter used as a tie-breaker in ordering.
      * <ul>
      *   <li>Probe entries: {@code 0}.</li>
@@ -90,22 +98,24 @@ public final class BlockUpdateEntry {
      */
     public final long id;
 
-    private BlockUpdateEntry(Vector3i pos, BlockType type, long delay, long id) {
+    private BlockUpdateEntry(Vector3i pos, BlockType type, long delay, TickPriority priority, long id) {
         this.pos = pos;
         this.type = type;
         this.delay = delay;
+        this.priority = priority;
         this.id = id;
     }
 
     /**
      * Creates a real scheduled entry. Increments the global sub-tick counter.
      *
-     * @param pos   target block position
-     * @param type scheduled block type
-     * @param delay absolute target tick
+     * @param pos      target block position
+     * @param type     scheduled block type
+     * @param delay    absolute target tick
+     * @param priority order among entries due in the same tick
      */
-    public static BlockUpdateEntry of(Vector3i pos, BlockType type, long delay) {
-        return new BlockUpdateEntry(pos, type, delay, nextId.getAndIncrement());
+    public static BlockUpdateEntry of(Vector3i pos, BlockType type, long delay, TickPriority priority) {
+        return new BlockUpdateEntry(pos, type, delay, priority, nextId.getAndIncrement());
     }
 
     /**
@@ -116,7 +126,7 @@ public final class BlockUpdateEntry {
      * {@link #equals} and {@link #hashCode} lookups.
      */
     public static BlockUpdateEntry probe(Vector3i pos, BlockType type) {
-        return new BlockUpdateEntry(pos, type, 0L, 0L);
+        return new BlockUpdateEntry(pos, type, 0L, TickPriority.NORMAL, 0L);
     }
 
     /**
@@ -130,12 +140,13 @@ public final class BlockUpdateEntry {
      * was scheduled after the load completed, when both are due in the same
      * game tick.
      *
-     * @param pos   target block position
-     * @param type scheduled block type
-     * @param delay absolute target tick
+     * @param pos      target block position
+     * @param type     scheduled block type
+     * @param delay    absolute target tick
+     * @param priority order among entries due in the same tick
      */
-    public static BlockUpdateEntry ofRestored(Vector3i pos, BlockType type, long delay) {
-        return new BlockUpdateEntry(pos, type, delay, restoredId.getAndIncrement());
+    public static BlockUpdateEntry ofRestored(Vector3i pos, BlockType type, long delay, TickPriority priority) {
+        return new BlockUpdateEntry(pos, type, delay, priority, restoredId.getAndIncrement());
     }
 
     /**
@@ -144,13 +155,14 @@ public final class BlockUpdateEntry {
      * <p>Used by the scheduler's copy-area operation to preserve relative sub-tick
      * ordering of copied entries. The global {@link #nextId} counter is NOT advanced.
      *
-     * @param pos   target block position
-     * @param type scheduled block type
-     * @param delay absolute target tick
-     * @param id    sub-tick ordering id to use verbatim
+     * @param pos      target block position
+     * @param type     scheduled block type
+     * @param delay    absolute target tick
+     * @param priority order among entries due in the same tick
+     * @param id       sub-tick ordering id to use verbatim
      */
-    public static BlockUpdateEntry ofWithId(Vector3i pos, BlockType type, long delay, long id) {
-        return new BlockUpdateEntry(pos, type, delay, id);
+    public static BlockUpdateEntry ofWithId(Vector3i pos, BlockType type, long delay, TickPriority priority, long id) {
+        return new BlockUpdateEntry(pos, type, delay, priority, id);
     }
 
     @Override

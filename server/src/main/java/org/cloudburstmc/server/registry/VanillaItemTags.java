@@ -33,6 +33,7 @@ public class VanillaItemTags {
         initDiamondToolMaterials();
         initNetheriteToolMaterials();
         initArmorRepairMaterials();
+        initDampensVibrations();
         tag(TRIMMABLE_ARMORS,
                 LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS,
                 CHAINMAIL_HELMET, CHAINMAIL_CHESTPLATE, CHAINMAIL_LEGGINGS, CHAINMAIL_BOOTS,
@@ -67,6 +68,81 @@ public class VanillaItemTags {
         Set<ItemTagKey> keys = Collections.newSetFromMap(new IdentityHashMap<>());
         keys.addAll(DIRECT.keySet());
         return keys;
+    }
+
+    private static void initDampensVibrations() {
+        tag(DAMPENS_VIBRATIONS,
+                BLACK_WOOL,
+                BLUE_WOOL,
+                BROWN_WOOL,
+                CYAN_WOOL,
+                GRAY_WOOL,
+                GREEN_WOOL,
+                LIGHT_BLUE_WOOL,
+                LIGHT_GRAY_WOOL,
+                LIME_WOOL,
+                MAGENTA_WOOL,
+                ORANGE_WOOL,
+                PINK_WOOL,
+                PURPLE_WOOL,
+                RED_WOOL,
+                WHITE_WOOL,
+                YELLOW_WOOL
+        );
+        tag(DAMPENS_VIBRATIONS,
+                BLACK_CARPET,
+                BLUE_CARPET,
+                BROWN_CARPET,
+                CYAN_CARPET,
+                GRAY_CARPET,
+                GREEN_CARPET,
+                LIGHT_BLUE_CARPET,
+                LIGHT_GRAY_CARPET,
+                LIME_CARPET,
+                MAGENTA_CARPET,
+                ORANGE_CARPET,
+                PINK_CARPET,
+                PURPLE_CARPET,
+                RED_CARPET,
+                WHITE_CARPET,
+                YELLOW_CARPET
+        );
+        tag(DAMPENS_VIBRATIONS,
+                BLACK_WOOL_SLAB,
+                BLUE_WOOL_SLAB,
+                BROWN_WOOL_SLAB,
+                CYAN_WOOL_SLAB,
+                GRAY_WOOL_SLAB,
+                GREEN_WOOL_SLAB,
+                LIGHT_BLUE_WOOL_SLAB,
+                LIGHT_GRAY_WOOL_SLAB,
+                LIME_WOOL_SLAB,
+                MAGENTA_WOOL_SLAB,
+                ORANGE_WOOL_SLAB,
+                PINK_WOOL_SLAB,
+                PURPLE_WOOL_SLAB,
+                RED_WOOL_SLAB,
+                WHITE_WOOL_SLAB,
+                YELLOW_WOOL_SLAB
+        );
+        tag(DAMPENS_VIBRATIONS,
+                BLACK_WOOL_STAIRS,
+                BLUE_WOOL_STAIRS,
+                BROWN_WOOL_STAIRS,
+                CYAN_WOOL_STAIRS,
+                GRAY_WOOL_STAIRS,
+                GREEN_WOOL_STAIRS,
+                LIGHT_BLUE_WOOL_STAIRS,
+                LIGHT_GRAY_WOOL_STAIRS,
+                LIME_WOOL_STAIRS,
+                MAGENTA_WOOL_STAIRS,
+                ORANGE_WOOL_STAIRS,
+                PINK_WOOL_STAIRS,
+                PURPLE_WOOL_STAIRS,
+                RED_WOOL_STAIRS,
+                WHITE_WOOL_STAIRS,
+                YELLOW_WOOL_STAIRS
+        );
     }
 
     private static void tag(ItemTagKey tag, ItemType... types) {

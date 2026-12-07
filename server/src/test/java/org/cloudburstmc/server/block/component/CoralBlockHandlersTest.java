@@ -102,7 +102,7 @@ class CoralBlockHandlersTest {
 
             world.setState(support, BlockStates.AIR);
             REGISTRY.requireComponent(BlockTypes.DEAD_BRAIN_CORAL_WALL_FAN, BlockComponents.ON_NEIGHBOUR_CHANGED)
-                    .execute(block, world.block(support));
+                    .execute(block, world.state(support).getType(), false);
 
             assertEquals(1, world.getBreakCount());
         }
@@ -121,7 +121,7 @@ class CoralBlockHandlersTest {
 
             world.setState(POSITION.add(0, -1, 0), BlockStates.AIR);
             REGISTRY.requireComponent(state.getType(), BlockComponents.ON_NEIGHBOUR_CHANGED)
-                    .execute(block, world.block(POSITION.add(0, -1, 0)));
+                    .execute(block, world.state(POSITION.add(0, -1, 0)).getType(), false);
 
             assertEquals(1, world.getBreakCount());
             assertSame(BlockStates.AIR, world.state(POSITION));

@@ -8,7 +8,7 @@ import org.cloudburstmc.api.util.Identifier;
 
 import java.util.UUID;
 
-public final class CloudComplexRecipe implements ComplexRecipe {
+public class CloudComplexRecipe implements ComplexRecipe {
 
     private final Identifier id;
     private final UUID uuid;

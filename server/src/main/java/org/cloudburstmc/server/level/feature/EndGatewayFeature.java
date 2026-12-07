@@ -3,14 +3,11 @@ package org.cloudburstmc.server.level.feature;
 import lombok.experimental.UtilityClass;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockStates;
-import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.blockentity.EndGateway;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.generator.BlockStateRegion;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 @UtilityClass
 public class EndGatewayFeature {
@@ -46,16 +43,8 @@ public class EndGatewayFeature {
     }
 
     public static void bindBlockEntity(CloudLevel level, Vector3i origin, @Nullable Vector3i exitPosition, boolean exactTeleport) {
-        BlockEntity existing = level.getBlockEntity(origin);
-        EndGateway gateway;
-        if (existing instanceof EndGateway endGateway) {
-            gateway = endGateway;
-        } else {
-            if (existing != null) {
-                existing.close();
-            }
-
-            gateway = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.END_GATEWAY, level.getBlock(origin));
+        if (!(level.getBlockEntity(origin) instanceof EndGateway gateway)) {
+            return;
         }
 
         gateway.setExitLocation(exitPosition == null ? null : Location.from(exitPosition, level));

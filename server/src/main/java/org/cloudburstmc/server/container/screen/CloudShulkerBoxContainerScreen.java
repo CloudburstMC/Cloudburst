@@ -3,7 +3,6 @@ package org.cloudburstmc.server.container.screen;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.inventory.ScreenTypes;
 import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerSlotType;
@@ -18,7 +17,7 @@ public class CloudShulkerBoxContainerScreen extends CloudBlockStorageScreen {
     private boolean lifecycleStarted;
 
     private CloudShulkerBoxContainerScreen(CloudPlayer player, Block block) {
-        super(ScreenTypes.SHULKER_BOX, player, block, ContainerSlotType.SHULKER_BOX, BlockEntityTypes.SHULKER_BOX, SlotGroupTypes.SHULKER_BOX);
+        super(ScreenTypes.SHULKER_BOX, player, block, ContainerSlotType.SHULKER_BOX, SlotGroupTypes.SHULKER_BOX);
     }
 
     public static @Nullable CloudShulkerBoxContainerScreen create(CloudPlayer player, Block block) {

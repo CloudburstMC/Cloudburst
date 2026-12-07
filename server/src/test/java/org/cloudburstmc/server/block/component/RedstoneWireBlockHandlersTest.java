@@ -6,6 +6,7 @@ import org.cloudburstmc.api.block.component.RedstoneConnectionHandler;
 import org.cloudburstmc.api.block.component.RedstoneSignalHandler;
 import org.cloudburstmc.api.data.ComponentType;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.player.Ability;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.player.PlayerAbilities;
@@ -19,7 +20,6 @@ import org.cloudburstmc.api.util.data.LeverDirection;
 import org.cloudburstmc.api.util.data.RedstoneSide;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.block.util.RedstoneSignals;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.cloudburstmc.server.testutil.BlockTestWorld;
@@ -40,43 +40,45 @@ class RedstoneWireBlockHandlersTest {
     private static final BlockState WIRE = BlockTypes.REDSTONE_WIRE.getDefaultState();
 
     @Test
-    void connectionComponentDefaultsToFalse() {
+    void connectionComponentDefaultsToSignalSourcesWithADirection() {
         RedstoneConnectionHandler handler = REGISTRY.getDefaultComponent(BlockComponents.CONNECTS_TO_REDSTONE_WIRE);
-        Block block = world().block(POSITION);
+        BlockTestWorld world = world();
+        Block source = world.block(POSITION);
+        Block stone = world.block(POSITION.add(0, -1, 0));
         assertNotNull(handler);
-        assertFalse(handler.execute(block, null));
+        assertFalse(handler.execute(source, null));
+        assertFalse(handler.execute(stone, null));
         for (Direction direction : Direction.values()) {
-            assertFalse(handler.execute(block, direction));
+            assertTrue(handler.execute(source, direction));
+            assertFalse(handler.execute(stone, direction));
         }
         assertSame(handler, REGISTRY.requireComponent(BlockTypes.STONE, BlockComponents.CONNECTS_TO_REDSTONE_WIRE));
     }
 
     @Test
-    void reusablePredicatesRespectNullableDirectionAndState() {
+    void connectionPredicatesRespectNullableDirectionAndState() {
         BlockTestWorld world = world();
         Block wire = world.block(POSITION);
-        assertFalse(RedstoneConnectionHandlers.ALL_SIDES.execute(wire, null));
-        assertTrue(RedstoneConnectionHandlers.WIRE.execute(wire, null));
+        assertTrue(RedstoneWireBlockHandlers.CONNECTS_TO_REDSTONE_WIRE.execute(wire, null));
         for (Direction direction : Direction.values()) {
-            assertTrue(RedstoneConnectionHandlers.ALL_SIDES.execute(wire, direction));
-            assertTrue(RedstoneConnectionHandlers.WIRE.execute(wire, direction));
+            assertTrue(RedstoneWireBlockHandlers.CONNECTS_TO_REDSTONE_WIRE.execute(wire, direction));
         }
         for (CardinalDirection facing : List.of(CardinalDirection.NORTH, CardinalDirection.EAST,
                 CardinalDirection.SOUTH, CardinalDirection.WEST)) {
             world.setState(POSITION, BlockTypes.UNPOWERED_REPEATER.getDefaultState().withTrait(BlockTraits.CARDINAL_DIRECTION, facing));
             Block repeater = world.block(POSITION);
-            assertFalse(RedstoneConnectionHandlers.REPEATER.execute(repeater, null));
+            assertFalse(RepeaterBlockHandlers.CONNECTS_TO_REDSTONE_WIRE.execute(repeater, null));
             for (Direction direction : Direction.values()) {
                 assertEquals(direction.getAxis() == facing.toDirection().getAxis(),
-                        RedstoneConnectionHandlers.REPEATER.execute(repeater, direction));
+                        RepeaterBlockHandlers.CONNECTS_TO_REDSTONE_WIRE.execute(repeater, direction));
             }
         }
         for (Direction facing : Direction.values()) {
             world.setState(POSITION, BlockTypes.OBSERVER.getDefaultState().withTrait(BlockTraits.FACING_DIRECTION, facing));
             Block observer = world.block(POSITION);
-            assertFalse(RedstoneConnectionHandlers.OBSERVER.execute(observer, null));
+            assertFalse(ObserverBlockHandlers.CONNECTS_TO_REDSTONE_WIRE.execute(observer, null));
             for (Direction direction : Direction.values()) {
-                assertEquals(direction == facing, RedstoneConnectionHandlers.OBSERVER.execute(observer, direction));
+                assertEquals(direction == facing, ObserverBlockHandlers.CONNECTS_TO_REDSTONE_WIRE.execute(observer, direction));
             }
         }
     }
@@ -126,7 +128,7 @@ class RedstoneWireBlockHandlersTest {
     void aPluginCanRejectConnectionsEvenForAWireState() {
         BlockTestWorld world = world(Map.of(BlockTypes.REDSTONE_WIRE, (block, direction) -> false));
         world.setState(POSITION.add(1, 0, 0), WIRE);
-        assertSame(WIRE, RedstoneWireBlockHandlers.resolveConnections(world.block(POSITION).getLevel(), POSITION, WIRE));
+        assertSame(WIRE, resolve(world));
     }
 
     @Test
@@ -148,7 +150,7 @@ class RedstoneWireBlockHandlersTest {
     @Test
     void placementCreatesACrossButResolvingAnIsolatedDotKeepsTheDot() {
         BlockTestWorld world = world();
-        assertSame(WIRE, RedstoneWireBlockHandlers.resolveConnections(world.block(POSITION).getLevel(), POSITION, WIRE));
+        assertSame(WIRE, resolve(world));
         BlockState placed = placement(world);
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             assertSide(placed, direction, RedstoneSide.SIDE);
@@ -220,19 +222,20 @@ class RedstoneWireBlockHandlersTest {
     }
 
     @Test
-    void neighborChangesRefreshConnectionsAndPreserveAnIsolatedDot() {
+    void shapeUpdatesRefreshConnectionsAndPreserveAnIsolatedDot() {
         BlockTestWorld world = world();
-        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(1, 0, 0)));
-        assertSame(WIRE, world.state(POSITION));
+        Vector3i east = POSITION.add(1, 0, 0);
+        assertSame(WIRE, updateShape(world, Direction.EAST));
 
-        world.setState(POSITION.add(1, 0, 0), WIRE);
-        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(1, 0, 0)));
+        world.setState(east, WIRE);
+        world.setState(POSITION, updateShape(world, Direction.EAST));
         assertSide(world.state(POSITION), Direction.EAST, RedstoneSide.SIDE);
         assertSide(world.state(POSITION), Direction.WEST, RedstoneSide.SIDE);
-        assertTrue(world.getNeighborUpdates().contains(POSITION.add(0, 1, 0)));
+        assertSide(world.state(POSITION), Direction.NORTH, RedstoneSide.NONE);
+        assertSide(world.state(POSITION), Direction.SOUTH, RedstoneSide.NONE);
 
-        world.setState(POSITION.add(1, 0, 0), BlockStates.AIR);
-        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(1, 0, 0)));
+        world.setState(east, BlockStates.AIR);
+        world.setState(POSITION, updateShape(world, Direction.EAST));
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             assertSide(world.state(POSITION), direction, RedstoneSide.SIDE);
         }
@@ -245,7 +248,8 @@ class RedstoneWireBlockHandlersTest {
         world.setState(POSITION.add(0, -1, 0), BlockTypes.HOPPER.getDefaultState());
         assertTrue(RedstoneWireBlockHandlers.CAN_SURVIVE.execute(world.block(POSITION)));
         world.setState(POSITION.add(0, -1, 0), BlockStates.AIR);
-        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, -1, 0)));
+        assertSame(BlockStates.AIR, updateShape(world, Direction.DOWN));
+        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), BlockTypes.STONE, false);
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertEquals(1, world.getBreakCount());
     }
@@ -261,11 +265,11 @@ class RedstoneWireBlockHandlersTest {
 
         Vector3i ceiling = POSITION.add(0, 1, 0);
         world.setState(ceiling, BlockStates.STONE);
-        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(ceiling));
+        world.setState(POSITION, updateShape(world, Direction.UP));
         assertSide(world.state(POSITION), Direction.EAST, RedstoneSide.NONE);
 
         world.setState(ceiling, BlockStates.AIR);
-        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(ceiling));
+        world.setState(POSITION, updateShape(world, Direction.UP));
         assertSide(world.state(POSITION), Direction.EAST, RedstoneSide.UP);
     }
 
@@ -291,17 +295,17 @@ class RedstoneWireBlockHandlersTest {
     void emitsDownAndAlongResolvedConnectionsButNeverUp() {
         BlockTestWorld world = world();
         world.setState(POSITION, WIRE.withTrait(BlockTraits.REDSTONE_SIGNAL, 11));
-        assertEquals(11, RedstoneWireBlockHandlers.GET_REDSTONE_SIGNAL.execute(world.block(POSITION), Direction.DOWN));
+        assertEquals(11, RedstoneWireBlockHandlers.GET_REDSTONE_SIGNAL.execute(world.block(POSITION), Direction.UP));
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             assertEquals(0, RedstoneWireBlockHandlers.GET_REDSTONE_SIGNAL.execute(world.block(POSITION), direction));
         }
         world.setState(POSITION.add(1, 0, 0), WIRE);
         world.setState(POSITION, placement(world).withTrait(BlockTraits.REDSTONE_SIGNAL, 11));
         for (RedstoneSignalHandler handler : List.of(RedstoneWireBlockHandlers.GET_REDSTONE_SIGNAL, RedstoneWireBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)) {
-            assertEquals(11, handler.execute(world.block(POSITION), Direction.DOWN));
+            assertEquals(11, handler.execute(world.block(POSITION), Direction.UP));
             assertEquals(11, handler.execute(world.block(POSITION), Direction.EAST));
             assertEquals(11, handler.execute(world.block(POSITION), Direction.WEST));
-            assertEquals(0, handler.execute(world.block(POSITION), Direction.UP));
+            assertEquals(0, handler.execute(world.block(POSITION), Direction.DOWN));
             assertEquals(0, handler.execute(world.block(POSITION), Direction.NORTH));
             assertEquals(0, handler.execute(world.block(POSITION), Direction.SOUTH));
         }
@@ -310,23 +314,24 @@ class RedstoneWireBlockHandlersTest {
     @Test
     void powersFromSourcesAttenuatesWireAndTurnsOffAfterSourceRemoval() {
         BlockTestWorld world = world();
+        Level level = world.block(POSITION).getLevel();
         world.setState(POSITION.add(-1, 0, 0), BlockTypes.REDSTONE_BLOCK.getDefaultState());
-        RedstoneWireBlockHandlers.ON_ADDED.execute(world.block(POSITION));
+        RedstoneWireBlockHandlers.ON_PLACED.execute(world.block(POSITION));
         assertEquals(15, world.state(POSITION).ensureTrait(BlockTraits.REDSTONE_SIGNAL));
-        assertEquals(15, RedstoneSignals.getExternalSignal(world.block(POSITION)));
+        assertEquals(15, RedstoneWireBlockHandlers.getBlockSignal(level, POSITION));
 
         Vector3i next = POSITION.add(1, 0, 0);
         world.setState(next.add(0, -1, 0), BlockStates.STONE);
         world.setState(next, WIRE);
-        RedstoneWireBlockHandlers.ON_REDSTONE_UPDATE.execute(world.block(next));
+        neighborChanged(world, next);
         assertEquals(14, world.state(next).ensureTrait(BlockTraits.REDSTONE_SIGNAL));
-        assertEquals(0, RedstoneSignals.getExternalSignal(world.block(next)));
-        assertEquals(15, RedstoneSignals.getNeighborSignal(world.block(next)));
+        assertEquals(0, RedstoneWireBlockHandlers.getBlockSignal(level, next));
+        assertEquals(15, level.getBestNeighborSignal(next));
 
         world.setState(POSITION.add(-1, 0, 0), BlockStates.AIR);
         for (int i = 0; i < 16; i++) {
-            RedstoneWireBlockHandlers.ON_REDSTONE_UPDATE.execute(world.block(POSITION));
-            RedstoneWireBlockHandlers.ON_REDSTONE_UPDATE.execute(world.block(next));
+            neighborChanged(world, POSITION);
+            neighborChanged(world, next);
         }
         assertEquals(0, world.state(POSITION).ensureTrait(BlockTraits.REDSTONE_SIGNAL));
         assertEquals(0, world.state(next).ensureTrait(BlockTraits.REDSTONE_SIGNAL));
@@ -335,10 +340,12 @@ class RedstoneWireBlockHandlersTest {
     @Test
     void conductorDoesNotFeedWirePowerBackIntoTheSameWire() {
         BlockTestWorld world = world();
+        Level level = world.block(POSITION).getLevel();
         world.setState(POSITION, WIRE.withTrait(BlockTraits.REDSTONE_SIGNAL, 15));
-        assertEquals(15, RedstoneSignals.getNeighborSignal(world.block(POSITION)));
-        assertEquals(0, RedstoneSignals.getExternalSignal(world.block(POSITION)));
-        assertEquals(0, RedstoneWireBlockHandlers.calculateTargetStrength(world.block(POSITION)));
+        assertEquals(15, level.getBestNeighborSignal(POSITION));
+        assertEquals(0, RedstoneWireBlockHandlers.getBlockSignal(level, POSITION));
+        neighborChanged(world, POSITION);
+        assertEquals(0, world.state(POSITION).ensureTrait(BlockTraits.REDSTONE_SIGNAL));
     }
 
     @Test
@@ -347,7 +354,7 @@ class RedstoneWireBlockHandlersTest {
         world.setState(POSITION.add(0, -2, 0), BlockTypes.LEVER.getDefaultState()
                 .withTrait(BlockTraits.IS_OPEN, true)
                 .withTrait(BlockTraits.LEVER_DIRECTION, LeverDirection.DOWN_EAST_WEST));
-        assertEquals(15, RedstoneSignals.getExternalSignal(world.block(POSITION)));
+        assertEquals(15, RedstoneWireBlockHandlers.getBlockSignal(world.block(POSITION).getLevel(), POSITION));
     }
 
     @Test
@@ -355,38 +362,48 @@ class RedstoneWireBlockHandlersTest {
         BlockTestWorld world = world();
         world.setState(POSITION.add(1, 0, 0), BlockStates.STONE);
         world.setState(POSITION.add(1, 1, 0), WIRE.withTrait(BlockTraits.REDSTONE_SIGNAL, 14));
-        assertEquals(13, RedstoneWireBlockHandlers.calculateTargetStrength(world.block(POSITION)));
+        assertEquals(13, targetStrength(world));
         world.setState(POSITION.add(0, 1, 0), BlockStates.STONE);
-        assertEquals(0, RedstoneWireBlockHandlers.calculateTargetStrength(world.block(POSITION)));
+        assertEquals(0, targetStrength(world));
 
         world.setState(POSITION.add(1, 1, 0), BlockStates.AIR);
         world.setState(POSITION.add(0, 1, 0), BlockStates.AIR);
         world.setState(POSITION.add(1, 0, 0), BlockStates.AIR);
         world.setState(POSITION.add(1, -1, 0), WIRE.withTrait(BlockTraits.REDSTONE_SIGNAL, 14));
-        assertEquals(13, RedstoneWireBlockHandlers.calculateTargetStrength(world.block(POSITION)));
+        assertEquals(13, targetStrength(world));
         world.setState(POSITION.add(1, 0, 0), BlockStates.STONE);
-        assertEquals(0, RedstoneWireBlockHandlers.calculateTargetStrength(world.block(POSITION)));
+        assertEquals(0, targetStrength(world));
     }
 
     @Test
     void unloadedSignalSourcesAreIgnored() {
         BlockTestWorld world = world();
+        Level level = world.block(POSITION).getLevel();
         Vector3i source = POSITION.add(1, 0, 0);
         world.setState(source, BlockTypes.REDSTONE_BLOCK.getDefaultState());
-        assertEquals(15, RedstoneSignals.getExternalSignal(world.block(POSITION)));
+        assertEquals(15, RedstoneWireBlockHandlers.getBlockSignal(level, POSITION));
         world.unload(source);
-        assertEquals(0, RedstoneSignals.getExternalSignal(world.block(POSITION)));
+        assertEquals(0, RedstoneWireBlockHandlers.getBlockSignal(level, POSITION));
     }
 
     @Test
-    void removalNotifiesTheSecondRingAndStaleUpdatesDoNotRestoreWire() {
+    void removalNotifiesTheNeighborsAndStaleUpdatesDoNotRestoreWire() {
         BlockTestWorld world = world();
         Block removed = world.block(POSITION);
         world.setState(POSITION, BlockStates.AIR);
-        RedstoneWireBlockHandlers.ON_REMOVE.execute(removed);
-        assertEquals(7, world.getNeighborUpdates().size());
-        RedstoneWireBlockHandlers.ON_REDSTONE_UPDATE.execute(removed);
+        RedstoneWireBlockHandlers.ON_REMOVE.execute(removed, false);
+        assertEquals(6, world.getNeighborUpdates().size());
+        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(removed, BlockTypes.STONE, false);
         assertSame(BlockStates.AIR, world.state(POSITION));
+    }
+
+    @Test
+    void removalByAPistonNotifiesNothing() {
+        BlockTestWorld world = world();
+        Block removed = world.block(POSITION);
+        world.setState(POSITION, BlockStates.AIR);
+        RedstoneWireBlockHandlers.ON_REMOVE.execute(removed, true);
+        assertTrue(world.getNeighborUpdates().isEmpty());
     }
 
     private static BlockTestWorld world() {
@@ -427,8 +444,26 @@ class RedstoneWireBlockHandlersTest {
         return RedstoneWireBlockHandlers.RESOLVE_PLACEMENT_STATE.execute(WIRE, world.block(POSITION), null, Direction.UP, Vector3f.ZERO);
     }
 
+    private static BlockState resolve(BlockTestWorld world) {
+        return updateShape(world, Direction.UP);
+    }
+
+    private static BlockState updateShape(BlockTestWorld world, Direction direction) {
+        return RedstoneWireBlockHandlers.UPDATE_SHAPE.execute(world.block(POSITION), direction, world.block(direction.relative(POSITION)));
+    }
+
+    private static void neighborChanged(BlockTestWorld world, Vector3i position) {
+        RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(position), BlockTypes.AIR, false);
+    }
+
+    private static int targetStrength(BlockTestWorld world) {
+        world.setState(POSITION, WIRE);
+        neighborChanged(world, POSITION);
+        return world.state(POSITION).ensureTrait(BlockTraits.REDSTONE_SIGNAL);
+    }
+
     private static void assertSide(BlockState state, Direction direction, RedstoneSide side) {
-        assertEquals(side, state.ensureTrait(RedstoneWireBlockHandlers.connectionTrait(direction)));
+        assertEquals(side, state.ensureTrait(RedstoneWireBlockHandlers.sideTrait(direction)));
     }
 
     private static boolean use(BlockTestWorld world, boolean mayBuild) {
@@ -440,6 +475,6 @@ class RedstoneWireBlockHandlersTest {
             throw new AssertionError("Unexpected ability access: " + method);
         });
         Player player = InterfaceProxy.create(Player.class, Map.of("getAbilities", abilities));
-        return RedstoneWireBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, ItemStack.EMPTY);
+        return RedstoneWireBlockHandlers.USE.execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY);
     }
 }

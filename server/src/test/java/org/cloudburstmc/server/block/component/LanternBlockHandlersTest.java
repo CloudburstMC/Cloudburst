@@ -53,9 +53,8 @@ class LanternBlockHandlersTest {
         assertTrue(state.ensureTrait(BlockTraits.IS_HANGING));
         world.setState(POSITION, state);
         world.setState(support, BlockStates.IRON_CHAIN.withTrait(BlockTraits.AXIS, Direction.Axis.X));
-        LanternBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(support));
 
-        assertSame(BlockStates.AIR, world.state(POSITION));
+        assertSame(BlockStates.AIR, LanternBlockHandlers.UPDATE_SHAPE.execute(world.block(POSITION), Direction.UP, world.block(support)));
         assertNull(LanternBlockHandlers.RESOLVE_PLACEMENT_STATE.execute(
                 BlockStates.LANTERN, world.block(POSITION), null, Direction.DOWN, Vector3f.ZERO
         ));

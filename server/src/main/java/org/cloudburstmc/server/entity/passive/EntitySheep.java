@@ -53,7 +53,7 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
     protected void initEntity() {
         super.initEntity();
         this.setDefaultMaxHealth(8);
-        this.data.set(COLOR, (byte) naturalColor().getWoolData());
+        this.data.set(COLOR, (byte) naturalColor().getId());
     }
 
     @Override
@@ -70,7 +70,7 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
     @Override
     protected void saveCustom(NbtMapBuilder tag) {
         super.saveCustom(tag);
-        tag.putByte("Color", (byte) this.getColor().getWoolData());
+        tag.putByte("Color", (byte) this.getColor().getId());
         tag.putBoolean("Sheared", this.isSheared());
     }
 
@@ -135,7 +135,7 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
 
     private static BlockState getWoolState(DyeColor color) {
         return switch (color) {
-            case WHITE, NONE -> BlockStates.WHITE_WOOL;
+            case WHITE -> BlockStates.WHITE_WOOL;
             case ORANGE -> BlockStates.ORANGE_WOOL;
             case MAGENTA -> BlockStates.MAGENTA_WOOL;
             case LIGHT_BLUE -> BlockStates.LIGHT_BLUE_WOOL;
@@ -143,7 +143,7 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
             case LIME -> BlockStates.LIME_WOOL;
             case PINK -> BlockStates.PINK_WOOL;
             case GRAY -> BlockStates.GRAY_WOOL;
-            case LIGHT_GRAY, SILVER -> BlockStates.LIGHT_GRAY_WOOL;
+            case LIGHT_GRAY -> BlockStates.LIGHT_GRAY_WOOL;
             case CYAN -> BlockStates.CYAN_WOOL;
             case PURPLE -> BlockStates.PURPLE_WOOL;
             case BLUE -> BlockStates.BLUE_WOOL;
@@ -171,12 +171,12 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
 
     @Override
     public DyeColor getColor() {
-        return DyeColor.getByWoolData(this.data.require(COLOR));
+        return DyeColor.byId(this.data.require(COLOR));
     }
 
     @Override
     public void setColor(DyeColor color) {
-        byte woolColor = (byte) color.getWoolData();
+        byte woolColor = (byte) color.getId();
         Byte previousColor = this.data.get(COLOR);
         if (previousColor == null || previousColor != woolColor) {
             this.data.set(COLOR, woolColor);

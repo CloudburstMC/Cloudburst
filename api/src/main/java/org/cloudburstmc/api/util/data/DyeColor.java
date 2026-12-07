@@ -1,84 +1,145 @@
 package org.cloudburstmc.api.util.data;
 
+import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.item.ItemType;
+import org.cloudburstmc.api.item.ItemTypes;
+
+import java.util.Map;
+
+/**
+ * The sixteen dye colors.
+ */
 public enum DyeColor {
+    WHITE("white", 0xFFF0F0F0),
+    ORANGE("orange", 0xFFF9801D),
+    MAGENTA("magenta", 0xFFC74EBD),
+    LIGHT_BLUE("light_blue", 0xFF3AB3DA),
+    YELLOW("yellow", 0xFFFED83D),
+    LIME("lime", 0xFF80C71F),
+    PINK("pink", 0xFFF38BAA),
+    GRAY("gray", 0xFF474F52),
+    LIGHT_GRAY("light_gray", 0xFF9D9D97),
+    CYAN("cyan", 0xFF169C9C),
+    PURPLE("purple", 0xFF8932B8),
+    BLUE("blue", 0xFF3C44AA),
+    BROWN("brown", 0xFF835432),
+    GREEN("green", 0xFF5E7C16),
+    RED("red", 0xFFB02E26),
+    BLACK("black", 0xFF000000);
 
-    NONE(-1, -1, "", "No Color", BlockColor.TRANSPARENT_BLOCK_COLOR),
-    BLACK(0, 15, "Black", "Ink Sac", BlockColor.BLACK_BLOCK_COLOR),
-    RED(1, 14, "Red", "Rose Red", BlockColor.RED_BLOCK_COLOR),
-    GREEN(2, 13, "Green", "Cactus Green", BlockColor.GREEN_BLOCK_COLOR),
-    BROWN(3, 12, "Brown", "Cocoa Beans", BlockColor.BROWN_BLOCK_COLOR),
-    BLUE(4, 11, "Blue", "Lapis Lazuli", BlockColor.BLUE_BLOCK_COLOR),
-    PURPLE(5, 10, "Purple", BlockColor.PURPLE_BLOCK_COLOR),
-    CYAN(6, 9, "Cyan", BlockColor.CYAN_BLOCK_COLOR),
-    LIGHT_GRAY(7, 8, "Light Gray", BlockColor.LIGHT_GRAY_BLOCK_COLOR),
-    GRAY(8, 7, "Gray", BlockColor.GRAY_BLOCK_COLOR),
-    PINK(9, 6, "Pink", BlockColor.PINK_BLOCK_COLOR),
-    LIME(10, 5, "Lime", BlockColor.LIME_BLOCK_COLOR),
-    YELLOW(11, 4, "Yellow", "Dandelion Yellow", BlockColor.YELLOW_BLOCK_COLOR),
-    LIGHT_BLUE(12, 3, "Light Blue", BlockColor.LIGHT_BLUE_BLOCK_COLOR),
-    MAGENTA(13, 2, "Magenta", BlockColor.MAGENTA_BLOCK_COLOR),
-    ORANGE(14, 1, "Orange", BlockColor.ORANGE_BLOCK_COLOR),
-    WHITE(15, 0, "White", "Bone Meal", BlockColor.WHITE_BLOCK_COLOR),
-    SILVER(7, 8, "Silver", "Silver", BlockColor.LIGHT_GRAY_BLOCK_COLOR);
+    private static final DyeColor[] BY_ID = values();
+    private static final int MAX_ID = BY_ID.length - 1;
 
+    private final String name;
+    private final int textColor;
 
-    private int dyeColorMeta;
-    private int woolColorMeta;
-    private String colorName;
-    private String dyeName;
-    private BlockColor blockColor;
-
-
-    private final static DyeColor[] BY_WOOL_DATA;
-    private final static DyeColor[] BY_DYE_DATA;
-
-    DyeColor(int dyeColorMeta, int woolColorMeta, String colorName, BlockColor blockColor) {
-        this(dyeColorMeta, woolColorMeta, colorName, colorName + " Dye", blockColor);
+    DyeColor(String name, int textColor) {
+        this.name = name;
+        this.textColor = textColor;
     }
 
-    DyeColor(int dyeColorMeta, int woolColorMeta, String colorName, String dyeName, BlockColor blockColor) {
-        this.dyeColorMeta = dyeColorMeta;
-        this.woolColorMeta = woolColorMeta;
-        this.colorName = colorName;
-        this.blockColor = blockColor;
-        this.dyeName = dyeName;
+    /**
+     * Returns the id of this color, from {@code 0} for white to {@code 15} for black. Wool, sheep
+     * and beds store this id.
+     *
+     * @return the id
+     */
+    public int getId() {
+        return this.ordinal();
     }
 
-    public BlockColor getColor() {
-        return this.blockColor;
+    /**
+     * Returns the dye id of this color, from {@code 0} for black to {@code 15} for white. Banners
+     * and fireworks store this id.
+     *
+     * @return the dye id
+     */
+    public int getDyeId() {
+        return MAX_ID - this.ordinal();
     }
 
-    public int getDyeData() {
-        return this.dyeColorMeta;
-    }
-
-    public int getWoolData() {
-        return this.woolColorMeta;
-    }
-
+    /**
+     * Returns the lowercase name of this color, such as {@code light_gray}.
+     *
+     * @return the name
+     */
     public String getName() {
-        return this.colorName;
+        return this.name;
     }
 
-    public String getDyeName() {
-        return this.dyeName;
+    /**
+     * Returns the color of sign text dyed with this color.
+     *
+     * @return the color as ARGB
+     */
+    public int getTextColor() {
+        return this.textColor;
     }
 
-    static {
-        BY_DYE_DATA = DyeColor.values();
-        BY_WOOL_DATA = DyeColor.values();
+    /**
+     * Returns the color with an id.
+     *
+     * @param id the id, from {@code 0} for white to {@code 15} for black
+     * @return the color, or white when the id is out of range
+     */
+    public static DyeColor byId(int id) {
+        return id >= 0 && id <= MAX_ID ? BY_ID[id] : WHITE;
+    }
 
-        for (DyeColor color : DyeColor.values()) {
-            BY_WOOL_DATA[color.woolColorMeta & 0x0f] = color;
-            BY_DYE_DATA[color.dyeColorMeta & 0x0f] = color;
+    /**
+     * Returns the color with a dye id.
+     *
+     * @param dyeId the dye id, from {@code 0} for black to {@code 15} for white
+     * @return the color, or white when the dye id is out of range
+     */
+    public static DyeColor byDyeId(int dyeId) {
+        return dyeId >= 0 && dyeId <= MAX_ID ? BY_ID[MAX_ID - dyeId] : WHITE;
+    }
+
+    /**
+     * Returns the color with a lowercase name.
+     *
+     * @param name the name, such as {@code light_gray}
+     * @return the color, or {@code null} when no color has the name
+     */
+    public static @Nullable DyeColor byName(String name) {
+        for (DyeColor color : BY_ID) {
+            if (color.name.equals(name)) {
+                return color;
+            }
         }
+
+        return null;
     }
 
-    public static DyeColor getByDyeData(int dyeColorMeta) {
-        return BY_DYE_DATA[dyeColorMeta & 0x0f];
+    /**
+     * Returns the color of a dye item.
+     *
+     * @param type the item type
+     * @return the color, or {@code null} when the item is not a dye
+     */
+    public static @Nullable DyeColor fromDyeItem(ItemType type) {
+        return DyeItems.COLORS.get(type);
     }
 
-    public static DyeColor getByWoolData(int woolColorMeta) {
-        return BY_WOOL_DATA[woolColorMeta & 0x0f];
+    private static final class DyeItems {
+
+        private static final Map<ItemType, DyeColor> COLORS = Map.ofEntries(
+                Map.entry(ItemTypes.WHITE_DYE, WHITE),
+                Map.entry(ItemTypes.ORANGE_DYE, ORANGE),
+                Map.entry(ItemTypes.MAGENTA_DYE, MAGENTA),
+                Map.entry(ItemTypes.LIGHT_BLUE_DYE, LIGHT_BLUE),
+                Map.entry(ItemTypes.YELLOW_DYE, YELLOW),
+                Map.entry(ItemTypes.LIME_DYE, LIME),
+                Map.entry(ItemTypes.PINK_DYE, PINK),
+                Map.entry(ItemTypes.GRAY_DYE, GRAY),
+                Map.entry(ItemTypes.LIGHT_GRAY_DYE, LIGHT_GRAY),
+                Map.entry(ItemTypes.CYAN_DYE, CYAN),
+                Map.entry(ItemTypes.PURPLE_DYE, PURPLE),
+                Map.entry(ItemTypes.BLUE_DYE, BLUE),
+                Map.entry(ItemTypes.BROWN_DYE, BROWN),
+                Map.entry(ItemTypes.GREEN_DYE, GREEN),
+                Map.entry(ItemTypes.RED_DYE, RED),
+                Map.entry(ItemTypes.BLACK_DYE, BLACK));
     }
 }

@@ -56,7 +56,7 @@ class FireBlockHandlersTest {
         world.setState(POSITION, BlockStates.FIRE.withTrait(BlockTraits.AGE, 9).withTrait(BlockTraits.CONNECTION_NORTH, true));
         world.setState(Direction.EAST.relative(POSITION), BlockStates.OAK_PLANKS);
 
-        FireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(Direction.NORTH.relative(POSITION)));
+        FireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(Direction.NORTH.relative(POSITION)).getType(), false);
 
         assertEquals(9, world.state(POSITION).ensureTrait(BlockTraits.AGE));
         assertFalse(world.state(POSITION).ensureTrait(BlockTraits.CONNECTION_NORTH));
@@ -69,7 +69,7 @@ class FireBlockHandlersTest {
         world.setState(POSITION, BlockStates.FIRE);
         world.setState(Direction.DOWN.relative(POSITION), BlockStates.SOUL_SOIL);
 
-        FireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(Direction.DOWN.relative(POSITION)));
+        FireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(Direction.DOWN.relative(POSITION)).getType(), false);
 
         assertSame(BlockStates.SOUL_FIRE, world.state(POSITION));
     }
@@ -79,7 +79,7 @@ class FireBlockHandlersTest {
         BlockTestWorld world = world();
         world.setState(POSITION, BlockStates.FIRE);
 
-        FireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(Direction.DOWN.relative(POSITION)));
+        FireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(Direction.DOWN.relative(POSITION)).getType(), false);
 
         assertSame(BlockStates.AIR, world.state(POSITION));
     }

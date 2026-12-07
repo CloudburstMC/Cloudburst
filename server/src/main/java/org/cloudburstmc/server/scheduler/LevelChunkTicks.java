@@ -73,14 +73,15 @@ public final class LevelChunkTicks {
      */
     private BiConsumer<LevelChunkTicks, BlockUpdateEntry> onTickAdded;
 
-    /** True after entries have changed since the last successful save. */
-    private boolean dirty;
+    /**
+     * Called after the queued entries change, so the owning chunk is saved again.
+     */
+    private Runnable onChanged;
 
     public LevelChunkTicks() {
         this.queue = new PriorityQueue<>(BlockUpdateEntry.DRAIN_ORDER);
         this.index = new ObjectOpenCustomHashSet<>(DEDUP_STRATEGY);
         this.nextTickTime = Long.MAX_VALUE;
-        this.dirty = false;
     }
 
     public int size() {
@@ -106,12 +107,17 @@ public final class LevelChunkTicks {
         this.onTickAdded = callback;
     }
 
-    public boolean isDirty() {
-        return this.dirty;
+    /**
+     * Registers the callback run after the queued entries change. Pass {@code null} to clear.
+     */
+    public void setOnChanged(Runnable callback) {
+        this.onChanged = callback;
     }
 
-    public void markSaved() {
-        this.dirty = false;
+    private void changed() {
+        if (this.onChanged != null) {
+            this.onChanged.run();
+        }
     }
 
     /**
@@ -133,7 +139,7 @@ public final class LevelChunkTicks {
     private void scheduleUnchecked(BlockUpdateEntry entry) {
         queue.offer(entry);
         updateNextTick();
-        dirty = true;
+        changed();
         if (onTickAdded != null) {
             onTickAdded.accept(this, entry);
         }
@@ -156,7 +162,7 @@ public final class LevelChunkTicks {
         if (entry != null) {
             index.remove(entry);
             updateNextTick();
-            dirty = true;
+            changed();
         }
         return entry;
     }
@@ -215,7 +221,7 @@ public final class LevelChunkTicks {
         }
         queue.remove(entry);
         updateNextTick();
-        dirty = true;
+        changed();
         return true;
     }
 
@@ -240,7 +246,7 @@ public final class LevelChunkTicks {
         }
         if (removed > 0) {
             updateNextTick();
-            dirty = true;
+            changed();
         }
         return removed;
     }

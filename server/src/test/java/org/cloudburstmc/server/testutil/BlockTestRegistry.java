@@ -2,7 +2,6 @@ package org.cloudburstmc.server.testutil;
 
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
-import org.cloudburstmc.server.registry.CloudItemRegistry;
 
 /**
  * Shared registry for tests using the globally bound built-in block types and palette.
@@ -21,7 +20,7 @@ public class BlockTestRegistry {
     }
 
     private static CloudBlockRegistry createRegistry() {
-        CloudBlockRegistry registry = CloudBlockRegistry.initialize(CloudItemRegistry.get());
+        CloudBlockRegistry registry = CloudBlockRegistry.initialize();
         registry.close();
         return registry;
     }

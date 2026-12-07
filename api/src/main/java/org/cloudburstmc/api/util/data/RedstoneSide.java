@@ -15,5 +15,14 @@ public enum RedstoneSide {
     /**
      * A connection extending up the side of the neighboring block.
      */
-    UP
+    UP;
+
+    /**
+     * Checks whether the wire connects in this direction.
+     *
+     * @return whether this is not {@link #NONE}
+     */
+    public boolean isConnected() {
+        return this != NONE;
+    }
 }

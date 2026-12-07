@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.container.screen;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.inventory.HopperScreen;
 import org.cloudburstmc.api.inventory.ScreenTypes;
 import org.cloudburstmc.api.inventory.view.BlockHopperView;
@@ -21,7 +20,7 @@ public class CloudHopperContainerScreen extends CloudBlockContainerScreen implem
 
     public CloudHopperContainerScreen(CloudPlayer player, Block block) {
         super(ScreenTypes.HOPPER, player, block);
-        this.hopperEntity = getOrCreateBlockEntity(block, BlockEntityTypes.HOPPER, HopperBlockEntity.class);
+        this.hopperEntity = blockEntity(block, HopperBlockEntity.class);
     }
 
     @Override

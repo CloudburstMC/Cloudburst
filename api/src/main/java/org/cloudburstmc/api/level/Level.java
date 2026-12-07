@@ -3,12 +3,15 @@ package org.cloudburstmc.api.level;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.Server;
 import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.block.LiquidState;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.boss.DragonBattle;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.gameevent.GameEvent;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
 import org.cloudburstmc.api.level.gamerule.LevelGameRules;
 import org.cloudburstmc.api.level.particle.ParticleEmission;
 import org.cloudburstmc.api.level.particle.ParticleEmitter;
@@ -16,10 +19,7 @@ import org.cloudburstmc.api.level.particle.ParticleOptions;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.player.Player;
-import org.cloudburstmc.api.util.BoundingBox;
-import org.cloudburstmc.api.util.HitResult;
-import org.cloudburstmc.api.util.Identifier;
-import org.cloudburstmc.api.util.VoxelShape;
+import org.cloudburstmc.api.util.*;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 
@@ -32,7 +32,7 @@ import java.util.function.Predicate;
  *
  * <p>Unless a method explicitly refers to loaded data, block and chunk access may load or generate chunks.
  */
-public interface Level extends ChunkManager, LevelHeightAccessor {
+public interface Level extends SignalGetter, LevelHeightAccessor {
 
     /**
      * Returns the server that owns this level.
@@ -137,35 +137,117 @@ public interface Level extends ChunkManager, LevelHeightAccessor {
     boolean save(boolean force);
 
     /**
-     * Schedules a block update after a delay.
+     * Schedules an update of a block type at a position after a delay with
+     * {@link TickPriority#NORMAL} priority. The update runs only if that block type is still
+     * there when it is due. Nothing is scheduled when an update of the same block type at the
+     * position is already pending.
      *
      * @param position the block position
+     * @param type     the block type the update belongs to
      * @param delay    the delay in ticks
      */
-    void scheduleUpdate(Vector3i position, int delay);
+    default void scheduleUpdate(Vector3i position, BlockType type, int delay) {
+        this.scheduleUpdate(position, type, delay, TickPriority.NORMAL);
+    }
 
     /**
-     * Cancels the scheduled block update at a position.
+     * Schedules an update of a block type at a position after a delay. The update runs only if
+     * that block type is still there when it is due. Nothing is scheduled when an update of the
+     * same block type at the position is already pending.
      *
      * @param position the block position
+     * @param type     the block type the update belongs to
+     * @param delay    the delay in ticks
+     * @param priority the order among updates due in the same tick
+     */
+    void scheduleUpdate(Vector3i position, BlockType type, int delay, TickPriority priority);
+
+    /**
+     * Cancels the scheduled update of a block type at a position.
+     *
+     * @param position the block position
+     * @param type     the block type the update belongs to
      * @return {@code true} when an update was canceled
      */
-    boolean cancelScheduledUpdate(Vector3i position);
+    boolean cancelScheduledUpdate(Vector3i position, BlockType type);
 
     /**
-     * Checks whether a block update is scheduled at a position.
+     * Checks whether an update of a block type is scheduled at a position.
      *
      * @param position the block position
+     * @param type     the block type the update belongs to
      * @return {@code true} when an update is scheduled
      */
-    boolean isUpdateScheduled(Vector3i position);
+    boolean isUpdateScheduled(Vector3i position, BlockType type);
 
     /**
-     * Notifies the blocks neighboring a position of a block change.
+     * Checks whether an update of a block type at a position runs later in the current tick.
      *
-     * @param position the changed block position
+     * @param position the block position
+     * @param type     the block type the update belongs to
+     * @return {@code true} when an update is due in this tick and has not run yet
      */
-    void updateAround(Vector3i position);
+    boolean willUpdateThisTick(Vector3i position, BlockType type);
+
+    /**
+     * Notifies the six neighbors of a position that a block changed there.
+     *
+     * @param position the changed position
+     * @param source   the type of the block that caused the change
+     */
+    default void updateNeighborsAt(Vector3i position, BlockType source) {
+        this.updateNeighborsAtExceptFromFacing(position, source, null);
+    }
+
+    /**
+     * Notifies the neighbors of a position that a block changed there, skipping one side.
+     *
+     * @param position the changed position
+     * @param source   the type of the block that caused the change
+     * @param skip     the side to skip, or {@code null} to notify every side
+     */
+    void updateNeighborsAtExceptFromFacing(Vector3i position, BlockType source, @Nullable Direction skip);
+
+    /**
+     * Notifies the block at a position that a neighbor changed.
+     *
+     * @param position the position to notify
+     * @param source   the type of the block that caused the change
+     */
+    void neighborChanged(Vector3i position, BlockType source);
+
+    /**
+     * Tells the block at a position that a neighbor's state changed, so that it can update its
+     * shape.
+     *
+     * @param direction        the direction from the updated block toward the neighbor
+     * @param position         the position of the block to update
+     * @param neighborPosition the position of the neighbor
+     * @param neighborState    the new state of the neighbor
+     * @param flags            the {@link BlockUpdateFlags} to store a changed shape with
+     * @param limit            the remaining depth of recursive shape updates
+     */
+    void neighborShapeChanged(Direction direction, Vector3i position, Vector3i neighborPosition, BlockState neighborState, int flags, int limit);
+
+    /**
+     * Notifies the blocks that read the analog output of the block at a position, directly or
+     * through a conductor.
+     *
+     * @param position the position of the block with the analog output
+     * @param source   the type of the block whose output changed
+     */
+    void updateNeighbourForOutputSignal(Vector3i position, BlockType source);
+
+    /**
+     * Queues a block event for later in the tick. Identical events are queued once, and an event
+     * runs only if the block at the position is still of the given type.
+     *
+     * @param position the block position
+     * @param type     the block type that receives the event
+     * @param event    the event identifier
+     * @param data     the event data
+     */
+    void blockEvent(Vector3i position, BlockType type, int event, int data);
 
     /**
      * Defers neighbor notifications caused by block-state changes until the action finishes.
@@ -175,6 +257,48 @@ public interface Level extends ChunkManager, LevelHeightAccessor {
      * @param action the block changes to perform
      */
     void batchBlockUpdates(Runnable action);
+
+    /**
+     * Notifies the game event listeners near a position, such as sculk sensors, of a game event.
+     *
+     * @param event    the game event
+     * @param position the position where the event happened
+     * @param context  what caused the event
+     */
+    void sendGameEvent(GameEvent event, Vector3f position, GameEventContext context);
+
+    /**
+     * Notifies listeners of a game event at the center of a block.
+     *
+     * @param event    the game event
+     * @param position the block where the event happened
+     * @param context  what caused the event
+     */
+    default void sendGameEvent(GameEvent event, Vector3i position, GameEventContext context) {
+        this.sendGameEvent(event, position.toFloat().add(0.5f, 0.5f, 0.5f), context);
+    }
+
+    /**
+     * Notifies listeners of a game event caused by an entity at the center of a block.
+     *
+     * @param sourceEntity the entity that caused the event, or {@code null}
+     * @param event        the game event
+     * @param position     the block where the event happened
+     */
+    default void sendGameEvent(@Nullable Entity sourceEntity, GameEvent event, Vector3i position) {
+        this.sendGameEvent(event, position, GameEventContext.of(sourceEntity));
+    }
+
+    /**
+     * Notifies listeners of a game event caused by an entity.
+     *
+     * @param sourceEntity the entity that caused the event, or {@code null}
+     * @param event        the game event
+     * @param position     the position where the event happened
+     */
+    default void sendGameEvent(@Nullable Entity sourceEntity, GameEvent event, Vector3f position) {
+        this.sendGameEvent(event, position, GameEventContext.of(sourceEntity));
+    }
 
     /**
      * Returns the biome ID at a position.

@@ -110,7 +110,7 @@ class SpeleothemBlockHandlersTest {
             updateFront(world);
             assertTrue(world.getScheduledUpdates().isEmpty());
 
-            SpeleothemBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, 1, 0)));
+            SpeleothemBlockHandlers.UPDATE_SHAPE.execute(world.block(POSITION), Direction.UP, world.block(POSITION.add(0, 1, 0)));
             assertEquals(Map.of(POSITION, 2), world.getScheduledUpdates());
             world.setState(POSITION.add(0, -1, 0), state(type, true, DripstoneThickness.TIP));
             updateFront(world);
@@ -274,7 +274,7 @@ class SpeleothemBlockHandlersTest {
     }
 
     private static void updateFront(BlockTestWorld world) {
-        SpeleothemBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, -1, 0)));
+        world.setState(POSITION, SpeleothemBlockHandlers.UPDATE_SHAPE.execute(world.block(POSITION), Direction.DOWN, world.block(POSITION.add(0, -1, 0))));
     }
 
     private static BlockState state(BlockType type, boolean hanging, DripstoneThickness thickness) {

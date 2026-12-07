@@ -128,15 +128,7 @@ public class CloudShapelessRecipe implements ShapelessRecipe {
     }
 
     public boolean matchItems(ItemStack[][] input, ItemStack[][] output) {
-        List<ItemStack> haveInputs = new ArrayList<>();
-        for (ItemStack[] items : input) {
-            haveInputs.addAll(Arrays.asList(items));
-        }
-        haveInputs.sort(CloudRecipeRegistry.recipeComparator);
-
-        List<ItemStack> needInputs = this.getIngredientList();
-
-        if (!this.matchItemList(haveInputs, needInputs)) {
+        if (!this.matchesInput(input)) {
             return false;
         }
 
@@ -148,6 +140,21 @@ public class CloudShapelessRecipe implements ShapelessRecipe {
         List<ItemStack> needOutputs = this.getExtraResults();
 
         return this.matchItemList(haveOutputs, needOutputs);
+    }
+
+    /**
+     * Returns whether a grid holds exactly this recipe's ingredients, in any place.
+     *
+     * @param input the rows of the grid, with empty stacks where nothing lies
+     * @return whether the grid matches
+     */
+    public boolean matchesInput(ItemStack[][] input) {
+        List<ItemStack> haveInputs = new ArrayList<>();
+        for (ItemStack[] items : input) {
+            haveInputs.addAll(Arrays.asList(items));
+        }
+        haveInputs.sort(CloudRecipeRegistry.recipeComparator);
+        return this.matchItemList(haveInputs, this.getIngredientList());
     }
 
     private boolean matchItemList(List<ItemStack> haveItems, List<ItemStack> needItems) {

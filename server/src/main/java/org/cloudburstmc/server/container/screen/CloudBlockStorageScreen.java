@@ -1,8 +1,6 @@
 package org.cloudburstmc.server.container.screen;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.blockentity.BlockEntityType;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.inventory.ScreenType;
 import org.cloudburstmc.api.inventory.ScreenTypes;
 import org.cloudburstmc.api.inventory.StorageScreen;
@@ -27,9 +25,8 @@ public class CloudBlockStorageScreen extends CloudBlockContainerScreen implement
 
     protected CloudBlockStorageScreen(
             ScreenType<? extends StorageScreen> type, CloudPlayer player, Block block,
-            ContainerSlotType slotType, BlockEntityType<?> entityType,
-            SlotGroupType<BlockStorageView> storageSlotGroupType) {
-        this(type, player, block, slotType, getOrCreateBlockEntity(block, entityType, ContainerBlockEntity.class), storageSlotGroupType);
+            ContainerSlotType slotType, SlotGroupType<BlockStorageView> storageSlotGroupType) {
+        this(type, player, block, slotType, blockEntity(block, ContainerBlockEntity.class), storageSlotGroupType);
     }
 
     protected CloudBlockStorageScreen(ScreenType<? extends StorageScreen> type, CloudPlayer player, Block block,
@@ -42,7 +39,7 @@ public class CloudBlockStorageScreen extends CloudBlockContainerScreen implement
     }
 
     public static CloudBlockStorageScreen barrel(CloudPlayer player, Block block) {
-        return new CloudBlockStorageScreen(ScreenTypes.BARREL, player, block, ContainerSlotType.BARREL, BlockEntityTypes.BARREL, SlotGroupTypes.BARREL);
+        return new CloudBlockStorageScreen(ScreenTypes.BARREL, player, block, ContainerSlotType.BARREL, SlotGroupTypes.BARREL);
     }
 
     @Override

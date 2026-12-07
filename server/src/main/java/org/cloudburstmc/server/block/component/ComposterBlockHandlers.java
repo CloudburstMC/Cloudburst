@@ -1,16 +1,16 @@
 package org.cloudburstmc.server.block.component;
 
+import lombok.AllArgsConstructor;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
-import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.event.block.CompostItemEvent;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
 import org.cloudburstmc.api.event.entity.EntityCompostItemEvent;
-import org.cloudburstmc.api.event.inventory.InventoryMoveItemEvent;
+import org.cloudburstmc.api.inventory.ItemContainer;
 import org.cloudburstmc.api.inventory.view.ComposterView;
 import org.cloudburstmc.api.inventory.view.SlotGroup;
 import org.cloudburstmc.api.inventory.view.SlotGroupType;
@@ -18,9 +18,11 @@ import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
-import org.cloudburstmc.server.container.CloudContainer;
+import org.cloudburstmc.server.container.ItemTransfer;
+import org.cloudburstmc.server.container.TransferContainer;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
@@ -35,7 +37,7 @@ public class ComposterBlockHandlers {
     private static final int READY = 8;
     private static final int MATURATION_TICKS = 20;
 
-    public static final UseBlockHandler USE = (block, player, _, item) -> {
+    public static final UseBlockHandler USE = (block, player, _, _, item) -> {
         if (!(player instanceof CloudPlayer cloudPlayer)) {
             return false;
         }
@@ -83,72 +85,12 @@ public class ComposterBlockHandlers {
 
     public static final TickBlockHandler ON_TICK = (block, _) -> {
         if (level(block) == FULL) {
-            block.set(block.getState().withTrait(BlockTraits.COMPOSTER_FILL_LEVEL, READY), false, true);
+            block.set(block.getState().withTrait(BlockTraits.COMPOSTER_FILL_LEVEL, READY));
             world(block).addLevelSoundEvent(block.getPosition(), SoundEvent.COMPOSTER_READY);
         }
     };
 
-    public static boolean insertFromAbove(Block block, SlotGroup source, CloudContainer inventory) {
-        if (level(block) >= FULL) {
-            return false;
-        }
-
-        BlockState before = block.getState();
-        ComposterView input = new TransferSlot(block, ItemStack.EMPTY);
-        for (int slot = 0; slot < inventory.size(); slot++) {
-            ItemStack original = inventory.getItem(slot);
-            if (compostingChance(original) == null) {
-                continue;
-            }
-
-            InventoryMoveItemEvent transfer = InventoryMoveItemEvent.transfer(source, input, source, original.withCount(1));
-            world(block).getServer().getEventManager().fire(transfer);
-            if (transfer.cancellation().isCancelled() || isClosed(source) || isStale(block, before) || inventory.getItem(slot) != original) {
-                return false;
-            }
-
-            ItemStack item = transfer.getItem();
-            Integer chance = compostingChance(item);
-            if (chance == null || item.getCount() != 1) {
-                return false;
-            }
-
-            CompostItemEvent event = new CompostItemEvent(block, item, roll(block, chance));
-            world(block).getServer().getEventManager().fire(event);
-            if (isClosed(source) || isStale(block, before) || inventory.getItem(slot) != original) {
-                return false;
-            }
-
-            inventory.setItem(slot, original.decreaseCount());
-            applyFill(block, before, filledState(before, event.getLevelsToRaise()));
-
-            return true;
-        }
-
-        return false;
-    }
-
-    public static boolean extractFromBelow(Block block, SlotGroup target, CloudContainer inventory) {
-        ItemStack result = boneMeal();
-        if (level(block) != READY || !inventory.canAddItem(result)) {
-            return false;
-        }
-
-        BlockState before = block.getState();
-        InventoryMoveItemEvent transfer = InventoryMoveItemEvent.transfer(new TransferSlot(block, result), target, target, result);
-        world(block).getServer().getEventManager().fire(transfer);
-        ItemStack item = transfer.getItem();
-        if (transfer.cancellation().isCancelled() || isClosed(target) || isStale(block, before) || item.isEmpty() || item.getCount() != 1 || !inventory.canAddItem(item)) {
-            return false;
-        }
-
-        empty(block);
-        for (ItemStack remaining : inventory.addItem(item)) {
-            world(block).dropBlockContents(block.getPosition(), remaining);
-        }
-
-        return true;
-    }
+    public static final ItemTransfer.BlockContainer CONTAINER = ComposterContainer::new;
 
     private static ItemStack boneMeal() {
         return ItemStack.from(ItemTypes.BONE_MEAL);
@@ -171,9 +113,9 @@ public class ComposterBlockHandlers {
         CloudLevel level = world(block);
         boolean raised = after != before;
         if (raised) {
-            block.set(after, false, true);
+            block.set(after);
             if (after.ensureTrait(BlockTraits.COMPOSTER_FILL_LEVEL) == FULL) {
-                level.scheduleUpdate(level.getBlock(block.getPosition()), MATURATION_TICKS);
+                level.scheduleUpdate(block.getPosition(), block.getState().getType(), MATURATION_TICKS);
             }
         }
 
@@ -182,7 +124,7 @@ public class ComposterBlockHandlers {
     }
 
     private static void empty(Block block) {
-        block.set(block.getState().withTrait(BlockTraits.COMPOSTER_FILL_LEVEL, 0), false, true);
+        block.set(block.getState().withTrait(BlockTraits.COMPOSTER_FILL_LEVEL, 0));
         world(block).addLevelSoundEvent(block.getPosition(), SoundEvent.COMPOSTER_EMPTY);
     }
 
@@ -199,11 +141,81 @@ public class ComposterBlockHandlers {
         return current == null || current.getState() != expected;
     }
 
-    private static boolean isClosed(SlotGroup group) {
-        return group instanceof BlockEntity entity && entity.isClosed();
+    private static class ComposterContainer implements TransferContainer {
+
+        private static final int[] ONE_SLOT = {0};
+        private static final int[] NO_SLOTS = {};
+
+        private final Block block;
+        private final int fill;
+        private final ComposterSlot slot;
+        private boolean changed;
+
+        private ComposterContainer(Block block) {
+            this.block = block;
+            this.fill = level(block);
+            this.slot = new ComposterSlot(block, this.fill == READY ? boneMeal() : ItemStack.EMPTY);
+        }
+
+        @Override
+        public ItemContainer transferSlots() {
+            return this.slot;
+        }
+
+        @Override
+        public int[] slotsForFace(Direction face) {
+            boolean input = this.fill < FULL && face == Direction.UP;
+            boolean output = this.fill == READY && face == Direction.DOWN;
+            return input || output ? ONE_SLOT : NO_SLOTS;
+        }
+
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack item, @Nullable Direction face) {
+            return !this.changed && this.fill < FULL && face == Direction.UP && compostingChance(item) != null;
+        }
+
+        @Override
+        public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+            return !this.changed && this.fill == READY && face == Direction.DOWN && item.getType() == ItemTypes.BONE_MEAL;
+        }
+
+        @Override
+        public SlotGroup transferView() {
+            return this.slot;
+        }
+
+        @Override
+        public void transferChanged() {
+            if (this.changed) {
+                return;
+            }
+
+            this.changed = true;
+            if (this.fill == READY) {
+                empty(this.block);
+                return;
+            }
+
+            ItemStack item = this.slot.getItem(0);
+            this.slot.setItem(0, ItemStack.EMPTY);
+            Integer chance = compostingChance(item);
+            if (chance == null) {
+                return;
+            }
+
+            BlockState before = this.block.getState();
+            CompostItemEvent event = new CompostItemEvent(this.block, item, roll(this.block, chance));
+            world(this.block).getServer().getEventManager().fire(event);
+            applyFill(this.block, before, filledState(before, event.getLevelsToRaise()));
+        }
     }
 
-    private record TransferSlot(Block block, ItemStack item) implements ComposterView {
+    @AllArgsConstructor
+    private static class ComposterSlot implements ComposterView {
+
+        private final Block block;
+        private ItemStack item;
+
         @Override
         public Block getBlock() {
             return this.block;
@@ -227,7 +239,13 @@ public class ComposterBlockHandlers {
 
         @Override
         public void setItem(int slot, ItemStack item) {
-            throw new UnsupportedOperationException("Composter transfer views are read-only");
+            Objects.checkIndex(slot, this.size());
+            this.item = item;
+        }
+
+        @Override
+        public int getMaxStackSize(int slot) {
+            return 1;
         }
     }
 }

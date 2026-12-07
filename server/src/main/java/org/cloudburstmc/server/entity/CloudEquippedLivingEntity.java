@@ -113,7 +113,7 @@ public abstract class CloudEquippedLivingEntity extends CloudLivingEntity {
         ArmorView armorView = this.getArmor();
         for (int armorSlot = 0; armorSlot < armorView.size(); armorSlot++) {
             ItemStack armor = armorView.getItem(armorSlot);
-            ArmorComponent armorComponent = CloudItemRegistry.get().getComponent(armor.getType(), ItemBehaviors.ARMOR);
+            ArmorComponent armorComponent = this.armorComponent(armor);
             if (armorComponent != null) {
                 armorPoints += armorComponent.defense();
                 toughness += armorComponent.toughness();
@@ -129,6 +129,10 @@ public abstract class CloudEquippedLivingEntity extends CloudLivingEntity {
             float effectiveness = CloudEnchantmentRegistry.get().modifyArmorEffectiveness(source.getWeaponItem(), (float) (effectiveArmor / 25));
             return damage * (1 - effectiveness);
         };
+    }
+
+    protected @Nullable ArmorComponent armorComponent(ItemStack armor) {
+        return CloudItemRegistry.get().getComponent(armor.getType(), ItemBehaviors.ARMOR);
     }
 
     private float getEnchantmentDamageMultiplier(DamageSource source) {
@@ -148,7 +152,7 @@ public abstract class CloudEquippedLivingEntity extends CloudLivingEntity {
 
         for (int armorSlot = 0; armorSlot < armorView.size(); armorSlot++) {
             ItemStack armor = armorView.getItem(armorSlot);
-            ArmorComponent armorComponent = CloudItemRegistry.get().getComponent(armor.getType(), ItemBehaviors.ARMOR);
+            ArmorComponent armorComponent = this.armorComponent(armor);
             if (armorComponent != null) {
                 resistance += armorComponent.knockbackResistance();
             }

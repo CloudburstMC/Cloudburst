@@ -5,26 +5,17 @@ import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockTags;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.block.component.BlockLootHandler;
-import org.cloudburstmc.api.block.component.ComplexBlockHandler;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.blockentity.EnchantingTableBlockEntity;
 import org.cloudburstmc.server.enchantment.TableEnchantments;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 import java.util.List;
 
 @UtilityClass
 public class EnchantingTableBlockHandlers {
-
-    public static final ComplexBlockHandler ON_ADDED = block -> {
-        if (block.getLevel().getBlockEntity(block.getPosition()) == null) {
-            CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.ENCHANTING_TABLE, block);
-        }
-    };
 
     public static final BlockLootHandler GET_LOOT = (block, context) -> {
         List<ItemStack> drops = DefaultBlockHandlers.GET_LOOT.execute(block, context);

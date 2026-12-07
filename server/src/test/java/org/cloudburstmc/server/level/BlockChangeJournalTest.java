@@ -34,6 +34,19 @@ class BlockChangeJournalTest {
     }
 
     @Test
+    void forgottenPositionsAreNotSent() {
+        BlockChangeJournal journal = new BlockChangeJournal();
+        journal.record(10, 1);
+        journal.record(10, 2);
+        journal.forget(10, 1);
+        journal.forget(11, 3);
+
+        List<BlockChangeJournal.ChunkChanges> changes = journal.drain();
+        assertEquals(1, changes.size());
+        assertArrayEquals(new int[]{2}, changes.getFirst().blockKeys());
+    }
+
+    @Test
     void snapshotsAreIndependentAndChangesAfterDrainBelongToTheNextTick() {
         BlockChangeJournal journal = new BlockChangeJournal();
         long chunk = CloudChunk.key(-2, 0);

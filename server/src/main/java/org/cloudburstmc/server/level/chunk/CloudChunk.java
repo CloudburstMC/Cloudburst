@@ -2,6 +2,8 @@ package org.cloudburstmc.server.level.chunk;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import lombok.NonNull;
 import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -17,6 +19,7 @@ import org.cloudburstmc.protocol.bedrock.packet.LevelChunkPacket;
 import org.cloudburstmc.server.blockentity.BaseBlockEntity;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.level.CloudLevel;
+import org.cloudburstmc.server.level.gameevent.GameEventListenerRegistry;
 import org.cloudburstmc.server.level.light.LightPositions;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
@@ -50,6 +53,8 @@ public final class CloudChunk implements Chunk, Closeable {
      * called (after the chunk finishes loading and its container is wired).
      */
     private List<BlockUpdateEntry> restoredTicks;
+
+    private final Int2ObjectMap<GameEventListenerRegistry> gameEventListeners = new Int2ObjectOpenHashMap<>();
 
     public CloudChunk(int x, int z, Level level) {
         this(new UnsafeChunk(x, z, level));
@@ -91,6 +96,9 @@ public final class CloudChunk implements Chunk, Closeable {
      * pending-tick load task during {@link #initialize()} so entries can be replayed
      * later, once the tick container is registered.
      *
+     * <p>Each entry's {@code delay} is the number of ticks it had left when the chunk was
+     * saved. Replaying schedules it that many ticks after the game time of the replay.
+     *
      * <p>Replaces any previously stored list; only one call per chunk load.
      */
     public void setRestoredTicks(List<BlockUpdateEntry> entries) {
@@ -111,9 +119,10 @@ public final class CloudChunk implements Chunk, Closeable {
         CloudLevel lvl = (CloudLevel) this.unsafe.getLevel();
 
         if (this.restoredTicks != null) {
+            long gameTime = lvl.getGameTime();
             for (BlockUpdateEntry entry : this.restoredTicks) {
                 BlockUpdateScheduler scheduler = entry.type.isLiquid() ? lvl.getLiquidUpdateQueue() : lvl.getBlockUpdateQueue();
-                scheduler.add(entry);
+                scheduler.add(BlockUpdateEntry.ofWithId(entry.pos, entry.type, gameTime + entry.delay, entry.priority, entry.id));
             }
             this.restoredTicks = null;
         }
@@ -350,6 +359,13 @@ public final class CloudChunk implements Chunk, Closeable {
     }
 
     /**
+     * Records a change to saved state that clients do not see, such as a scheduled tick.
+     */
+    public void markUnsaved() {
+        this.unsafe.markUnsaved();
+    }
+
+    /**
      * Captures the content revision represented by a serialized chunk snapshot.
      *
      * @return the current content revision
@@ -430,6 +446,28 @@ public final class CloudChunk implements Chunk, Closeable {
         } finally {
             this.writeLock.unlock();
         }
+    }
+
+    /**
+     * Returns the game event listeners of a section, if the section has any.
+     *
+     * @param sectionY the section index along the vertical axis
+     * @return the listeners, or {@code null} when none are registered
+     */
+    public @Nullable GameEventListenerRegistry getGameEventListeners(int sectionY) {
+        return this.gameEventListeners.get(sectionY);
+    }
+
+    /**
+     * Returns the game event listeners of a section, creating them when absent. They are dropped
+     * again once the last listener is unregistered.
+     *
+     * @param sectionY the section index along the vertical axis
+     * @return the listeners
+     */
+    public GameEventListenerRegistry getOrCreateGameEventListeners(int sectionY) {
+        return this.gameEventListeners.computeIfAbsent(sectionY,
+                y -> new GameEventListenerRegistry(() -> this.gameEventListeners.remove(y)));
     }
 
     public void registerBlockEntity(BlockEntity blockEntity) {

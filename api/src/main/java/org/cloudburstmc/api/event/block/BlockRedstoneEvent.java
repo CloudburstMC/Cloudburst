@@ -13,7 +13,7 @@ public class BlockRedstoneEvent extends BlockEvent {
     public BlockRedstoneEvent(Block block, int oldCurrent, int newCurrent) {
         super(block);
         this.oldCurrent = oldCurrent;
-        this.setNewCurrent(newCurrent);
+        this.newCurrent = newCurrent;
     }
 
     /**

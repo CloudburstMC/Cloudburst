@@ -166,7 +166,7 @@ public class CloudServer implements Server {
     private final BiomeRegistry biomeRegistry = CloudBiomeRegistry.get();
 
     private final CloudItemRegistry itemRegistry = CloudItemRegistry.get();
-    private final CloudBlockRegistry blockRegistry = CloudBlockRegistry.initialize(itemRegistry);
+    private final CloudBlockRegistry blockRegistry = CloudBlockRegistry.initialize();
     private final CloudBlockEntityRegistry blockEntityRegistry = CloudBlockEntityRegistry.get();
 
     private final CloudDamageTypeRegistry damageTypeRegistry = CloudDamageTypeRegistry.get();
@@ -230,6 +230,45 @@ public class CloudServer implements Server {
 
     public void boot() throws IOException {
         this.consoleThread.start();
+        if (!this.initialize()) {
+            return;
+        }
+
+        log.info(this.getLanguage().translate("cloudburst.server.networkStart", "§b" + (this.getIp().equals("") ? "*" : this.getIp()) + "§r", "§b" + this.getPort() + "§r"));
+        this.serverID = UUID.randomUUID();
+
+        this.network = new CloudNetwork(this);
+
+        try {
+            this.network.bind();
+        } catch (Exception e) {
+            log.fatal("Unable to start NetherNet on {}:{}", getIp(), getPort(), e);
+            this.forceShutdown();
+            throw new IllegalStateException("Unable to start the network listener", e);
+        }
+
+        try {
+            long maxTickTime = this.configuration.getMaxTickTime();
+            if (maxTickTime > 0) {
+                this.watchdog = new Watchdog(this, maxTickTime);
+                this.watchdog.start();
+            }
+
+            this.eventManager.fire(new ServerLoadEvent(ServerLoadType.STARTUP));
+            this.start();
+        } finally {
+            this.forceShutdown();
+        }
+    }
+
+    /**
+     * Loads the configuration, plugins, registries and levels without listening for players.
+     * Tests run levels through it without a network.
+     *
+     * @return whether the default level loaded
+     * @throws IOException when the configuration cannot be read
+     */
+    public boolean initialize() throws IOException {
         Path configPath = this.files.global();
 
         if (Files.notExists(configPath)) {
@@ -342,38 +381,11 @@ public class CloudServer implements Server {
             log.fatal(this.getLanguage().translate("cloudburst.level.defaultError"));
             this.forceShutdown();
 
-            return;
+            return false;
         }
 
         EnumLevel.initLevels();
-
-        //TODO: event
-
-        log.info(this.getLanguage().translate("cloudburst.server.networkStart", "§b" + (this.getIp().equals("") ? "*" : this.getIp()) + "§r", "§b" + this.getPort() + "§r"));
-        this.serverID = UUID.randomUUID();
-
-        this.network = new CloudNetwork(this);
-
-        try {
-            this.network.bind();
-        } catch (Exception e) {
-            log.fatal("Unable to start NetherNet on {}:{}", getIp(), getPort(), e);
-            this.forceShutdown();
-            throw new IllegalStateException("Unable to start the network listener", e);
-        }
-
-        try {
-            long maxTickTime = this.configuration.getMaxTickTime();
-            if (maxTickTime > 0) {
-                this.watchdog = new Watchdog(this, maxTickTime);
-                this.watchdog.start();
-            }
-
-            this.eventManager.fire(new ServerLoadEvent(ServerLoadType.STARTUP));
-            this.start();
-        } finally {
-            this.forceShutdown();
-        }
+        return true;
     }
 
     public void batchPackets(Player[] players, BedrockPacket[] packets) {
@@ -553,18 +565,22 @@ public class CloudServer implements Server {
 
         for (CloudPlayer player : List.copyOf(this.players.values())) {
             player.processNetworkInput();
-            player.tickConnection();
         }
 
         if (!this.isRunning()) {
             return;
         }
 
+        this.levelManager.tick(this.tickCounter);
+
+        for (CloudPlayer player : List.copyOf(this.players.values())) {
+            player.tickConnection();
+        }
+
         for (CloudPlayer player : List.copyOf(this.players.values())) {
             player.tick(this.tickCounter);
         }
 
-        this.levelManager.tick(this.tickCounter);
         this.mapManager.tick();
 
         for (CloudPlayer player : List.copyOf(this.players.values())) {

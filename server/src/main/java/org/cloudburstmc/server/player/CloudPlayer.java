@@ -139,6 +139,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     private static final float DEFAULT_MOVEMENT_SPEED = 0.1f;
     private static final int BEDROCK_FIREWORK_GLIDE_BOOST_DURATION = 1_000_000;
     private static final float TELEPORT_ACK_DISTANCE_TOLERANCE = 1.0f;
+    private static final float CLIENT_SUPPORT_SEARCH_DEPTH = 1.0E-3f;
     private static final float TELEPORT_ACK_DISTANCE_TOLERANCE_SQUARED = TELEPORT_ACK_DISTANCE_TOLERANCE * TELEPORT_ACK_DISTANCE_TOLERANCE;
     /**
      * Squared distance, 1 cm, a player must travel before a move is accepted.
@@ -1284,7 +1285,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             int newCharge = currentCharge - 1;
 
             BlockState newAnchorState = block.getState().withTrait(BlockTraits.RESPAWN_ANCHOR_CHARGE, newCharge);
-            spawnLevel.setBlockState(pos.getX(), pos.getY(), pos.getZ(), newAnchorState, false, true);
+            spawnLevel.setBlockState(pos.getX(), pos.getY(), pos.getZ(), newAnchorState);
 
             LevelSoundEventPacket depleteSound = new LevelSoundEventPacket();
             depleteSound.setSound(SoundEvent.RESPAWN_ANCHOR_DEPLETE);
@@ -1382,10 +1383,10 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             );
 
             Block sourceBlock = level.getBlock(pos);
-            level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), BlockStates.AIR, false, true);
+            level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), BlockStates.AIR);
             BlockState footState = level.getBlockState(footPos.getX(), footPos.getY(), footPos.getZ());
             if (footState.getType() == headState.getType()) {
-                level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockStates.AIR, false, true);
+                level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockStates.AIR);
             }
 
             level.explode(Vector3f.from(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f),
@@ -1424,7 +1425,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         try {
             BlockState occupied = bedBlock.getState().withTrait(BlockTraits.IS_OCCUPIED, true);
-            level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), occupied, false, true);
+            level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), occupied);
         } catch (Exception ignored) {
         }
 
@@ -1448,8 +1449,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
                 BlockState clearedState = bedBlock.getState().withTrait(BlockTraits.IS_OCCUPIED, false);
                 this.getLevel().setBlockState(
                         this.sleeping.getX(), this.sleeping.getY(), this.sleeping.getZ(),
-                        BlockLayer.PRIMARY, clearedState, false, true
-                );
+                        BlockLayer.PRIMARY, clearedState);
             } catch (Exception ignored) {
             }
 
@@ -1833,6 +1833,15 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         return false;
     }
 
+    /**
+     * The client reports its feet a little above the surface it stands on, so the block below is
+     * looked for further down.
+     */
+    @Override
+    protected float supportSearchDepth() {
+        return CLIENT_SUPPORT_SEARCH_DEPTH;
+    }
+
     public void setPredictedMotion(Vector3f motion) {
         super.setMotion(motion);
     }
@@ -1966,6 +1975,11 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     public boolean isDescendingScaffolding() {
         return this.isSneaking() || this.scaffoldDescentInput;
+    }
+
+    @Override
+    protected boolean emitsMovementEvents() {
+        return !this.getAbilities().get(Ability.FLYING) && !(this.isOnGround() && this.isSneaking());
     }
 
     private void updateScaffoldingFlags() {
@@ -2392,7 +2406,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         if (!block.requireComponent(BlockComponents.CAN_BE_USED).execute(block, this)) {
             throw new IllegalArgumentException("Block is not a container: " + block.getState().getType().getId());
         }
-        block.requireComponent(BlockComponents.USE).execute(block, this, Direction.DOWN, ItemStack.EMPTY);
+        block.requireComponent(BlockComponents.USE).execute(block, this, Direction.DOWN, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY);
     }
 
     @Override

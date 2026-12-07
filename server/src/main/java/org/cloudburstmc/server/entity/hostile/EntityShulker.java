@@ -30,4 +30,9 @@ public class EntityShulker extends EntityHostile implements Shulker {
     protected String getDefaultName() {
         return "Shulker";
     }
+
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
+    }
 }

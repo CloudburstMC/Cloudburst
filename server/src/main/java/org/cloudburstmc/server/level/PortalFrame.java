@@ -1,8 +1,10 @@
 package org.cloudburstmc.server.level;
 
+import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.entity.CloudEntity;
@@ -68,7 +70,7 @@ public record PortalFrame(
         int bz = bottomLeft.getZ();
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < height; j++) {
-                level.setBlockState(bx + dx * i, by + j, bz + dz * i, portalState, false, false);
+                level.setBlockState(bx + dx * i, by + j, bz + dz * i, BlockLayer.PRIMARY, portalState, BlockUpdateFlags.KNOWN_SHAPE);
             }
         }
     }

@@ -3,7 +3,7 @@ package org.cloudburstmc.api.level.gamerule;
 import lombok.experimental.UtilityClass;
 
 /**
- * Canonical vanilla game-rule definitions used as registry keys.
+ * Built-in game-rule definitions used as registry keys.
  */
 @UtilityClass
 public class GameRules {

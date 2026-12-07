@@ -2,8 +2,6 @@ package org.cloudburstmc.server.container.screen;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.event.player.PlayerChangeBeaconEffectEvent;
 import org.cloudburstmc.api.inventory.BeaconScreen;
 import org.cloudburstmc.api.inventory.ScreenTypes;
@@ -17,7 +15,6 @@ import org.cloudburstmc.server.container.mapping.ContainerMapping;
 import org.cloudburstmc.server.container.view.CloudBeaconView;
 import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.player.CloudPlayer;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 /**
  * Holds a player's payment until it is confirmed or returned.
@@ -33,12 +30,7 @@ public class CloudBeaconContainerScreen extends CloudBlockContainerScreen implem
     public CloudBeaconContainerScreen(CloudPlayer player, Block block) {
         super(ScreenTypes.BEACON, player, block);
 
-        BlockEntity entity = block.getLevel().getBlockEntity(block.getPosition());
-        if (entity == null) {
-            entity = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.BEACON, block);
-        }
-
-        if (!(entity instanceof BeaconBlockEntity beaconEntity)) {
+        if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof BeaconBlockEntity beaconEntity)) {
             throw new IllegalStateException("Expected a beacon at " + block.getPosition());
         }
 

@@ -56,7 +56,7 @@ class ChorusBlockHandlersTest {
         world.setState(POSITION.add(0, -1, 0), BlockStates.END_STONE);
         world.setState(POSITION, BlockStates.CHORUS_PLANT.withTrait(BlockTraits.CONNECTION_EAST, true));
 
-        ChorusBlockHandlers.PLANT_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(1, 0, 0)));
+        ChorusBlockHandlers.PLANT_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(POSITION.add(1, 0, 0)).getType(), false);
 
         assertFalse(world.state(POSITION).ensureTrait(BlockTraits.CONNECTION_EAST));
         assertTrue(world.state(POSITION).ensureTrait(BlockTraits.CONNECTION_DOWN));
@@ -67,7 +67,7 @@ class ChorusBlockHandlersTest {
         BlockTestWorld world = world();
         world.setState(POSITION, BlockStates.CHORUS_PLANT);
 
-        ChorusBlockHandlers.PLANT_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, -1, 0)));
+        ChorusBlockHandlers.PLANT_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(POSITION.add(0, -1, 0)).getType(), false);
 
         assertEquals(1, world.getScheduledUpdates().get(POSITION));
         assertSame(BlockStates.CHORUS_PLANT, world.state(POSITION));

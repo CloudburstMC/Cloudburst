@@ -5,13 +5,12 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.blockentity.Bell;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.AttachmentType;
-import org.cloudburstmc.server.block.util.RedstoneSignals;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
+import org.cloudburstmc.server.event.RedstoneEvents;
 
 @UtilityClass
 public class BellBlockHandlers {
@@ -48,24 +47,17 @@ public class BellBlockHandlers {
 
     public static final ComplexBlockHandler UPDATE_POWER = block -> {
         BlockState state = block.getState();
-        boolean powered = RedstoneSignals.hasNeighborSignal(block);
-        if (state.ensureTrait(BlockTraits.IS_TOGGLED) == powered) {
+        boolean powered = block.getLevel().hasNeighborSignal(block.getPosition());
+        if (state.ensureTrait(BlockTraits.IS_TOGGLED) == powered || !RedstoneEvents.callBinaryRedstoneChange(block, powered)) {
             return;
         }
 
-        if (block.getLevel().setBlockState(block.getPosition(), state.withTrait(BlockTraits.IS_TOGGLED, powered), true, true) && powered) {
+        if (block.getLevel().setBlockState(block.getPosition(), state.withTrait(BlockTraits.IS_TOGGLED, powered), BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE) && powered) {
             ring(block, null, null);
         }
     };
 
-    public static final ComplexBlockHandler ON_ADDED = block -> {
-        if (block.getLevel().getBlockEntity(block.getPosition()) == null) {
-            CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.BELL, block);
-        }
-        UPDATE_POWER.execute(block);
-    };
-
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         BlockState state = block.getState();
         AttachmentType attachment = attachment(state);
         if (attachment == AttachmentType.SIDE || attachment == AttachmentType.MULTIPLE) {
@@ -80,7 +72,7 @@ public class BellBlockHandlers {
             BlockState updated = state.withTrait(BlockTraits.ATTACHMENT, rear && front ? AttachmentType.MULTIPLE : AttachmentType.SIDE)
                     .withTrait(BlockTraits.DIRECTION, rear ? facing : facing.getOpposite());
             if (updated != state) {
-                block.getLevel().setBlockState(block.getPosition(), updated, true, true);
+                block.getLevel().setBlockState(block.getPosition(), updated, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);
             }
         } else if (!CAN_SURVIVE.execute(block)) {
             breakBell(block);
@@ -93,7 +85,7 @@ public class BellBlockHandlers {
         }
     };
 
-    public static final UseBlockHandler USE = (block, player, face, _) -> {
+    public static final UseBlockHandler USE = (block, player, face, _, _) -> {
         if (player == null || player.isSpectator() || !acceptsStrike(block.getState(), face)) {
             return false;
         }

@@ -487,6 +487,17 @@ public class BlockTraits {
     public static final BooleanBlockTrait HAS_MAP = BooleanBlockTrait.of("has_map");
 
     /**
+     * Whether a door, trapdoor or fence gate received a redstone signal when it last checked its
+     * neighbors. The block opens or closes when this changes.
+     */
+    public static final BooleanBlockTrait HAS_NEIGHBOR_SIGNAL = BooleanBlockTrait.of("has_neighbor_signal");
+
+    /**
+     * Whether a jukebox holds a record.
+     */
+    public static final BooleanBlockTrait HAS_RECORD = BooleanBlockTrait.of("has_record");
+
+    /**
      * Whether an item frame displays a photo.
      */
     public static final BooleanBlockTrait HAS_PHOTO = BooleanBlockTrait.of("has_photo");

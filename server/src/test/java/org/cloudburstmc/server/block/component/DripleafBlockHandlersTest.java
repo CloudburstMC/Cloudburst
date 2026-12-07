@@ -53,7 +53,7 @@ class DripleafBlockHandlersTest {
         BlockState state = SmallDripleafBlockHandlers.RESOLVE_PLACEMENT_STATE.execute(SMALL, world.block(POSITION), player, Direction.UP, Vector3f.ZERO);
 
         assertNotNull(state);
-        assertTrue(SmallDripleafBlockHandlers.ON_PLACE.execute(state, player, POSITION, Direction.UP, Vector3f.ZERO));
+        assertTrue(SmallDripleafBlockHandlers.ON_PLACE.execute(state, world.block(POSITION), player, Direction.UP, Vector3f.ZERO));
         assertFalse(world.state(POSITION).ensureTrait(BlockTraits.IS_UPPER_BLOCK));
         assertTrue(world.state(POSITION.add(0, 1, 0)).ensureTrait(BlockTraits.IS_UPPER_BLOCK));
         assertSame(BlockStates.WATER, world.block(POSITION).getSecondaryState());
@@ -62,7 +62,7 @@ class DripleafBlockHandlersTest {
         world.setState(POSITION, BlockStates.AIR);
         world.setState(POSITION.add(0, 1, 0), BlockStates.STONE);
         assertNull(SmallDripleafBlockHandlers.RESOLVE_PLACEMENT_STATE.execute(SMALL, world.block(POSITION), player, Direction.UP, Vector3f.ZERO));
-        assertFalse(SmallDripleafBlockHandlers.ON_PLACE.execute(SMALL, player, POSITION, Direction.UP, Vector3f.ZERO));
+        assertFalse(SmallDripleafBlockHandlers.ON_PLACE.execute(SMALL, world.block(POSITION), player, Direction.UP, Vector3f.ZERO));
         assertSame(BlockStates.AIR, world.state(POSITION));
     }
 
@@ -79,7 +79,7 @@ class DripleafBlockHandlersTest {
                 world.setState(POSITION.add(0, 1, 0), upper);
                 Player player = InterfaceProxy.create(Player.class, Map.of("getLevel", world.block(POSITION).getLevel()));
 
-                assertTrue(SmallDripleafBlockHandlers.ON_PLACE.execute(SMALL, player, POSITION, Direction.UP, Vector3f.ZERO));
+                assertTrue(SmallDripleafBlockHandlers.ON_PLACE.execute(SMALL, world.block(POSITION), player, Direction.UP, Vector3f.ZERO));
 
                 assertSame(lower == flowing ? BlockStates.AIR : lower, world.block(POSITION).getSecondaryState());
                 assertSame(upper == flowing ? BlockStates.AIR : upper, world.block(POSITION.add(0, 1, 0)).getSecondaryState());
@@ -147,9 +147,9 @@ class DripleafBlockHandlersTest {
             assertTrue(REGISTRY.requireComponent(BlockTypes.SMALL_DRIPLEAF_BLOCK, BlockComponents.CAN_BE_PLACED).execute(proposed));
             assertEquals(survives, SmallDripleafBlockHandlers.CAN_SURVIVE.execute(proposed));
 
-            assertTrue(SmallDripleafBlockHandlers.ON_PLACE.execute(state, player, POSITION, Direction.UP, Vector3f.ZERO));
+            assertTrue(SmallDripleafBlockHandlers.ON_PLACE.execute(state, world.block(POSITION), player, Direction.UP, Vector3f.ZERO));
             SmallDripleafBlockHandlers.ON_STATE_CHANGED.execute(world.block(POSITION));
-            SmallDripleafBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, 1, 0)));
+            SmallDripleafBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(POSITION.add(0, 1, 0)).getType(), false);
 
             assertEquals(0, world.getBreakCount());
             assertSame(BlockTypes.SMALL_DRIPLEAF_BLOCK, world.state(POSITION).getType());
@@ -171,7 +171,7 @@ class DripleafBlockHandlersTest {
     void stemStateChangesReplaceTiltTicksWithSupportChecksOnlyWhenNeeded() {
         BlockTestWorld world = world();
         world.setState(POSITION, HEAD.withTrait(BlockTraits.DRIPLEAF_TILT, DripleafTilt.FULL_TILT));
-        world.block(POSITION).getLevel().scheduleUpdate(POSITION, 100);
+        world.block(POSITION).getLevel().scheduleUpdate(POSITION, BlockTypes.BIG_DRIPLEAF, 100);
         world.setState(POSITION, BigDripleafBlockHandlers.stem(HEAD));
         world.setState(POSITION.add(0, 1, 0), HEAD);
 
@@ -179,7 +179,7 @@ class DripleafBlockHandlersTest {
         assertTrue(world.getScheduledUpdates().isEmpty());
 
         world.setState(POSITION.add(0, 1, 0), BlockStates.AIR);
-        world.block(POSITION).getLevel().scheduleUpdate(POSITION, 1);
+        world.block(POSITION).getLevel().scheduleUpdate(POSITION, BlockTypes.BIG_DRIPLEAF, 1);
         BigDripleafBlockHandlers.ON_STATE_CHANGED.execute(world.block(POSITION));
         assertEquals(Map.of(POSITION, 1), world.getScheduledUpdates());
     }
@@ -269,7 +269,7 @@ class DripleafBlockHandlersTest {
 
         Vector3i power = POSITION.add(1, 0, 0);
         world.setState(power, BlockTypes.REDSTONE_BLOCK.getDefaultState());
-        BigDripleafBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(power));
+        BigDripleafBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(power).getType(), false);
         assertEquals(DripleafTilt.NONE, world.state(POSITION).ensureTrait(BlockTraits.DRIPLEAF_TILT));
 
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), standingPlayer(), true);
@@ -306,11 +306,11 @@ class DripleafBlockHandlersTest {
         world.setState(POSITION, HEAD);
         world.setState(POSITION.add(0, 1, 0), HEAD);
 
-        BigDripleafBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, 1, 0)));
+        BigDripleafBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(POSITION.add(0, 1, 0)).getType(), false);
         assertFalse(world.state(POSITION).ensureTrait(BlockTraits.DRIPLEAF_HEAD));
 
         world.setState(POSITION.add(0, -1, 0), BlockStates.AIR);
-        BigDripleafBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, -1, 0)));
+        BigDripleafBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(POSITION.add(0, -1, 0)).getType(), false);
         assertEquals(List.of(1), world.getScheduledDelays());
         assertSame(BlockTypes.BIG_DRIPLEAF, world.state(POSITION).getType());
 

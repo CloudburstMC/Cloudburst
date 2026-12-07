@@ -82,7 +82,7 @@ public class CloudShapedRecipe implements ShapedRecipe {
      * Returns {@code null} for invalid/empty descriptors.
      */
     @Nullable
-    static RecipeIngredient descriptorToIngredient(ItemDescriptorWithCount descriptor) {
+    public static RecipeIngredient descriptorToIngredient(ItemDescriptorWithCount descriptor) {
         return switch (descriptor.getDescriptor()) {
             case DefaultDescriptor d -> new RecipeIngredient.Exact(Identifier.parse(d.getItemId().getIdentifier()));
             case ItemTagDescriptor t -> new RecipeIngredient.Tag(Identifier.parse(t.getItemTag()));
@@ -174,6 +174,18 @@ public class CloudShapedRecipe implements ShapedRecipe {
         return item != null ? item : ItemStack.EMPTY;
     }
 
+    /**
+     * Returns the descriptor for a place in the pattern.
+     *
+     * @param x the column in the pattern
+     * @param y the row in the pattern
+     * @return the descriptor, or null when the place is empty or the recipe has no descriptors
+     */
+    public @Nullable ItemDescriptorWithCount getIngredientDescriptor(int x, int y) {
+        char c = this.shape[y].charAt(x);
+        return c == ' ' ? null : this.ingredientDescriptors.get(c);
+    }
+
     @Override
     public RecipeIngredient getIngredientChoice(int x, int y) {
         char c = this.shape[y].charAt(x);
@@ -230,17 +242,8 @@ public class CloudShapedRecipe implements ShapedRecipe {
     }
 
     public boolean matchItems(ItemStack[][] input, ItemStack[][] output) {
-        if (!matchInputMap(Utils.clone2dArray(input))) {
-
-            ItemStack[][] reverse = Utils.clone2dArray(input);
-
-            for (int y = 0; y < reverse.length; y++) {
-                reverse[y] = Utils.reverseArray(reverse[y], false);
-            }
-
-            if (!matchInputMap(reverse)) {
-                return false;
-            }
+        if (!this.matchesInput(input)) {
+            return false;
         }
 
         List<ItemStack> haveItems = new ArrayList<>();
@@ -268,11 +271,39 @@ public class CloudShapedRecipe implements ShapedRecipe {
         return haveItems.isEmpty() && needItems.isEmpty();
     }
 
+    /**
+     * Returns whether a grid trimmed to its items holds this recipe's pattern, as it is or
+     * mirrored.
+     *
+     * @param input the rows of the grid, with empty stacks where nothing lies
+     * @return whether the grid matches
+     */
+    public boolean matchesInput(ItemStack[][] input) {
+        if (matchInputMap(Utils.clone2dArray(input))) {
+            return true;
+        }
+
+        ItemStack[][] reverse = Utils.clone2dArray(input);
+        for (int y = 0; y < reverse.length; y++) {
+            reverse[y] = Utils.reverseArray(reverse[y], false);
+        }
+
+        return matchInputMap(reverse);
+    }
+
     private boolean matchInputMap(ItemStack[][] input) {
         Map<Integer, Map<Integer, ItemStack>> map = this.getIngredientMap();
 
         for (int y = 0, y2 = this.getHeight(); y < y2; ++y) {
+            if (y >= input.length) {
+                return false;
+            }
+
             for (int x = 0, x2 = this.getWidth(); x < x2; ++x) {
+                if (x >= input[y].length) {
+                    return false;
+                }
+
                 ItemStack given = input[y][x];
                 ItemStack required = map.get(y).get(x);
 
@@ -280,7 +311,7 @@ public class CloudShapedRecipe implements ShapedRecipe {
                     return false;
                 }
 
-                input[y][x] = null;
+                input[y][x] = ItemStack.EMPTY;
             }
         }
 

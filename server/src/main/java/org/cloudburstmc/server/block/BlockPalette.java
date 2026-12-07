@@ -7,12 +7,14 @@ import lombok.RequiredArgsConstructor;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockType;
+import org.cloudburstmc.api.block.trait.BlockTrait;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.blockstateupdater.BlockStateUpdaters;
 import org.cloudburstmc.nbt.*;
 import org.cloudburstmc.protocol.bedrock.data.definitions.BlockDefinition;
 import org.cloudburstmc.protocol.common.DefinitionRegistry;
 import org.cloudburstmc.server.block.serializer.BlockSerializer;
+import org.cloudburstmc.server.block.trait.BlockTraitSerializers;
 import org.cloudburstmc.server.block.util.BlockStateHash;
 import org.cloudburstmc.server.registry.RegistryUtils;
 import org.cloudburstmc.server.registry.VanillaRegistryDiagnostics;
@@ -24,6 +26,8 @@ import java.util.stream.Collectors;
 
 /**
  * Resolves registered states to their named serialization, geometry and Bedrock definitions.
+ * States that differ only in server-only traits share the serialization and definition of the
+ * state that keeps those traits at their default values.
  */
 @NoArgsConstructor
 public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
@@ -34,6 +38,7 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
     private final Map<NbtMap, BlockState> statesByTag = new LinkedHashMap<>();
     private final Map<BlockState, NbtMap> tagsByState = new IdentityHashMap<>();
     private final Map<BlockState, Identifier> identifiersByState = new IdentityHashMap<>();
+    private final Map<BlockState, BlockState> canonicalStates = new IdentityHashMap<>();
     private final Map<BlockType, Set<Identifier>> identifiersByType = new IdentityHashMap<>();
 
     private final Int2ReferenceMap<CloudBlockDefinition> runtimeDefinitions = new Int2ReferenceOpenHashMap<>();
@@ -57,7 +62,14 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
 
         List<SerializedRegistration> registrations = new ArrayList<>(type.getStates().size());
         Set<NbtMap> serializedStates = new HashSet<>();
+        List<BlockState> variants = new ArrayList<>();
         for (BlockState state : type.getStates()) {
+            BlockState canonical = canonical(state);
+            if (canonical != state) {
+                variants.add(state);
+                continue;
+            }
+
             NbtMap tag = serialize(state, serializer);
             Identifier identifier = Identifier.parse(tag.getString("name"));
             NbtMap key = stateKey(tag);
@@ -84,7 +96,15 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
             this.statesByTag.put(registration.key(), state);
             this.tagsByState.put(state, registration.tag());
             this.identifiersByState.put(state, identifier);
+            this.canonicalStates.put(state, state);
             identifiers.add(identifier);
+        }
+
+        for (BlockState variant : variants) {
+            BlockState canonical = canonical(variant);
+            this.tagsByState.put(variant, this.tagsByState.get(canonical));
+            this.identifiersByState.put(variant, this.identifiersByState.get(canonical));
+            this.canonicalStates.put(variant, canonical);
         }
 
         this.identifiersByType.put(type, Collections.unmodifiableSet(identifiers));
@@ -134,9 +154,17 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
                             + missingProperties.stream().limit(10).collect(Collectors.joining(", ")));
         }
 
+        Map<BlockState, BlockPropertyData.StateData> propertiesByState = new IdentityHashMap<>();
         for (RuntimeRegistration registration : registrations) {
-            bindProperties(registration.state(), registration.properties());
+            propertiesByState.put(registration.state(), registration.properties());
         }
+
+        this.canonicalStates.forEach((state, canonical) -> {
+            BlockPropertyData.StateData properties = propertiesByState.get(canonical);
+            if (properties != null) {
+                bindProperties(state, properties);
+            }
+        });
 
         for (RuntimeRegistration registration : registrations) {
             this.registerRuntimeDefinition(registration);
@@ -208,6 +236,20 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
         return state == null ? null : this.stateDefinitions.get(state);
     }
 
+    /**
+     * Returns the state that is serialized and sent in place of the given state.
+     *
+     * @param state a registered state
+     * @return the state with every server-only trait at its default value
+     */
+    public BlockState getCanonicalState(BlockState state) {
+        BlockState canonical = this.canonicalStates.get(state);
+        if (canonical == null) {
+            throw new IllegalArgumentException("Unregistered block state: " + state);
+        }
+        return canonical;
+    }
+
     @Override
     public boolean isRegistered(BlockDefinition definition) {
         return definition instanceof CloudBlockDefinition cloudDefinition && this.runtimeDefinitions.get(cloudDefinition.getRuntimeId()) == cloudDefinition;
@@ -218,7 +260,7 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
     }
 
     public CloudBlockDefinition getDefinition(BlockState state) {
-        CloudBlockDefinition definition = this.stateDefinitions.get(state);
+        CloudBlockDefinition definition = this.stateDefinitions.get(this.canonicalStates.getOrDefault(state, state));
         if (definition == null) {
             throw new IllegalArgumentException("Block state has no runtime definition: " + state);
         }
@@ -226,7 +268,7 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
     }
 
     public @Nullable BlockGeometryData getGeometry(BlockState state) {
-        return this.geometryByState.get(state);
+        return this.geometryByState.get(this.canonicalStates.getOrDefault(state, state));
     }
 
     public NbtMap getSerialized(BlockState state) {
@@ -281,6 +323,21 @@ public class BlockPalette implements DefinitionRegistry<BlockDefinition> {
 
         BlockStateUpdaters.serializeCommon(builder, name);
         return builder.build();
+    }
+
+    private static BlockState canonical(BlockState state) {
+        BlockState canonical = state;
+        BlockState defaults = state.getType().getDefaultState();
+        for (BlockTrait<?> trait : state.getTraits().keySet()) {
+            if (BlockTraitSerializers.isServerOnly(trait)) {
+                canonical = withDefault(canonical, defaults, trait);
+            }
+        }
+        return canonical;
+    }
+
+    private static <T extends Comparable<T>> BlockState withDefault(BlockState state, BlockState defaults, BlockTrait<T> trait) {
+        return state.withTrait(trait, trait.getValueClass().cast(defaults.getTraits().get(trait)));
     }
 
     private static NbtMap stateKey(NbtMap tag) {

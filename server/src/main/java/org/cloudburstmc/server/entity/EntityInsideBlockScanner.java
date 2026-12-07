@@ -34,7 +34,10 @@ public class EntityInsideBlockScanner {
     }
 
     public static void scan(CloudEntity entity) {
-        List<EntityMovementSegment> movements = entity.drainMovementSegments();
+        scan(entity, entity.drainMovementSegments());
+    }
+
+    public static void scan(CloudEntity entity, List<EntityMovementSegment> movements) {
         if (entity.noPhysics || !canScan(entity)) {
             return;
         }

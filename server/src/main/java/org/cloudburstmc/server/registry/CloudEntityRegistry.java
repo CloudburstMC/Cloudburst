@@ -336,7 +336,9 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
 
     @Override
     public synchronized void close() throws RegistryException {
-        checkClosed();
+        if (this.closed) {
+            return;
+        }
 
         // Bake registry providers
         this.dataMap.values().forEach(entityData -> entityData.serviceProvider().bake());

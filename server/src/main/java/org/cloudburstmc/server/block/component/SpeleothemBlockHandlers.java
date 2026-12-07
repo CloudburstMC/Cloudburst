@@ -24,12 +24,7 @@ import org.cloudburstmc.server.entity.projectile.EntityThrownTrident;
 import org.cloudburstmc.server.level.CloudLevel;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.random.RandomGenerator;
 
-/**
- * Common placement, shape updates, falling and natural growth for speleothems.
- */
 @UtilityClass
 public class SpeleothemBlockHandlers {
 
@@ -52,23 +47,20 @@ public class SpeleothemBlockHandlers {
 
     public static final ComplexBlockHandler START_FALLING = SpeleothemBlockHandlers::fall;
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
-        boolean hanging = hanging(block.getState());
-        if (neighbor.getX() != block.getX() || neighbor.getZ() != block.getZ() || hanging && block.getLevel().isUpdateScheduled(block.getPosition())) {
-            return;
-        }
-
-        if (neighbor.getY() == block.getY() + (hanging ? 1 : -1) && !CAN_SURVIVE.execute(block)) {
-            block.getLevel().scheduleUpdate(block.getPosition(), hanging ? 2 : 1);
-            return;
-        }
-
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) -> {
         BlockState state = block.getState();
-        BlockState updated = state.withTrait(BlockTraits.DRIPSTONE_THICKNESS,
-                thickness(block, state.getType(), hanging, state.ensureTrait(BlockTraits.DRIPSTONE_THICKNESS) == DripstoneThickness.MERGE));
-        if (updated != state) {
-            block.set(updated, false, true);
+        boolean hanging = hanging(state);
+        if (direction.getAxis().isHorizontal() || hanging && block.getLevel().isUpdateScheduled(block.getPosition(), block.getState().getType())) {
+            return state;
         }
+
+        if (direction == (hanging ? Direction.UP : Direction.DOWN) && !CAN_SURVIVE.execute(block)) {
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), hanging ? 2 : 1);
+            return state;
+        }
+
+        return state.withTrait(BlockTraits.DRIPSTONE_THICKNESS,
+                thickness(block, state.getType(), hanging, state.ensureTrait(BlockTraits.DRIPSTONE_THICKNESS) == DripstoneThickness.MERGE));
     };
 
     public static final TickBlockHandler ON_TICK = (block, random) -> {
@@ -115,8 +107,7 @@ public class SpeleothemBlockHandlers {
 
     public static TickBlockHandler naturalGrowth(BlockType supportType, int maxLength) {
         return (block, random) -> {
-            RandomGenerator source = random == null ? ThreadLocalRandom.current() : random;
-            if (source.nextFloat() >= GROWTH_CHANCE || !isWithDirection(block.getState(), true)) {
+            if (random.nextFloat() >= GROWTH_CHANCE || !isWithDirection(block.getState(), true)) {
                 return;
             }
 
@@ -130,7 +121,7 @@ public class SpeleothemBlockHandlers {
                 return;
             }
 
-            if (source.nextInt(2) == 0) {
+            if (random.nextInt(2) == 0) {
                 growStalagmiteBelow(tip, block.getState().getType());
             } else {
                 extend(tip, block.getState().getType(), true, true);

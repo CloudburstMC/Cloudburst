@@ -4,6 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.block.component.BlockRemovedHandler;
 import org.cloudburstmc.api.block.component.ComplexBlockHandler;
 import org.cloudburstmc.api.block.component.PickBlockHandler;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
@@ -22,16 +23,16 @@ public class FrostedIceBlockHandlers {
     private static final ThreadLocal<ArrayDeque<Removal>> REMOVALS = ThreadLocal.withInitial(ArrayDeque::new);
 
     public static final ComplexBlockHandler ON_ADDED = block ->
-            block.getLevel().scheduleUpdate(block.getPosition(), ThreadLocalRandom.current().nextInt(60, 121));
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), ThreadLocalRandom.current().nextInt(60, 121));
 
-    public static final ComplexBlockHandler ON_REMOVE = block ->
+    public static final BlockRemovedHandler ON_REMOVE = (block, movedByPiston) ->
             removed(block, ((CloudLevel) block.getLevel()).getDimension() == CloudLevel.DIMENSION_NETHER);
 
     public static final TickBlockHandler ON_TICK = (block, random) -> {
         CloudLevel level = (CloudLevel) block.getLevel();
         int brightness = level.getDimension() == CloudLevel.DIMENSION_THE_END
                 ? level.getBlockLightAt(block.getX(), block.getY(), block.getZ()) : level.getFullLight(block.getPosition());
-        tick(block, random == null ? ThreadLocalRandom.current() : random, brightness, level.getDimension() == CloudLevel.DIMENSION_NETHER);
+        tick(block, random, brightness, level.getDimension() == CloudLevel.DIMENSION_NETHER);
     };
 
     public static final PickBlockHandler GET_PICK_BLOCK = block -> ItemStack.EMPTY;
@@ -68,7 +69,7 @@ public class FrostedIceBlockHandlers {
                 Block neighbor = block.getLevel().getLoadedBlock(direction.relative(block.getPosition()));
                 if (neighbor != null && neighbor.getState().getType() == BlockTypes.FROSTED_ICE && !slightlyMelt(neighbor, waterEvaporates)
                         && neighbor.getLevel().getBlockState(neighbor.getPosition()).getType() == BlockTypes.FROSTED_ICE) {
-                    neighbor.getLevel().scheduleUpdate(neighbor.getPosition(), random.nextInt(20, 41));
+                    neighbor.getLevel().scheduleUpdate(neighbor.getPosition(), neighbor.getState().getType(), random.nextInt(20, 41));
                 }
             }
 
@@ -76,7 +77,7 @@ public class FrostedIceBlockHandlers {
         }
 
         if (block.getLevel().getBlockState(block.getPosition()).getType() == BlockTypes.FROSTED_ICE) {
-            block.getLevel().scheduleUpdate(block.getPosition(), random.nextInt(20, 41));
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), random.nextInt(20, 41));
         }
     }
 

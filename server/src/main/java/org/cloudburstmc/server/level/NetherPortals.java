@@ -8,6 +8,7 @@ import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.hostile.ZombifiedPiglin;
 import org.cloudburstmc.api.event.entity.TeleportCause;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Difficulty;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.gamerule.GameRules;
@@ -264,9 +265,9 @@ public class NetherPortals {
             for (int p = -1; p <= 1; p++) {
                 int bx = x + dx * i + px * p;
                 int bz = z + dz * i + pz * p;
-                level.setBlockState(bx, y - 1, bz, obsidian, false, true);
+                level.setBlockState(bx, y - 1, bz, obsidian);
                 for (int j = 0; j < NEW_PORTAL_HEIGHT; j++) {
-                    level.setBlockState(bx, y + j, bz, air, false, true);
+                    level.setBlockState(bx, y + j, bz, air);
                 }
             }
         }
@@ -275,13 +276,13 @@ public class NetherPortals {
             for (int j = -1; j <= NEW_PORTAL_HEIGHT; j++) {
                 boolean isFrame = i == -1 || i == NEW_PORTAL_WIDTH || j == -1 || j == NEW_PORTAL_HEIGHT;
                 if (!isFrame) continue;
-                level.setBlockState(x + dx * i, y + j, z + dz * i, obsidian, false, true);
+                level.setBlockState(x + dx * i, y + j, z + dz * i, obsidian);
             }
         }
 
         for (int i = 0; i < NEW_PORTAL_WIDTH; i++) {
             for (int j = 0; j < NEW_PORTAL_HEIGHT; j++) {
-                level.setBlockState(x + dx * i, y + j, z + dz * i, portalState, false, false);
+                level.setBlockState(x + dx * i, y + j, z + dz * i, BlockLayer.PRIMARY, portalState, BlockUpdateFlags.KNOWN_SHAPE);
             }
         }
     }

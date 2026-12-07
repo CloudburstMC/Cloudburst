@@ -6,6 +6,7 @@ import org.cloudburstmc.api.block.component.BlockDestroyHandler;
 import org.cloudburstmc.api.block.component.CollisionShapeHandler;
 import org.cloudburstmc.api.block.component.EntityInsideBlockHandler;
 import org.cloudburstmc.api.block.component.VoxelShapeBlockHandler;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.server.block.util.EndPortalFrame;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.level.CloudLevel;
@@ -31,6 +32,6 @@ public class EndPortalBlockHandlers {
             frame.clear(level);
         }
 
-        block.set(BlockTypes.AIR.getDefaultState(), true, true);
+        block.set(BlockTypes.AIR.getDefaultState(), BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);
     };
 }

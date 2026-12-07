@@ -1,11 +1,11 @@
 package org.cloudburstmc.server.blockentity;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
+import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.ShulkerBox;
 import org.cloudburstmc.api.blockentity.ShulkerBoxAnimationState;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.entity.PushReaction;
 import org.cloudburstmc.api.inventory.ItemContainer;
 import org.cloudburstmc.api.inventory.view.BlockStorageView;
 import org.cloudburstmc.api.inventory.view.SlotGroup;
@@ -15,23 +15,24 @@ import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemStackBuilder;
 import org.cloudburstmc.api.item.data.ShulkerBoxContents;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.MovementType;
+import org.cloudburstmc.api.util.PushReaction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.packet.BlockEventPacket;
 import org.cloudburstmc.server.block.util.ShulkerBoxGeometry;
 import org.cloudburstmc.server.blockentity.data.CloudShulkerBoxData;
-import org.cloudburstmc.server.container.CloudContainer;
 import org.cloudburstmc.server.container.ContainerListener;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.item.ShulkerBoxItems;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -58,7 +59,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
         CloudShulkerBoxData state = new CloudShulkerBoxData();
         super(type, chunk, position, state);
         this.persistenceState = state;
-        this.data().setItems(new BoxStorage((CloudChunk) chunk));
+        this.data().setItems(this.bind(new BoxStorage()));
     }
 
     @Override
@@ -132,8 +133,8 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
     }
 
     @Override
-    public boolean blocksInsertionFrom(int slot, Direction side, ItemStack item) {
-        return !ShulkerBoxItems.accepts(item);
+    public boolean canPlaceItem(int slot, ItemStack item, @Nullable Direction face) {
+        return ShulkerBoxItems.accepts(item);
     }
 
     @Override
@@ -208,7 +209,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
         switch (this.animationState) {
             case OPENING -> {
                 if (this.lidTick == 0) {
-                    this.getLevel().updateAround(this.getPosition());
+                    this.doNeighborUpdates();
                 }
 
                 this.advanceLid(1);
@@ -218,18 +219,18 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
 
                 if (this.lidTick == LID_TRAVEL_TICKS) {
                     this.animationState = ShulkerBoxAnimationState.OPEN;
-                    this.getLevel().updateAround(this.getPosition());
+                    this.doNeighborUpdates();
                 }
             }
             case CLOSING -> {
                 if (this.lidTick == LID_TRAVEL_TICKS) {
-                    this.getLevel().updateAround(this.getPosition());
+                    this.doNeighborUpdates();
                 }
 
                 this.advanceLid(-1);
                 if (this.lidTick == 0) {
                     this.animationState = ShulkerBoxAnimationState.CLOSED;
-                    this.getLevel().updateAround(this.getPosition());
+                    this.doNeighborUpdates();
                 }
             }
             case CLOSED, OPEN -> {
@@ -237,6 +238,12 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
         }
 
         return this.animationState != ShulkerBoxAnimationState.CLOSED;
+    }
+
+    private void doNeighborUpdates() {
+        BlockState state = this.getBlockState();
+        this.getLevel().updateNeighbourShapes(this.getPosition(), state, BlockUpdateFlags.DEFAULT);
+        this.getLevel().updateNeighborsAt(this.getPosition(), state.getType());
     }
 
     private void advanceLid(int step) {
@@ -251,7 +258,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
         BoundingBox box = ShulkerBoxGeometry.sweptLid(this.getPosition(), this.data().getFacing(), previousExtension, extension);
         float distance = extension - previousExtension + 0.01f;
         for (Entity entity : this.getLevel().getNearbyEntities(box)) {
-            if (entity.getPushReaction() != PushReaction.IGNORE && entity instanceof CloudEntity cloudEntity) {
+            if (entity.getPushReaction() != PushReaction.IGNORE_ENTITY && entity instanceof CloudEntity cloudEntity) {
                 cloudEntity.move(MovementType.SHULKER_BOX,
                         distance * this.data().getFacing().getStepX(),
                         distance * this.data().getFacing().getStepY(),
@@ -291,12 +298,10 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
         return true;
     }
 
-    private static class BoxStorage extends CloudContainer {
-        private final CloudChunk chunk;
+    private static class BoxStorage extends BlockEntityStorage {
 
-        private BoxStorage(CloudChunk chunk) {
+        private BoxStorage() {
             super(ShulkerBoxContents.SLOT_COUNT);
-            this.chunk = chunk;
         }
 
         @Override
@@ -305,12 +310,6 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
                 throw new IllegalArgumentException("Shulker boxes cannot be stored in shulker boxes");
             }
             super.setItem(slot, item);
-        }
-
-        @Override
-        protected void onSlotChange(int slot, ItemStack previous) {
-            this.chunk.markDirty();
-            super.onSlotChange(slot, previous);
         }
     }
 }

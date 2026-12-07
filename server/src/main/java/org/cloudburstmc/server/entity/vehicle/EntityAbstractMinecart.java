@@ -1,11 +1,9 @@
 package org.cloudburstmc.server.entity.vehicle;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.block.*;
-import org.cloudburstmc.api.block.trait.BlockTrait;
+import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockTraits;
+import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.damage.DamageTypeTags;
@@ -19,45 +17,48 @@ import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.player.Player;
+import org.cloudburstmc.api.util.BoundingBox;
+import org.cloudburstmc.api.util.MovementType;
 import org.cloudburstmc.api.util.data.MinecartType;
 import org.cloudburstmc.api.util.data.RailDirection;
 import org.cloudburstmc.math.GenericMath;
 import org.cloudburstmc.math.vector.Vector2f;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.block.BlockStateCodec;
 import org.cloudburstmc.server.block.CloudBlockDefinition;
-import org.cloudburstmc.server.block.util.BlockSupport;
 import org.cloudburstmc.server.block.util.RailConnector;
 import org.cloudburstmc.server.entity.CloudEntity;
-import org.cloudburstmc.server.entity.CloudHumanEntity;
-import org.cloudburstmc.server.entity.CloudLivingEntity;
+import org.cloudburstmc.server.entity.EntityInsideBlockScanner;
+import org.cloudburstmc.server.entity.EntityMovementSegment;
 import org.cloudburstmc.server.entity.data.CloudAbstractMinecartData;
+import org.cloudburstmc.server.entity.passive.EntityIronGolem;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
-import org.cloudburstmc.server.math.MathHelper;
 
 import java.util.HashSet;
-import java.util.Map;
-import java.util.Objects;
+import java.util.List;
 import java.util.Set;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.*;
 
-@Log4j2
 public abstract class EntityAbstractMinecart extends EntityVehicle implements Minecart {
 
     private static final int DEFAULT_DISPLAY_OFFSET = 6;
     private static final double RIDER_START_IMPULSE = 0.001;
     private static final double RIDER_START_SPEED_SQUARED = 0.01;
+    private static final double GRAVITY = 0.04;
+    private static final double GRAVITY_IN_WATER = 0.005;
+    private static final double SLOPE_SLIDE_SPEED = 0.0078125;
+    private static final double MAX_SPEED = 0.4;
+    private static final double MAX_SPEED_IN_WATER = 0.2;
+    private static final double RAIL_HEIGHT = 0.0625;
+    private static final double POWERED_RAIL_BOOST = 0.06;
+    private static final double POWERED_RAIL_START_SPEED = 0.02;
+    private static final double MIN_PUSH_DISTANCE_SQUARED = 1.0E-4F;
 
-    @Setter
-    @Getter
-    private boolean slowWhenEmpty = true;
-    private Vector3f derailed = Vector3f.from(0.5, 0.5, 0.5);
-    private Vector3f flying = Vector3f.from(0.95, 0.95, 0.95);
-    private float maxSpeed = 0.4f;
     private boolean wasOnRail = false;
     private boolean flipped = false;
     private Vector2f riderInput = Vector2f.ZERO;
@@ -164,35 +165,6 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
         return 0.1F;
     }
 
-    public double getMaxSpeed() {
-        return maxSpeed;
-    }
-
-    public void setMaxSpeed(float speed) {
-        if (!Float.isFinite(speed) || speed < 0f) {
-            throw new IllegalArgumentException("Maximum speed must be finite and non-negative");
-        }
-        this.maxSpeed = speed;
-    }
-
-    public Vector3f getDerailedVelocityMod() {
-        return derailed;
-    }
-
-    public void setDerailedVelocityMod(Vector3f derailed) {
-        Objects.requireNonNull(derailed, "Derailed velocity modifiers cannot be null");
-        this.derailed = derailed;
-    }
-
-    public Vector3f getFlyingVelocityMod() {
-        return flying;
-    }
-
-    public void setFlyingVelocityMod(Vector3f flying) {
-        Objects.requireNonNull(flying, "Flying velocity modifiers cannot be null");
-        this.flying = flying;
-    }
-
     @Override
     public int getDisplayOffset() {
         return this.data.require(DISPLAY_OFFSET);
@@ -234,6 +206,11 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
     }
 
     @Override
+    public boolean isPushable() {
+        return true;
+    }
+
+    @Override
     protected boolean tickEntity(int currentTick, int elapsedTicks) {
         if (this.isClosed()) {
             return false;
@@ -249,302 +226,299 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
             return this.deadTicks < 10;
         }
 
-        if (isAlive()) {
-            this.entityBaseTick(elapsedTicks);
-            if (this.isClosed() || !this.isAlive()) {
-                return false;
-            }
-
-            if (getHealth() < 20) {
-                setHealth(getHealth() + 1);
-            }
-
-            Location from = this.getLocation();
-            this.lastPosition = this.position;
-            this.motion = this.motion.sub(0, 0.04, 0);
-            int dx = this.position.getFloorX();
-            int dy = this.position.getFloorY();
-            int dz = this.position.getFloorZ();
-
-            // Check one block below in case the rail is flush with the floor.
-            if (RailConnector.isRail(this.getLevel().getBlockState(dx, dy - 1, dz))) {
-                --dy;
-            }
-
-            Block block = this.getLevel().getBlock(dx, dy, dz);
-            BlockState state = block.getState();
-
-            if (RailConnector.isRail(state)) {
-                processMovement(dx, dy, dz, block);
-                if (state.getType() == BlockTypes.ACTIVATOR_RAIL) {
-                    activate(dx, dy, dz, state.ensureTrait(BlockTraits.IS_POWERED));
-                }
-            } else {
-                setFalling();
-            }
-
-            boolean nowOnRail = isOnRail();
-            if (nowOnRail != wasOnRail) {
-                // The seat offset differs on and off rail, so push it to all passengers
-                // whenever the cart crosses that boundary.
-                for (Entity linked : this.getPassengers()) {
-                    ((CloudEntity) linked).setSeatOffset(this.getMountedOffset(linked));
-                    updatePassengerPosition(linked);
-                }
-                wasOnRail = nowOnRail;
-            }
-
-            checkBlockCollision();
-
-            // Update yaw to face the direction of travel.
-            pitch = 0;
-            float diffX = this.lastPosition.getX() - this.getX();
-            float diffZ = this.lastPosition.getZ() - this.getZ();
-            float yawToChange = yaw;
-            if (diffX * diffX + diffZ * diffZ > 0.001D) {
-                yawToChange = (float) (Math.atan2(diffZ, diffX) * 180 / Math.PI);
-            }
-
-            // Wrap the yaw difference into a signed range so we can detect a near-180 degree
-            // reversal. When the cart crosses that boundary, flip orientation instead of
-            // spinning 360 degrees.
-            double rotDiff = ((yawToChange - this.yaw) % 360.0 + 540.0) % 360.0 - 180.0;
-            if (rotDiff < -170.0 || rotDiff >= 170.0) {
-                yawToChange += 180.0f;
-                flipped = !flipped;
-            }
-
-            setRotation(yawToChange % 360.0f, 0);
-
-            this.updatePassengers();
-            this.updateMovement();
-            this.flushEntityData();
-
-            Location to = this.getLocation();
-
-            this.getServer().getEventManager().fire(new VehicleUpdateEvent(this));
-
-            if (!from.equals(to)) {
-                this.getServer().getEventManager().fire(new VehicleMoveEvent(this, from, to));
-            }
-
-            // Push nearby entities and let them push back.
-            for (Entity entity : this.getLevel().getNearbyEntities(this, boundingBox.inflate(0.2f, 0, 0.2f))) {
-                if (this.hasPassenger(entity)) {
-                    continue;
-                }
-
-                if (entity instanceof CloudEntity target) {
-                    target.onEntityCollision(this);
-                }
-                onEntityCollision(entity);
-            }
-
-            for (Entity linked : this.getPassengers()) {
-                if (!linked.isAlive()) {
-                    ((CloudEntity) linked).dismount(this, false);
-                }
-            }
-
-            return true;
+        this.entityBaseTick(elapsedTicks);
+        if (this.isClosed() || !this.isAlive()) {
+            return false;
         }
 
-        return false;
+        if (getHealth() < 20) {
+            setHealth(getHealth() + 1);
+        }
+
+        Location from = this.getLocation();
+        Vector3f previous = this.position;
+        float previousYaw = this.yaw;
+        this.motion = this.motion.sub(0, (float) (this.isTouchingWater() ? GRAVITY_IN_WATER : GRAVITY), 0);
+        Vector3i railPosition = this.getCurrentBlockPosOrRailBelow();
+        BlockState state = this.level.getBlockState(railPosition);
+        if (RailConnector.isRail(state)) {
+            this.moveAlongTrack(railPosition, state);
+            if (state.getType() == BlockTypes.ACTIVATOR_RAIL) {
+                this.activate(railPosition.getX(), railPosition.getY(), railPosition.getZ(), state.ensureTrait(BlockTraits.IS_POWERED));
+            }
+        } else {
+            this.comeOffTrack();
+        }
+
+        if (this.isClosed()) {
+            return false;
+        }
+
+        this.applyEffectsFromPosition();
+        boolean nowOnRail = isOnRail();
+        if (nowOnRail != wasOnRail) {
+            // The seat offset differs on and off rail, so push it to all passengers
+            // whenever the cart crosses that boundary.
+            for (Entity linked : this.getPassengers()) {
+                ((CloudEntity) linked).setSeatOffset(this.getMountedOffset(linked));
+                updatePassengerPosition(linked);
+            }
+            wasOnRail = nowOnRail;
+        }
+
+        float yaw = previousYaw;
+        double diffX = previous.getX() - this.getX();
+        double diffZ = previous.getZ() - this.getZ();
+        if (diffX * diffX + diffZ * diffZ > 0.001) {
+            yaw = (float) (Math.atan2(diffZ, diffX) * 180.0 / Math.PI);
+            if (this.flipped) {
+                yaw += 180.0F;
+            }
+        }
+
+        double turn = wrapDegrees(yaw - previousYaw);
+        if (turn < -170.0 || turn >= 170.0) {
+            yaw += 180.0F;
+            this.flipped = !this.flipped;
+        }
+
+        setRotation(yaw % 360.0F, 0);
+        this.pushAndPickupEntities();
+
+        this.updatePassengers();
+        this.updateMovement();
+        this.flushEntityData();
+
+        Location to = this.getLocation();
+
+        this.getServer().getEventManager().fire(new VehicleUpdateEvent(this));
+
+        if (!from.equals(to)) {
+            this.getServer().getEventManager().fire(new VehicleMoveEvent(this, from, to));
+        }
+
+        for (Entity linked : this.getPassengers()) {
+            if (!linked.isAlive()) {
+                ((CloudEntity) linked).dismount(this, false);
+            }
+        }
+
+        return true;
     }
 
-    private void processMovement(int dx, int dy, int dz, Block block) {
+    @Override
+    protected void checkBlockCollision() {
+    }
+
+    @Override
+    public void move(MovementType type, float dx, float dy, float dz) {
+        super.move(type, dx, dy, dz);
+        if (!this.isClosed()) {
+            this.applyEffectsFromPosition();
+        }
+    }
+
+    private void applyEffectsFromPosition() {
+        this.drainMovementSegments();
+        EntityInsideBlockScanner.scan(this, List.of(new EntityMovementSegment(this.boundingBox, this.boundingBox)));
+    }
+
+    private Vector3i getCurrentBlockPosOrRailBelow() {
+        int x = GenericMath.floor(this.getX());
+        int y = GenericMath.floor(this.getY());
+        int z = GenericMath.floor(this.getZ());
+        if (RailConnector.isRail(this.level.getBlockState(x, y - 1, z))) {
+            y--;
+        }
+
+        return Vector3i.from(x, y, z);
+    }
+
+    private double getMaxSpeed(boolean inWater) {
+        return inWater ? MAX_SPEED_IN_WATER : MAX_SPEED;
+    }
+
+    private void moveAlongTrack(Vector3i pos, BlockState state) {
         this.resetFallDistance();
-
-        BlockState state = block.getState();
-        Map<BlockTrait<?>, Comparable<?>> traits = state.getTraits();
-
-        RailDirection railDirection;
-        if (traits.containsKey(BlockTraits.RAIL_DIRECTION)) {
-            railDirection = state.ensureTrait(BlockTraits.RAIL_DIRECTION);
-        } else if (traits.containsKey(BlockTraits.SIMPLE_RAIL_DIRECTION)) {
-            railDirection = state.ensureTrait(BlockTraits.SIMPLE_RAIL_DIRECTION);
-        } else {
-            return;
-        }
-
-        // A powered rail that is not currently powered acts as a brake.
-        boolean isPoweredRail = state.getType() == BlockTypes.GOLDEN_RAIL;
-        boolean isPowered = isPoweredRail && state.ensureTrait(BlockTraits.IS_POWERED);
-        boolean isSlowed = isPoweredRail && !isPowered;
-
-        // Record the Y position on the rail before moving so we can compute
-        // the hill speed adjustment after the cart has advanced.
-        Vector3f oldRailPos = this.projectOntoRail(this.getPosition());
-
         double x = this.getX();
+        double y = this.getY();
         double z = this.getZ();
-        // Ascending rails raise the target Y by one relative to the block Y.
-        int y = dy;
+        double[] oldRailPosition = this.railPosition(x, y, z);
+        y = pos.getY();
+        boolean powerTrack = false;
+        boolean haltTrack = false;
+        if (state.getType() == BlockTypes.GOLDEN_RAIL) {
+            powerTrack = state.ensureTrait(BlockTraits.IS_POWERED);
+            haltTrack = !powerTrack;
+        }
 
-        // The track constrains vertical motion on rail, so gravity does not accumulate.
+        boolean inWater = this.isTouchingWater();
+        double slideSpeed = inWater ? SLOPE_SLIDE_SPEED * 0.2 : SLOPE_SLIDE_SPEED;
         double motionX = this.motion.getX();
+        double motionY = this.motion.getY();
         double motionZ = this.motion.getZ();
-
-        // Each ascending rail direction applies a small opposing force to simulate the climb.
-        switch (railDirection) {
-            case ASCENDING_EAST:
-                motionX -= 0.0078125f;
+        RailDirection shape = RailConnector.getDirection(state);
+        switch (shape) {
+            case ASCENDING_EAST -> {
+                motionX -= slideSpeed;
                 y++;
-                break;
-            case ASCENDING_WEST:
-                motionX += 0.0078125f;
+            }
+            case ASCENDING_WEST -> {
+                motionX += slideSpeed;
                 y++;
-                break;
-            case ASCENDING_NORTH:
-                motionZ += 0.0078125f;
+            }
+            case ASCENDING_NORTH -> {
+                motionZ += slideSpeed;
                 y++;
-                break;
-            case ASCENDING_SOUTH:
-                motionZ -= 0.0078125f;
+            }
+            case ASCENDING_SOUTH -> {
+                motionZ -= slideSpeed;
                 y++;
-                break;
-            default:
-                break;
+            }
+            default -> {
+            }
         }
 
-        // Direction vectors along the two ends of the rail segment.
-        int[][] exits = railEndpoints(railDirection);
-        double exitDX = exits[1][0] - exits[0][0];
-        double exitDZ = exits[1][2] - exits[0][2];
-        double segLen = Math.sqrt(exitDX * exitDX + exitDZ * exitDZ);
-
-        // Flip direction so the cart always moves in the same sense as its velocity.
-        if (motionX * exitDX + motionZ * exitDZ < 0) {
-            exitDX = -exitDX;
-            exitDZ = -exitDZ;
+        int[][] exits = railEndpoints(shape);
+        double exitX = exits[1][0] - exits[0][0];
+        double exitZ = exits[1][2] - exits[0][2];
+        double length = Math.sqrt(exitX * exitX + exitZ * exitZ);
+        if (motionX * exitX + motionZ * exitZ < 0.0) {
+            exitX = -exitX;
+            exitZ = -exitZ;
         }
 
-        // Project speed onto the rail axis (cap at 2 m/t).
         double speed = Math.min(2.0, Math.sqrt(motionX * motionX + motionZ * motionZ));
-        motionX = speed * exitDX / segLen;
-        motionZ = speed * exitDZ / segLen;
+        motionX = speed * exitX / length;
+        motionZ = speed * exitZ / length;
 
-        if (motionX * motionX + motionZ * motionZ < RIDER_START_SPEED_SQUARED) {
+        if (this.getFirstPassenger() instanceof Player && motionX * motionX + motionZ * motionZ < RIDER_START_SPEED_SQUARED) {
             Vector3f impulse = this.getRiderStartImpulse();
             if (impulse.lengthSquared() > 0) {
                 motionX += impulse.getX();
                 motionZ += impulse.getZ();
-                isSlowed = false;
+                haltTrack = false;
             }
         }
 
-        // Unpowered powered-rail braking.
-        if (isSlowed) {
-            double hSpeed = Math.sqrt(motionX * motionX + motionZ * motionZ);
-            if (hSpeed < 0.03) {
+        if (haltTrack) {
+            if (Math.sqrt(motionX * motionX + motionZ * motionZ) < 0.03) {
                 motionX = 0;
+                motionY = 0;
                 motionZ = 0;
             } else {
                 motionX *= 0.5;
+                motionY = 0;
                 motionZ *= 0.5;
             }
         }
 
-        // Compute the parametric progress of the cart along the current rail segment
-        // and snap it to the rail center line.
-        double x0 = dx + 0.5 + exits[0][0] * 0.5;
-        double z0 = dz + 0.5 + exits[0][2] * 0.5;
-        double x1 = dx + 0.5 + exits[1][0] * 0.5;
-        double z1 = dz + 0.5 + exits[1][2] * 0.5;
-        double segX = x1 - x0;
-        double segZ = z1 - z0;
-
+        double x0 = pos.getX() + 0.5 + exits[0][0] * 0.5;
+        double z0 = pos.getZ() + 0.5 + exits[0][2] * 0.5;
+        double x1 = pos.getX() + 0.5 + exits[1][0] * 0.5;
+        double z1 = pos.getZ() + 0.5 + exits[1][2] * 0.5;
+        double segmentX = x1 - x0;
+        double segmentZ = z1 - z0;
         double progress;
-        if (segX == 0) {
-            progress = z - dz;
-        } else if (segZ == 0) {
-            progress = x - dx;
+        if (segmentX == 0.0) {
+            progress = z - pos.getZ();
+        } else if (segmentZ == 0.0) {
+            progress = x - pos.getX();
         } else {
-            progress = ((x - x0) * segX + (z - z0) * segZ) * 2;
+            progress = ((x - x0) * segmentX + (z - z0) * segmentZ) * 2.0;
         }
 
-        // Cart center snapped to the rail line.
-        double snapX = x0 + segX * progress;
-        double snapZ = z0 + segZ * progress;
-
-        // Scale velocity down when carrying a passenger.
+        this.setPosition(Vector3f.from(x0 + segmentX * progress, y, z0 + segmentZ * progress));
         double scale = this.getPassengers().isEmpty() ? 1.0 : 0.75;
-        double advX = GenericMath.clamp(scale * motionX, -getMaxSpeed(), getMaxSpeed());
-        double advZ = GenericMath.clamp(scale * motionZ, -getMaxSpeed(), getMaxSpeed());
-
-        this.setPosition(Vector3f.from(snapX, y, snapZ));
-        this.motion = Vector3f.from(motionX, 0, motionZ);
-        this.move((float) advX, 0, (float) advZ);
-        double posX = this.getX();
-        double posZ = this.getZ();
-        motionX = this.motion.getX();
-        motionZ = this.motion.getZ();
-
-        // On an ascending rail, shift Y by the ramp height once the cart has crossed
-        // into one of the raised ends of the segment.
-        if (exits[0][1] != 0 && MathHelper.floor(posX) - dx == exits[0][0] && MathHelper.floor(posZ) - dz == exits[0][2]) {
-            setPosition(Vector3f.from(posX, y + exits[0][1], posZ));
-        } else if (exits[1][1] != 0 && MathHelper.floor(posX) - dx == exits[1][0] && MathHelper.floor(posZ) - dz == exits[1][2]) {
-            setPosition(Vector3f.from(posX, y + exits[1][1], posZ));
+        double maxSpeed = this.getMaxSpeed(inWater);
+        this.motion = Vector3f.from(motionX, motionY, motionZ);
+        this.move(MovementType.SELF, (float) Math.clamp(scale * motionX, -maxSpeed, maxSpeed), 0,
+                (float) Math.clamp(scale * motionZ, -maxSpeed, maxSpeed));
+        if (this.isClosed()) {
+            return;
         }
 
-        // Natural drag applied after position is set.
-        float drag = (!this.getPassengers().isEmpty() || !slowWhenEmpty) ? 0.997f : 0.96f;
-        motionX *= drag;
-        motionZ *= drag;
-
-        // Water slows the cart further.
-        if (level.getBlock(dx, dy, dz).getLiquid().getType().isSameFamily(LiquidTypes.WATER)) {
-            motionX *= 0.95f;
-            motionZ *= 0.95f;
+        int floorX = GenericMath.floor(this.getX());
+        int floorZ = GenericMath.floor(this.getZ());
+        if (exits[0][1] != 0 && floorX - pos.getX() == exits[0][0] && floorZ - pos.getZ() == exits[0][2]) {
+            this.setPosition(this.position.add(0, exits[0][1], 0));
+        } else if (exits[1][1] != 0 && floorX - pos.getX() == exits[1][0] && floorZ - pos.getZ() == exits[1][2]) {
+            this.setPosition(this.position.add(0, exits[1][1], 0));
         }
 
-        // Adjust speed based on slope: downhill gains speed, uphill loses it.
-        Vector3f newRailPos = this.projectOntoRail(posX, y, posZ);
-        if (newRailPos != null && oldRailPos != null) {
-            double hillSpeed = ((double) oldRailPos.getY() - newRailPos.getY()) * 0.05;
-            double hSpeed = Math.sqrt(motionX * motionX + motionZ * motionZ);
-            if (hSpeed > 0) {
-                motionX = motionX / hSpeed * (hSpeed + hillSpeed);
-                motionZ = motionZ / hSpeed * (hSpeed + hillSpeed);
+        double slowdown = this.getPassengers().isEmpty() ? 0.96 : 0.997;
+        motionX = this.motion.getX() * slowdown;
+        motionY = 0;
+        motionZ = this.motion.getZ() * slowdown;
+        if (inWater) {
+            motionX *= 0.95F;
+            motionZ *= 0.95F;
+        }
+
+        double[] newRailPosition = this.railPosition(this.getX(), this.getY(), this.getZ());
+        if (newRailPosition != null && oldRailPosition != null) {
+            double hillSpeed = (oldRailPosition[1] - newRailPosition[1]) * 0.05;
+            double horizontal = Math.sqrt(motionX * motionX + motionZ * motionZ);
+            if (horizontal > 0.0) {
+                motionX *= (horizontal + hillSpeed) / horizontal;
+                motionZ *= (horizontal + hillSpeed) / horizontal;
             }
 
-            // Snap Y to the rail surface at the new position.
-            setPosition(Vector3f.from(posX, newRailPos.getY(), posZ));
+            this.setPosition(Vector3f.from(this.getX(), newRailPosition[1], this.getZ()));
         }
 
-        // If the cart has moved into a new block, realign the velocity direction
-        // to the offset between the old and new block centres.
-        int newFloorX = MathHelper.floor(posX);
-        int newFloorZ = MathHelper.floor(posZ);
-        if (newFloorX != dx || newFloorZ != dz) {
-            double hSpeed = Math.sqrt(motionX * motionX + motionZ * motionZ);
-            motionX = hSpeed * (newFloorX - dx);
-            motionZ = hSpeed * (newFloorZ - dz);
+        int newX = GenericMath.floor(this.getX());
+        int newZ = GenericMath.floor(this.getZ());
+        if (newX != pos.getX() || newZ != pos.getZ()) {
+            double horizontal = Math.sqrt(motionX * motionX + motionZ * motionZ);
+            motionX = horizontal * (newX - pos.getX());
+            motionZ = horizontal * (newZ - pos.getZ());
         }
 
-        // A powered rail accelerates the cart, or gives it a small starting push if it is stopped.
-        if (isPowered) {
-            double hSpeed = Math.sqrt(motionX * motionX + motionZ * motionZ);
-            if (hSpeed > 0.01) {
-                motionX += motionX / hSpeed * 0.06f;
-                motionZ += motionZ / hSpeed * 0.06f;
-            } else if (railDirection == RailDirection.EAST_WEST) {
-                if (isNormalBlock(level.getBlock(dx - 1, dy, dz))) motionX = 0.02f;
-                else if (isNormalBlock(level.getBlock(dx + 1, dy, dz))) motionX = -0.02f;
-            } else if (railDirection == RailDirection.NORTH_SOUTH) {
-                if (isNormalBlock(level.getBlock(dx, dy, dz - 1))) motionZ = 0.02f;
-                else if (isNormalBlock(level.getBlock(dx, dy, dz + 1))) motionZ = -0.02f;
+        if (powerTrack) {
+            double horizontal = Math.sqrt(motionX * motionX + motionZ * motionZ);
+            if (horizontal > 0.01) {
+                motionX += motionX / horizontal * POWERED_RAIL_BOOST;
+                motionZ += motionZ / horizontal * POWERED_RAIL_BOOST;
+            } else if (shape == RailDirection.EAST_WEST) {
+                if (this.isRedstoneConductor(pos.getX() - 1, pos.getY(), pos.getZ())) {
+                    motionX = POWERED_RAIL_START_SPEED;
+                } else if (this.isRedstoneConductor(pos.getX() + 1, pos.getY(), pos.getZ())) {
+                    motionX = -POWERED_RAIL_START_SPEED;
+                }
+            } else if (shape == RailDirection.NORTH_SOUTH) {
+                if (this.isRedstoneConductor(pos.getX(), pos.getY(), pos.getZ() - 1)) {
+                    motionZ = POWERED_RAIL_START_SPEED;
+                } else if (this.isRedstoneConductor(pos.getX(), pos.getY(), pos.getZ() + 1)) {
+                    motionZ = -POWERED_RAIL_START_SPEED;
+                }
             }
         }
 
-        this.motion = Vector3f.from(motionX, 0, motionZ);
+        this.motion = Vector3f.from(motionX, motionY, motionZ);
     }
 
-    /**
-     * Returns the two endpoint offsets for a rail direction as a 2x3 array.
-     * Each entry is an {dx, dy, dz} offset from the rail block center to one end of the segment.
-     */
+    private boolean isRedstoneConductor(int x, int y, int z) {
+        return this.level.isRedstoneConductor(this.level.getBlock(x, y, z));
+    }
+
+    private void comeOffTrack() {
+        double maxSpeed = this.getMaxSpeed(this.isTouchingWater());
+        this.motion = Vector3f.from(
+                Math.clamp(this.motion.getX(), -maxSpeed, maxSpeed),
+                this.motion.getY(),
+                Math.clamp(this.motion.getZ(), -maxSpeed, maxSpeed)
+        );
+        if (this.isOnGround()) {
+            this.motion = this.motion.mul(0.5f);
+        }
+
+        this.move(MovementType.SELF, this.motion);
+        if (!this.isOnGround()) {
+            this.motion = this.motion.mul(0.95f);
+        }
+    }
+
     private static int[][] railEndpoints(RailDirection direction) {
         return switch (direction) {
             case NORTH_SOUTH -> new int[][]{{0, 0, -1}, {0, 0, 1}};
@@ -560,14 +534,10 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
         };
     }
 
-    private Vector3f projectOntoRail(Vector3f position) {
-        return this.projectOntoRail(position.getX(), position.getY(), position.getZ());
-    }
-
-    private Vector3f projectOntoRail(double x, double y, double z) {
-        int railX = MathHelper.floor(x);
-        int railY = MathHelper.floor(y);
-        int railZ = MathHelper.floor(z);
+    private double @Nullable [] railPosition(double x, double y, double z) {
+        int railX = GenericMath.floor(x);
+        int railY = GenericMath.floor(y);
+        int railZ = GenericMath.floor(z);
         if (RailConnector.isRail(this.level.getBlockState(railX, railY - 1, railZ))) {
             --railY;
         }
@@ -577,55 +547,73 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
             return null;
         }
 
-        int[][] endpoints = railEndpoints(RailConnector.getDirection(railState));
-        double startX = railX + 0.5 + endpoints[0][0] * 0.5;
-        double startY = railY + 0.5 + endpoints[0][1] * 0.5;
-        double startZ = railZ + 0.5 + endpoints[0][2] * 0.5;
-        double endX = railX + 0.5 + endpoints[1][0] * 0.5;
-        double endY = railY + 0.5 + endpoints[1][1] * 0.5;
-        double endZ = railZ + 0.5 + endpoints[1][2] * 0.5;
+        int[][] exits = railEndpoints(RailConnector.getDirection(railState));
+        double startX = railX + 0.5 + exits[0][0] * 0.5;
+        double startY = railY + RAIL_HEIGHT + exits[0][1] * 0.5;
+        double startZ = railZ + 0.5 + exits[0][2] * 0.5;
+        double endX = railX + 0.5 + exits[1][0] * 0.5;
+        double endY = railY + RAIL_HEIGHT + exits[1][1] * 0.5;
+        double endZ = railZ + 0.5 + exits[1][2] * 0.5;
         double deltaX = endX - startX;
-        double deltaY = (endY - startY) * 2;
+        double deltaY = (endY - startY) * 2.0;
         double deltaZ = endZ - startZ;
-
         double progress;
-        if (deltaX == 0) {
+        if (deltaX == 0.0) {
             progress = z - railZ;
-        } else if (deltaZ == 0) {
+        } else if (deltaZ == 0.0) {
             progress = x - railX;
         } else {
-            progress = ((x - startX) * deltaX + (z - startZ) * deltaZ) * 2;
+            progress = ((x - startX) * deltaX + (z - startZ) * deltaZ) * 2.0;
         }
 
-        double projectedY = startY + deltaY * progress;
-        if (deltaY < 0) {
-            projectedY++;
-        } else if (deltaY > 0) {
-            projectedY += 0.5;
+        double railHeight = startY + deltaY * progress;
+        if (deltaY < 0.0) {
+            railHeight++;
+        } else if (deltaY > 0.0) {
+            railHeight += 0.5;
         }
 
-        return Vector3f.from(startX + deltaX * progress, projectedY, startZ + deltaZ * progress);
+        return new double[]{startX + deltaX * progress, railHeight, startZ + deltaZ * progress};
     }
 
-    private boolean isNormalBlock(Block block) {
-        return BlockSupport.isCollisionShapeFullBlock(block.getState());
+    private void pushAndPickupEntities() {
+        BoundingBox hitbox = this.boundingBox.inflate(0.2f, 0, 0.2f);
+        if (this.isRideable() && this.motion.getX() * this.motion.getX() + this.motion.getZ() * this.motion.getZ() >= 0.01) {
+            for (Entity entity : this.level.getNearbyEntities(this, hitbox)) {
+                if (!(entity instanceof CloudEntity other) || !other.isPushable()) {
+                    continue;
+                }
+
+                if (!(entity instanceof Player)
+                        && !(entity instanceof EntityIronGolem)
+                        && !(entity instanceof EntityAbstractMinecart)
+                        && this.getPassengers().isEmpty()
+                        && entity.getVehicle() == null) {
+                    other.tryMount(this);
+                } else {
+                    other.onEntityCollision(this);
+                }
+            }
+        } else {
+            for (Entity entity : this.level.getNearbyEntities(this, hitbox)) {
+                if (!this.hasPassenger(entity) && entity instanceof EntityAbstractMinecart other && other.isPushable()) {
+                    other.onEntityCollision(this);
+                }
+            }
+        }
     }
 
-    private void setFalling() {
-        this.motion = Vector3f.from(
-                GenericMath.clamp(this.motion.getX(), -getMaxSpeed(), getMaxSpeed()),
-                this.motion.getY(),
-                GenericMath.clamp(this.motion.getZ(), -getMaxSpeed(), getMaxSpeed())
-        );
-
-        if (this.isOnGround()) {
-            this.motion = this.motion.mul(derailed);
+    private static double wrapDegrees(double degrees) {
+        double wrapped = degrees % 360.0;
+        if (wrapped >= 180.0) {
+            wrapped -= 360.0;
         }
 
-        this.move(this.motion);
-        if (!this.isOnGround()) {
-            this.motion = this.motion.mul(flying);
+        if (wrapped < -180.0) {
+            wrapped += 360.0;
         }
+
+        return wrapped;
     }
 
     protected void activate(int x, int y, int z, boolean powered) {
@@ -699,75 +687,60 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
 
     @Override
     public void onEntityCollision(Entity entity) {
-        Entity currentVehicle = this.getVehicle();
-        if (entity != currentVehicle) {
-            if (currentVehicle == null
-                    && entity instanceof CloudLivingEntity living
-                    && !(entity instanceof CloudHumanEntity)
-                    && this.motion.getX() * this.motion.getX() + this.motion.getZ() * this.motion.getZ() > 0.01D
-                    && this.getPassengers().isEmpty()
-                    && entity.getVehicle() == null
-                    && !this.hasDisplay()) {
-                living.tryMount(this);
-            }
+        if (this.noPhysics || entity instanceof CloudEntity other && other.hasNoPhysics() || this.hasPassenger(entity)) {
+            return;
+        }
 
-            double motiveX = entity.getX() - this.getX();
-            double motiveZ = entity.getZ() - this.getZ();
-            double square = motiveX * motiveX + motiveZ * motiveZ;
+        double pushX = entity.getX() - this.getX();
+        double pushZ = entity.getZ() - this.getZ();
+        double distance = pushX * pushX + pushZ * pushZ;
+        if (distance < MIN_PUSH_DISTANCE_SQUARED) {
+            return;
+        }
 
-            if (square >= 9.999999747378752E-5D) {
-                square = Math.sqrt(square);
-                motiveX /= square;
-                motiveZ /= square;
-                double next = 1 / square;
+        distance = Math.sqrt(distance);
+        pushX /= distance;
+        pushZ /= distance;
+        double strength = Math.min(1.0, 1.0 / distance);
+        pushX *= strength * 0.1F * 0.5;
+        pushZ *= strength * 0.1F * 0.5;
+        if (entity instanceof EntityAbstractMinecart other) {
+            this.pushOtherMinecart(other, pushX, pushZ);
+        } else {
+            this.motion = this.motion.add(-pushX, 0, -pushZ);
+            entity.setMotion(entity.getMotion().add((float) (pushX / 4.0), 0, (float) (pushZ / 4.0)));
+        }
+    }
 
-                if (next > 1) {
-                    next = 1;
-                }
+    private void pushOtherMinecart(EntityAbstractMinecart other, double pushX, double pushZ) {
+        double offsetX = other.getX() - this.getX();
+        double offsetZ = other.getZ() - this.getZ();
+        double offsetLength = Math.sqrt(offsetX * offsetX + offsetZ * offsetZ);
+        if (offsetLength < 1.0E-5) {
+            return;
+        }
 
-                motiveX *= next;
-                motiveZ *= next;
-                motiveX *= 0.1f;
-                motiveZ *= 0.1f;
-                motiveX *= 1 + entityCollisionReduction;
-                motiveZ *= 1 + entityCollisionReduction;
-                motiveX *= 0.5D;
-                motiveZ *= 0.5D;
+        double radians = this.yaw * (Math.PI / 180.0);
+        double alignment = Math.abs((offsetX * Math.cos(radians) + offsetZ * Math.sin(radians)) / offsetLength);
+        if (alignment < 0.8F) {
+            return;
+        }
 
-                if (entity instanceof EntityAbstractMinecart mine) {
-                    float densityX = mine.getX() - this.getX();
-                    float densityZ = mine.getZ() - this.getZ();
-
-                    Vector3f vector = Vector3f.from(densityX, 0, densityZ).normalize();
-                    Vector3f vec = Vector3f.from(MathHelper.cos(yaw * 0.017453292F), 0, MathHelper.sin(yaw * 0.017453292F)).normalize();
-
-                    float densityXZ = Math.abs(vector.dot(vec));
-                    if (densityXZ < 0.8f) {
-                        return;
-                    }
-
-                    double motX = mine.getMotion().getX() + this.motion.getX();
-                    double motZ = mine.getMotion().getZ() + this.motion.getZ();
-
-                    MinecartType myType = getMinecartType();
-                    MinecartType theirType = mine.getMinecartType();
-
-                    if (theirType == MinecartType.MINECART_FURNACE && myType != MinecartType.MINECART_FURNACE) {
-                        this.motion = this.motion.mul(0.2, 1, 0.2).add(mine.getMotion().getX() - motiveX, 0, mine.getMotion().getZ() - motiveZ);
-                        mine.motion = mine.motion.mul(0.95, 1, 0.95);
-                    } else if (theirType != MinecartType.MINECART_FURNACE && myType == MinecartType.MINECART_FURNACE) {
-                        mine.motion = mine.motion.mul(0.2, 1, 0.2).add(this.motion.getX() + motiveX, 0, this.motion.getZ() + motiveZ);
-                        this.motion = this.motion.mul(0.95, 1, 0.95);
-                    } else {
-                        double avgX = motX / 2;
-                        double avgZ = motZ / 2;
-                        this.motion = this.motion.mul(0.2, 1, 0.2).add(avgX - motiveX, 0, avgZ - motiveZ);
-                        mine.motion = mine.motion.mul(0.2, 1, 0.2).add(avgX + motiveX, 0, avgZ + motiveZ);
-                    }
-                } else {
-                    this.motion = this.motion.add(-(float) motiveX, 0, -(float) motiveZ);
-                }
-            }
+        Vector3f movement = this.motion;
+        Vector3f otherMovement = other.motion;
+        boolean furnace = this.getMinecartType() == MinecartType.MINECART_FURNACE;
+        boolean otherFurnace = other.getMinecartType() == MinecartType.MINECART_FURNACE;
+        if (otherFurnace && !furnace) {
+            this.motion = movement.mul(0.2f, 1, 0.2f).add((float) (otherMovement.getX() - pushX), 0, (float) (otherMovement.getZ() - pushZ));
+            other.motion = otherMovement.mul(0.95f, 1, 0.95f);
+        } else if (!otherFurnace && furnace) {
+            other.motion = otherMovement.mul(0.2f, 1, 0.2f).add((float) (movement.getX() + pushX), 0, (float) (movement.getZ() + pushZ));
+            this.motion = movement.mul(0.95f, 1, 0.95f);
+        } else {
+            double averageX = (otherMovement.getX() + movement.getX()) / 2.0;
+            double averageZ = (otherMovement.getZ() + movement.getZ()) / 2.0;
+            this.motion = movement.mul(0.2f, 1, 0.2f).add((float) (averageX - pushX), 0, (float) (averageZ - pushZ));
+            other.motion = otherMovement.mul(0.2f, 1, 0.2f).add((float) (averageX + pushX), 0, (float) (averageZ + pushZ));
         }
     }
 

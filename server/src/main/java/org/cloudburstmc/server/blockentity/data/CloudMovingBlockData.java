@@ -8,8 +8,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockStates;
+import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
+import org.cloudburstmc.server.nbt.client.NbtClient;
 
 @Getter
 @Setter
@@ -17,14 +19,30 @@ import org.cloudburstmc.nbt.NbtMap;
 @NoArgsConstructor
 public class CloudMovingBlockData extends CloudBlockEntityData {
 
+    @NbtClient
     @JsonProperty("movingBlock")
     private BlockState movingBlock = BlockStates.AIR;
 
+    @NbtClient
     @JsonProperty("movingBlockExtra")
     private BlockState movingBlockExtra = BlockStates.AIR;
 
+    @NbtClient
     @JsonProperty("movingEntity")
     private NbtMap movingEntity;
+
+    @NbtClient
+    @JsonProperty("expanding")
+    private boolean extending;
+
+    @JsonProperty("source")
+    private boolean source;
+
+    @JsonProperty("progress")
+    private float progress;
+
+    @JsonIgnore
+    private Direction direction = Direction.DOWN;
 
     @JsonIgnore
     private Vector3i piston;

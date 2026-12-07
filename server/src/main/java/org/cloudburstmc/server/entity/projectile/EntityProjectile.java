@@ -192,9 +192,9 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
         boolean hasUpdate = this.entityBaseTick(elapsedTicks);
 
         if (this.isAlive()) {
-            Vector3f nextMotion = this.motion.mul(this.isInsideOfWater() ? this.getWaterInertia() : 1 - this.getDrag())
-                    .sub(0, this.getGravity(), 0);
-            Vector3f nextPosition = this.position.add(nextMotion);
+            Vector3f movement = this.movementThisTick();
+            Vector3f nextMotion = this.motionAfterMove(movement);
+            Vector3f nextPosition = this.position.add(movement);
             RayTraceContext trace = new RayTraceContext(this.position, nextPosition, BlockShapeMode.COLLIDER,
                     FluidCollisionMode.NONE, CollisionContext.of(this));
 
@@ -247,6 +247,14 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
 
         this.flushEntityData();
         return hasUpdate;
+    }
+
+    protected Vector3f movementThisTick() {
+        return this.motion.sub(0, this.getGravity(), 0).mul(this.isInsideOfWater() ? this.getWaterInertia() : 1 - this.getDrag());
+    }
+
+    protected Vector3f motionAfterMove(Vector3f movement) {
+        return movement;
     }
 
     protected HitResult traceMovement(RayTraceContext trace, float hitMargin) {

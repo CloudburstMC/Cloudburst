@@ -2,11 +2,11 @@ package org.cloudburstmc.server.blockentity;
 
 import lombok.Getter;
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.event.block.BlockRedstoneEvent;
 import org.cloudburstmc.api.event.inventory.InventoryCloseReason;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.protocol.bedrock.packet.BlockEventPacket;
 import org.cloudburstmc.server.block.component.ChestBlockHandlers;
+import org.cloudburstmc.server.event.RedstoneEvents;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.VanillaChestBlocks;
 
@@ -90,8 +90,8 @@ public class ChestLid {
         }
 
         Block block = this.chest.getBlock();
-        this.chest.getServer().getEventManager().fire(new BlockRedstoneEvent(block, previous, current));
-        this.chest.getLevel().updateAroundRedstone(block.getPosition(), null);
-        this.chest.getLevel().updateAroundRedstone(Direction.DOWN.relative(block.getPosition()), Direction.UP);
+        RedstoneEvents.callRedstoneChange(block, previous, current);
+        this.chest.getLevel().updateNeighborsAt(block.getPosition(), block.getState().getType());
+        this.chest.getLevel().updateNeighborsAt(Direction.DOWN.relative(block.getPosition()), block.getState().getType());
     }
 }

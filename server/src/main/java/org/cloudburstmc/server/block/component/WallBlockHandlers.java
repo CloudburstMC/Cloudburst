@@ -6,8 +6,8 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTags;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.component.BlockShapeContext;
-import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.PlacementStateHandler;
+import org.cloudburstmc.api.block.component.ShapeUpdateHandler;
 import org.cloudburstmc.api.block.trait.EnumBlockTrait;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.CollisionContext;
@@ -26,23 +26,8 @@ public class WallBlockHandlers {
 
     public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, player, face, clickPosition) -> resolveShape(block.getLevel(), block.getPosition(), state);
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
-        Vector3i position = block.getPosition();
-        Vector3i neighborPosition = neighbor.getPosition();
-        if (neighborPosition.equals(Direction.DOWN.relative(position))) {
-            return;
-        }
-
-        if (!neighborPosition.equals(Direction.UP.relative(position)) && BlockConnectionSupport.horizontalDirectionTo(position, neighborPosition) == null) {
-            return;
-        }
-
-        BlockState state = block.getState();
-        BlockState updatedState = resolveShape(block.getLevel(), position, state);
-        if (updatedState != state) {
-            block.set(updatedState, false, true);
-        }
-    };
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) ->
+            direction == Direction.DOWN ? block.getState() : resolveShape(block.getLevel(), block.getPosition(), block.getState());
 
     public static BlockState resolveShape(Level level, Vector3i position, BlockState state) {
         Vector3i abovePosition = Direction.UP.relative(position);

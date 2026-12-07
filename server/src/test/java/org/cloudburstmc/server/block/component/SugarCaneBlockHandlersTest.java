@@ -116,7 +116,7 @@ class SugarCaneBlockHandlersTest {
         BlockTestWorld world = world();
         world.setState(BELOW, BlockStates.AIR);
 
-        SugarCaneBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(BELOW));
+        SugarCaneBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(BELOW).getType(), false);
 
         assertEquals(List.of(1), world.getScheduledDelays());
         assertSame(CANE, world.state(POSITION));

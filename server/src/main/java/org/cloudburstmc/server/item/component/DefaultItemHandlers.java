@@ -40,7 +40,7 @@ public class DefaultItemHandlers {
     };
 
     public static final DamageItemHandler ON_DAMAGE = (itemStack, damage, owner) -> {
-        if (damage <= 0 || itemStack.isEmpty() || !owner.isAlive() || itemStack.isUnbreakable()
+        if (damage <= 0 || itemStack.isEmpty() || owner != null && !owner.isAlive() || itemStack.isUnbreakable()
                 || owner instanceof Player player && player.isCreative()) {
             return itemStack;
         }
@@ -75,7 +75,10 @@ public class DefaultItemHandlers {
 
         long damageValue = (long) itemStack.getDamage() + appliedDamage;
         if (damageValue >= maxDamage) {
-            CloudItemRegistry.get().requireComponent(itemStack.getType(), ItemBehaviors.ON_BREAK).execute(itemStack, owner);
+            if (owner != null) {
+                CloudItemRegistry.get().requireComponent(itemStack.getType(), ItemBehaviors.ON_BREAK).execute(itemStack, owner);
+            }
+
             return ItemStack.EMPTY;
         }
 

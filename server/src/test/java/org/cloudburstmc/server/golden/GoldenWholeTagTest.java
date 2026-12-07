@@ -51,11 +51,7 @@ class GoldenWholeTagTest {
      * behaviour, every other key still compares against the golden. Each entry cites the
      * ledger ruling that covers it.
      */
-    private static final Map<String, Map<String, Allowlisted>> ALLOWLIST = Map.of(
-            // Ruling (Task 7 fix round 1): saving no longer pads short Text with literal
-            // "null" lines; the save keeps the loaded value on both tags.
-            "blockentity/Sign", Map.of("Text", new Allowlisted("a\nb",
-                    "sign short-text padding fix (Task 7 fix round 1 ruling)")));
+    private static final Map<String, Map<String, Allowlisted>> ALLOWLIST = Map.of();
 
     private record Allowlisted(Object expectedHead, String ruling) {
     }
@@ -183,6 +179,12 @@ class GoldenWholeTagTest {
             case "Chest", "TestPluginChest" -> {
                 if (client && input.containsKey("CustomName")) {
                     expected.putString("CustomName", input.getString("CustomName"));
+                }
+            }
+            case "Crafter" -> {
+                if (client) {
+                    expected.putShort("disabled_slots", input.getShort("DisabledSlots", (short) 0));
+                    expected.putInt("crafting_ticks_remaining", 0);
                 }
             }
             case "EnderChest" -> {

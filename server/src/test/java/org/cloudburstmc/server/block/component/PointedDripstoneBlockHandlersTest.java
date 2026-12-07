@@ -138,7 +138,7 @@ class PointedDripstoneBlockHandlersTest {
         BlockTestWorld world = new BlockTestWorld(REGISTRY);
         world.setState(TIP, pointed(false, DripstoneThickness.TIP));
 
-        SpeleothemBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(TIP), world.block(TIP.add(0, -1, 0)));
+        SpeleothemBlockHandlers.UPDATE_SHAPE.execute(world.block(TIP), Direction.DOWN, world.block(TIP.add(0, -1, 0)));
         assertEquals(Map.of(TIP, 1), world.getScheduledUpdates());
 
         SpeleothemBlockHandlers.ON_TICK.execute(world.block(TIP), new Random(0));

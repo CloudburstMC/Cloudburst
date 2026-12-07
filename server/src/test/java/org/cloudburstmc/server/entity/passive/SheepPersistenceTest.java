@@ -51,7 +51,7 @@ class SheepPersistenceTest {
 
         EntitySheep sheep = (EntitySheep) PersistenceFixtures.entity(EntityTypes.SHEEP);
         sheep.loadAdditionalData(NbtMap.builder()
-                .putByte("Color", (byte) DyeColor.RED.getWoolData())
+                .putByte("Color", (byte) DyeColor.RED.getId())
                 .putBoolean("Sheared", true)
                 .putInt("Mystery", 7)
                 .build());
@@ -62,7 +62,7 @@ class SheepPersistenceTest {
         NbtMap saved = save(sheep);
 
         assertTrue(saved.get("Color") instanceof Byte, "Color must be a byte");
-        assertEquals((byte) DyeColor.RED.getWoolData(), saved.getByte("Color"));
+        assertEquals((byte) DyeColor.RED.getId(), saved.getByte("Color"));
         assertEquals(NbtType.BYTE, NbtType.byClass(saved.get("Sheared").getClass()), "Sheared must be a byte");
         assertTrue(saved.getBoolean("Sheared"));
         assertEquals(7, saved.getInt("Mystery"));
@@ -75,7 +75,7 @@ class SheepPersistenceTest {
         NbtMap saved = save(sheep);
 
         assertTrue(saved.get("Color") instanceof Byte, "Color must be a byte");
-        assertEquals((byte) sheep.getColor().getWoolData(), saved.getByte("Color"));
+        assertEquals((byte) sheep.getColor().getId(), saved.getByte("Color"));
         assertEquals(NbtType.BYTE, NbtType.byClass(saved.get("Sheared").getClass()), "Sheared must be a byte");
         assertFalse(saved.getBoolean("Sheared"));
     }
@@ -100,12 +100,12 @@ class SheepPersistenceTest {
                 .build());
 
         assertEquals((byte) 20, clientColor(sheep));
-        assertEquals(DyeColor.getByWoolData(20), sheep.getColor());
+        assertEquals(DyeColor.byId(20), sheep.getColor());
 
         NbtMap saved = save(sheep);
 
         assertTrue(saved.get("Color") instanceof Byte, "Color must be a byte");
-        assertEquals((byte) DyeColor.getByWoolData(20).getWoolData(), saved.getByte("Color"));
+        assertEquals((byte) DyeColor.byId(20).getId(), saved.getByte("Color"));
     }
 
     private static byte clientColor(EntitySheep sheep) {

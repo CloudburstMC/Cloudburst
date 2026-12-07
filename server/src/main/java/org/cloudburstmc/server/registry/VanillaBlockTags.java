@@ -25,6 +25,7 @@ class VanillaBlockTags {
         inherit(MINEABLE_WITH_PICKAXE, LANTERNS);
         tag(BEACON_BASE_BLOCKS, IRON_BLOCK, GOLD_BLOCK, EMERALD_BLOCK, DIAMOND_BLOCK, NETHERITE_BLOCK);
         tag(CONVERTIBLE_TO_MUD, DIRT, COARSE_DIRT, DIRT_WITH_ROOTS);
+        tag(DOES_NOT_BLOCK_HOPPERS, BEE_NEST, BEEHIVE);
         initReplaceable();
         initSnowloggable();
         initSolid();
@@ -51,6 +52,7 @@ class VanillaBlockTags {
         initFence();
         initFenceGate();
         initWool();
+        initVibrations();
         initLog();
         initPlanks();
         initSapling();
@@ -131,6 +133,7 @@ class VanillaBlockTags {
         );
         inherit(SUPPORTS_WITHER_ROSE, SUPPORTS_VEGETATION);
         tag(SUPPORTS_WITHER_ROSE, NETHERRACK, SOUL_SAND, SOUL_SOIL);
+        tag(BlockTags.FIRE, BlockTypes.FIRE, SOUL_FIRE);
 
         inherit(UNSTABLE_BOTTOM_CENTER, FENCE_GATE);
         inherit(TRANSPARENT, BARS, BEDS, BUTTON, CROPS, DOOR, FENCE, FENCE_GATE, GLASS_PANES, LIQUID, PRESSURE_PLATE, BlockTags.RAIL, SIGN, SLAB, STAIRS, STEM, TRAPDOOR, WALLS);
@@ -212,7 +215,7 @@ class VanillaBlockTags {
 
     private static void initReplaceable() {
         tag(REPLACEABLE,
-                AIR, BUBBLE_COLUMN, CRIMSON_ROOTS, DEADBUSH, FERN, FIRE, FLOWING_LAVA, FLOWING_WATER,
+                AIR, BUBBLE_COLUMN, CRIMSON_ROOTS, DEADBUSH, FERN, BlockTypes.FIRE, FLOWING_LAVA, FLOWING_WATER,
                 GLOW_LICHEN, LARGE_FERN, LAVA, LEAF_LITTER, NETHER_SPROUTS, PINK_PETALS, RESIN_CLUMP,
                 SCULK_VEIN, SEAGRASS, SHORT_GRASS, SNOW_LAYER, SOUL_FIRE, TALL_GRASS, VINE, WARPED_ROOTS,
                 WATER, WILDFLOWERS,
@@ -852,7 +855,7 @@ class VanillaBlockTags {
                 EXPOSED_CUT_COPPER_STAIRS,
                 FARMLAND,
                 FERN,
-                FIRE,
+                BlockTypes.FIRE,
                 FIRE_CORAL,
                 FIRE_CORAL_FAN,
                 FIRE_CORAL_WALL_FAN,
@@ -1552,6 +1555,66 @@ class VanillaBlockTags {
                 WHITE_WOOL,
                 YELLOW_WOOL
         );
+    }
+
+    private static void initVibrations() {
+        inherit(OCCLUDES_VIBRATION_SIGNALS, WOOL);
+        inherit(DAMPENS_VIBRATIONS, WOOL);
+        tag(DAMPENS_VIBRATIONS,
+                BLACK_CARPET,
+                BLUE_CARPET,
+                BROWN_CARPET,
+                CYAN_CARPET,
+                GRAY_CARPET,
+                GREEN_CARPET,
+                LIGHT_BLUE_CARPET,
+                LIGHT_GRAY_CARPET,
+                LIME_CARPET,
+                MAGENTA_CARPET,
+                ORANGE_CARPET,
+                PINK_CARPET,
+                PURPLE_CARPET,
+                RED_CARPET,
+                WHITE_CARPET,
+                YELLOW_CARPET
+        );
+        tag(DAMPENS_VIBRATIONS,
+                BLACK_WOOL_SLAB,
+                BLUE_WOOL_SLAB,
+                BROWN_WOOL_SLAB,
+                CYAN_WOOL_SLAB,
+                GRAY_WOOL_SLAB,
+                GREEN_WOOL_SLAB,
+                LIGHT_BLUE_WOOL_SLAB,
+                LIGHT_GRAY_WOOL_SLAB,
+                LIME_WOOL_SLAB,
+                MAGENTA_WOOL_SLAB,
+                ORANGE_WOOL_SLAB,
+                PINK_WOOL_SLAB,
+                PURPLE_WOOL_SLAB,
+                RED_WOOL_SLAB,
+                WHITE_WOOL_SLAB,
+                YELLOW_WOOL_SLAB
+        );
+        tag(DAMPENS_VIBRATIONS,
+                BLACK_WOOL_STAIRS,
+                BLUE_WOOL_STAIRS,
+                BROWN_WOOL_STAIRS,
+                CYAN_WOOL_STAIRS,
+                GRAY_WOOL_STAIRS,
+                GREEN_WOOL_STAIRS,
+                LIGHT_BLUE_WOOL_STAIRS,
+                LIGHT_GRAY_WOOL_STAIRS,
+                LIME_WOOL_STAIRS,
+                MAGENTA_WOOL_STAIRS,
+                ORANGE_WOOL_STAIRS,
+                PINK_WOOL_STAIRS,
+                PURPLE_WOOL_STAIRS,
+                RED_WOOL_STAIRS,
+                WHITE_WOOL_STAIRS,
+                YELLOW_WOOL_STAIRS
+        );
+        tag(VIBRATION_RESONATORS, AMETHYST_BLOCK);
     }
 
     private static void initLog() {

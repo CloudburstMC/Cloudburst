@@ -35,7 +35,6 @@ import org.cloudburstmc.protocol.bedrock.packet.LevelSoundEventPacket;
 import org.cloudburstmc.protocol.bedrock.packet.MobArmorEquipmentPacket;
 import org.cloudburstmc.protocol.bedrock.packet.MobEquipmentPacket;
 import org.cloudburstmc.server.CloudServer;
-import org.cloudburstmc.server.block.util.RedstoneSignals;
 import org.cloudburstmc.server.entity.CloudDamageResult;
 import org.cloudburstmc.server.entity.CloudLivingEntity;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
@@ -290,7 +289,7 @@ public class EntityArmorStand extends CloudLivingEntity implements ArmorStand {
 
         Block block = this.getLevel().getLoadedBlock(this.getPosition().toInt());
         if (block != null) {
-            int signal = RedstoneSignals.getNeighborSignal(block);
+            int signal = block.getLevel().getBestNeighborSignal(block.getPosition());
             if (signal != this.previousSignal) {
                 if (signal > 0 || this.previousSignal > 0) {
                     this.setPoseIndex(Math.clamp(signal - 1, 0, POSE_COUNT - 1));

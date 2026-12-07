@@ -2,7 +2,6 @@ package org.cloudburstmc.server.block.component;
 
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.component.BlockLootHandler;
-import org.cloudburstmc.api.block.component.ComplexBlockHandler;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.server.blockentity.FurnaceBlockEntity;
@@ -21,11 +20,5 @@ public class FurnaceBlockHandlers {
             }
         }
         return drops;
-    };
-
-    public static final ComplexBlockHandler ON_REMOVE = block -> {
-        if (block.getLevel().getBlockEntity(block.getPosition()) instanceof FurnaceBlockEntity furnace && !furnace.isValid()) {
-            furnace.onBreak();
-        }
     };
 }

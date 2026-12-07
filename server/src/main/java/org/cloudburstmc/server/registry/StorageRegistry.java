@@ -60,7 +60,10 @@ public class StorageRegistry implements Registry {
 
     @Override
     public void close() {
-        Preconditions.checkArgument(!this.closed, "Registry has already been closed");
+        if (this.closed) {
+            return;
+        }
+
         this.closed = true;
     }
 

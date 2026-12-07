@@ -22,6 +22,8 @@ import org.cloudburstmc.api.level.BlockShapeMode;
 import org.cloudburstmc.api.level.FluidCollisionMode;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.RayTraceContext;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.BlockHitResult;
 import org.cloudburstmc.api.util.CollisionContext;
@@ -31,6 +33,7 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.BlockLayerRules;
 import org.cloudburstmc.server.block.component.LiquidBlockHandlers;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.item.BucketContents;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
@@ -44,16 +47,134 @@ public class BucketItemHandlers {
 
     public static final UseOnHandler PICK_UP_ON_BLOCK = (item, entity, position, face, click) -> pickUp(item, entity);
 
-    public static UseOnHandler place(BlockState state) {
-        return place(state, null);
+    /**
+     * Creates the use of a filled bucket that empties what it holds where the player clicks.
+     *
+     * @param contents what the bucket holds
+     * @return the use handler
+     */
+    public static UseOnHandler place(BucketContents contents) {
+        if (contents.block().getType() == BlockTypes.AIR) {
+            return placeEntity(Objects.requireNonNull(contents.entity(), "entity"));
+        }
+
+        return contents.block().getType().isLiquid() ? place(contents.block(), contents.entity()) : placePowderSnow(contents.block());
     }
 
-    public static <T extends Entity> UseOnHandler placeEntity(BlockState state, EntityType<T> entityType) {
-        Objects.requireNonNull(entityType, "entityType");
-        return place(state, entityType);
+    /**
+     * Returns whether a dispenser could empty a bucket of liquid or powder snow into a block,
+     * without changing anything.
+     *
+     * @param level    the level
+     * @param target   the block to empty into
+     * @param contents what the bucket holds
+     * @return whether the bucket would place its contents
+     */
+    public static boolean canEmptyContents(CloudLevel level, Vector3i target, BucketContents contents) {
+        BlockState block = contents.block();
+        if (block.getType() == BlockTypes.AIR) {
+            return false;
+        }
+
+        if (!block.getType().isLiquid()) {
+            return level.getBlockState(target).getType() == BlockTypes.AIR;
+        }
+
+        return level.canSetLiquidState(target, block.getLiquidState());
     }
 
-    public static <T extends Entity> UseOnHandler placeEntity(EntityType<T> entityType) {
+    /**
+     * Empties a bucket into a block without a user, the way a dispenser does.
+     *
+     * @param level    the level
+     * @param target   the block to empty into
+     * @param contents what the bucket holds
+     * @param bucket   the filled bucket
+     * @return whether the bucket was emptied
+     */
+    public static boolean emptyContents(CloudLevel level, Vector3i target, BucketContents contents, ItemStack bucket) {
+        BlockState block = contents.block();
+        if (block.getType() == BlockTypes.AIR) {
+            level.playSound(target, SoundTypes.BUCKET_EMPTY_FISH);
+        } else if (!block.getType().isLiquid()) {
+            if (level.getBlockState(target).getType() != BlockTypes.AIR) {
+                return false;
+            }
+
+            level.setBlockState(target, block);
+            level.sendGameEvent(GameEvents.BLOCK_PLACE, target, GameEventContext.of(block));
+            level.playSound(target, SoundTypes.BUCKET_EMPTY_POWDER_SNOW);
+        } else {
+            LiquidState liquid = block.getLiquidState();
+            if (!level.canSetLiquidState(target, liquid)) {
+                return false;
+            }
+
+            if (isWater(liquid) && level.getDimension() == CloudLevel.DIMENSION_NETHER) {
+                level.playSound(target, SoundTypes.RANDOM_FIZZ, 0.5f, 2.6f);
+            } else {
+                if (!level.setLiquidState(target, liquid)) {
+                    return false;
+                }
+
+                level.playSound(target, contents.entity() != null ? SoundTypes.BUCKET_EMPTY_FISH
+                        : isWater(liquid) ? SoundTypes.BUCKET_EMPTY_WATER : SoundTypes.BUCKET_EMPTY_LAVA);
+            }
+        }
+
+        if (contents.entity() != null) {
+            spawnBucketEntity(level, target, contents.entity(), bucket);
+            level.sendGameEvent(GameEvents.ENTITY_PLACE, target, GameEventContext.EMPTY);
+        }
+
+        return true;
+    }
+
+    /**
+     * Takes what a block holds into a bucket without a user, the way a dispenser does.
+     *
+     * @param level    the level
+     * @param position the block to take from
+     * @return the filled bucket, or an empty stack when nothing could be taken
+     */
+    public static ItemStack pickUpContents(CloudLevel level, Vector3i position) {
+        Block block = level.getBlock(position);
+        ItemStack blockBucket = block.requireComponent(BlockComponents.BUCKET_PICKUP).execute(block, null);
+        if (!blockBucket.isEmpty()) {
+            block.set(BlockStates.AIR);
+            level.playSound(position, SoundTypes.BUCKET_FILL_POWDER_SNOW);
+            return blockBucket;
+        }
+
+        LiquidState liquid = block.getLiquid();
+        if (!liquid.isSource() || block.getLiquidLayer() == BlockLayer.SECONDARY && !BlockLayerRules.canCoexist(block.getState(), BlockStates.AIR)
+                || !level.removeLiquid(position)) {
+            return ItemStack.EMPTY;
+        }
+
+        level.playSound(position, isWater(liquid) ? SoundTypes.BUCKET_FILL_WATER : SoundTypes.BUCKET_FILL_LAVA);
+        return ItemStack.from(isWater(liquid) ? ItemTypes.WATER_BUCKET : ItemTypes.LAVA_BUCKET);
+    }
+
+    /**
+     * Returns whether a dispenser could take what a block holds into a bucket, without changing
+     * anything.
+     *
+     * @param level    the level
+     * @param position the block to take from
+     * @return whether something could be taken
+     */
+    public static boolean canPickUpContents(CloudLevel level, Vector3i position) {
+        Block block = level.getBlock(position);
+        if (!block.requireComponent(BlockComponents.BUCKET_PICKUP).execute(block, null).isEmpty()) {
+            return true;
+        }
+
+        LiquidState liquid = block.getLiquid();
+        return liquid.isSource() && (block.getLiquidLayer() != BlockLayer.SECONDARY || BlockLayerRules.canCoexist(block.getState(), BlockStates.AIR));
+    }
+
+    private static <T extends Entity> UseOnHandler placeEntity(EntityType<T> entityType) {
         Objects.requireNonNull(entityType, "entityType");
         return (item, entity, position, face, click) -> {
             if (!(entity instanceof CloudPlayer player)) {
@@ -81,7 +202,7 @@ public class BucketItemHandlers {
         };
     }
 
-    public static UseOnHandler placePowderSnow(BlockState state) {
+    private static UseOnHandler placePowderSnow(BlockState state) {
         Objects.requireNonNull(state, "state");
         return (item, entity, position, face, click) -> {
             if (!(entity instanceof CloudPlayer player)) {

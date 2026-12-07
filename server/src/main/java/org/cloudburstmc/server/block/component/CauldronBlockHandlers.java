@@ -7,7 +7,6 @@ import org.cloudburstmc.api.block.component.ComplexBlockHandler;
 import org.cloudburstmc.api.block.component.EntityInsideBlockHandler;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.blockentity.Cauldron;
 import org.cloudburstmc.api.blockentity.CauldronContents;
 import org.cloudburstmc.api.entity.Entity;
@@ -21,10 +20,8 @@ import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.data.Bucket;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 import java.util.Objects;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.random.RandomGenerator;
 
 @UtilityClass
@@ -33,19 +30,12 @@ public class CauldronBlockHandlers {
     private static final int FULL = 6;
     private static final int BOTTLE = 2;
 
-    public static final UseBlockHandler USE = (block, player, face, item) ->
+    public static final UseBlockHandler USE = (block, player, face, _, item) ->
             player != null && !player.isSpectator() && CauldronItemInteractions.use(block, player, face, item);
 
     public static final ComplexBlockHandler ON_STATE_CHANGED = block -> {
-        Cauldron cauldron;
-        if (block.getLevel().getBlockEntity(block.getPosition()) instanceof Cauldron existing) {
-            cauldron = existing;
-        } else {
-            cauldron = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.CAULDRON, block);
-            cauldron.setDirty();
-        }
-
-        if (fill(block) == 0 || content(block) != Bucket.WATER) {
+        if (block.getLevel().getBlockEntity(block.getPosition()) instanceof Cauldron cauldron
+                && (fill(block) == 0 || content(block) != Bucket.WATER)) {
             cauldron.setContents(CauldronContents.PLAIN);
         }
     };
@@ -68,8 +58,7 @@ public class CauldronBlockHandlers {
 
         if (change(block, null, CauldronChangeReason.NATURAL_FILL, updated)) {
             SoundType sound = lava ? SoundTypes.CAULDRON_DRIP_LAVA_POINTED_DRIPSTONE : SoundTypes.CAULDRON_DRIP_WATER_POINTED_DRIPSTONE;
-            RandomGenerator source = random == null ? ThreadLocalRandom.current() : random;
-            float pitch = 0.9f + source.nextFloat() * 0.1f;
+            float pitch = 0.9f + random.nextFloat() * 0.1f;
             block.getLevel().playSound(block.getPosition(), sound, 2f, pitch);
         }
     };
@@ -153,12 +142,7 @@ public class CauldronBlockHandlers {
         }
 
         if (result.getType() == BlockTypes.CAULDRON) {
-            Cauldron cauldron = block.getLevel().getBlockEntity(block.getPosition()) instanceof Cauldron existing ? existing : null;
-            if (cauldron == null && !accepted.equals(CauldronContents.PLAIN)) {
-                cauldron = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.CAULDRON, block.refresh());
-            }
-
-            if (cauldron != null) {
+            if (block.getLevel().getBlockEntity(block.getPosition()) instanceof Cauldron cauldron) {
                 cauldron.setContents(accepted);
             }
         }

@@ -55,7 +55,10 @@ public class CloudDamageTypeRegistry implements DamageTypeRegistry {
 
     @Override
     public synchronized void close() throws RegistryException {
-        checkState(!this.closed, "Registration is already closed");
+        if (this.closed) {
+            return;
+        }
+
         this.closed = true;
     }
 }

@@ -51,7 +51,7 @@ class MangrovePropaguleBlockHandlersTest {
         world.setState(POSITION.add(0, -1, 0), BlockStates.STONE);
         assertFalse(MangrovePropaguleBlockHandlers.CAN_SURVIVE.execute(world.block(POSITION)));
 
-        MangrovePropaguleBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, -1, 0)));
+        MangrovePropaguleBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(POSITION.add(0, -1, 0)).getType(), false);
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertEquals(1, world.getBreakCount());
     }
@@ -137,7 +137,7 @@ class MangrovePropaguleBlockHandlersTest {
         world.setState(POSITION.add(0, 1, 0), BlockStates.OAK_LEAVES);
         assertFalse(MangrovePropaguleBlockHandlers.CAN_SURVIVE.execute(world.block(POSITION)));
 
-        MangrovePropaguleBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, 1, 0)));
+        MangrovePropaguleBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(POSITION.add(0, 1, 0)).getType(), false);
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertEquals(1, world.getBreakCount());
     }

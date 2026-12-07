@@ -361,4 +361,9 @@ public class EntityDroppedItem extends CloudEntity implements DroppedItem {
         addEntity.setItemInHand(ItemStackPacketCodec.toNetwork(this.getItem()));
         return addEntity;
     }
+
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
+    }
 }

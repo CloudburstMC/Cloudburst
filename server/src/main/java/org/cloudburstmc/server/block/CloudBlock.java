@@ -112,8 +112,8 @@ public class CloudBlock extends CloudBlockSnapshot implements Block {
     }
 
     @Override
-    public void set(BlockState state, BlockLayer layer, boolean direct, boolean update) {
-        this.level.setBlockState(this.position, layer, state, direct, update);
+    public void set(BlockState state, BlockLayer layer, int flags) {
+        this.level.setBlockState(this.position, layer, state, flags);
     }
 
     @Override

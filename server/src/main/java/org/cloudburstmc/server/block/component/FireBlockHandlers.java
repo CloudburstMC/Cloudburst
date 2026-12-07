@@ -37,7 +37,7 @@ public class FireBlockHandlers {
     public static final SurviveBlockHandler SOUL_CAN_SURVIVE = block ->
             block.getLiquid().isEmpty() && isSoulFireBase(block.getSideState(Direction.DOWN));
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         if (!block.requireComponent(BlockComponents.CAN_SURVIVE).execute(block)) {
             block.set(BlockStates.AIR);
         } else if (block.getState().getType() == BlockTypes.FIRE) {
@@ -72,7 +72,7 @@ public class FireBlockHandlers {
         }
 
         if (connected != state) {
-            block.set(connected, false, true);
+            block.set(connected);
         }
     }
 

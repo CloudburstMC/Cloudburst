@@ -18,6 +18,7 @@ import org.cloudburstmc.server.block.util.BlockSupport;
 import org.cloudburstmc.server.block.util.ShulkerBoxGeometry;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
+import org.cloudburstmc.server.registry.CloudBlockRegistry;
 
 import java.util.List;
 
@@ -26,8 +27,6 @@ public class DefaultBlockHandlers {
     private static final float PIXEL = 1f / 16f;
 
     public static final VoxelShapeBlockHandler GET_ENTITY_INSIDE_COLLISION_SHAPE = (state, context) -> CloudVoxelShapes.block();
-
-    public static final BlockSupportShapeHandler GET_BLOCK_SUPPORT_SHAPE = (state, context) -> state.getCollisionShape();
 
     public static final BlockSupportShapeHandler FULL_BLOCK_SUPPORT_SHAPE = (state, context) -> CloudVoxelShapes.block();
 
@@ -162,9 +161,6 @@ public class DefaultBlockHandlers {
     public static final ComplexBlockHandler ON_LIGHTNING_HIT = (block) -> {
     };
 
-    public static final ComplexBlockHandler ON_REDSTONE_UPDATE = (block) -> {
-    };
-
     public static final EntityBlockHandler ON_STAND_ON = (block, entity) -> {
     };
 
@@ -178,9 +174,19 @@ public class DefaultBlockHandlers {
         block.set(BlockStates.AIR);
     };
 
-    // ON_REMOVE runs after a block type is replaced. ON_DESTROY owns explicit destruction.
-    public static final ComplexBlockHandler ON_REMOVE = (block) -> {
+    public static final BlockAddedHandler ON_ADDED = (block, oldState, movedByPiston) -> {
     };
+
+    public static final BlockRemovedHandler ON_REMOVE = (block, movedByPiston) -> {
+    };
+
+    public static BlockAddedHandler whenPlaced(ComplexBlockHandler handler) {
+        return (block, oldState, movedByPiston) -> {
+            if (!CloudBlockRegistry.get().sameBlock(oldState.getType(), block.getState().getType())) {
+                handler.execute(block);
+            }
+        };
+    }
 
     public static final BlockLootHandler NO_LOOT = (block, context) -> List.of();
 

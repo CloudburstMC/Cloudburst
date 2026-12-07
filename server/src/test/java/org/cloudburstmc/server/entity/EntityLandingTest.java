@@ -25,7 +25,7 @@ class EntityLandingTest {
     @Test
     void prefersTheActualSupportWhenLandingOffCenter() {
         CloudEntity entity = entity(Vector3f.from(0.05f, 64.9375f, 0.5f));
-        entity.supportingBlockPosition = Vector3i.from(-1, 64, 0);
+        entity.setSupportingBlockPosition(Vector3i.from(-1, 64, 0));
         assertEquals(Vector3i.from(-1, 64, 0), entity.getLandingBlockPosition());
     }
 
@@ -71,6 +71,9 @@ class EntityLandingTest {
     private static CloudEntity entity(Vector3f position) {
         CloudEntity entity = new CloudEntity(EntityTypes.PIG,
                 Location.from(position, InterfaceProxy.create(Level.class))) {
+            @Override
+            protected void onLanding(float distance) {
+            }
         };
         entity.position = position;
         entity.resetFallDistance();

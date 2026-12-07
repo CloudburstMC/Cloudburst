@@ -23,7 +23,7 @@ public enum GrowingVines {
 
     private static final int MAX_AGE = 25;
 
-    public static final UseBlockHandler HARVEST_BERRIES = (block, player, face, held) -> {
+    public static final UseBlockHandler HARVEST_BERRIES = (block, player, face, _, held) -> {
         BlockState original = block.getState();
         if (player == null || held.getType() == ItemTypes.BONE_MEAL || !hasBerries(original)) {
             return false;
@@ -89,9 +89,9 @@ public enum GrowingVines {
     }
 
     public NeighborBlockHandler neighborChanged() {
-        return (block, neighbor) -> {
+        return (block, _, _) -> {
             if (!this.canSurvive(block)) {
-                block.getLevel().scheduleUpdate(block.getPosition(), 1);
+                block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 1);
             } else {
                 this.updateBerryForm(block);
             }

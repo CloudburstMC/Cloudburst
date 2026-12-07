@@ -60,11 +60,49 @@ public abstract class ContainerBlockEntity extends BaseBlockEntity implements Au
     }
 
     @Override
-    public ItemContainer insertionSlots() {
+    public ItemContainer transferSlots() {
         return this.getContainer();
     }
 
     public BlockEntity getBlockEntity() {
         return this;
+    }
+
+    /**
+     * Runs after a slot of this block entity's storage changes.
+     *
+     * @param slot the slot that changed
+     */
+    protected void slotChanged(int slot) {
+        this.contentsChanged();
+    }
+
+    /**
+     * Runs after a slot of this block entity's storage changes, unless {@link #slotChanged} is
+     * replaced.
+     */
+    protected void contentsChanged() {
+        this.setChanged();
+    }
+
+    /**
+     * Creates storage that reports its slot changes to this block entity.
+     *
+     * @param size the slot count
+     * @return the storage
+     */
+    protected BlockEntityStorage storage(int size) {
+        return this.bind(new BlockEntityStorage(size));
+    }
+
+    /**
+     * Makes storage report its slot changes to this block entity.
+     *
+     * @param storage the storage
+     * @return the same storage
+     */
+    protected <T extends BlockEntityStorage> T bind(T storage) {
+        storage.bind(this);
+        return storage;
     }
 }

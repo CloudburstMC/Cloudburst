@@ -27,6 +27,7 @@ public class DropperBlockEntity extends ContainerBlockEntity implements Dropper,
         CloudDropperData state = new CloudDropperData();
         super(type, chunk, position, state);
         this.persistenceState = state;
+        state.setItems(this.storage(state.getItems().size()));
     }
 
     @Override
@@ -53,16 +54,8 @@ public class DropperBlockEntity extends ContainerBlockEntity implements Dropper,
         return data().getLootTable();
     }
 
-    public void setLootTable(String lootTable) {
-        data().setLootTable(lootTable);
-    }
-
     public Integer getLootTableSeed() {
         return data().getLootTableSeed();
-    }
-
-    public void setLootTableSeed(Integer lootTableSeed) {
-        data().setLootTableSeed(lootTableSeed);
     }
 
     @Override

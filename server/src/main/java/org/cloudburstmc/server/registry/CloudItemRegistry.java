@@ -20,9 +20,8 @@ import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition;
 import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemData;
 import org.cloudburstmc.protocol.bedrock.packet.CreativeContentPacket;
 import org.cloudburstmc.server.block.CloudBlockType;
-import org.cloudburstmc.server.item.CloudItemDefinition;
-import org.cloudburstmc.server.item.ItemPalette;
-import org.cloudburstmc.server.item.ItemStackPacketCodec;
+import org.cloudburstmc.server.dispenser.DispenseBehaviorList;
+import org.cloudburstmc.server.item.*;
 import org.cloudburstmc.server.item.component.DefaultItemHandlers;
 import org.cloudburstmc.server.item.data.serializer.*;
 import org.cloudburstmc.server.item.serializer.DefaultItemSerializer;
@@ -338,6 +337,7 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
         this.registerDataComponentSerializer(ItemDataComponents.SPAWN_EGG_TYPE, new EntityTypeSerializer());
         this.registerDataComponentSerializer(ItemDataComponents.ENTITY_DATA, new EntitySnapshotSerializer());
         this.registerDataComponentSerializer(ItemDataComponents.SHULKER_BOX_CONTENTS, new ShulkerBoxContentsSerializer());
+        this.registerDataComponentSerializer(ItemDataComponents.POT_DECORATIONS, new PotDecorationsSerializer());
     }
 
     private void registerDefaultComponents() {
@@ -383,6 +383,10 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
         this.registerComponent(ItemBehaviors.USE_DURATION_TICKS);
         this.registerComponent(ItemBehaviors.USE_ON);
         this.registerComponent(ItemBehaviors.USE_TICK);
+        this.registerComponent(BucketContents.COMPONENT);
+        this.registerComponent(DispenseBehaviorList.COMPONENT, VanillaDispenseBehaviors.DEFAULT);
+        this.registerComponent(ProjectileItem.COMPONENT);
+        this.registerComponent(SpawnsEntity.COMPONENT);
     }
 
 

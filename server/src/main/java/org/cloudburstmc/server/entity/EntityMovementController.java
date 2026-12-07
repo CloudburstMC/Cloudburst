@@ -1,25 +1,31 @@
 package org.cloudburstmc.server.entity;
 
 import lombok.experimental.UtilityClass;
-import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.MovementType;
 import org.cloudburstmc.math.vector.Vector3f;
-import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
-
-import java.util.Optional;
 
 @UtilityClass
 public class EntityMovementController {
 
-    private static final float GROUND_PROBE_DISTANCE = 1.0E-4f;
     private static final float CLIMB_SLIDE_SPEED = 0.15f;
     private static final float CLIMB_ASCENT_SPEED = 0.2f;
 
     public static void move(CloudEntity entity, MovementType type, float dx, float dy, float dz) {
         if (dx == 0 && dz == 0 && dy == 0) {
             return;
+        }
+
+        if (type == MovementType.PISTON && !entity.noPhysics) {
+            Vector3f limited = entity.limitPistonMovement(Vector3f.from(dx, dy, dz));
+            if (limited.equals(Vector3f.ZERO)) {
+                return;
+            }
+
+            dx = limited.getX();
+            dy = limited.getY();
+            dz = limited.getZ();
         }
 
         Vector3f movement = applyStuckSpeed(entity, type, Vector3f.from(dx, dy, dz));
@@ -51,7 +57,7 @@ public class EntityMovementController {
         syncPositionFromBox(entity);
         entity.checkChunks();
         entity.recordMovement(previousBox, entity.boundingBox);
-        applyCollisionState(entity, movementResult);
+        applyCollisionState(entity, type, movementResult);
         stopBlockedMotion(entity, movementResult);
 
         boolean climbing = entity instanceof CloudLivingEntity living && living.isClimbing();
@@ -62,6 +68,10 @@ public class EntityMovementController {
             }
         } else {
             entity.updateFallState(entity.isOnGround());
+        }
+
+        if (!entity.isClosed()) {
+            entity.applyMovementEmission(resolvedMovement);
         }
 
         if (type != MovementType.PLAYER && entity instanceof CloudEquippedLivingEntity equipped) {
@@ -128,12 +138,9 @@ public class EntityMovementController {
         boolean xCollision = movement.getX() != clipped.getX();
         boolean yCollision = movement.getY() != clipped.getY();
         boolean zCollision = movement.getZ() != clipped.getZ();
-        boolean onGroundAfterCollision = yCollision && movement.getY() < 0;
-        boolean supported = entity.isOnGround() || hasGroundSupport(entity, originalBox, includeEntityCollisions);
+        boolean onGroundAfterCollision = entity.isOnGround() || yCollision && movement.getY() < 0;
 
-        if (entity.getStepHeight() <= 0
-                || (!supported && !onGroundAfterCollision)
-                || (!xCollision && !zCollision)) {
+        if (entity.getStepHeight() <= 0 || !onGroundAfterCollision || (!xCollision && !zCollision)) {
             return clipped;
         }
 
@@ -145,16 +152,15 @@ public class EntityMovementController {
         return stepped;
     }
 
-    private static boolean hasGroundSupport(CloudEntity entity, BoundingBox box, boolean includeEntityCollisions) {
-        Vector3f resolved = entity.level.collideBoundingBox(entity, Vector3f.from(0, -GROUND_PROBE_DISTANCE, 0), box, includeEntityCollisions);
-        return resolved.getY() > -GROUND_PROBE_DISTANCE;
-    }
+    private static void applyCollisionState(CloudEntity entity, MovementType type, EntityMovementResult movementResult) {
+        if (type == MovementType.PLAYER && movementResult.requestedMovement().getY() == 0) {
+            entity.updateCollisionContact(movementResult.collidedHorizontally(), entity.isOnGround(), movementResult.resolvedMovement());
+            return;
+        }
 
-    private static void applyCollisionState(CloudEntity entity, EntityMovementResult movementResult) {
-        boolean supported = movementResult.requestedMovement().getY() <= 0 && hasGroundSupport(entity, entity.boundingBox, entity.hasMovementEntityCollisions());
         entity.updateCollisionContact(
                 movementResult.collidedHorizontally(),
-                movementResult.collidedBelow() || supported,
+                movementResult.collidedBelow(),
                 movementResult.resolvedMovement()
         );
     }
@@ -171,28 +177,6 @@ public class EntityMovementController {
         if (movementResult.requestedMovement().getZ() != movementResult.resolvedMovement().getZ()) {
             entity.motion = Vector3f.from(entity.motion.getX(), entity.motion.getY(), 0);
         }
-    }
-
-    static void checkSupportingBlock(CloudEntity entity, boolean onGround, @Nullable Vector3f movement) {
-        if (!onGround) {
-            entity.onGroundNoBlocks = false;
-            entity.supportingBlockPosition = null;
-            return;
-        }
-
-        BoundingBox box = entity.getBoundingBox();
-        BoundingBox testArea = new BoundingBox(
-                box.getMinX(), box.getMinY() - CloudVoxelShapes.EPSILON, box.getMinZ(),
-                box.getMaxX(), box.getMinY(), box.getMaxZ()
-        );
-        Optional<Vector3i> supportingBlock = entity.level.findSupportingBlock(entity, testArea);
-        if (supportingBlock.isEmpty() && !entity.onGroundNoBlocks && movement != null) {
-            BoundingBox fallbackArea = testArea.move(-movement.getX(), 0, -movement.getZ());
-            supportingBlock = entity.level.findSupportingBlock(entity, fallbackArea);
-        }
-
-        entity.supportingBlockPosition = supportingBlock.orElse(null);
-        entity.onGroundNoBlocks = supportingBlock.isEmpty();
     }
 
     private static void syncPositionFromBox(CloudEntity entity) {

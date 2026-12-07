@@ -45,10 +45,10 @@ public class FrogspawnBlockHandlers {
             return;
         }
 
-        block.getLevel().scheduleUpdate(block.getPosition(), ThreadLocalRandom.current().nextInt(MIN_HATCH_DELAY, MAX_HATCH_DELAY));
+        block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), ThreadLocalRandom.current().nextInt(MIN_HATCH_DELAY, MAX_HATCH_DELAY));
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         if (!CAN_SURVIVE.execute(block)) {
             destroy(block);
         }
@@ -60,7 +60,7 @@ public class FrogspawnBlockHandlers {
             return;
         }
 
-        hatch(block, random == null ? ThreadLocalRandom.current() : random);
+        hatch(block, random);
     };
 
     public static final EntityInsideBlockHandler ON_ENTITY_INSIDE = (block, entity, precise) -> {

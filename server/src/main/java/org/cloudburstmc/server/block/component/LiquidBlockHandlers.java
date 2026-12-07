@@ -513,7 +513,7 @@ public class LiquidBlockHandlers {
             return;
         }
 
-        if (level.setLiquidState(targetPos, liquid)) {
+        if (level.setLiquidState(targetPos, liquid, source.getPosition())) {
             level.scheduleLiquidUpdate(targetPos, liquid, family.tickDelay(level, targetPos));
         }
     }

@@ -8,11 +8,11 @@ import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.data.DripleafTilt;
 import org.cloudburstmc.server.block.util.PhysicalInteractions;
-import org.cloudburstmc.server.block.util.RedstoneSignals;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -47,13 +47,13 @@ public class BigDripleafBlockHandlers {
         return above != null && above.getState().getType() == BlockTypes.BIG_DRIPLEAF;
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         BlockState state = block.getState();
         if (!CAN_SURVIVE.execute(block)) {
             if (state.ensureTrait(BlockTraits.DRIPLEAF_HEAD)) {
                 block.getLevel().breakBlock(block.getPosition(), ItemStack.EMPTY, null, true);
             } else {
-                block.getLevel().scheduleUpdate(block.getPosition(), 1);
+                block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 1);
             }
             return;
         }
@@ -65,16 +65,16 @@ public class BigDripleafBlockHandlers {
         BlockState above = block.getRelativeState(0, 1, 0);
         if (above.getType() == BlockTypes.BIG_DRIPLEAF && above.ensureTrait(BlockTraits.DRIPLEAF_HEAD)) {
             block.set(stem(state));
-        } else if (RedstoneSignals.hasNeighborSignal(block)) {
+        } else if (block.getLevel().hasNeighborSignal(block.getPosition())) {
             setTilt(block, DripleafTilt.NONE, null);
         }
     };
 
     public static final ComplexBlockHandler ON_STATE_CHANGED = block -> {
         if (!block.getState().ensureTrait(BlockTraits.DRIPLEAF_HEAD)) {
-            block.getLevel().cancelScheduledUpdate(block.getPosition());
+            block.getLevel().cancelScheduledUpdate(block.getPosition(), block.getState().getType());
             if (!CAN_SURVIVE.execute(block)) {
-                block.getLevel().scheduleUpdate(block.getPosition(), 1);
+                block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 1);
             }
         }
     };
@@ -86,7 +86,7 @@ public class BigDripleafBlockHandlers {
 
         if (block.getState().ensureTrait(BlockTraits.DRIPLEAF_TILT) != DripleafTilt.NONE
                 || !entity.isOnGround() || entity.getPosition().getY() <= block.getPosition().getY() + 11f / 16
-                || RedstoneSignals.hasNeighborSignal(block)) {
+                || block.getLevel().hasNeighborSignal(block.getPosition())) {
             return;
         }
 
@@ -113,7 +113,7 @@ public class BigDripleafBlockHandlers {
             return;
         }
 
-        DripleafTilt next = RedstoneSignals.hasNeighborSignal(block) ? DripleafTilt.NONE : switch (state.ensureTrait(BlockTraits.DRIPLEAF_TILT)) {
+        DripleafTilt next = block.getLevel().hasNeighborSignal(block.getPosition()) ? DripleafTilt.NONE : switch (state.ensureTrait(BlockTraits.DRIPLEAF_TILT)) {
             case NONE, FULL_TILT -> DripleafTilt.NONE;
             case UNSTABLE -> DripleafTilt.PARTIAL_TILT;
             case PARTIAL_TILT -> DripleafTilt.FULL_TILT;
@@ -181,7 +181,7 @@ public class BigDripleafBlockHandlers {
             return;
         }
 
-        if (previous != tilt && !level.setBlockState(block.getPosition(), tilted, false, false)) {
+        if (previous != tilt && !level.setBlockState(block.getPosition(), tilted, BlockUpdateFlags.KNOWN_SHAPE)) {
             return;
         }
 
@@ -197,7 +197,7 @@ public class BigDripleafBlockHandlers {
         };
 
         if (delay > 0) {
-            level.scheduleUpdate(block.getPosition(), delay);
+            level.scheduleUpdate(block.getPosition(), block.getState().getType(), delay);
         }
     }
 }

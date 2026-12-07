@@ -216,7 +216,10 @@ public class CloudEnchantmentRegistry implements EnchantmentRegistry {
 
     @Override
     public synchronized void close() throws RegistryException {
-        this.checkClosed();
+        if (this.closed) {
+            return;
+        }
+
         this.closed = true;
     }
 

@@ -43,7 +43,7 @@ class ClimbingBlockHandlersTest {
         world.setState(POSITION, ladder);
         world.setState(support, BlockStates.AIR);
         Block block = world.block(POSITION);
-        block.requireComponent(BlockComponents.ON_NEIGHBOUR_CHANGED).execute(block, world.block(support));
+        block.requireComponent(BlockComponents.ON_NEIGHBOUR_CHANGED).execute(block, world.state(support).getType(), false);
 
         assertSame(BlockStates.AIR, world.state(POSITION));
     }
@@ -74,7 +74,7 @@ class ClimbingBlockHandlersTest {
             assertTrue(vine.requireComponent(BlockComponents.CAN_SURVIVE).execute(vine));
 
             world.setState(supportPosition, BlockStates.AIR);
-            vine.requireComponent(BlockComponents.ON_NEIGHBOUR_CHANGED).execute(vine, world.block(supportPosition));
+            vine.requireComponent(BlockComponents.ON_NEIGHBOUR_CHANGED).execute(vine, world.state(supportPosition).getType(), false);
             assertSame(BlockStates.AIR, world.state(POSITION));
         }
     }
@@ -103,7 +103,7 @@ class ClimbingBlockHandlersTest {
         world.setState(Direction.NORTH.relative(POSITION), BlockStates.STONE);
         Block vine = world.block(POSITION);
         vine.requireComponent(BlockComponents.ON_NEIGHBOUR_CHANGED)
-                .execute(vine, world.block(Direction.EAST.relative(POSITION)));
+                .execute(vine, world.state(Direction.EAST.relative(POSITION)).getType(), false);
 
         assertEquals(4, world.state(POSITION).ensureTrait(BlockTraits.VINE_DIRECTION_BITS).intValue());
         assertEquals(0, world.getBreakCount());
@@ -205,7 +205,7 @@ class ClimbingBlockHandlersTest {
         Block vine = world.block(POSITION);
         Player player = InterfaceProxy.create(Player.class, Map.of());
         assertTrue(vine.requireComponent(BlockComponents.CAN_BE_USED).execute(vine, player));
-        assertTrue(vine.requireComponent(BlockComponents.USE).execute(vine, player, Direction.NORTH, ItemStack.EMPTY));
+        assertTrue(vine.requireComponent(BlockComponents.USE).execute(vine, player, Direction.NORTH, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY));
 
         assertEquals(1, world.getEvents(EntityChangeBlockEvent.class).size());
         assertEquals(1, world.getEvents(PlayerHarvestBlockEvent.class).size());

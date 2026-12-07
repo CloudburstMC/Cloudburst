@@ -36,8 +36,7 @@ class IceCrystalBlockHandlersTest {
             assertTrue(IceCrystalBlockHandlers.CAN_SURVIVE.execute(world.block(POSITION)));
 
             world.setState(support, BlockStates.AIR);
-            IceCrystalBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(support));
-            assertSame(BlockStates.AIR, world.state(POSITION));
+            assertSame(BlockStates.AIR, IceCrystalBlockHandlers.UPDATE_SHAPE.execute(world.block(POSITION), facing.getOpposite(), world.block(support)));
         }
     }
 
@@ -47,9 +46,6 @@ class IceCrystalBlockHandlersTest {
         BlockState state = BlockTypes.ICE_CRYSTAL.getDefaultState().withTrait(BlockTraits.BLOCK_FACE, Direction.UP);
         world.setState(POSITION, state);
 
-        IceCrystalBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(1, 0, 0)));
-
-        assertSame(state, world.state(POSITION));
-        assertEquals(0, world.getBreakCount());
+        assertSame(state, IceCrystalBlockHandlers.UPDATE_SHAPE.execute(world.block(POSITION), Direction.EAST, world.block(POSITION.add(1, 0, 0))));
     }
 }

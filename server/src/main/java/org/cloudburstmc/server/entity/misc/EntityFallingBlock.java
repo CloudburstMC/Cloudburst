@@ -445,4 +445,9 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
     private void updateBlockMetadata() {
         this.data.set(BLOCK, BlockPalette.INSTANCE.getDefinition(this.data().getBlockState()));
     }
+
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
+    }
 }

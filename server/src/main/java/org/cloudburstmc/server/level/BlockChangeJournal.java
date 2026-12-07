@@ -20,6 +20,19 @@ public class BlockChangeJournal {
         pending.computeIfAbsent(chunkKey, ignored -> new Pending()).add(blockKey);
     }
 
+    /**
+     * Drops a recorded position, for a change that viewers make themselves.
+     *
+     * @param chunkKey the chunk of the position
+     * @param blockKey the position within the chunk
+     */
+    public synchronized void forget(long chunkKey, int blockKey) {
+        Pending changes = pending.get(chunkKey);
+        if (changes != null) {
+            changes.positions.remove(blockKey);
+        }
+    }
+
     public synchronized List<ChunkChanges> drain() {
         List<ChunkChanges> result = new ArrayList<>(pending.size());
         for (Map.Entry<Long, Pending> entry : pending.entrySet()) {

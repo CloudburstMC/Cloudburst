@@ -2,6 +2,7 @@ package org.cloudburstmc.server.network.inventory;
 
 import lombok.extern.log4j.Log4j2;
 import org.cloudburstmc.api.crafting.CraftingRecipe;
+import org.cloudburstmc.api.crafting.DecoratedPotRecipe;
 import org.cloudburstmc.api.crafting.Recipe;
 import org.cloudburstmc.api.crafting.ShulkerBoxRecipe;
 import org.cloudburstmc.api.event.inventory.ActionType;
@@ -42,11 +43,12 @@ public class InventoryRequest {
 
     private static final int CREATED_OUTPUT_PROTOCOL_SLOT = 50;
     private static final int HOTBAR_SIZE = 9;
+    private static final int CRAFTING_TABLE_GRID = 3;
 
     private final CloudPlayer player;
     private final Map<ContainerSlotType, Set<Integer>> affectedSlots = new LinkedHashMap<>();
     private final InventorySlotChanges changes = new InventorySlotChanges();
-    private @Nullable Set<Integer> shulkerDyeConsumes;
+    private @Nullable Set<Integer> assembledConsumes;
     private final List<Runnable> effects = new ArrayList<>();
     private final Set<InventorySlotChanges.SlotKey> stationSlots = new HashSet<>();
     private @Nullable PendingResult pendingResult;
@@ -250,8 +252,13 @@ public class InventoryRequest {
             return;
         }
 
-        if (count <= 0 || sourceItem.isEmpty() || sourceItem.getCount() < count) {
-            throw new IllegalArgumentException("Source item is empty or has insufficient count");
+        if (count <= 0) {
+            throw new IllegalArgumentException("Transfer count must be positive");
+        }
+
+        if (sourceItem.isEmpty() || sourceItem.getCount() < count) {
+            this.rejectStale("transfer", srcSlot, dstSlot);
+            return;
         }
 
         ItemStack newSource;
@@ -266,7 +273,8 @@ public class InventoryRequest {
             newDest = sourceItem.withCount(count);
         } else {
             if (!destItem.isStackableWith(sourceItem)) {
-                throw new IllegalArgumentException("Cannot merge incompatible items in transfer");
+                this.rejectStale("transfer", srcSlot, dstSlot);
+                return;
             }
             newDest = destItem.withCount(destItem.getCount() + count);
         }
@@ -593,7 +601,8 @@ public class InventoryRequest {
         }
 
         if (sourceItem.isEmpty() || sourceItem.getCount() < count) {
-            throw new IllegalArgumentException("Source item is empty or has insufficient count");
+            this.rejectStale("drop", srcSlot);
+            return;
         }
 
         ItemStack dropItem = sourceItem.withCount(count);
@@ -639,7 +648,8 @@ public class InventoryRequest {
         }
 
         if (sourceItem.isEmpty()) {
-            throw new IllegalArgumentException("Source item is empty");
+            this.rejectStale("destroy", srcSlot);
+            return;
         }
 
         ResolvedRequestSlot srcResolvedSlot = resolveSlot(srcSlot);
@@ -753,10 +763,10 @@ public class InventoryRequest {
         }
 
         int numberOfCrafts = Math.max(1, action.getNumberOfRequestedCrafts());
-        if (recipe instanceof ShulkerBoxRecipe dyeRecipe) {
-            this.dyeShulkerBox(dyeRecipe, numberOfCrafts);
-        } else {
-            placeRecipeOutput(recipe, numberOfCrafts);
+        switch (recipe) {
+            case ShulkerBoxRecipe dyeRecipe -> this.dyeShulkerBox(dyeRecipe, numberOfCrafts);
+            case DecoratedPotRecipe potRecipe -> this.assembleDecoratedPot(potRecipe, numberOfCrafts);
+            default -> this.placeRecipeOutput(recipe, numberOfCrafts);
         }
     }
 
@@ -839,8 +849,8 @@ public class InventoryRequest {
         int sourceSlot = action.getSource().getSlot();
         int consumeCount = action.getCount();
 
-        if (this.shulkerDyeConsumes != null) {
-            if (consumeCount != 1 || !this.shulkerDyeConsumes.remove(sourceSlot)) {
+        if (this.assembledConsumes != null) {
+            if (consumeCount != 1 || !this.assembledConsumes.remove(sourceSlot)) {
                 this.requestFailed = true;
             }
             return;
@@ -941,7 +951,47 @@ public class InventoryRequest {
         this.stageSlot(grid, boxSlot, box.decreaseCount());
         this.stageSlot(grid, dyeSlot, dye.decreaseCount());
         this.stageSlot(ContainerSlotType.CREATED_OUTPUT, CREATED_OUTPUT_PROTOCOL_SLOT, result);
-        this.shulkerDyeConsumes = new HashSet<>(Set.of(boxSlot, dyeSlot));
+        this.assembledConsumes = new HashSet<>(Set.of(boxSlot, dyeSlot));
+    }
+
+    private void assembleDecoratedPot(DecoratedPotRecipe recipe, int crafts) {
+        if (crafts != 1) {
+            throw new IllegalArgumentException("Only one decorated pot may be crafted per request");
+        }
+
+        ContainerSlotType grid = ContainerSlotType.CRAFTING_INPUT;
+        SlotGroup group = Objects.requireNonNull(this.screen.resolveSlotGroup(grid), "crafting grid");
+        if (group.size() != CRAFTING_TABLE_GRID * CRAFTING_TABLE_GRID) {
+            throw new IllegalArgumentException("Decorated pots need a crafting table grid");
+        }
+
+        ItemStack[][] rows = new ItemStack[CRAFTING_TABLE_GRID][CRAFTING_TABLE_GRID];
+        for (int slot = 0; slot < group.size(); slot++) {
+            ItemStack item = this.changes.read(group, slot);
+            if (!item.isEmpty() && item.get(ItemDataComponents.ITEM_LOCK) != null) {
+                throw new IllegalArgumentException("Cannot craft a decorated pot with locked ingredients");
+            }
+
+            rows[slot / CRAFTING_TABLE_GRID][slot % CRAFTING_TABLE_GRID] = item;
+        }
+
+        ItemStack result = recipe.assemble(rows);
+        if (result == null) {
+            throw new IllegalArgumentException("Crafting grid does not hold a decorated pot");
+        }
+
+        Set<Integer> consumed = new HashSet<>();
+        for (int slot = 0; slot < group.size(); slot++) {
+            ItemStack item = this.changes.read(group, slot);
+            if (!item.isEmpty()) {
+                int protocolSlot = this.screen.resolveProtocolSlot(grid, slot);
+                this.stageSlot(grid, protocolSlot, item.decreaseCount());
+                consumed.add(protocolSlot);
+            }
+        }
+
+        this.stageSlot(ContainerSlotType.CREATED_OUTPUT, CREATED_OUTPUT_PROTOCOL_SLOT, result);
+        this.assembledConsumes = consumed;
     }
 
     private void rejectFurnaceResultInsert(ItemStackRequestSlotData slot) {
@@ -981,6 +1031,10 @@ public class InventoryRequest {
 
         if (screen instanceof CloudEnchantingContainerScreen enchanting && !enchanting.acceptsItem(container(slot), item)) {
             throw new IllegalArgumentException("Item cannot be placed in that enchanting table slot");
+        }
+
+        if (screen instanceof CloudCrafterContainerScreen crafter && !crafter.acceptsItem(container(slot), slot.getSlot(), item)) {
+            throw new IllegalArgumentException("Item cannot be placed in a disabled crafter slot");
         }
     }
 
@@ -1142,6 +1196,19 @@ public class InventoryRequest {
     private void writeSlot(ResolvedRequestSlot slot, ItemStack item) {
         this.changes.write(slot.slotGroup(), slot.inventorySlot(), item,
                 value -> this.screen.setSlot(slot.containerType(), slot.protocolSlot(), value));
+    }
+
+    /**
+     * Rejects a request made against slots that changed since the client last saw them, such as a
+     * slot a hopper just emptied, and sends those slots again so the client catches up.
+     */
+    private void rejectStale(String action, ItemStackRequestSlotData... slots) {
+        log.debug("Rejected stale {} request from {}", action, this.player.getName());
+        for (ItemStackRequestSlotData slot : slots) {
+            this.trackAffectedSlot(container(slot), slot.getSlot());
+        }
+
+        this.requestFailed = true;
     }
 
     private void trackAffectedSlot(ContainerSlotType containerType, int slot) {

@@ -1,16 +1,19 @@
 package org.cloudburstmc.server.block.component;
 
 import lombok.experimental.UtilityClass;
-import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.block.BlockStates;
-import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
+import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
+import org.cloudburstmc.api.player.Player;
+import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.block.util.PlacementSupport;
+import org.cloudburstmc.server.event.RedstoneEvents;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.network.LevelEffectPacketFactory;
 
@@ -20,82 +23,95 @@ import java.util.List;
 public class DoorBlockHandlers {
 
     public static final SurviveBlockHandler CAN_SURVIVE = block -> {
-        if (!block.getState().ensureTrait(BlockTraits.IS_UPPER_BLOCK)) {
+        if (!isUpper(block.getState())) {
             return PlacementSupport.hasFloorSupport(block.getLevel(), block.getPosition());
         }
 
-        BlockState below = block.getRelativeState(0, -1, 0);
-        return below.getType() == block.getState().getType() && !below.ensureTrait(BlockTraits.IS_UPPER_BLOCK);
+        return block.getRelativeState(0, -1, 0).getType() == block.getState().getType();
     };
 
-    public static final UseCheckHandler CAN_BE_USED = (block, player) -> block.getState().getType() != BlockTypes.IRON_DOOR;
-
-    public static final BlockLootHandler GET_LOOT = (block, context) ->
-            block.getState().ensureTrait(BlockTraits.IS_UPPER_BLOCK)
-                    ? List.of()
-                    : DefaultBlockHandlers.GET_LOOT.execute(block, context);
-
-    public static final UseBlockHandler USE = (block, player, direction, item) -> {
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) -> {
         BlockState state = block.getState();
-        boolean isUpperBlock = state.ensureTrait(BlockTraits.IS_UPPER_BLOCK);
-        boolean nowOpen = !state.ensureTrait(BlockTraits.IS_OPEN);
+        boolean upper = isUpper(state);
+        if (direction.getAxis() != Direction.Axis.Y || upper == (direction == Direction.UP)) {
+            return !upper && direction == Direction.DOWN && !CAN_SURVIVE.execute(block) ? BlockStates.AIR : state;
+        }
 
-        Vector3i thisPos = block.getPosition();
-        Vector3i partnerPos = isUpperBlock ? thisPos.sub(0, 1, 0) : thisPos.add(0, 1, 0);
+        BlockState neighborState = neighbor.getState();
+        return isDoor(neighborState) && isUpper(neighborState) != upper ? neighborState.withTrait(BlockTraits.IS_UPPER_BLOCK, upper) : BlockStates.AIR;
+    };
 
-        CloudLevel level = (CloudLevel) block.getLevel();
-        BlockState partnerState = level.getBlockState(partnerPos.getX(), partnerPos.getY(), partnerPos.getZ());
-
-        level.setBlockState(thisPos, state.withTrait(BlockTraits.IS_OPEN, nowOpen), false, true);
-        level.setBlockState(partnerPos, partnerState.withTrait(BlockTraits.IS_OPEN, nowOpen), false, true);
-
-        int soundData = BlockPalette.INSTANCE.getDefinition(state).getRuntimeId();
-        level.addLevelSoundEvent(thisPos, nowOpen ? SoundEvent.DOOR_OPEN : SoundEvent.DOOR_CLOSE, soundData);
-
+    public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
+        BlockState opened = block.getState().withTrait(BlockTraits.IS_OPEN, !isOpen(block.getState()));
+        block.getLevel().setBlockState(block.getPosition(), opened, BlockUpdateFlags.IMMEDIATE);
+        playSound(block.getLevel(), block.getPosition(), opened);
+        block.getLevel().sendGameEvent(player, isOpen(opened) ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, block.getPosition());
         return true;
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, source, movedByPiston) -> {
         BlockState state = block.getState();
-        boolean isUpperBlock = state.ensureTrait(BlockTraits.IS_UPPER_BLOCK);
-        CloudLevel level = (CloudLevel) block.getLevel();
-        Vector3i pos = block.getPosition();
-
-        boolean shouldBreak = !CAN_SURVIVE.execute(block);
-
-        if (!shouldBreak) {
-            Vector3i partnerPos = isUpperBlock ? pos.sub(0, 1, 0) : pos.add(0, 1, 0);
-            BlockState partnerState = level.getBlockState(partnerPos.getX(), partnerPos.getY(), partnerPos.getZ());
-            if (partnerState.getType() != state.getType() || partnerState.ensureTrait(BlockTraits.IS_UPPER_BLOCK) == isUpperBlock) {
-                shouldBreak = true;
-            }
-        }
-
-        if (!shouldBreak) {
+        Level level = block.getLevel();
+        Vector3i position = block.getPosition();
+        Vector3i other = (isUpper(state) ? Direction.DOWN : Direction.UP).relative(position);
+        boolean signal = level.hasNeighborSignal(position) || level.hasNeighborSignal(other);
+        if (source == state.getType() || signal == state.ensureTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL)
+                || !RedstoneEvents.callBinaryRedstoneChange(level, position, signal)) {
             return;
         }
 
-        level.breakBlock(pos, null, null, true);
+        BlockState updated = state.withTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL, signal).withTrait(BlockTraits.IS_OPEN, signal);
+        if (signal != isOpen(state)) {
+            playSound(level, position, updated);
+            level.sendGameEvent(null, signal ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, position);
+        }
+
+        level.setBlockState(position, updated, BlockUpdateFlags.NONE);
     };
+
+    public static final BlockLootHandler GET_LOOT = (block, context) ->
+            isUpper(block.getState()) ? List.of() : DefaultBlockHandlers.GET_LOOT.execute(block, context);
 
     public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
         BlockState state = block.getState();
-        boolean isUpperBlock = state.ensureTrait(BlockTraits.IS_UPPER_BLOCK);
-        Vector3i pos = block.getPosition();
-        Vector3i partnerPos = isUpperBlock ? pos.sub(0, 1, 0) : pos.add(0, 1, 0);
-
-        CloudLevel level = (CloudLevel) block.getLevel();
-        BlockState partnerState = level.getBlockState(partnerPos.getX(), partnerPos.getY(), partnerPos.getZ());
-
-        level.setBlockState(pos, BlockStates.AIR, false, false);
-
-        if (partnerState.getType() == state.getType()) {
-            Vector3f position = partnerPos.toFloat().add(0.5f, 0.5f, 0.5f);
-            level.addChunkPacket(position, LevelEffectPacketFactory.blockDestruction(position, partnerState, true));
-            level.setBlockState(partnerPos, BlockStates.AIR, false, false);
-            level.updateAround(partnerPos);
+        if (isUpper(state) && cause instanceof Player player && player.isCreative()) {
+            removeLowerWithoutDrops(block);
         }
 
-        level.updateAround(pos);
+        DefaultBlockHandlers.ON_DESTROY.execute(block, cause);
     };
+
+    private static void removeLowerWithoutDrops(Block block) {
+        Level level = block.getLevel();
+        Vector3i below = Direction.DOWN.relative(block.getPosition());
+        BlockState belowState = level.getBlockState(below);
+        if (belowState.getType() != block.getState().getType() || isUpper(belowState)) {
+            return;
+        }
+
+        level.setBlockState(below, BlockStates.AIR, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.SUPPRESS_DROPS);
+        if (level instanceof CloudLevel cloudLevel) {
+            Vector3f center = below.toFloat().add(0.5f, 0.5f, 0.5f);
+            cloudLevel.addChunkPacket(center, LevelEffectPacketFactory.blockDestruction(center, belowState, true));
+        }
+    }
+
+    static boolean isDoor(BlockState state) {
+        return state.getType().is(BlockTags.DOOR);
+    }
+
+    private static boolean isUpper(BlockState state) {
+        return state.ensureTrait(BlockTraits.IS_UPPER_BLOCK);
+    }
+
+    private static boolean isOpen(BlockState state) {
+        return state.ensureTrait(BlockTraits.IS_OPEN);
+    }
+
+    private static void playSound(Level level, Vector3i position, BlockState state) {
+        if (level instanceof CloudLevel cloudLevel) {
+            int soundData = BlockPalette.INSTANCE.getDefinition(state).getRuntimeId();
+            cloudLevel.addLevelSoundEvent(position, isOpen(state) ? SoundEvent.DOOR_OPEN : SoundEvent.DOOR_CLOSE, soundData);
+        }
+    }
 }

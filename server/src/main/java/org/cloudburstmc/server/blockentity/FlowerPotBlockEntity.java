@@ -3,6 +3,7 @@ package org.cloudburstmc.server.blockentity;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.FlowerPot;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
@@ -79,7 +80,7 @@ public class FlowerPotBlockEntity extends BaseBlockEntity implements FlowerPot {
         BlockState state = block.getState();
         BlockState updated = state.withTrait(BlockTraits.HAS_UPDATE, blockState != BlockStates.AIR);
         if (updated != state) {
-            block.set(updated, true, false);
+            block.set(updated, BlockUpdateFlags.KNOWN_SHAPE | BlockUpdateFlags.IMMEDIATE);
         }
 
         this.queueClientUpdate();

@@ -189,6 +189,16 @@ public abstract class EntityAbstractArrow extends EntityProjectile implements Ab
     }
 
     @Override
+    protected Vector3f movementThisTick() {
+        return this.motion;
+    }
+
+    @Override
+    protected Vector3f motionAfterMove(Vector3f movement) {
+        return movement.mul(this.isInsideOfWater() ? this.getWaterInertia() : 1 - this.getDrag()).sub(0, this.getGravity(), 0);
+    }
+
+    @Override
     protected boolean tickEntity(int currentTick, int elapsedTicks) {
         Vector3i embeddedPosition = this.data().getEmbeddedPosition();
         if (this.data().isInGround() && embeddedPosition != null) {
@@ -214,5 +224,10 @@ public abstract class EntityAbstractArrow extends EntityProjectile implements Ab
         this.motion = Vector3f.ZERO;
         this.flushEntityData();
         return hasUpdate;
+    }
+
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
     }
 }

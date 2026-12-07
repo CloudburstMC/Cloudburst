@@ -13,7 +13,6 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.server.level.feature.tree.MangroveTreeGenerator;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.random.RandomGenerator;
 
 @UtilityClass
@@ -38,10 +37,9 @@ public class MangrovePropaguleBlockHandlers {
             return;
         }
 
-        RandomGenerator source = random == null ? ThreadLocalRandom.current() : random;
         if (!state.ensureTrait(BlockTraits.IS_HANGING)) {
-            if (source.nextInt(7) == 0) {
-                growTree(block, source);
+            if (random.nextInt(7) == 0) {
+                growTree(block, random);
             }
 
             return;

@@ -14,10 +14,18 @@ import org.cloudburstmc.server.nbt.client.NbtClient;
 public class CloudSignData extends CloudBlockEntityData {
 
     @NbtClient
-    @JsonProperty("Text")
-    private String text = "\n\n\n";
+    @JsonProperty("FrontText")
+    private CloudSignTextData frontText = new CloudSignTextData();
 
     @NbtClient
-    @JsonProperty("TextOwner")
-    private String textOwner = "";
+    @JsonProperty("BackText")
+    private CloudSignTextData backText = new CloudSignTextData();
+
+    @NbtClient
+    @JsonProperty("IsWaxed")
+    private boolean waxed;
+
+    @NbtClient
+    @JsonProperty("BlockEntityVersion")
+    private int blockEntityVersion;
 }

@@ -101,7 +101,7 @@ public interface AnvilView extends SlotGroup {
 
     /**
      * Returns the maximum experience level cost the player is allowed to pay for an anvil operation.
-     * Operations that exceed this limit will be shown as "Too Expensive!" in vanilla.
+     * Operations that exceed this limit are shown as too expensive.
      *
      * <p>Defaults to 40.</p>
      *

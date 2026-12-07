@@ -36,7 +36,7 @@ class RuntimeCodecsTest {
 
         NbtMap tag = mapper.write(dto);
 
-        assertEquals(DyeColor.BROWN.getDyeData(), assertInstanceOf(Integer.class, tag.get("Base")));
+        assertEquals(DyeColor.BROWN.getDyeId(), assertInstanceOf(Integer.class, tag.get("Base")));
         assertEquals(DyeColor.BROWN, mapper.read(tag, Based.class).base);
     }
 

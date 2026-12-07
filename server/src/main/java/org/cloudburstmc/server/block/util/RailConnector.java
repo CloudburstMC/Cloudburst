@@ -5,17 +5,17 @@ import lombok.RequiredArgsConstructor;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTags;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
+import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.RailDirection;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.level.CloudLevel;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class RailConnector {
+public class RailConnector {
 
     private static final Direction[] HORIZONTALS = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
@@ -23,14 +23,16 @@ public final class RailConnector {
         if (state.getTraits().containsKey(BlockTraits.RAIL_DIRECTION)) {
             return (RailDirection) state.getTraits().get(BlockTraits.RAIL_DIRECTION);
         }
+
         if (state.getTraits().containsKey(BlockTraits.SIMPLE_RAIL_DIRECTION)) {
             return (RailDirection) state.getTraits().get(BlockTraits.SIMPLE_RAIL_DIRECTION);
         }
+
         return RailDirection.NORTH_SOUTH;
     }
 
     public static BlockState applyDirection(BlockState state, RailDirection direction) {
-        if (direction.isCurved() && !canCurve(state)) {
+        if (direction.isCurved() && isStraight(state)) {
             throw new IllegalStateException("Attempted to apply curved direction " + direction + " to straight-only block " + state.getType().getId());
         }
 
@@ -49,103 +51,132 @@ public final class RailConnector {
         return state.is(BlockTags.RAIL);
     }
 
-    public static boolean canCurve(BlockState state) {
-        return state.getType() == BlockTypes.RAIL;
+    /**
+     * Checks whether a rail only takes straight shapes, which is every rail without the full rail
+     * direction trait.
+     *
+     * @param state the rail state
+     * @return whether the rail cannot curve
+     */
+    public static boolean isStraight(BlockState state) {
+        return !state.getTraits().containsKey(BlockTraits.RAIL_DIRECTION);
     }
 
-    public static boolean hasRigidSupport(CloudLevel level, Vector3i pos) {
-        return BlockSupport.canSupportRigidBlock(level, pos.add(0, -1, 0));
-    }
-
-    public static void updateSurroundingRails(CloudLevel level, Vector3i pos) {
-        for (Direction face : HORIZONTALS) {
-            Vector3i sidePos = face.relative(pos);
-            notifyIfRail(level, sidePos);
-            notifyIfRail(level, sidePos.add(0, 1, 0));
-            notifyIfRail(level, sidePos.add(0, -1, 0));
-        }
-    }
-
-    public static BlockState place(CloudLevel level, Vector3i pos, BlockState state) {
-        return updateDir(level, pos, state, false, true);
-    }
-
-    public static BlockState updateDir(CloudLevel level, Vector3i pos, BlockState state, boolean hasSignal) {
-        return updateDir(level, pos, state, hasSignal, false);
-    }
-
-    private static BlockState updateDir(CloudLevel level, Vector3i pos, BlockState state, boolean hasSignal, boolean first) {
-        RailDirection current = getDirection(state);
-        RailStateCtx ctx = new RailStateCtx(level, pos, state, current);
-        ctx.place(hasSignal, first, current);
+    /**
+     * Recomputes the shape of a rail from the rails around it and connects those rails back.
+     *
+     * @param level    the level
+     * @param pos      the rail position
+     * @param state    the rail state
+     * @param first    whether the rail was just placed, which stores and connects it even when
+     *                 its shape is unchanged
+     * @return the updated rail state
+     */
+    public static BlockState updateDir(Level level, Vector3i pos, BlockState state, boolean first) {
+        RailStateCtx ctx = new RailStateCtx(level, pos, state, getDirection(state));
+        ctx.place(level.hasNeighborSignal(pos), first, getDirection(state));
         return ctx.state;
     }
 
-    private static void notifyIfRail(CloudLevel level, Vector3i pos) {
-        if (isRail(level.getBlockState(pos.getX(), pos.getY(), pos.getZ()))) {
-            level.updateAround(pos);
+    /**
+     * Counts the horizontal neighbors that hold a rail at the same height, one above or one
+     * below.
+     *
+     * @param level the level
+     * @param pos   the rail position
+     * @return the number of neighboring rails
+     */
+    public static int countPotentialConnections(Level level, Vector3i pos) {
+        int count = 0;
+        for (Direction direction : HORIZONTALS) {
+            if (hasRail(level, direction.relative(pos))) {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /**
+     * Returns the positions a rail of the given state points at.
+     *
+     * @param pos   the rail position
+     * @param state the rail state
+     * @return the connected positions
+     */
+    public static List<Vector3i> connections(Vector3i pos, BlockState state) {
+        List<Vector3i> connections = new ArrayList<>(2);
+        addConnections(connections, pos, getDirection(state));
+        return connections;
+    }
+
+    private static boolean hasRail(Level level, Vector3i pos) {
+        return isRail(level.getBlockState(pos)) || isRail(level.getBlockState(pos.add(0, 1, 0))) || isRail(level.getBlockState(pos.add(0, -1, 0)));
+    }
+
+    private static void addConnections(List<Vector3i> connections, Vector3i pos, RailDirection direction) {
+        switch (direction) {
+            case NORTH_SOUTH -> {
+                connections.add(pos.add(0, 0, -1));
+                connections.add(pos.add(0, 0, 1));
+            }
+            case EAST_WEST -> {
+                connections.add(pos.add(-1, 0, 0));
+                connections.add(pos.add(1, 0, 0));
+            }
+            case ASCENDING_EAST -> {
+                connections.add(pos.add(-1, 0, 0));
+                connections.add(pos.add(1, 1, 0));
+            }
+            case ASCENDING_WEST -> {
+                connections.add(pos.add(-1, 1, 0));
+                connections.add(pos.add(1, 0, 0));
+            }
+            case ASCENDING_NORTH -> {
+                connections.add(pos.add(0, 1, -1));
+                connections.add(pos.add(0, 0, 1));
+            }
+            case ASCENDING_SOUTH -> {
+                connections.add(pos.add(0, 0, -1));
+                connections.add(pos.add(0, 1, 1));
+            }
+            case SOUTH_EAST -> {
+                connections.add(pos.add(1, 0, 0));
+                connections.add(pos.add(0, 0, 1));
+            }
+            case SOUTH_WEST -> {
+                connections.add(pos.add(-1, 0, 0));
+                connections.add(pos.add(0, 0, 1));
+            }
+            case NORTH_WEST -> {
+                connections.add(pos.add(-1, 0, 0));
+                connections.add(pos.add(0, 0, -1));
+            }
+            case NORTH_EAST -> {
+                connections.add(pos.add(1, 0, 0));
+                connections.add(pos.add(0, 0, -1));
+            }
         }
     }
 
     private static final class RailStateCtx {
-        private final CloudLevel level;
+        private final Level level;
         private final Vector3i pos;
         private final boolean isStraight;
         private final List<Vector3i> connections = new ArrayList<>();
         private BlockState state;
 
-        RailStateCtx(CloudLevel level, Vector3i pos, BlockState state, RailDirection direction) {
+        RailStateCtx(Level level, Vector3i pos, BlockState state, RailDirection direction) {
             this.level = level;
             this.pos = pos;
             this.state = state;
-            this.isStraight = !canCurve(state);
+            this.isStraight = isStraight(state);
             updateConnections(direction);
         }
 
         private void updateConnections(RailDirection direction) {
             connections.clear();
-            switch (direction) {
-                case NORTH_SOUTH -> {
-                    connections.add(pos.add(0, 0, -1));
-                    connections.add(pos.add(0, 0, 1));
-                }
-                case EAST_WEST -> {
-                    connections.add(pos.add(-1, 0, 0));
-                    connections.add(pos.add(1, 0, 0));
-                }
-                case ASCENDING_EAST -> {
-                    connections.add(pos.add(-1, 0, 0));
-                    connections.add(pos.add(1, 1, 0));
-                }
-                case ASCENDING_WEST -> {
-                    connections.add(pos.add(-1, 1, 0));
-                    connections.add(pos.add(1, 0, 0));
-                }
-                case ASCENDING_NORTH -> {
-                    connections.add(pos.add(0, 1, -1));
-                    connections.add(pos.add(0, 0, 1));
-                }
-                case ASCENDING_SOUTH -> {
-                    connections.add(pos.add(0, 0, -1));
-                    connections.add(pos.add(0, 1, 1));
-                }
-                case SOUTH_EAST -> {
-                    connections.add(pos.add(1, 0, 0));
-                    connections.add(pos.add(0, 0, 1));
-                }
-                case SOUTH_WEST -> {
-                    connections.add(pos.add(-1, 0, 0));
-                    connections.add(pos.add(0, 0, 1));
-                }
-                case NORTH_WEST -> {
-                    connections.add(pos.add(-1, 0, 0));
-                    connections.add(pos.add(0, 0, -1));
-                }
-                case NORTH_EAST -> {
-                    connections.add(pos.add(1, 0, 0));
-                    connections.add(pos.add(0, 0, -1));
-                }
-            }
+            addConnections(connections, pos, direction);
         }
 
         private void removeSoftConnections() {
@@ -246,7 +277,7 @@ public final class RailConnector {
             }
 
             state = applyDirection(state, shape);
-            level.setBlockState(pos, state, true, false);
+            level.setBlockState(pos, state, BlockUpdateFlags.DEFAULT);
         }
 
         private boolean hasNeighborRail(Vector3i neighborPos) {
@@ -306,12 +337,8 @@ public final class RailConnector {
             }
 
             if (shape == null) {
-                if (northOrSouth && westOrEast) {
+                if (northOrSouth) {
                     shape = defaultShape;
-                } else if (northOrSouth) {
-                    shape = RailDirection.NORTH_SOUTH;
-                } else if (westOrEast) {
-                    shape = RailDirection.EAST_WEST;
                 }
 
                 if (!isStraight) {
@@ -351,7 +378,10 @@ public final class RailConnector {
                 }
             }
 
-            shape = promoteToAscending(shape != null ? shape : defaultShape, north, south, west, east);
+            if (shape != null) {
+                shape = promoteToAscending(shape, north, south, west, east);
+            }
+
             if (shape == null) {
                 shape = defaultShape;
             }
@@ -361,7 +391,7 @@ public final class RailConnector {
 
             BlockState worldState = level.getBlockState(pos.getX(), pos.getY(), pos.getZ());
             if (first || worldState != state) {
-                level.setBlockState(pos, state, true, false);
+                level.setBlockState(pos, state, BlockUpdateFlags.DEFAULT);
 
                 for (Vector3i connPos : connections) {
                     RailStateCtx neighbor = getRail(connPos);

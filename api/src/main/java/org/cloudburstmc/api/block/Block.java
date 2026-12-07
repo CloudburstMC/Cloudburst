@@ -2,6 +2,7 @@ package org.cloudburstmc.api.block;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.util.CollisionContext;
@@ -17,6 +18,7 @@ import org.cloudburstmc.math.vector.Vector3i;
  * {@link #refresh()} to obtain a block containing the current states.
  */
 public interface Block extends BlockSnapshot {
+
     /**
      * Returns the level containing this block.
      *
@@ -286,63 +288,41 @@ public interface Block extends BlockSnapshot {
     BlockState getRelativeState(int x, int y, int z, BlockLayer layer);
 
     /**
-     * Replaces the primary state and performs normal block updates.
+     * Replaces the primary state with {@link BlockUpdateFlags#DEFAULT} updates.
      *
      * @param state the replacement state
      */
     default void set(BlockState state) {
-        this.set(state, BlockLayer.PRIMARY, false, true);
-    }
-
-    /**
-     * Replaces the primary state and performs normal block updates.
-     *
-     * @param state  the replacement state
-     * @param direct whether to send the change immediately instead of batching it
-     */
-    default void set(BlockState state, boolean direct) {
-        this.set(state, BlockLayer.PRIMARY, direct, true);
+        this.set(state, BlockLayer.PRIMARY, BlockUpdateFlags.DEFAULT);
     }
 
     /**
      * Replaces the primary state.
      *
-     * @param state  the replacement state
-     * @param direct whether to send the change immediately instead of batching it
-     * @param update whether to process lighting, block entities, liquids, and neighboring blocks
+     * @param state the replacement state
+     * @param flags the {@link BlockUpdateFlags} to apply
      */
-    default void set(BlockState state, boolean direct, boolean update) {
-        this.set(state, BlockLayer.PRIMARY, direct, update);
+    default void set(BlockState state, int flags) {
+        this.set(state, BlockLayer.PRIMARY, flags);
     }
 
     /**
-     * Replaces the secondary state and performs normal block updates.
+     * Replaces the secondary state with {@link BlockUpdateFlags#DEFAULT} updates.
      *
      * @param state the replacement state
      */
     default void setSecondaryState(BlockState state) {
-        this.set(state, BlockLayer.SECONDARY, false, true);
-    }
-
-    /**
-     * Replaces the secondary state and performs normal block updates.
-     *
-     * @param state  the replacement state
-     * @param direct whether to send the change immediately instead of batching it
-     */
-    default void setSecondaryState(BlockState state, boolean direct) {
-        this.set(state, BlockLayer.SECONDARY, direct, true);
+        this.set(state, BlockLayer.SECONDARY, BlockUpdateFlags.DEFAULT);
     }
 
     /**
      * Replaces the secondary state.
      *
-     * @param state  the replacement state
-     * @param direct whether to send the change immediately instead of batching it
-     * @param update whether to process lighting, block entities, liquids, and neighboring blocks
+     * @param state the replacement state
+     * @param flags the {@link BlockUpdateFlags} to apply
      */
-    default void setSecondaryState(BlockState state, boolean direct, boolean update) {
-        this.set(state, BlockLayer.SECONDARY, direct, update);
+    default void setSecondaryState(BlockState state, int flags) {
+        this.set(state, BlockLayer.SECONDARY, flags);
     }
 
     /**
@@ -351,10 +331,9 @@ public interface Block extends BlockSnapshot {
      * <p>The captured states of this block are unchanged. Use {@link #refresh()}
      * to obtain the states stored after this operation.
      *
-     * @param state  the replacement state
-     * @param layer  the block layer to replace
-     * @param direct whether to send the change immediately instead of batching it
-     * @param update whether to process lighting, block entities, liquids, and neighboring blocks
+     * @param state the replacement state
+     * @param layer the block layer to replace
+     * @param flags the {@link BlockUpdateFlags} to apply
      */
-    void set(BlockState state, BlockLayer layer, boolean direct, boolean update);
+    void set(BlockState state, BlockLayer layer, int flags);
 }

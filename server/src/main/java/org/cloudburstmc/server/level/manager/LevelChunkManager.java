@@ -40,12 +40,6 @@ public class LevelChunkManager {
 
     private static final CompletableFuture<Void> COMPLETED_VOID_FUTURE = CompletableFuture.completedFuture(null);
 
-    /**
-     * Manager ticks between asynchronous save attempts for dirty pending-tick containers
-     * on promoted chunks. Independent of full chunk saves and subject to provider support.
-     */
-    private static final int PENDING_TICK_SAVE_INTERVAL = 300;
-
     private final CloudLevel level;
     private final LevelProvider provider;
     @Getter
@@ -65,7 +59,6 @@ public class LevelChunkManager {
     private final AtomicInteger activeSaves = new AtomicInteger();
     private final int maxActiveSaves;
 
-    private int pendingTickSaveTicker;
 
     /**
      * Creates a manager using the level's provider and chunk-generation configuration.
@@ -384,19 +377,32 @@ public class LevelChunkManager {
     }
 
     /**
-     * Queues a full save if the chunk is dirty when called, or returns a completed future.
-     * Provider saves are concurrency-limited and serialized by chunk coordinates. This does
-     * not capture a snapshot at submission or promise to persist mutations made during a save.
+     * Saves the chunk if it changed since its last save, or returns a completed future. The
+     * chunk's blocks, block entities, entities and scheduled ticks are read right away, so call
+     * this on the server thread between ticks. Writing them is concurrency-limited and ordered
+     * by chunk coordinates.
      *
      * @param chunk chunk belonging to this level, regardless of whether this manager holds it
-     * @return future for the provider save, with no server-thread completion guarantee
+     * @return future for the write, with no server-thread completion guarantee
      */
     public CompletableFuture<Void> saveChunk(CloudChunk chunk) {
         Preconditions.checkNotNull(chunk, "chunk");
         Preconditions.checkArgument(chunk.getLevel() == this.level, "Chunk is not from this ChunkManager's Level");
         if (chunk.isDirty()) {
+            LevelProvider.ChunkSave save;
+            try {
+                save = this.provider.captureChunk(chunk);
+            } catch (RuntimeException exception) {
+                log.warn("Unable to save chunk", exception);
+                return CompletableFuture.failedFuture(exception);
+            }
+
+            if (save == null) {
+                return COMPLETED_VOID_FUTURE;
+            }
+
             CompletableFuture<Void> future = new CompletableFuture<>();
-            this.saveQueue.add(new SaveRequest(chunk, future));
+            this.saveQueue.add(new SaveRequest(CloudChunk.key(chunk.getX(), chunk.getZ()), save, future));
             this.drainSaveQueue();
             return future;
         }
@@ -451,11 +457,6 @@ public class LevelChunkManager {
             return;
         }
 
-        boolean doTickSave = (++pendingTickSaveTicker >= PENDING_TICK_SAVE_INTERVAL);
-        if (doTickSave) {
-            pendingTickSaveTicker = 0;
-        }
-
         for (Iterator<Map.Entry<Long, ChunkHolder>> iter = this.chunks.entrySet().iterator(); iter.hasNext(); ) {
             Map.Entry<Long, ChunkHolder> entry = iter.next();
             ChunkHolder loadingChunk = entry.getValue();
@@ -463,13 +464,6 @@ public class LevelChunkManager {
             CloudChunk chunk = loadingChunk.getLoadedChunk();
             if (chunk == null) {
                 continue;
-            }
-
-            if (doTickSave && loadingChunk.isPromoted() && this.level.areTicksDirty(chunkKey)) {
-                this.provider.savePendingTicks(chunk).exceptionally(throwable -> {
-                    log.warn("Failed to incrementally save pending ticks for chunk ({}, {})", chunk.getX(), chunk.getZ(), throwable);
-                    return null;
-                });
             }
 
             if (tryUnload(chunkKey, loadingChunk, true)) {
@@ -639,7 +633,7 @@ public class LevelChunkManager {
                 continue;
             }
 
-            this.provider.saveChunk(request.chunk()).whenComplete((result, throwable) -> {
+            this.provider.writeChunk(request.save()).whenComplete((result, throwable) -> {
                 try {
                     if (throwable != null) {
                         log.warn("Unable to save chunk", throwable);
@@ -681,9 +675,6 @@ public class LevelChunkManager {
     private record FutureTicket(long chunkKey) {
     }
 
-    private record SaveRequest(CloudChunk chunk, CompletableFuture<Void> future) {
-        private long chunkKey() {
-            return CloudChunk.key(this.chunk.getX(), this.chunk.getZ());
-        }
+    private record SaveRequest(long chunkKey, LevelProvider.ChunkSave save, CompletableFuture<Void> future) {
     }
 }

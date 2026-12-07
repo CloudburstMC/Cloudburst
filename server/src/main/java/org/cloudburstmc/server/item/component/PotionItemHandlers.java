@@ -18,6 +18,7 @@ import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.item.component.FinishUseHandler;
 import org.cloudburstmc.api.item.component.UseHandler;
 import org.cloudburstmc.api.item.component.UseOnHandler;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.particle.ParticleTypes;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.potion.PotionType;
@@ -71,7 +72,7 @@ public class PotionItemHandlers {
                 || player.getLevel() != level
                 || !item.equals(held)
                 || level.getBlockState(position) != target.getState()
-                || !level.setBlockState(position, BlockStates.MUD, true, true)) {
+                || !level.setBlockState(position, BlockStates.MUD, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
             return held;
         }
 

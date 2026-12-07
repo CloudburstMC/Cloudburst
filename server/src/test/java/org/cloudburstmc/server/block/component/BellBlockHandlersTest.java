@@ -27,7 +27,7 @@ class BellBlockHandlersTest {
         world.setState(POSITION, BlockStates.BELL.withTrait(BlockTraits.ATTACHMENT, AttachmentType.MULTIPLE)
                 .withTrait(BlockTraits.DIRECTION, Direction.EAST));
 
-        BellBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(removedSupport));
+        BellBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(removedSupport).getType(), false);
 
         assertEquals(AttachmentType.SIDE, world.state(POSITION).ensureTrait(BlockTraits.ATTACHMENT));
         assertEquals(Direction.WEST, world.state(POSITION).ensureTrait(BlockTraits.DIRECTION));

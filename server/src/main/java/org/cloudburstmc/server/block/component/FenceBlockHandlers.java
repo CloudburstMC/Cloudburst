@@ -4,8 +4,8 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTags;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.PlacementStateHandler;
+import org.cloudburstmc.api.block.component.ShapeUpdateHandler;
 import org.cloudburstmc.api.block.trait.BooleanBlockTrait;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.Direction;
@@ -17,17 +17,11 @@ public class FenceBlockHandlers {
 
     public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, player, face, clickPosition) -> resolveConnections(block.getLevel(), block.getPosition(), state);
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
-        Direction direction = BlockConnectionSupport.horizontalDirectionTo(block.getPosition(), neighbor.getPosition());
-        if (direction == null) {
-            return;
-        }
-
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) -> {
         BlockState state = block.getState();
-        BlockState updatedState = state.withTrait(connectionTrait(direction), connectsTo(block.getLevel(), neighbor.getPosition(), state, direction));
-        if (updatedState != state) {
-            block.set(updatedState, false, true);
-        }
+        return direction.getAxis().isHorizontal()
+                ? state.withTrait(connectionTrait(direction), connectsTo(block.getLevel(), neighbor.getPosition(), state, direction))
+                : state;
     };
 
     public static BlockState resolveConnections(Level level, Vector3i position, BlockState state) {

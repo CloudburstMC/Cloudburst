@@ -5,12 +5,16 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.component.*;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
+import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.SignalGetter;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.LeverDirection;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
-import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.block.util.PlacementSupport;
+import org.cloudburstmc.server.event.RedstoneEvents;
 import org.cloudburstmc.server.level.CloudLevel;
 
 @UtilityClass
@@ -22,66 +26,54 @@ public class LeverBlockHandlers {
     };
 
     public static final SurviveBlockHandler CAN_SURVIVE = block ->
-            PlacementSupport.hasFullFaceSupport(block.getLevel(), block.getPosition(),
-                    block.getState().ensureTrait(BlockTraits.LEVER_DIRECTION).getDirection());
+            PlacementSupport.hasFullFaceSupport(block.getLevel(), block.getPosition(), connectedDirection(block.getState()));
 
-    public static final RedstoneSignalHandler GET_REDSTONE_SIGNAL = (block, face) ->
-            block.getState().ensureTrait(BlockTraits.IS_OPEN) ? 15 : 0;
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) ->
+            direction == connectedDirection(block.getState()).getOpposite() && !CAN_SURVIVE.execute(block)
+                    ? BlockStates.AIR : block.getState();
 
-    public static final RedstoneSignalHandler GET_DIRECT_REDSTONE_SIGNAL = (block, face) ->
-            block.getState().ensureTrait(BlockTraits.IS_OPEN) && face == block.getState().ensureTrait(BlockTraits.LEVER_DIRECTION).getDirection().getOpposite() ? 15 : 0;
+    public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
+        if (!RedstoneEvents.callBinaryRedstoneChange(block, !isPowered(block.getState()))) {
+            return true;
+        }
 
-    public static final UseBlockHandler USE = (block, player, direction, item) -> {
-        BlockState state = block.getState();
-        boolean nowOn = !state.ensureTrait(BlockTraits.IS_OPEN);
-
-        CloudLevel level = (CloudLevel) block.getLevel();
-        Vector3i pos = block.getPosition();
-
-        level.setBlockState(pos, state.withTrait(BlockTraits.IS_OPEN, nowOn), false, true);
-
-        int soundData = BlockPalette.INSTANCE.getDefinition(state).getRuntimeId();
-        level.addLevelSoundEvent(pos, nowOn ? SoundEvent.BLOCK_CLICK : SoundEvent.BLOCK_CLICK_FAIL, soundData);
-
-        level.updateAround(pos);
-        LeverDirection leverDirection = state.ensureTrait(BlockTraits.LEVER_DIRECTION);
-        Vector3i attachedPos = PlacementSupport.supportPosition(pos, leverDirection.getDirection());
-        level.updateAround(attachedPos);
+        Level level = block.getLevel();
+        Vector3i position = block.getPosition();
+        BlockState pulled = block.getState().withTrait(BlockTraits.IS_OPEN, !isPowered(block.getState()));
+        level.setBlockState(position, pulled, BlockUpdateFlags.DEFAULT);
+        updateNeighbours(level, position, pulled);
+        if (level instanceof CloudLevel cloudLevel) {
+            cloudLevel.addLevelSoundEvent(position, isPowered(pulled) ? SoundEvent.POWER_ON : SoundEvent.POWER_OFF);
+        }
+        level.sendGameEvent(player, isPowered(pulled) ? GameEvents.BLOCK_ACTIVATE : GameEvents.BLOCK_DEACTIVATE, position);
 
         return true;
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
-        BlockState state = block.getState();
-        LeverDirection leverDirection = state.ensureTrait(BlockTraits.LEVER_DIRECTION);
-        Vector3i pos = block.getPosition();
-        Direction supportFace = leverDirection.getDirection();
-        Vector3i supportPos = PlacementSupport.supportPosition(pos, supportFace);
-
-        if (!neighbor.getPosition().equals(supportPos)) {
-            return;
+    public static final BlockRemovedHandler ON_REMOVE = (block, movedByPiston) -> {
+        if (!movedByPiston && isPowered(block.getState())) {
+            updateNeighbours(block.getLevel(), block.getPosition(), block.getState());
         }
-
-        if (CAN_SURVIVE.execute(block)) {
-            return;
-        }
-
-        block.getLevel().breakBlock(pos, null, null, true);
     };
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
-        BlockState state = block.getState();
-        block.set(BlockStates.AIR);
-        if (!state.ensureTrait(BlockTraits.IS_OPEN)) {
-            return;
-        }
+    public static final BooleanBlockStateHandler IS_SIGNAL_SOURCE = state -> true;
 
-        CloudLevel level = (CloudLevel) block.getLevel();
-        Vector3i pos = block.getPosition();
-        LeverDirection leverDirection = state.ensureTrait(BlockTraits.LEVER_DIRECTION);
-        Vector3i attachedPos = PlacementSupport.supportPosition(pos, leverDirection.getDirection());
+    public static final RedstoneSignalHandler GET_REDSTONE_SIGNAL = (block, direction) ->
+            isPowered(block.getState()) ? SignalGetter.MAX_SIGNAL : 0;
 
-        level.updateAround(pos);
-        level.updateAround(attachedPos);
-    };
+    public static final RedstoneSignalHandler GET_DIRECT_REDSTONE_SIGNAL = (block, direction) ->
+            isPowered(block.getState()) && connectedDirection(block.getState()) == direction ? SignalGetter.MAX_SIGNAL : 0;
+
+    private static void updateNeighbours(Level level, Vector3i position, BlockState state) {
+        level.updateNeighborsAt(position, state.getType());
+        level.updateNeighborsAt(connectedDirection(state).getOpposite().relative(position), state.getType());
+    }
+
+    private static Direction connectedDirection(BlockState state) {
+        return state.ensureTrait(BlockTraits.LEVER_DIRECTION).getDirection();
+    }
+
+    private static boolean isPowered(BlockState state) {
+        return state.ensureTrait(BlockTraits.IS_OPEN);
+    }
 }

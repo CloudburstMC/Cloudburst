@@ -36,7 +36,7 @@ class DryVegetationTest {
             world.setState(BELOW, BlockStates.STONE);
             Block plant = world.block(POSITION);
             assertFalse(plant.getComponents().require(BlockComponents.CAN_SURVIVE).execute(plant));
-            plant.getComponents().require(BlockComponents.ON_NEIGHBOUR_CHANGED).execute(plant, world.block(BELOW));
+            plant.getComponents().require(BlockComponents.ON_NEIGHBOUR_CHANGED).execute(plant, world.state(BELOW).getType(), false);
             assertSame(BlockStates.AIR, world.state(POSITION));
         }
     }

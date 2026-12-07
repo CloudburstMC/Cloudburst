@@ -7,7 +7,6 @@ import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.server.level.CloudLevel;
 
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.random.RandomGenerator;
 
 import static org.cloudburstmc.server.block.component.SpeleothemBlockHandlers.*;
@@ -30,8 +29,7 @@ public class IcicleBlockHandlers {
 
     public static final TickBlockHandler ON_RANDOM_TICK = (block, random) -> {
         CloudLevel level = (CloudLevel) block.getLevel();
-        randomTick(block, random == null ? ThreadLocalRandom.current() : random,
-                level.getBlockLightAt(block.getX(), block.getY(), block.getZ()), level.getDimension() == CloudLevel.DIMENSION_NETHER);
+        randomTick(block, random, level.getBlockLightAt(block.getX(), block.getY(), block.getZ()), level.getDimension() == CloudLevel.DIMENSION_NETHER);
     };
 
     public static void randomTick(Block block, RandomGenerator random, int blockLight, boolean waterEvaporates) {

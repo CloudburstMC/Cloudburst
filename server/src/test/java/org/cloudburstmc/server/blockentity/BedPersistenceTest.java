@@ -26,7 +26,7 @@ class BedPersistenceTest {
                 .putInt("z", -5)
                 .putBoolean("isMovable", true)
                 .putString("CustomName", "Bed")
-                .putByte("color", (byte) DyeColor.YELLOW.getWoolData())
+                .putByte("color", (byte) DyeColor.YELLOW.getId())
                 .putInt("Mystery", 7)
                 .build();
     }
@@ -71,7 +71,7 @@ class BedPersistenceTest {
 
         NbtMap saved = entity.getServerTag();
         assertEquals(Set.of("id", "x", "y", "z", "isMovable", "color"), saved.keySet());
-        assertEquals((byte) DyeColor.WHITE.getWoolData(), saved.getByte("color"));
+        assertEquals((byte) DyeColor.WHITE.getId(), saved.getByte("color"));
         assertEquals(NbtType.BYTE, NbtType.byClass(saved.get("color").getClass()));
 
         assertEquals(Set.of("id", "color"), entity.getClientTag().keySet());

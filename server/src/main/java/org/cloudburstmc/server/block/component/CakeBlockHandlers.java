@@ -23,7 +23,7 @@ public class CakeBlockHandlers {
             BlockSupport.isSolidSupport(block.getLevel().getServer().getBlockRegistry(), block.getRelativeState(0, -1, 0));
 
     public static UseBlockHandler cake(Map<ItemType, BlockType> candleCakes) {
-        return (block, player, direction, item) -> {
+        return (block, player, direction, _, item) -> {
             if (!(player instanceof CloudPlayer cloudPlayer) || player.isSneaking() && !item.isEmpty()) {
                 return false;
             }
@@ -46,7 +46,7 @@ public class CakeBlockHandlers {
     }
 
     public static UseBlockHandler candleCake(ItemType candle) {
-        return (block, player, direction, item) -> {
+        return (block, player, direction, _, item) -> {
             if (!eatSlice(block, player, true)) {
                 return false;
             }

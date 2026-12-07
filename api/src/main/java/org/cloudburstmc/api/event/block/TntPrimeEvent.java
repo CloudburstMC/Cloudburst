@@ -12,42 +12,49 @@ import java.util.Objects;
 public class TntPrimeEvent extends CancellableBlockEvent {
 
     private final TntPrimeCause cause;
-    private final @Nullable Entity source;
-    private final @Nullable Block sourceBlock;
+    private final @Nullable Entity primingEntity;
+    private final @Nullable Block primingBlock;
 
     /**
      * Creates a cancellable event for a TNT block about to be primed.
      *
-     * @param block the TNT block
-     * @param cause the trigger
-     * @param source the direct priming entity, or {@code null}
-     * @param sourceBlock the block responsible for priming, or {@code null}
+     * @param block         the TNT block
+     * @param cause         the trigger
+     * @param primingEntity the entity that primed the block, or {@code null}
+     * @param primingBlock  the block that primed the block, or {@code null}
      */
-    public TntPrimeEvent(Block block, TntPrimeCause cause, @Nullable Entity source, @Nullable Block sourceBlock) {
+    public TntPrimeEvent(Block block, TntPrimeCause cause, @Nullable Entity primingEntity, @Nullable Block primingBlock) {
         super(Objects.requireNonNull(block, "block"));
         this.cause = Objects.requireNonNull(cause, "cause");
-        this.source = source;
-        this.sourceBlock = sourceBlock;
+        this.primingEntity = primingEntity;
+        this.primingBlock = primingBlock;
     }
 
     /**
-     * Returns the trigger that primed the block.
+     * Gets the trigger that primed the block.
+     *
+     * @return the cause
      */
     public TntPrimeCause getCause() {
         return this.cause;
     }
 
     /**
-     * Returns the direct priming entity, or {@code null} when there is none.
+     * Gets the entity that primed the block, such as the player who lit it or the explosion
+     * source.
+     *
+     * @return the priming entity, or {@code null} when there is none
      */
-    public @Nullable Entity getSource() {
-        return this.source;
+    public @Nullable Entity getPrimingEntity() {
+        return this.primingEntity;
     }
 
     /**
-     * Returns the block that caused priming, or {@code null} if there was none.
+     * Gets the block that primed the block, such as a dispenser.
+     *
+     * @return the priming block, or {@code null} when there is none
      */
-    public @Nullable Block getSourceBlock() {
-        return this.sourceBlock;
+    public @Nullable Block getPrimingBlock() {
+        return this.primingBlock;
     }
 }

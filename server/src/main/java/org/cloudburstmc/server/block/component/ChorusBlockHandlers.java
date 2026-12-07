@@ -33,18 +33,20 @@ public class ChorusBlockHandlers {
 
     public static final BlockLootHandler PLANT_LOOT = (block, context) -> context.random().nextBoolean() ? List.of(ItemStack.from(ItemTypes.CHORUS_FRUIT)) : List.of();
 
-    public static final NeighborBlockHandler PLANT_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler PLANT_NEIGHBOUR_CHANGED = (block, _, _) -> {
         if (!canPlantSurvive(block)) {
-            block.getLevel().scheduleUpdate(block.getPosition(), 1);
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 1);
         } else {
             updateConnections(block);
         }
     };
 
-    public static final NeighborBlockHandler FLOWER_NEIGHBOUR_CHANGED = (block, neighbor) -> {
-        if (!neighbor.getPosition().equals(block.getPosition().add(0, 1, 0))) {
-            block.getLevel().scheduleUpdate(block.getPosition(), 1);
+    public static final ShapeUpdateHandler FLOWER_UPDATE_SHAPE = (block, direction, neighbor) -> {
+        if (direction != Direction.UP && !block.requireComponent(BlockComponents.CAN_SURVIVE).execute(block)) {
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 1);
         }
+
+        return block.getState();
     };
 
     public static final TickBlockHandler ON_TICK = (block, random) -> {
@@ -90,7 +92,7 @@ public class ChorusBlockHandlers {
         BlockState state = block.getState();
         BlockState connected = resolveConnections(state, block::getSideState);
         if (connected != state) {
-            block.set(connected, false, true);
+            block.set(connected);
         }
     }
 
@@ -194,7 +196,7 @@ public class ChorusBlockHandlers {
         if (growUp && horizontalNeighborsAreAir(above, null)
                 && above.getSide(Direction.UP).getState().getType() == BlockTypes.AIR) {
             if (spread(block, above, BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE, age))) {
-                block.set(resolveConnections(BlockStates.CHORUS_PLANT, block::getSideState), false, true);
+                block.set(resolveConnections(BlockStates.CHORUS_PLANT, block::getSideState));
                 block.getLevel().playSound(above.getPosition().toFloat(), SoundTypes.BLOCK_CHORUSFLOWER_GROW);
             }
             return;
@@ -215,7 +217,7 @@ public class ChorusBlockHandlers {
             }
 
             if (branched) {
-                block.set(resolveConnections(BlockStates.CHORUS_PLANT, block::getSideState), false, true);
+                block.set(resolveConnections(BlockStates.CHORUS_PLANT, block::getSideState));
                 return;
             }
         }
@@ -242,7 +244,7 @@ public class ChorusBlockHandlers {
             return false;
         }
 
-        block.set(event.getNewState(), false, true);
+        block.set(event.getNewState());
         return true;
     }
 
@@ -253,7 +255,7 @@ public class ChorusBlockHandlers {
             return false;
         }
 
-        target.set(event.getNewState(), false, true);
+        target.set(event.getNewState());
         return true;
     }
 }

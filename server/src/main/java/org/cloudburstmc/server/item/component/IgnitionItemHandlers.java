@@ -62,7 +62,7 @@ public class IgnitionItemHandlers {
                 return item;
             }
 
-            if (!level.setBlockState(target.getPosition(), result, false, true)) {
+            if (!level.setBlockState(target.getPosition(), result)) {
                 return item;
             }
 

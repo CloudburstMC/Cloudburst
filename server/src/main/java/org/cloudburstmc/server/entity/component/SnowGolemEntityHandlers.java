@@ -60,7 +60,7 @@ public final class SnowGolemEntityHandlers {
             EntityBlockFormEvent event = new EntityBlockFormEvent(snowGolem, block, BlockStates.SNOW_LAYER);
             snowGolem.getServer().getEventManager().fire(event);
             if (!event.cancellation().isCancelled()) {
-                block.set(event.getNewState(), false, true);
+                block.set(event.getNewState());
             }
         }
     }

@@ -49,7 +49,7 @@ public class UnderwaterPlantBlockHandlers {
         ), List.of());
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         SeaGrassType type = block.getState().ensureTrait(BlockTraits.SEA_GRASS_TYPE);
         if (type == SeaGrassType.DOUBLE_TOP && !CAN_SURVIVE.execute(block)) {
             block.set(BlockStates.AIR);

@@ -13,12 +13,12 @@ public class BannerSerializer extends DefaultItemSerializer {
     @Override
     public int getAuxValue(ItemStack item) {
         BannerData banner = item.get(ItemDataComponents.BANNER_DATA);
-        return (banner == null ? item.getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK) : banner.getBase()).getDyeData();
+        return (banner == null ? item.getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK) : banner.getBase()).getDyeId();
     }
 
     @Override
     public void deserialize(Identifier id, short meta, ItemStackBuilder builder, NbtMap tag) {
-        builder.setData(ItemDataComponents.COLOR, DyeColor.getByDyeData(meta));
+        builder.setData(ItemDataComponents.COLOR, DyeColor.byDyeId(meta));
 
         super.deserialize(id, meta, builder, tag);
     }

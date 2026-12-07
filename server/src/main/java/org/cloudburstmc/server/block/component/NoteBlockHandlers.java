@@ -10,30 +10,31 @@ import org.cloudburstmc.api.block.component.ComplexBlockHandler;
 import org.cloudburstmc.api.block.component.EntityBlockHandler;
 import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
-import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.event.block.NotePlayEvent;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.protocol.bedrock.packet.BlockEventPacket;
-import org.cloudburstmc.server.block.util.RedstoneSignals;
 import org.cloudburstmc.server.blockentity.NoteBlockEntity;
+import org.cloudburstmc.server.event.RedstoneEvents;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 
 @UtilityClass
 public class NoteBlockHandlers {
 
     public static final ComplexBlockHandler UPDATE_POWER = block -> {
-        NoteBlockEntity music = getOrCreate(block);
+        NoteBlockEntity music = noteBlock(block);
         if (music != null) {
-            boolean powered = RedstoneSignals.hasNeighborSignal(block);
+            boolean powered = block.getLevel().hasNeighborSignal(block.getPosition());
+            if (powered != music.isPowered() && !RedstoneEvents.callBinaryRedstoneChange(block, powered)) {
+                return;
+            }
             boolean risingEdge = powered && !music.isPowered();
             music.setPowered(powered);
             if (risingEdge) {
@@ -42,9 +43,16 @@ public class NoteBlockHandlers {
         }
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> UPDATE_POWER.execute(block);
+    public static final ComplexBlockHandler ON_PLACED = block -> {
+        NoteBlockEntity music = noteBlock(block);
+        if (music != null) {
+            music.setPowered(block.getLevel().hasNeighborSignal(block.getPosition()));
+        }
+    };
 
-    public static final UseBlockHandler USE = (block, player, face, item) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> UPDATE_POWER.execute(block);
+
+    public static final UseBlockHandler USE = (block, player, face, _, item) -> {
         if (player == null || player.isSpectator()) {
             return false;
         }
@@ -53,7 +61,7 @@ public class NoteBlockHandlers {
             return false;
         }
 
-        NoteBlockEntity music = getOrCreate(block);
+        NoteBlockEntity music = noteBlock(block);
         if (music == null) {
             return false;
         }
@@ -65,7 +73,7 @@ public class NoteBlockHandlers {
     };
 
     public static final EntityBlockHandler ON_START_MINING = (block, entity) -> {
-        NoteBlockEntity music = getOrCreate(block);
+        NoteBlockEntity music = noteBlock(block);
         if (music != null) {
             music.play();
         }
@@ -93,7 +101,12 @@ public class NoteBlockHandlers {
             return false;
         }
 
-        return emit(level, block, event.getInstrument(), event.getNote());
+        if (!emit(level, block, event.getInstrument(), event.getNote())) {
+            return false;
+        }
+
+        level.sendGameEvent(null, GameEvents.NOTE_BLOCK_PLAY, block.getPosition());
+        return true;
     }
 
     private static boolean emit(CloudLevel level, Block block, NoteBlockInstrument instrument, int note) {
@@ -173,11 +186,7 @@ public class NoteBlockHandlers {
                 .isPresent();
     }
 
-    private static @Nullable NoteBlockEntity getOrCreate(Block block) {
-        BlockEntity existing = block.getLevel().getBlockEntity(block.getPosition());
-        if (existing == null && block.getState().getType() == BlockTypes.NOTE_BLOCK) {
-            existing = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.NOTE_BLOCK, block);
-        }
-        return existing instanceof NoteBlockEntity music && !music.isClosed() ? music : null;
+    private static @Nullable NoteBlockEntity noteBlock(Block block) {
+        return block.getLevel().getBlockEntity(block.getPosition()) instanceof NoteBlockEntity music && !music.isClosed() ? music : null;
     }
 }

@@ -32,7 +32,7 @@ class FireworkPayloadCodecTest {
 
     @Test
     void everyShapeAndDyePaletteRoundTripsWithBedrockTagTypes() {
-        List<DyeColor> palette = IntStream.range(0, 16).mapToObj(DyeColor::getByDyeData).toList();
+        List<DyeColor> palette = IntStream.range(0, 16).mapToObj(DyeColor::byDyeId).toList();
         for (Shape shape : Shape.values()) {
             Explosion explosion = new Explosion(palette, List.of(DyeColor.BLUE, DyeColor.RED), true, true, shape, 42);
             NbtMap encoded = FireworkExplosionCodec.encode(explosion);

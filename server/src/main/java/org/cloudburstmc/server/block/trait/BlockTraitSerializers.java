@@ -19,6 +19,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 @UtilityClass
 @ParametersAreNonnullByDefault
@@ -26,6 +27,10 @@ public class BlockTraitSerializers {
 
     private final Reference2ObjectMap<Class<? extends Comparable<?>>, TraitSerializer<?>> serializers = new Reference2ObjectOpenHashMap<>();
     private final Reference2ObjectMap<BlockTrait<?>, TraitSerializer<?>> traitSerializers = new Reference2ObjectOpenHashMap<>();
+    private final Set<BlockTrait<?>> serverOnlyTraits = Set.of(
+            BlockTraits.HAS_NEIGHBOR_SIGNAL,
+            BlockTraits.HAS_RECORD
+    );
 
     public void init() {
         register(Direction.class, new DirectionSerializer());
@@ -42,7 +47,15 @@ public class BlockTraitSerializers {
         register(BlockTraits.BLOCK_FACE, NoopTraitSerializer.instance());
     }
 
+    public boolean isServerOnly(BlockTrait<?> trait) {
+        return serverOnlyTraits.contains(trait);
+    }
+
     public <T extends Comparable<T>> void serialize(NbtMapBuilder builder, BlockType type, Map<BlockTrait<?>, Comparable<?>> traits, BlockTrait<T> trait) {
+        if (isServerOnly(trait)) {
+            return;
+        }
+
         T value = trait.getValueClass().cast(traits.get(trait));
         TraitSerializer<T> serializer = getSerializerFor(trait);
         String traitName = serializer == null ? BedrockBlockTraitNames.name(trait) : serializer.getName(type, traits, trait);

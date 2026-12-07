@@ -51,6 +51,6 @@ public class IceBlockHandlers {
         BlockFadeEvent event = new BlockFadeEvent(block, replacement);
         block.getLevel().getServer().getEventManager().fire(event);
         return !event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == block.getState()
-                && block.getLevel().setBlockState(block.getPosition(), event.getNewState(), false, true);
+                && block.getLevel().setBlockState(block.getPosition(), event.getNewState());
     }
 }

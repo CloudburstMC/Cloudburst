@@ -7,6 +7,7 @@ import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
 import org.cloudburstmc.api.item.component.UseOnHandler;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.block.util.BlockShapeTransitions;
 import org.cloudburstmc.server.block.util.EndPortalFrame;
@@ -36,8 +37,8 @@ public class EnderEyeItemHandlers {
         }
 
         BlockShapeTransitions.pushEntitiesUp(level, position, state, filledState);
-        frame.set(filledState);
-        level.updateComparatorOutputLevel(position);
+        level.setBlockState(position, filledState, BlockUpdateFlags.NONE);
+        level.updateNeighbourForOutputSignal(position, BlockTypes.END_PORTAL_FRAME);
         level.addLevelSoundEvent(position, SoundEvent.BLOCK_END_PORTAL_FRAME_FILL);
 
         EndPortalFrame portal = EndPortalFrame.find(level, position);

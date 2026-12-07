@@ -4,6 +4,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.level.TickPriority;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.*;
 import org.cloudburstmc.server.block.BlockPalette;
@@ -12,6 +13,7 @@ import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
 import org.cloudburstmc.server.level.chunk.CloudChunkLoadTask;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
+import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
 import org.cloudburstmc.server.utils.BlockUpdateEntry;
 import org.iq80.leveldb.DB;
@@ -20,6 +22,7 @@ import org.iq80.leveldb.WriteBatch;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,6 +39,8 @@ public final class PendingTickSerializer {
     private static final String FIELD_Y = "y";
     private static final String FIELD_Z = "z";
     private static final String FIELD_TIME = "time";
+    private static final String FIELD_PRIORITY = "p";
+    private static final int PRIORITY_OFFSET = TickPriority.NORMAL.ordinal();
     private static final String FIELD_BLOCK_STATE = "blockState";
 
     /**
@@ -51,9 +56,11 @@ public final class PendingTickSerializer {
         }
 
         List<NbtMap> tickEntries = new ArrayList<>();
+        int savedTick;
         try (ByteArrayInputStream bais = new ByteArrayInputStream(value);
              NBTInputStream in = NbtUtils.createReaderLE(bais)) {
             NbtMap root = (NbtMap) in.readTag();
+            savedTick = root.getInt(FIELD_CURRENT_TICK);
             List<NbtMap> list = root.getList(FIELD_TICK_LIST, NbtType.COMPOUND);
             tickEntries.addAll(list);
         } catch (Exception e) {
@@ -62,30 +69,20 @@ public final class PendingTickSerializer {
         }
 
         if (!tickEntries.isEmpty()) {
-            builder.addLoadTask(new PendingTickLoadTask(tickEntries));
+            builder.addLoadTask(new PendingTickLoadTask(tickEntries, savedTick));
         }
     }
 
     /**
-     * Writes (or deletes) the {@code PENDING_TICKS} record for {@code chunk}
-     * into {@code batch} and returns a {@link Runnable} that must be invoked
-     * by the caller <em>after</em> the batch has been successfully committed
-     * to disk. Calling the returned runnable records the save timestamp in
-     * the scheduler so that {@link BlockUpdateScheduler#isDirty} returns the
-     * correct value.
+     * Writes the {@code PENDING_TICKS} record for {@code chunk} into {@code batch}, or deletes
+     * it when the chunk has no scheduled ticks. Called while the chunk itself is written, so
+     * the ticks always match the saved blocks. A chunk whose ticks were not restored into the
+     * scheduler yet keeps its stored record.
      *
-     * <p>If there is no tick container registered for this chunk (e.g. the
-     * chunk was never fully loaded), {@code null} is returned and nothing is
-     * written to the batch.
-     *
-     * <p>If serialization fails, an error is logged, {@code null} is returned,
-     * and the batch is not modified.
-     *
-     * @param batch the write batch to append to
-     * @param chunk the chunk whose pending ticks should be persisted
-     * @return a post-commit callback, or {@code null} if nothing was written
+     * @param batch the write batch of the chunk save
+     * @param chunk the chunk whose scheduled ticks are written
      */
-    public static Runnable savePendingTicks(WriteBatch batch, CloudChunk chunk) {
+    public static void savePendingTicks(WriteBatch batch, CloudChunk chunk) {
         CloudLevel level = (CloudLevel) chunk.getLevel();
         BlockUpdateScheduler blockScheduler = level.getBlockUpdateQueue();
         BlockUpdateScheduler liquidScheduler = level.getLiquidUpdateQueue();
@@ -94,8 +91,10 @@ public final class PendingTickSerializer {
         List<BlockUpdateEntry> blockEntries = blockScheduler.packAll(chunkKey);
         List<BlockUpdateEntry> liquidEntries = liquidScheduler.packAll(chunkKey);
         if (blockEntries == null && liquidEntries == null) {
-            return null;
+            return;
         }
+
+        byte[] dbKey = LevelDBKey.PENDING_TICKS.getKey(chunk.getX(), chunk.getZ());
 
         List<BlockUpdateEntry> entries = new ArrayList<>((blockEntries == null ? 0 : blockEntries.size())
                 + (liquidEntries == null ? 0 : liquidEntries.size()));
@@ -107,12 +106,13 @@ public final class PendingTickSerializer {
             entries.addAll(liquidEntries);
         }
 
-        byte[] dbKey = LevelDBKey.PENDING_TICKS.getKey(chunk.getX(), chunk.getZ());
         if (entries.isEmpty()) {
             batch.delete(dbKey);
-            return () -> markSaved(blockScheduler, liquidScheduler, chunkKey);
+            return;
         }
 
+        entries.sort(BlockUpdateEntry.DRAIN_ORDER);
+        long gameTime = level.getGameTime();
         List<NbtMap> tickList = new ArrayList<>(entries.size());
         for (BlockUpdateEntry entry : entries) {
             NbtMap blockState = BlockPalette.INSTANCE.getSerialized(entry.type.getDefaultState());
@@ -120,7 +120,8 @@ public final class PendingTickSerializer {
                     .putInt(FIELD_X, entry.pos.getX())
                     .putInt(FIELD_Y, entry.pos.getY())
                     .putInt(FIELD_Z, entry.pos.getZ())
-                    .putLong(FIELD_TIME, entry.delay)
+                    .putLong(FIELD_TIME, Math.max(0, entry.delay - gameTime))
+                    .putInt(FIELD_PRIORITY, entry.priority.ordinal() - PRIORITY_OFFSET)
                     .putCompound(FIELD_BLOCK_STATE, blockState)
                     .build();
             tickList.add(compound);
@@ -137,15 +138,20 @@ public final class PendingTickSerializer {
             out.writeTag(root);
             value = baos.toByteArray();
         } catch (IOException e) {
-            log.error("Failed to serialize pending ticks for chunk ({}, {}): {}", chunk.getX(), chunk.getZ(), e.getMessage());
-            return null;
+            throw new UncheckedIOException("Failed to serialize pending ticks for chunk (" + chunk.getX() + ", " + chunk.getZ() + ')', e);
         }
 
         batch.put(dbKey, value);
-        return () -> markSaved(blockScheduler, liquidScheduler, chunkKey);
     }
 
-    private record PendingTickLoadTask(List<NbtMap> tickEntries) implements CloudChunkLoadTask {
+    /**
+     * Reads the ticks of a loading chunk. Each tick keeps the delay it had left when the chunk
+     * was saved, and the chunk schedules it from the game time at which it finishes loading.
+     *
+     * @param tickEntries the saved ticks, in the order they run
+     * @param savedTick   the tick their times count from
+     */
+    private record PendingTickLoadTask(List<NbtMap> tickEntries, int savedTick) implements CloudChunkLoadTask {
         @Override
         public boolean load(CloudChunk chunk) {
             CloudLevel level = (CloudLevel) chunk.getLevel();
@@ -166,7 +172,9 @@ public final class PendingTickSerializer {
                     int x = entry.getInt(FIELD_X);
                     int y = entry.getInt(FIELD_Y);
                     int z = entry.getInt(FIELD_Z);
-                    long time = entry.getLong(FIELD_TIME);
+                    long delay = Math.max(0, entry.getLong(FIELD_TIME) - this.savedTick);
+                    TickPriority priority = TickPriority.values()[Math.clamp(entry.getInt(FIELD_PRIORITY) + PRIORITY_OFFSET, 0,
+                            TickPriority.values().length - 1)];
 
                     if (x < minX || x > maxX || z < minZ || z > maxZ || y < minY || y > maxY) {
                         log.warn("Discarding out-of-bounds pending tick at ({}, {}, {}) for chunk ({}, {})", x, y, z, chunk.getX(), chunk.getZ());
@@ -181,7 +189,7 @@ public final class PendingTickSerializer {
                                 serializedState, x, y, z, level.getName(), chunk.getX(), chunk.getZ());
                         continue;
                     }
-                    restored.add(BlockUpdateEntry.ofRestored(pos, state.getType(), time));
+                    restored.add(BlockUpdateEntry.ofRestored(pos, CloudBlockRegistry.get().baseType(state.getType()), delay, priority));
                 } catch (Exception e) {
                     log.warn("Skipping malformed pending tick entry: {}", e.getMessage());
                 }
@@ -193,11 +201,5 @@ public final class PendingTickSerializer {
 
             return false;
         }
-    }
-
-    private static void markSaved(BlockUpdateScheduler blockScheduler, BlockUpdateScheduler liquidScheduler,
-                                  long chunkKey) {
-        blockScheduler.markSaved(chunkKey);
-        liquidScheduler.markSaved(chunkKey);
     }
 }

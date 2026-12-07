@@ -6,7 +6,8 @@ package org.cloudburstmc.api.registry;
 public interface Registry {
 
     /**
-     * Closes registration and prepares the registry for normal use.
+     * Closes registration and prepares the registry for normal use. Closing a closed registry
+     * does nothing.
      *
      * @throws RegistryException if the registry cannot be closed
      */

@@ -24,7 +24,7 @@ public class BannerPatternsCodec implements NbtValueCodec<List<BannerPattern>> {
         List<NbtMap> layers = new ArrayList<>(value.size());
         for (BannerPattern pattern : value) {
             layers.add(NbtMap.builder()
-                    .putInt("Color", pattern.getColor().getDyeData() & 0x0f)
+                    .putInt("Color", pattern.getColor().getDyeId())
                     .putString("Pattern", pattern.getType().getName())
                     .build());
         }
@@ -46,9 +46,9 @@ public class BannerPatternsCodec implements NbtValueCodec<List<BannerPattern>> {
             Object color = compound.get("Color");
             DyeColor dye;
             if (color == null) {
-                dye = DyeColor.getByDyeData(0);
+                dye = DyeColor.byDyeId(0);
             } else if (color instanceof Number number) {
-                dye = DyeColor.getByDyeData(number.intValue());
+                dye = DyeColor.byDyeId(number.intValue());
             } else {
                 throw new NbtKindMismatchException("Expected a number for a banner pattern color, got " + NbtTags.describe(color));
             }

@@ -1,182 +1,219 @@
 package org.cloudburstmc.server.block.util;
 
-import lombok.experimental.UtilityClass;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.block.BlockType;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
+import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.gameevent.GameEvent;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.block.BlockPalette;
+import org.cloudburstmc.server.event.RedstoneEvents;
 import org.cloudburstmc.server.level.CloudLevel;
 
-import javax.annotation.Nullable;
+/**
+ * Computes the state of a tripwire hook pair and the wire between them. A hook is attached
+ * when an opposing hook faces it through an unbroken line of tripwire, and powered when it is
+ * attached and an armed wire in the line is powered.
+ *
+ * @param hook the type of the hooks
+ * @param wire the type of the wire between them
+ */
+public record TripwireCalculator(BlockType hook, BlockType wire) {
 
-@UtilityClass
-public class TripwireCalculator {
+    private static final int WIRE_DISTANCE_MAX = 42;
+    private static final int RECHECK_PERIOD = 10;
 
-    private static final int RECHECK_TICKS = 10;
-
-    public static final int MAX_SCAN_DISTANCE = 41;
-
-    public void calculateState(CloudLevel level, Vector3i hookPos, BlockState hookState, boolean hookBeingRemoved, boolean canUpdate, int wireSource, @Nullable BlockState wireSourceState) {
-        Direction facing = hookState.ensureTrait(BlockTraits.DIRECTION);
-        boolean wasAttached = hookState.ensureTrait(BlockTraits.IS_ATTACHED);
-        boolean wasPowered = hookState.ensureTrait(BlockTraits.IS_POWERED);
-
-        boolean attached = !hookBeingRemoved;
+    /**
+     * Recomputes a hook, the hook facing it and the wire between them.
+     *
+     * @param level            the level
+     * @param pos              the hook position
+     * @param state            the hook state
+     * @param isBeingDestroyed whether the hook is being removed
+     * @param canUpdate        whether the hook notifies its neighbors when its state is stored
+     * @param wireSource       the distance of the wire that caused the update, or -1
+     * @param wireSourceState  the state to assume for that wire, or null
+     */
+    public void calculateState(Level level, Vector3i pos, BlockState state, boolean isBeingDestroyed, boolean canUpdate,
+                                      int wireSource, @Nullable BlockState wireSourceState) {
+        Direction direction = state.ensureTrait(BlockTraits.DIRECTION);
+        boolean wasAttached = state.ensureTrait(BlockTraits.IS_ATTACHED);
+        boolean wasPowered = state.ensureTrait(BlockTraits.IS_POWERED);
+        boolean attached = !isBeingDestroyed;
         boolean powered = false;
-        boolean needsRecheck = false;
+        int receiverPos = 0;
+        BlockState[] wireStates = new BlockState[WIRE_DISTANCE_MAX];
 
-        int oppositeHookOffset = 0;
-        BlockState[] wireStates = new BlockState[MAX_SCAN_DISTANCE + 1];
-
-        for (int i = 1; i <= MAX_SCAN_DISTANCE; i++) {
-            Vector3i scanPos = facing.relative(hookPos, i);
-            BlockState scanState = level.getBlockState(scanPos.getX(), scanPos.getY(), scanPos.getZ());
-
-            if (scanState.getType() == BlockTypes.TRIPWIRE_HOOK) {
-                if (scanState.ensureTrait(BlockTraits.DIRECTION) == facing.getOpposite()) {
-                    oppositeHookOffset = i;
+        for (int i = 1; i < WIRE_DISTANCE_MAX; i++) {
+            Vector3i testPos = direction.relative(pos, i);
+            BlockState wireState = level.getBlockState(testPos);
+            if (wireState.getType() == this.hook) {
+                if (wireState.ensureTrait(BlockTraits.DIRECTION) == direction.getOpposite()) {
+                    receiverPos = i;
                 }
+
                 break;
             }
 
-            if (i == wireSource && wireSourceState != null) {
-                scanState = wireSourceState;
-            }
-
-            if (scanState.getType() == BlockTypes.TRIP_WIRE) {
-                boolean wirePowered = scanState.ensureTrait(BlockTraits.IS_POWERED);
-                boolean wireDisarmed = scanState.ensureTrait(BlockTraits.IS_DISARMED);
-                powered |= wirePowered && !wireDisarmed;
-                wireStates[i] = scanState;
-
-                if (i == wireSource) {
-                    needsRecheck = true;
-                    attached &= !wireDisarmed;
-                }
-            } else {
+            if (wireState.getType() != this.wire && i != wireSource) {
                 wireStates[i] = null;
                 attached = false;
-            }
-        }
+            } else {
+                if (i == wireSource && wireSourceState != null) {
+                    wireState = wireSourceState;
+                }
 
-        attached = attached && oppositeHookOffset > 1;
-        powered = powered && attached;
-
-        BlockState newHookState = hookState
-                .withTrait(BlockTraits.IS_ATTACHED, attached)
-                .withTrait(BlockTraits.IS_POWERED, powered);
-
-        if (oppositeHookOffset > 0) {
-            Vector3i oppositePos = facing.relative(hookPos, oppositeHookOffset);
-            if (level.isChunkLoaded(oppositePos)) {
-                BlockState oppositeOld = level.getBlockState(oppositePos.getX(), oppositePos.getY(), oppositePos.getZ());
-                if (oppositeOld.getType() == BlockTypes.TRIPWIRE_HOOK) {
-                    BlockState oppositeNew = oppositeOld
-                            .withTrait(BlockTraits.IS_ATTACHED, attached)
-                            .withTrait(BlockTraits.IS_POWERED, powered);
-                    level.setBlockState(oppositePos, oppositeNew, true, true);
-                    emitHookSounds(level, oppositePos, oppositeNew,
-                            oppositeOld.ensureTrait(BlockTraits.IS_ATTACHED),
-                            oppositeOld.ensureTrait(BlockTraits.IS_POWERED));
-                    notifyRedstoneNeighbours(level, oppositePos, facing.getOpposite());
+                boolean wireArmed = !wireState.ensureTrait(BlockTraits.IS_DISARMED);
+                boolean wirePowered = wireState.ensureTrait(BlockTraits.IS_POWERED);
+                powered |= wireArmed && wirePowered;
+                wireStates[i] = wireState;
+                if (i == wireSource) {
+                    level.scheduleUpdate(pos, state.getType(), RECHECK_PERIOD);
+                    attached &= wireArmed;
                 }
             }
         }
 
-        if (!hookBeingRemoved && level.getBlockState(hookPos.getX(), hookPos.getY(), hookPos.getZ()).getType() != BlockTypes.TRIPWIRE_HOOK) {
-            onRemoved(newHookState, level, hookPos);
-            return;
+        attached &= receiverPos > 1;
+        powered &= attached;
+        BlockState newState = this.hook.getDefaultState()
+                .withTrait(BlockTraits.IS_ATTACHED, attached)
+                .withTrait(BlockTraits.IS_POWERED, powered);
+        if (receiverPos > 0) {
+            Vector3i testPos = direction.relative(pos, receiverPos);
+            if (wasPowered == powered || RedstoneEvents.callBinaryRedstoneChange(level, testPos, powered)) {
+                Direction opposite = direction.getOpposite();
+                level.setBlockState(testPos, newState.withTrait(BlockTraits.DIRECTION, opposite), BlockUpdateFlags.DEFAULT);
+                this.notifyNeighbors(level, testPos, opposite);
+                if (level.getBlockState(pos).getType() != this.hook) {
+                    this.onRemoved(level, pos, newState);
+                    return;
+                }
+
+                emitState(level, testPos, newState, attached, powered, wasAttached, wasPowered);
+            }
         }
 
-        emitHookSounds(level, hookPos, newHookState, wasAttached, wasPowered);
-
-        if (!hookBeingRemoved) {
-            level.setBlockState(hookPos, newHookState, true, true);
-            if (needsRecheck) {
-                level.scheduleUpdate(hookPos, RECHECK_TICKS);
-            }
-            if (canUpdate) {
-                notifyRedstoneNeighbours(level, hookPos, facing);
+        if (wasPowered == powered || RedstoneEvents.callBinaryRedstoneChange(level, pos, powered)) {
+            emitState(level, pos, newState, attached, powered, wasAttached, wasPowered);
+            if (!isBeingDestroyed) {
+                level.setBlockState(pos, newState.withTrait(BlockTraits.DIRECTION, direction), BlockUpdateFlags.DEFAULT);
+                if (canUpdate) {
+                    this.notifyNeighbors(level, pos, direction);
+                }
             }
         }
 
         if (wasAttached != attached) {
-            for (int i = 1; i < oppositeHookOffset; i++) {
-                if (wireStates[i] != null) {
-                    Vector3i wirePos = facing.relative(hookPos, i);
-                    BlockState current = level.getBlockState(wirePos.getX(), wirePos.getY(), wirePos.getZ());
-                    if (current.getType() == BlockTypes.TRIP_WIRE) {
-                        level.setBlockState(wirePos, wireStates[i].withTrait(BlockTraits.IS_ATTACHED, attached), true, true);
-                    }
+            for (int i = 1; i < receiverPos; i++) {
+                BlockState wireData = wireStates[i];
+                if (wireData == null) {
+                    continue;
+                }
+
+                Vector3i testPos = direction.relative(pos, i);
+                BlockState testPosState = level.getBlockState(testPos);
+                if (testPosState.getType() == this.wire || testPosState.getType() == this.hook) {
+                    level.setBlockState(testPos, wireData.withTrait(BlockTraits.IS_ATTACHED, attached), BlockUpdateFlags.DEFAULT);
                 }
             }
         }
     }
 
-    public void calculateState(CloudLevel level, Vector3i hookPos, BlockState hookState, boolean hookBeingRemoved, boolean canUpdate) {
-        calculateState(level, hookPos, hookState, hookBeingRemoved, canUpdate, -1, null);
-    }
-
-    public void calculateState(CloudLevel level, Vector3i hookPos, BlockState hookState, boolean hookBeingRemoved) {
-        calculateState(level, hookPos, hookState, hookBeingRemoved, false, -1, null);
-    }
-
-    public void notifyHooksAround(CloudLevel level, Vector3i wirePos, @Nullable BlockState wireSourceState) {
-        for (Direction dir : new Direction[]{Direction.SOUTH, Direction.WEST}) {
-            for (int i = 1; i <= MAX_SCAN_DISTANCE; i++) {
-                Vector3i scanPos = dir.relative(wirePos, i);
-                BlockState scanState = level.getBlockState(scanPos.getX(), scanPos.getY(), scanPos.getZ());
-
-                if (scanState.getType() == BlockTypes.TRIPWIRE_HOOK) {
-                    if (scanState.ensureTrait(BlockTraits.DIRECTION) == dir.getOpposite() && level.isChunkLoaded(scanPos)) {
-                        calculateState(level, scanPos, scanState, false, true, i, wireSourceState);
-                    }
-                    break;
-                }
-
-                if (scanState.getType() != BlockTypes.TRIP_WIRE) {
-                    break;
-                }
-            }
-        }
-    }
-
-    public void notifyHooksAround(CloudLevel level, Vector3i wirePos) {
-        notifyHooksAround(level, wirePos, null);
-    }
-
-    private void onRemoved(BlockState state, CloudLevel level, Vector3i pos) {
-        boolean attached = state.ensureTrait(BlockTraits.IS_ATTACHED);
+    /**
+     * Detaches the wire of a removed hook and releases the hook's signal.
+     *
+     * @param level the level
+     * @param pos   the hook position
+     * @param state the removed hook state
+     */
+    public void onRemoved(Level level, Vector3i pos, BlockState state) {
         boolean powered = state.ensureTrait(BlockTraits.IS_POWERED);
-        if (attached || powered) {
-            calculateState(level, pos, state, true);
+        if (state.ensureTrait(BlockTraits.IS_ATTACHED) || powered) {
+            this.calculateState(level, pos, state, true, false, -1, null);
         }
+
         if (powered) {
-            notifyRedstoneNeighbours(level, pos, state.ensureTrait(BlockTraits.DIRECTION));
+            this.notifyNeighbors(level, pos, state.ensureTrait(BlockTraits.DIRECTION));
         }
     }
 
-    private void emitHookSounds(CloudLevel level, Vector3i pos, BlockState newState, boolean wasAttached, boolean wasPowered) {
-        boolean nowAttached = newState.ensureTrait(BlockTraits.IS_ATTACHED);
-        boolean nowPowered = newState.ensureTrait(BlockTraits.IS_POWERED);
-        int soundData = BlockPalette.INSTANCE.getDefinition(newState).getRuntimeId();
+    /**
+     * Recomputes the hooks that a wire belongs to.
+     *
+     * @param level the level
+     * @param pos   the wire position
+     * @param state the state to assume for the wire
+     */
+    public void updateSource(Level level, Vector3i pos, BlockState state) {
+        for (Direction direction : new Direction[]{Direction.SOUTH, Direction.WEST}) {
+            for (int i = 1; i < WIRE_DISTANCE_MAX; i++) {
+                Vector3i testPos = direction.relative(pos, i);
+                BlockState block = level.getBlockState(testPos);
+                if (block.getType() == this.hook) {
+                    if (block.ensureTrait(BlockTraits.DIRECTION) == direction.getOpposite()) {
+                        this.calculateState(level, testPos, block, false, true, i, state);
+                    }
 
-        if (nowPowered && !wasPowered) {
-            level.addLevelSoundEvent(pos, SoundEvent.PRESSURE_PLATE_CLICK_ON, soundData);
-        } else if (!nowPowered && wasPowered) {
-            level.addLevelSoundEvent(pos, SoundEvent.PRESSURE_PLATE_CLICK_OFF, soundData);
-        } else if (nowAttached && !wasAttached) {
-            level.addLevelSoundEvent(pos, SoundEvent.ATTACH, soundData);
-        } else if (!nowAttached && wasAttached) {
-            level.addLevelSoundEvent(pos, SoundEvent.DETACH, soundData);
+                    break;
+                }
+
+                if (block.getType() != this.wire) {
+                    break;
+                }
+            }
         }
     }
 
-    public void notifyRedstoneNeighbours(CloudLevel level, Vector3i hookPos, Direction hookFacing) {
-        level.updateAround(hookPos);
-        level.updateAround(hookFacing.getOpposite().relative(hookPos));
+    /**
+     * Checks whether a wire connects to a neighbor: to wire, and to a hook that faces it.
+     *
+     * @param state     the neighbor state
+     * @param direction the direction from the wire toward the neighbor
+     * @return whether the wire connects
+     */
+    public boolean shouldConnectTo(BlockState state, Direction direction) {
+        if (state.getType() == this.hook) {
+            return state.ensureTrait(BlockTraits.DIRECTION) == direction.getOpposite();
+        }
+
+        return state.getType() == this.wire;
+    }
+
+    private void notifyNeighbors(Level level, Vector3i pos, Direction direction) {
+        level.updateNeighborsAt(pos, this.hook);
+        level.updateNeighborsAt(direction.getOpposite().relative(pos), this.hook);
+    }
+
+    private static void emitState(Level level, Vector3i pos, BlockState state, boolean attached, boolean powered, boolean wasAttached, boolean wasPowered) {
+        if (!(level instanceof CloudLevel cloudLevel)) {
+            return;
+        }
+
+        SoundEvent sound;
+        GameEvent event;
+        if (powered && !wasPowered) {
+            sound = SoundEvent.PRESSURE_PLATE_CLICK_ON;
+            event = GameEvents.BLOCK_ACTIVATE;
+        } else if (!powered && wasPowered) {
+            sound = SoundEvent.PRESSURE_PLATE_CLICK_OFF;
+            event = GameEvents.BLOCK_DEACTIVATE;
+        } else if (attached && !wasAttached) {
+            sound = SoundEvent.ATTACH;
+            event = GameEvents.BLOCK_ATTACH;
+        } else if (!attached && wasAttached) {
+            sound = SoundEvent.DETACH;
+            event = GameEvents.BLOCK_DETACH;
+        } else {
+            return;
+        }
+
+        cloudLevel.addLevelSoundEvent(pos, sound, BlockPalette.INSTANCE.getDefinition(state).getRuntimeId());
+        cloudLevel.sendGameEvent(null, event, pos);
     }
 }

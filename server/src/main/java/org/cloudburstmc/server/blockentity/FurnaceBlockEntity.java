@@ -18,6 +18,7 @@ import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
@@ -28,7 +29,6 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.protocol.bedrock.packet.ContainerSetDataPacket;
 import org.cloudburstmc.server.blockentity.data.CloudFurnaceData;
-import org.cloudburstmc.server.container.CloudContainer;
 import org.cloudburstmc.server.container.ContainerListener;
 import org.cloudburstmc.server.crafting.CloudCookingRecipe;
 import org.cloudburstmc.server.player.CloudPlayer;
@@ -46,6 +46,10 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     public static final int FUEL_SLOT = 1;
     public static final int RESULT_SLOT = 2;
 
+    private static final int[] SLOTS_FOR_UP = {INGREDIENT_SLOT};
+    private static final int[] SLOTS_FOR_DOWN = {RESULT_SLOT, FUEL_SLOT};
+    private static final int[] SLOTS_FOR_SIDES = {FUEL_SLOT};
+
     private static final int AVERAGE_AMBIENT_SOUND_INTERVAL = 60;
 
     private final Map<Identifier, Integer> recipesUsed = new HashMap<>();
@@ -57,15 +61,16 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     private final CloudFurnaceData persistenceState;
 
     public FurnaceBlockEntity(BlockEntityType<?> type, Chunk chunk, Vector3i position) {
-        this(type, chunk, position, new FurnaceStorage());
-    }
-
-    private FurnaceBlockEntity(BlockEntityType<?> type, Chunk chunk, Vector3i position, FurnaceStorage storage) {
         CloudFurnaceData state = new CloudFurnaceData();
         super(type, chunk, position, state);
         this.persistenceState = state;
-        this.data().setItems(storage);
-        storage.owner = this;
+        state.setItems(this.storage(state.getItems().size()));
+    }
+
+    @Override
+    protected void contentsChanged() {
+        super.contentsChanged();
+        this.scheduleUpdate();
     }
 
     @Override
@@ -292,24 +297,26 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     }
 
     @Override
-    public boolean blocksInsertionFrom(int slot, Direction side, ItemStack item) {
-        return switch (side) {
-            case UP -> slot != INGREDIENT_SLOT;
-            case DOWN -> true;
-            default -> slot != FUEL_SLOT || !acceptsFuel(item);
+    public int[] slotsForFace(Direction face) {
+        return switch (face) {
+            case UP -> SLOTS_FOR_UP;
+            case DOWN -> SLOTS_FOR_DOWN;
+            default -> SLOTS_FOR_SIDES;
         };
     }
 
     @Override
-    public boolean blocksExtractionBelow(int slot) {
+    public boolean canPlaceItem(int slot, ItemStack item, @Nullable Direction face) {
         return switch (slot) {
             case RESULT_SLOT -> false;
-            case FUEL_SLOT -> {
-                ItemStack fuel = this.getFuel();
-                yield !isEmptyBucket(fuel) && fuel.getType() != ItemTypes.WATER_BUCKET;
-            }
+            case FUEL_SLOT -> fuelTicks(item) > 0 || isEmptyBucket(item) && !isEmptyBucket(this.getFuel());
             default -> true;
         };
+    }
+
+    @Override
+    public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+        return face != Direction.DOWN || slot != FUEL_SLOT || isEmptyBucket(item) || item.getType() == ItemTypes.WATER_BUCKET;
     }
 
     public void extract(Player player, ItemStack taken) {
@@ -472,7 +479,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
         BlockState current = this.getBlockState();
         BlockType target = this.data().getBurnTime() > 0 ? this.getLitType() : this.getUnlitType();
         if (current.getType() != target) {
-            this.getLevel().setBlockState(this.getPosition(), target.getDefaultState().copyTraits(current), true);
+            this.getLevel().setBlockState(this.getPosition(), target.getDefaultState().copyTraits(current), BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);
         }
     }
 
@@ -542,24 +549,6 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
             tag.putShort(name, (short) ticks);
         } else {
             tag.putInt(name, ticks);
-        }
-    }
-
-    private static class FurnaceStorage extends CloudContainer {
-
-        private @Nullable FurnaceBlockEntity owner;
-
-        private FurnaceStorage() {
-            super(3);
-        }
-
-        @Override
-        protected void onSlotChange(int index, ItemStack old) {
-            if (this.owner != null && !this.owner.isClosed()) {
-                this.owner.setDirty();
-                this.owner.scheduleUpdate();
-            }
-            super.onSlotChange(index, old);
         }
     }
 }

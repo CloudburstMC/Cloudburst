@@ -29,7 +29,7 @@ class BlockUpdateBatchTest {
         Vector3i secondPosition = Vector3i.from(16, 2, -1);
         Set<UpdateBlockPacket.Flag> flags = EnumSet.copyOf(UpdateBlockPacket.FLAG_ALL_PRIORITY);
         BlockUpdateBatch batch = BlockUpdateBatch.capture(new Block[]{
-                block(firstPosition, primary, secondary), block(secondPosition, primary, secondary)}, flags,
+                block(firstPosition, primary, secondary), block(secondPosition, primary, secondary)}, flags, Block::getState,
                 state -> state == primary ? firstDefinition : secondDefinition);
         flags.clear();
 
@@ -56,9 +56,9 @@ class BlockUpdateBatchTest {
     void validatesAllBlocksBeforeResolvingDefinitionsAndDoesNotFetchChunks() {
         Block valid = block(Vector3i.ZERO, null, null);
         assertThrows(NullPointerException.class, () -> BlockUpdateBatch.capture(new Block[]{valid, null},
-                Set.of(), state -> { fail("Resolve only after validation"); return null; }));
-        BlockUpdateBatch.capture(new Block[]{valid}, Set.of(), state -> null);
-        BlockUpdateBatch.capture(new Block[0], Set.of(), state -> null)
+                Set.of(), Block::getState, state -> { fail("Resolve only after validation"); return null; }));
+        BlockUpdateBatch.capture(new Block[]{valid}, Set.of(), Block::getState, state -> null);
+        BlockUpdateBatch.capture(new Block[0], Set.of(), Block::getState, state -> null)
                 .deliver(new Player[]{stub(Player.class, name -> { throw new AssertionError(name); })},
                         (recipient, packet) -> fail("Empty batches must not send"));
     }

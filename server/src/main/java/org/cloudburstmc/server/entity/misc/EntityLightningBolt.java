@@ -13,6 +13,8 @@ import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.util.BoundingBox;
+import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.block.component.FireBlockHandlers;
 import org.cloudburstmc.server.entity.CloudEntity;
@@ -23,6 +25,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import static org.cloudburstmc.api.block.BlockTypes.AIR;
 
 public class EntityLightningBolt extends CloudEntity implements LightningBolt {
+
+    private static final double STRIKE_DEPTH = 1.0E-6;
 
     private int flashTicks;
     private int flashesRemaining;
@@ -75,6 +79,8 @@ public class EntityLightningBolt extends CloudEntity implements LightningBolt {
             if (this.server.getDifficulty().getValue() >= 2) {
                 this.igniteStrikeBlock();
             }
+
+            this.strikeBlockBelow();
         }
 
         this.flashTicks--;
@@ -109,6 +115,15 @@ public class EntityLightningBolt extends CloudEntity implements LightningBolt {
         return true;
     }
 
+    private void strikeBlockBelow() {
+        Vector3f position = this.getPosition();
+        Block block = this.level.getLoadedBlock(Vector3i.from(
+                (int) Math.floor(position.getX()), (int) Math.floor(position.getY() - STRIKE_DEPTH), (int) Math.floor(position.getZ())));
+        if (block != null) {
+            block.requireComponent(BlockComponents.ON_LIGHTNING_HIT).execute(block);
+        }
+    }
+
     private void igniteStrikeBlock() {
         if (this.visualOnly || !this.level.getGameRules().get(GameRules.DO_FIRE_TICK)) {
             return;
@@ -133,7 +148,7 @@ public class EntityLightningBolt extends CloudEntity implements LightningBolt {
         if (current != null && current.getState().getType() == AIR) {
             BlockState fire = FireBlockHandlers.placementState(current);
             if (this.canPlaceFire(current, fire)) {
-                this.level.setBlockState(current.getPosition(), fire, false, true);
+                this.level.setBlockState(current.getPosition(), fire);
             }
         }
     }

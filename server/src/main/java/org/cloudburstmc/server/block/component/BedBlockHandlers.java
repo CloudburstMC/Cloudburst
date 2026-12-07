@@ -6,10 +6,10 @@ import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.blockentity.Bed;
 import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemStackBuilder;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.CardinalDirection;
 import org.cloudburstmc.api.util.data.DyeColor;
@@ -17,10 +17,8 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.util.PlacementSupport;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.network.LevelEffectPacketFactory;
 import org.cloudburstmc.server.player.CloudPlayer;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 import java.util.List;
 
@@ -45,15 +43,12 @@ public class BedBlockHandlers {
             new RelativeOffset(0, -1)
     );
 
-    /**
-     * Places both the foot (at {@code footPos}) and head (one block ahead
-     * in the player's facing direction).
-     */
-    public static final PlaceBlockHandler PLACE = (blockState, player, footPos, face, clickPosition) -> {
+    public static final PlaceBlockHandler PLACE = (blockState, block, player, face, clickPosition) -> {
         if (!(player instanceof CloudPlayer cloudPlayer)) {
             return false;
         }
 
+        Vector3i footPos = block.getPosition();
         Direction facing = Direction.fromYaw(player.getYaw());
 
         Vector3i headPos = Vector3i.from(
@@ -62,7 +57,7 @@ public class BedBlockHandlers {
                 footPos.getZ() + facing.getStepZ()
         );
 
-        CloudLevel level = (CloudLevel) player.getLevel();
+        CloudLevel level = (CloudLevel) block.getLevel();
         if (level.isOutsideBuildHeight(headPos.getY())) {
             return false;
         }
@@ -86,31 +81,24 @@ public class BedBlockHandlers {
                 .withTrait(BlockTraits.IS_HEAD_PIECE, true)
                 .withTrait(BlockTraits.IS_OCCUPIED, false);
 
-        if (!level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockLayer.PRIMARY, footState, true, true)) {
+        if (!level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockLayer.PRIMARY, footState, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
             return false;
         }
 
-        if (!level.setBlockState(headPos.getX(), headPos.getY(), headPos.getZ(), BlockLayer.PRIMARY, headState, true, true)) {
-            level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockLayer.PRIMARY,
-                    footExisting, true, true);
+        if (!level.setBlockState(headPos.getX(), headPos.getY(), headPos.getZ(), BlockLayer.PRIMARY, headState, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
+            level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockLayer.PRIMARY, footExisting, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);
             return false;
         }
 
-        DyeColor color = DyeColor.getByWoolData(cloudPlayer.getInventory().getSelectedItem().getDamage());
+        DyeColor color = DyeColor.byId(cloudPlayer.getInventory().getSelectedItem().getDamage());
 
-        spawnBedEntity(level, footPos, color);
-        spawnBedEntity(level, headPos, color);
+        setColor(level, footPos, color);
+        setColor(level, headPos, color);
 
         return true;
     };
 
-    /**
-     * Right-click handler for the bed block.
-     *
-     * <p>Resolves whichever piece (foot or head) was clicked to the head block
-     * position and delegates to {@link CloudPlayer#sleepOn(Vector3i)}.</p>
-     */
-    public static final UseBlockHandler BED = (block, player, direction, item) -> {
+    public static final UseBlockHandler BED = (block, player, direction, _, item) -> {
         if (!(player instanceof CloudPlayer cloudPlayer)) {
             return false;
         }
@@ -119,10 +107,6 @@ public class BedBlockHandlers {
         return cloudPlayer.sleepOn(headPos);
     };
 
-    /**
-     * Destroys whichever half (foot or head) was broken and simultaneously
-     * removes the partner half, leaving no orphaned block state behind.
-     */
     public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
         Vector3i partnerPos = resolvePartnerPos(block);
         BlockType bedType = block.getState().getType();
@@ -134,14 +118,10 @@ public class BedBlockHandlers {
         if (partnerState.getType() == bedType) {
             Vector3f position = partnerPos.toFloat().add(0.5f, 0.5f, 0.5f);
             level.addChunkPacket(position, LevelEffectPacketFactory.blockDestruction(position, partnerState, true));
-            level.setBlockState(partnerPos.getX(), partnerPos.getY(), partnerPos.getZ(), BlockLayer.PRIMARY, BlockStates.AIR, false, true);
+            level.setBlockState(partnerPos.getX(), partnerPos.getY(), partnerPos.getZ(), BlockLayer.PRIMARY, BlockStates.AIR);
         }
     };
 
-    /**
-     * Returns one bed item whose damage encodes the bed's color. Always drops exactly one item regardless
-     * of whether the foot or head was broken.
-     */
     public static final BlockLootHandler GET_LOOT = (block, context) -> {
         DyeColor color = DyeColor.WHITE;
         CloudLevel level = (CloudLevel) block.getLevel();
@@ -164,7 +144,7 @@ public class BedBlockHandlers {
             return List.of();
         }
 
-        int woolData = color.getWoolData();
+        int woolData = color.getId();
         if (woolData != 0) {
             builder.setData(ItemDataComponents.DAMAGE, woolData);
         }
@@ -172,9 +152,6 @@ public class BedBlockHandlers {
         return List.of(builder.build());
     };
 
-    /**
-     * Returns the bed item for pick-block.
-     */
     public static final PickBlockHandler GET_PICK_BLOCK = (block) -> {
         DyeColor color = DyeColor.WHITE;
         CloudLevel level = (CloudLevel) block.getLevel();
@@ -197,7 +174,7 @@ public class BedBlockHandlers {
             return ItemStack.EMPTY;
         }
 
-        int woolData = color.getWoolData();
+        int woolData = color.getId();
         if (woolData != 0) {
             builder.setData(ItemDataComponents.DAMAGE, woolData);
         }
@@ -275,14 +252,10 @@ public class BedBlockHandlers {
         return null;
     }
 
-    private static void spawnBedEntity(CloudLevel level, Vector3i pos, DyeColor color) {
-        CloudChunk chunk = level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-        if (chunk == null) {
-            return;
+    private static void setColor(CloudLevel level, Vector3i pos, DyeColor color) {
+        if (level.getBlockEntity(pos) instanceof Bed bed) {
+            bed.setColor(color);
         }
-
-        Bed entity = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.BED, chunk, pos);
-        entity.setColor(color);
     }
 
     private static Vector3i resolveHeadPos(Block block) {

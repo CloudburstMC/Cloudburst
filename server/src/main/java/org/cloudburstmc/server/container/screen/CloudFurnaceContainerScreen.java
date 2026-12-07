@@ -1,8 +1,6 @@
 package org.cloudburstmc.server.container.screen;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.blockentity.BlockEntityType;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.inventory.FurnaceScreen;
 import org.cloudburstmc.api.inventory.ScreenType;
 import org.cloudburstmc.api.inventory.ScreenTypes;
@@ -23,23 +21,23 @@ public class CloudFurnaceContainerScreen extends CloudBlockContainerScreen imple
     private final ContainerSlotType ingredientSlotType;
     private final CloudFurnaceView furnaceView;
 
-    private CloudFurnaceContainerScreen(ScreenType<FurnaceScreen> type, CloudPlayer player, Block block, ContainerSlotType ingredientSlotType, BlockEntityType<?> blockEntityType) {
+    private CloudFurnaceContainerScreen(ScreenType<FurnaceScreen> type, CloudPlayer player, Block block, ContainerSlotType ingredientSlotType) {
         super(type, player, block);
-        this.furnaceEntity = getOrCreateBlockEntity(block, blockEntityType, FurnaceBlockEntity.class);
+        this.furnaceEntity = blockEntity(block, FurnaceBlockEntity.class);
         this.furnaceView = new CloudFurnaceView(this.furnaceEntity);
         this.ingredientSlotType = ingredientSlotType;
     }
 
     public static CloudFurnaceContainerScreen furnace(CloudPlayer player, Block block) {
-        return new CloudFurnaceContainerScreen(ScreenTypes.FURNACE, player, block, ContainerSlotType.FURNACE_INGREDIENT, BlockEntityTypes.FURNACE);
+        return new CloudFurnaceContainerScreen(ScreenTypes.FURNACE, player, block, ContainerSlotType.FURNACE_INGREDIENT);
     }
 
     public static CloudFurnaceContainerScreen blastFurnace(CloudPlayer player, Block block) {
-        return new CloudFurnaceContainerScreen(ScreenTypes.BLAST_FURNACE, player, block, ContainerSlotType.BLAST_FURNACE_INGREDIENT, BlockEntityTypes.BLAST_FURNACE);
+        return new CloudFurnaceContainerScreen(ScreenTypes.BLAST_FURNACE, player, block, ContainerSlotType.BLAST_FURNACE_INGREDIENT);
     }
 
     public static CloudFurnaceContainerScreen smoker(CloudPlayer player, Block block) {
-        return new CloudFurnaceContainerScreen(ScreenTypes.SMOKER, player, block, ContainerSlotType.SMOKER_INGREDIENT, BlockEntityTypes.SMOKER);
+        return new CloudFurnaceContainerScreen(ScreenTypes.SMOKER, player, block, ContainerSlotType.SMOKER_INGREDIENT);
     }
 
     @Override

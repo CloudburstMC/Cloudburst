@@ -37,8 +37,8 @@ public class DriedGhastBlockHandlers {
     };
 
     public static final TickBlockHandler ON_RANDOM_TICK = (block, random) -> {
-        if ((isWaterlogged(block) || hydration(block) > 0) && !block.getLevel().isUpdateScheduled(block.getPosition())) {
-            block.getLevel().scheduleUpdate(block.getPosition(), HYDRATION_DELAY);
+        if ((isWaterlogged(block) || hydration(block) > 0) && !block.getLevel().isUpdateScheduled(block.getPosition(), block.getState().getType())) {
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), HYDRATION_DELAY);
         }
     };
 

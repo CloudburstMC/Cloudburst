@@ -3,8 +3,8 @@ package org.cloudburstmc.server.block.component;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.PlacementStateHandler;
+import org.cloudburstmc.api.block.component.ShapeUpdateHandler;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.StairShape;
@@ -25,18 +25,8 @@ public class StairBlockHandlers {
         return resolveShape(block.getLevel(), block.getPosition(), placementState);
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
-        Vector3i position = block.getPosition();
-        if (neighbor.getY() != position.getY()) {
-            return;
-        }
-
-        BlockState state = block.getState();
-        BlockState updatedState = resolveShape(block.getLevel(), position, state);
-        if (updatedState != state) {
-            block.set(updatedState, false, true);
-        }
-    };
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) ->
+            direction.getAxis().isHorizontal() ? resolveShape(block.getLevel(), block.getPosition(), block.getState()) : block.getState();
 
     public static BlockState resolveShape(Level level, Vector3i position, BlockState state) {
         Direction facing = state.ensureTrait(BlockTraits.DIRECTION);

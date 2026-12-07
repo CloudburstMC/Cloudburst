@@ -84,12 +84,12 @@ class IcicleBlockHandlersTest {
     void supportLossSchedulesByOrientationAndUnsupportedUprightBreaks() {
         BlockTestWorld hanging = new BlockTestWorld(REGISTRY);
         hanging.setState(ROOT, TIP);
-        SpeleothemBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(hanging.block(ROOT), hanging.block(ROOT.add(0, 1, 0)));
+        SpeleothemBlockHandlers.UPDATE_SHAPE.execute(hanging.block(ROOT), Direction.UP, hanging.block(ROOT.add(0, 1, 0)));
         assertEquals(Map.of(ROOT, 2), hanging.getScheduledUpdates());
 
         BlockTestWorld upright = new BlockTestWorld(REGISTRY);
         upright.setState(ROOT, icicle(false, DripstoneThickness.TIP));
-        SpeleothemBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(upright.block(ROOT), upright.block(ROOT.add(0, -1, 0)));
+        SpeleothemBlockHandlers.UPDATE_SHAPE.execute(upright.block(ROOT), Direction.DOWN, upright.block(ROOT.add(0, -1, 0)));
         assertEquals(Map.of(ROOT, 1), upright.getScheduledUpdates());
         SpeleothemBlockHandlers.ON_TICK.execute(upright.block(ROOT), new Random(0));
         assertSame(BlockStates.AIR, upright.state(ROOT));

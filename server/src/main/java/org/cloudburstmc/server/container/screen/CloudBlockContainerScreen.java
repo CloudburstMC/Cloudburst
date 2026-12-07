@@ -1,12 +1,10 @@
 package org.cloudburstmc.server.container.screen;
 
 import lombok.Getter;
-import lombok.extern.log4j.Log4j2;
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.inventory.ScreenType;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
@@ -19,14 +17,12 @@ import org.cloudburstmc.server.blockentity.ContainerBlockEntity;
 import org.cloudburstmc.server.container.Container;
 import org.cloudburstmc.server.container.ContainerTypeRegistry;
 import org.cloudburstmc.server.player.CloudPlayer;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 import java.util.List;
 
 /**
  * Opens a storage window at its backing block's position and resolves the block's custom title.
  */
-@Log4j2
 public abstract class CloudBlockContainerScreen extends CloudContainerScreen {
 
     @Getter
@@ -38,15 +34,15 @@ public abstract class CloudBlockContainerScreen extends CloudContainerScreen {
         this.block = block;
     }
 
-    protected static <T extends ContainerBlockEntity> T getOrCreateBlockEntity(Block block, BlockEntityType<?> type, Class<T> implementation) {
+    /**
+     * Returns the block entity of the block a screen opens.
+     *
+     * @throws IllegalStateException if the block has no block entity of the class
+     */
+    protected static <T extends ContainerBlockEntity> T blockEntity(Block block, Class<T> implementation) {
         BlockEntity existing = block.getLevel().getBlockEntity(block.getPosition());
-        if (existing == null) {
-            log.warn("No block entity found at {} for block {}. Creating {}", block.getPosition(), block.getState().getType().getId(), type.getId());
-            existing = CloudBlockEntityRegistry.get().newEntity(type, block);
-        }
-
         if (!implementation.isInstance(existing)) {
-            throw new IllegalStateException("Block entity at " + block.getPosition() + " is not a " + implementation.getSimpleName() + ": " + existing.getClass().getSimpleName());
+            throw new IllegalStateException("Block entity at " + block.getPosition() + " is not a " + implementation.getSimpleName() + ": " + existing);
         }
 
         return implementation.cast(existing);

@@ -1,5 +1,9 @@
 package org.cloudburstmc.server.blockentity;
 
+import org.cloudburstmc.api.block.BlockLayer;
+import org.cloudburstmc.api.block.BlockTraits;
+import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -8,7 +12,10 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.server.blockentity.data.CloudJukeboxData;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
+import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
+import org.cloudburstmc.server.testutil.TestLevels;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -97,6 +104,20 @@ class JukeboxPersistenceTest {
                 .build());
 
         assertTrue(entity.getRecord().isEmpty());
+    }
+
+    @Test
+    void loadingARecordRestoresHasRecord() {
+        PersistenceFixtures.ensureInitialized();
+        CloudChunk chunk = new CloudChunk(POSITION.getX() >> 4, POSITION.getZ() >> 4, TestLevels.overworld());
+        int x = POSITION.getX() & 15;
+        int z = POSITION.getZ() & 15;
+        chunk.setBlockState(x, POSITION.getY(), z, BlockLayer.PRIMARY, BlockTypes.JUKEBOX.getDefaultState());
+        BlockEntity entity = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.JUKEBOX, chunk, POSITION);
+
+        ((JukeboxBlockEntity) entity).loadAdditionalData(jukeboxTag());
+
+        assertTrue(chunk.getBlockState(x, POSITION.getY(), z, BlockLayer.PRIMARY).ensureTrait(BlockTraits.HAS_RECORD));
     }
 
     @Test

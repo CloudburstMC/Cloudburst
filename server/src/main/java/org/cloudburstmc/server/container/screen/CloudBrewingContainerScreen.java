@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.container.screen;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.inventory.BrewingStandScreen;
 import org.cloudburstmc.api.inventory.ScreenTypes;
 import org.cloudburstmc.api.inventory.view.BlockBrewingStandView;
@@ -23,7 +22,7 @@ public class CloudBrewingContainerScreen extends CloudBlockContainerScreen imple
 
     public CloudBrewingContainerScreen(CloudPlayer player, Block block) {
         super(ScreenTypes.BREWING_STAND, player, block);
-        this.brewingEntity = getOrCreateBlockEntity(block, BlockEntityTypes.BREWING_STAND, BrewingStandBlockEntity.class);
+        this.brewingEntity = blockEntity(block, BrewingStandBlockEntity.class);
         this.brewingStandView = new CloudBrewingStandView(this.brewingEntity);
     }
 

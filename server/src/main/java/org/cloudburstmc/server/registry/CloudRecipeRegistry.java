@@ -55,6 +55,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
             .thenComparingInt(ItemStack::getCount);
 
     private static final String VANILLA_RECIPES = "/data/recipes.json";
+    private static final Identifier CRAFTING_TABLE = Identifier.parse("crafting_table");
 
     private static final String UNLABELED_PREFIX = "minecraft:crafting_recipe_";
     private static final String UNLABELED_POTION_PREFIX = "minecraft:potion_";
@@ -127,8 +128,9 @@ public class CloudRecipeRegistry implements RecipeRegistry {
     @Override
     public void close() throws RegistryException {
         if (this.closed) {
-            throw new RegistryException("Registry already closed!");
+            return;
         }
+
         this.closed = true;
         rebuildPacket();
         log.info("Loaded §a{}§r recipes.", recipeMap.size());
@@ -433,7 +435,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
 
     private void parseComplex(Identifier id, JsonNode entry) {
         UUID uuid = UUID.fromString(entry.get("uuid").asString());
-        this.register(new CloudComplexRecipe(id, uuid));
+        this.register(uuid.equals(CloudDecoratedPotRecipe.RECIPE_UUID) ? new CloudDecoratedPotRecipe(id) : new CloudComplexRecipe(id, uuid));
     }
 
     private void parseSmithingTransform(JsonNode entry, Identifier block) {
@@ -617,6 +619,143 @@ public class CloudRecipeRegistry implements RecipeRegistry {
         }
 
         return null;
+    }
+
+    /**
+     * Finds the crafting table recipe that a crafting grid holds, without knowing its result.
+     * Each slot counts as one item.
+     *
+     * @param grid the rows of the grid, with empty stacks where nothing lies
+     * @return the recipe with the lowest priority among the matches, or null when none matches
+     */
+    public @Nullable CraftingRecipe matchCraftingGrid(ItemStack[][] grid) {
+        ItemStack[][] input = trimGrid(grid);
+        if (input.length == 0) {
+            return null;
+        }
+
+        CraftingRecipe match = null;
+        for (Recipe recipe : this.recipeMap.values()) {
+            if (!CRAFTING_TABLE.equals(recipe.getBlock()) || !(recipe instanceof CraftingRecipe crafting)
+                    || match != null && match.getPriority() <= crafting.getPriority()) {
+                continue;
+            }
+
+            boolean matches = switch (recipe) {
+                case CloudShapedRecipe shaped -> this.matchesShapedGrid(shaped, input, false) || this.matchesShapedGrid(shaped, input, true);
+                case CloudShapelessRecipe shapeless -> this.matchesShapelessGrid(shapeless, input);
+                case DecoratedPotRecipe pot -> pot.assemble(input) != null;
+                default -> false;
+            };
+
+            if (matches) {
+                match = crafting;
+            }
+        }
+
+        return match;
+    }
+
+    private boolean matchesShapedGrid(CloudShapedRecipe recipe, ItemStack[][] input, boolean mirrored) {
+        int width = recipe.getWidth();
+        int height = recipe.getHeight();
+        if (input.length != height || input[0].length != width) {
+            return false;
+        }
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                ItemStack stack = input[y][mirrored ? width - 1 - x : x];
+                ItemDescriptorWithCount descriptor = recipe.getIngredientDescriptor(x, y);
+                if (descriptor == null || descriptor.getCount() <= 0) {
+                    if (!stack.isEmpty()) {
+                        return false;
+                    }
+                } else if (stack.isEmpty() || !this.matchesGridSlot(stack, descriptor)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private boolean matchesShapelessGrid(CloudShapelessRecipe recipe, ItemStack[][] input) {
+        List<ItemDescriptorWithCount> descriptors = recipe.getInputDescriptors();
+        if (descriptors == null) {
+            return false;
+        }
+
+        List<ItemDescriptorWithCount> needed = new ArrayList<>();
+        for (ItemDescriptorWithCount descriptor : descriptors) {
+            for (int i = 0; i < descriptor.getCount(); i++) {
+                needed.add(descriptor);
+            }
+        }
+
+        List<ItemStack> stacks = new ArrayList<>();
+        for (ItemStack[] row : input) {
+            for (ItemStack stack : row) {
+                if (!stack.isEmpty()) {
+                    stacks.add(stack);
+                }
+            }
+        }
+
+        return stacks.size() == needed.size() && this.assignShapeless(stacks, needed, 0, new boolean[needed.size()]);
+    }
+
+    private boolean assignShapeless(List<ItemStack> stacks, List<ItemDescriptorWithCount> needed, int index, boolean[] used) {
+        if (index == stacks.size()) {
+            return true;
+        }
+
+        for (int i = 0; i < needed.size(); i++) {
+            if (!used[i] && this.matchesGridSlot(stacks.get(index), needed.get(i))) {
+                used[i] = true;
+                if (this.assignShapeless(stacks, needed, index + 1, used)) {
+                    return true;
+                }
+                used[i] = false;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean matchesGridSlot(ItemStack stack, ItemDescriptorWithCount descriptor) {
+        return this.matchesRecipeIngredient(stack, CloudShapedRecipe.descriptorToIngredient(descriptor), descriptor);
+    }
+
+    private static ItemStack[][] trimGrid(ItemStack[][] grid) {
+        int minX = Integer.MAX_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int maxX = -1;
+        int maxY = -1;
+        for (int y = 0; y < grid.length; y++) {
+            for (int x = 0; x < grid[y].length; x++) {
+                if (!grid[y][x].isEmpty()) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+
+        if (maxX < 0) {
+            return new ItemStack[0][];
+        }
+
+        ItemStack[][] trimmed = new ItemStack[maxY - minY + 1][maxX - minX + 1];
+        for (int y = minY; y <= maxY; y++) {
+            for (int x = minX; x <= maxX; x++) {
+                ItemStack item = grid[y][x];
+                trimmed[y - minY][x - minX] = item.isEmpty() ? ItemStack.EMPTY : item.withCount(1);
+            }
+        }
+
+        return trimmed;
     }
 
     public @Nullable CloudCookingRecipe matchCookingRecipe(ItemStack input, @Nullable Identifier craftingBlock) {

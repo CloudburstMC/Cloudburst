@@ -58,7 +58,7 @@ public class VegetationBlockHandlers {
         BlockDestruction.removePair(block, matchingPartner ? partner : null);
     };
 
-    public static final NeighborBlockHandler DOUBLE_PLANT_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler DOUBLE_PLANT_NEIGHBOUR_CHANGED = (block, _, _) -> {
         BlockState state = block.getState();
         boolean upper = isUpperHalf(state);
         BlockState partner = block.getRelativeState(0, upper ? -1 : 1, 0);
@@ -116,7 +116,7 @@ public class VegetationBlockHandlers {
         }
     };
 
-    public static final UseBlockHandler SWEET_BERRY_BUSH_USE = (block, player, direction, item) -> {
+    public static final UseBlockHandler SWEET_BERRY_BUSH_USE = (block, player, direction, _, item) -> {
         int age = block.getState().ensureTrait(BlockTraits.GROWTH);
         if (player == null || age < 2 || (item.getType() == ItemTypes.BONE_MEAL && age < 3)) {
             return false;
@@ -142,7 +142,7 @@ public class VegetationBlockHandlers {
     }
 
     public static NeighborBlockHandler checkSurvival(SurviveBlockHandler survival) {
-        return (block, neighbor) -> {
+        return (block, _, _) -> {
             if (!survival.execute(block)) {
                 breakNaturally(block);
             }

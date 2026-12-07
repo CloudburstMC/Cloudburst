@@ -21,11 +21,11 @@ public class CoralBlockHandlers {
 
     public static final ComplexBlockHandler ON_STATE_CHANGED = block -> {
         if (!hasWater(block)) {
-            block.getLevel().scheduleUpdate(block.getPosition(), 60 + ThreadLocalRandom.current().nextInt(40));
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 60 + ThreadLocalRandom.current().nextInt(40));
         }
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         if (!block.requireComponent(BlockComponents.CAN_SURVIVE).execute(block)) {
             block.getLevel().breakBlock(block.getPosition(), ItemStack.EMPTY, null, true);
             return;
@@ -61,7 +61,7 @@ public class CoralBlockHandlers {
             block.getLevel().getServer().getEventManager().fire(event);
 
             if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == original) {
-                block.set(event.getNewState(), false, true);
+                block.set(event.getNewState());
             }
         };
     }

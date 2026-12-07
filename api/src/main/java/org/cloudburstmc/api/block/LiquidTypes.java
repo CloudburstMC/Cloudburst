@@ -4,7 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.util.Identifier;
 
 /**
- * Vanilla liquid types.
+ * Built-in liquid types.
  */
 @UtilityClass
 public class LiquidTypes {

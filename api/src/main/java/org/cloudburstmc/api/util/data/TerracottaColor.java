@@ -20,7 +20,7 @@ public class TerracottaColor {
         register(BlockTypes.BLUE_GLAZED_TERRACOTTA.getId(), DyeColor.BLUE, BlockColor.BLUE_TERRACOTA_BLOCK_COLOR);
         register(BlockTypes.PURPLE_GLAZED_TERRACOTTA.getId(), DyeColor.PURPLE, BlockColor.PURPLE_TERRACOTA_BLOCK_COLOR);
         register(BlockTypes.CYAN_GLAZED_TERRACOTTA.getId(), DyeColor.CYAN, BlockColor.CYAN_TERRACOTA_BLOCK_COLOR);
-        register(BlockTypes.LIGHT_GRAY_GLAZED_TERRACOTTA.getId(), DyeColor.SILVER, BlockColor.LIGHT_GRAY_TERRACOTA_BLOCK_COLOR);
+        register(BlockTypes.LIGHT_GRAY_GLAZED_TERRACOTTA.getId(), DyeColor.LIGHT_GRAY, BlockColor.LIGHT_GRAY_TERRACOTA_BLOCK_COLOR);
         register(BlockTypes.GRAY_GLAZED_TERRACOTTA.getId(), DyeColor.GRAY, BlockColor.GRAY_TERRACOTA_BLOCK_COLOR);
         register(BlockTypes.PINK_GLAZED_TERRACOTTA.getId(), DyeColor.PINK, BlockColor.PINK_TERRACOTA_BLOCK_COLOR);
         register(BlockTypes.LIME_GLAZED_TERRACOTTA.getId(), DyeColor.LIME, BlockColor.LIME_TERRACOTA_BLOCK_COLOR);

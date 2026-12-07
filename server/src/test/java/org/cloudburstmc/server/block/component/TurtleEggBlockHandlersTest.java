@@ -45,7 +45,7 @@ class TurtleEggBlockHandlersTest {
         BlockTestWorld world = world();
         world.setLiquid(POSITION, BlockStates.WATER.getLiquidState());
 
-        REGISTRY.requireComponent(BlockTypes.TURTLE_EGG, BlockComponents.ON_ADDED).execute(world.block(POSITION));
+        REGISTRY.requireComponent(BlockTypes.TURTLE_EGG, BlockComponents.ON_ADDED).execute(world.block(POSITION), BlockStates.AIR, false);
 
         assertEquals(15, world.getParticles().size());
         assertTrue(world.getParticles().stream().allMatch(type -> type == ParticleTypes.VILLAGER_HAPPY));
@@ -63,13 +63,13 @@ class TurtleEggBlockHandlersTest {
         Player player = InterfaceProxy.create(Player.class, Map.of("getLevel", world.block(POSITION).getLevel()));
         world.setState(POSITION, BlockStates.AIR);
 
-        assertTrue(TurtleEggBlockHandlers.ON_PLACE.execute(EGG, player, POSITION, Direction.UP, Vector3f.ZERO));
+        assertTrue(TurtleEggBlockHandlers.ON_PLACE.execute(EGG, world.block(POSITION), player, Direction.UP, Vector3f.ZERO));
         assertTrue(world.getSounds().isEmpty());
 
         for (TurtleEggCount count : List.of(TurtleEggCount.TWO_EGG, TurtleEggCount.THREE_EGG, TurtleEggCount.FOUR_EGG)) {
             BlockState stacked = EGG.withTrait(BlockTraits.TURTLE_EGG_COUNT, count);
             assertTrue(REGISTRY.requireComponent(BlockTypes.TURTLE_EGG, BlockComponents.ON_PLACE)
-                    .execute(stacked, player, POSITION, Direction.UP, Vector3f.ZERO));
+                    .execute(stacked, world.block(POSITION), player, Direction.UP, Vector3f.ZERO));
             assertEquals(count.ordinal(), world.getSounds().size());
         }
 
@@ -78,7 +78,7 @@ class TurtleEggBlockHandlersTest {
         world.setState(POSITION.add(0, -1, 0), BlockStates.STONE);
         world.setState(POSITION, EGG);
         assertTrue(TurtleEggBlockHandlers.ON_PLACE.execute(EGG.withTrait(BlockTraits.TURTLE_EGG_COUNT, TurtleEggCount.TWO_EGG),
-                player, POSITION, Direction.UP, Vector3f.ZERO));
+                world.block(POSITION), player, Direction.UP, Vector3f.ZERO));
         assertEquals(3, world.getSounds().size());
     }
 

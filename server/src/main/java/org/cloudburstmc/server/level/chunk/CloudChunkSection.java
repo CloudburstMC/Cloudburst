@@ -13,6 +13,8 @@ import org.cloudburstmc.api.level.chunk.ChunkSection;
 import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.server.utils.NibbleArray;
 
+import java.util.Map;
+
 public class CloudChunkSection implements ChunkSection {
 
     public static final int DISK_CHUNK_SECTION_VERSION = 8;
@@ -178,18 +180,27 @@ public class CloudChunkSection implements ChunkSection {
     }
 
     /**
-     * Writes this section to the network buffer in sub-chunk request mode.
+     * Writes this section to the network buffer in sub-chunk request mode. Blocks that show
+     * another state to the client are written as that state without changing the section.
      *
-     * @param buffer   the buffer to write to
-     * @param sectionY the absolute section Y index
+     * @param buffer       the buffer to write to
+     * @param sectionY     the absolute section Y index
+     * @param clientStates the primary states shown to the client, keyed by {@link #blockIndex}
      */
-    public void writeToNetwork(ByteBuf buffer, int sectionY) {
+    public void writeToNetwork(ByteBuf buffer, int sectionY, Map<Integer, BlockState> clientStates) {
         int layerCount = effectiveLayerCount();
         buffer.writeByte(CHUNK_SECTION_VERSION);
         buffer.writeByte(layerCount);
         buffer.writeByte(sectionY);
         for (int i = 0; i < layerCount; i++) {
-            this.storage[i].writeToNetwork(buffer);
+            BlockStorage layer = this.storage[i];
+            if (i == 0 && !clientStates.isEmpty()) {
+                layer = layer.copy();
+                for (Map.Entry<Integer, BlockState> shown : clientStates.entrySet()) {
+                    layer.setBlock(shown.getKey(), shown.getValue());
+                }
+            }
+            layer.writeToNetwork(buffer);
         }
     }
 

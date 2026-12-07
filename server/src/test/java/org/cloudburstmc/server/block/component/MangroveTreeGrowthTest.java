@@ -138,7 +138,7 @@ class MangroveTreeGrowthTest {
     }
 
     @Test
-    void fertilizationForwardsStructureCancellationAndListenerChangesInPaperOrder() {
+    void fertilizationForwardsStructureCancellationAndListenerChangesInOrder() {
         BlockTestWorld world = world();
         MangroveTreeGenerator.Plan plan = plan(world, false);
         FertilizationResult result = new FertilizationResult(plan.blocks(), List.of(), true, plan.type());

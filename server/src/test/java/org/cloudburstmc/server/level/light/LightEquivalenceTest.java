@@ -15,10 +15,7 @@ import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 import java.util.random.RandomGenerator;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,13 +23,16 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Compares the engine against the synchronous oracle on fully lit
  * neighborhoods: every chunk of each fixture is initialized on both sides,
- * in sorted key order, before any comparison.
+ * in sorted key order, before any comparison. Each fixture is generated and
+ * lit once per class, and every test edits its own copies.
  */
 class LightEquivalenceTest {
 
     private static final CloudBlockRegistry REGISTRY = BlockTestRegistry.get();
     private static final int MIN_HEIGHT = DimensionHeight.OVERWORLD.getMinHeight();
     private static final int MAX_HEIGHT = DimensionHeight.OVERWORLD.getMaxHeight();
+
+    private static final Map<FixtureKey, Fixture> FIXTURES = new HashMap<>();
 
     private final List<CloudChunk> ownedChunks = new ArrayList<>();
 
@@ -45,16 +45,15 @@ class LightEquivalenceTest {
 
     @Test
     void generatedBlocksAreDeterministic() {
-        LightTestChunks.assertSameBlocks(
-                this.createChunks(11L, -2, -2, 5),
-                this.createChunks(11L, -2, -2, 5));
+        Long2ObjectMap<CloudChunk> generated = LightTestChunks.overworld(11L, -2, -2, 5);
+        this.ownedChunks.addAll(generated.values());
+        LightTestChunks.assertSameBlocks(fixture(11L, -2, -2, 5).generated(), generated);
     }
 
     @Test
     void initializationMatchesTheOracle() {
-        Long2ObjectMap<CloudChunk> expected = this.createChunks(11L, -2, -2, 5);
-        Long2ObjectMap<CloudChunk> actual = this.createChunks(11L, -2, -2, 5);
-        initializeBoth(expected, actual);
+        Long2ObjectMap<CloudChunk> expected = this.expected(11L, -2, -2, 5);
+        Long2ObjectMap<CloudChunk> actual = this.actual(11L, -2, -2, 5);
 
         LightTestChunks.assertSameLight(expected, actual);
         assertHasSkyLight(actual);
@@ -63,9 +62,8 @@ class LightEquivalenceTest {
 
     @Test
     void removingSourcesAndRoofsMatchesTheOracle() {
-        Long2ObjectMap<CloudChunk> expected = this.createChunks(11L, 0, 0, 3);
-        Long2ObjectMap<CloudChunk> actual = this.createChunks(11L, 0, 0, 3);
-        initializeBoth(expected, actual);
+        Long2ObjectMap<CloudChunk> expected = this.expected(11L, 0, 0, 3);
+        Long2ObjectMap<CloudChunk> actual = this.actual(11L, 0, 0, 3);
 
         Vector3i center = openGroundCenter(actual, 1, 1);
         List<Vector3i> cluster = new ArrayList<>();
@@ -117,10 +115,8 @@ class LightEquivalenceTest {
 
     @Test
     void editsMatchTheOracle() {
-        Long2ObjectMap<CloudChunk> expected = this.createChunks(11L, 1, 1, 3);
-        Long2ObjectMap<CloudChunk> actual = this.createChunks(11L, 1, 1, 3);
-        initializeBoth(expected, actual);
-        LightTestChunks.assertSameLight(expected, actual);
+        Long2ObjectMap<CloudChunk> expected = this.expected(11L, 1, 1, 3);
+        Long2ObjectMap<CloudChunk> actual = this.actual(11L, 1, 1, 3);
 
         BlockState bottomSlab = BlockTypes.OAK_SLAB.getDefaultState().withTrait(BlockTraits.SLAB_SLOT, SlabSlot.BOTTOM);
         BlockState[] palette = {
@@ -177,10 +173,8 @@ class LightEquivalenceTest {
 
     @Test
     void unloadBoundaryMatchesTheOracle() {
-        Long2ObjectMap<CloudChunk> expected = this.createChunks(11L, 0, 0, 3);
-        Long2ObjectMap<CloudChunk> actual = this.createChunks(11L, 0, 0, 3);
-        initializeBoth(expected, actual);
-        LightTestChunks.assertSameLight(expected, actual);
+        Long2ObjectMap<CloudChunk> expected = this.expected(11L, 0, 0, 3);
+        Long2ObjectMap<CloudChunk> actual = this.actual(11L, 0, 0, 3);
 
         long removed = CloudChunk.key(0, 0);
         assertTrue(expected.keySet().remove(removed));
@@ -194,10 +188,8 @@ class LightEquivalenceTest {
 
     @Test
     void unloadInteriorChunkMatchesTheOracle() {
-        Long2ObjectMap<CloudChunk> expected = this.createChunks(11L, 0, 0, 3);
-        Long2ObjectMap<CloudChunk> actual = this.createChunks(11L, 0, 0, 3);
-        initializeBoth(expected, actual);
-        LightTestChunks.assertSameLight(expected, actual);
+        Long2ObjectMap<CloudChunk> expected = this.expected(11L, 0, 0, 3);
+        Long2ObjectMap<CloudChunk> actual = this.actual(11L, 0, 0, 3);
 
         long removed = CloudChunk.key(1, 1);
         assertTrue(expected.keySet().remove(removed));
@@ -211,21 +203,39 @@ class LightEquivalenceTest {
 
     @Test
     void updateStaysInsideTheLockedNeighbourhood() {
-        Long2ObjectMap<CloudChunk> expected = this.createChunks(7L, 0, 0, 5);
-        Long2ObjectMap<CloudChunk> actual = this.createChunks(7L, 0, 0, 5);
-        initializeBoth(expected, actual);
+        Long2ObjectMap<CloudChunk> expected = this.expected(11L, -2, -2, 5);
+        Long2ObjectMap<CloudChunk> actual = this.actual(11L, -2, -2, 5);
 
-        Vector3i center = openGroundCenter(actual, 2, 2);
+        Vector3i center = openGroundCenter(actual, 0, 0);
         setBoth(expected, actual, List.of(center), BlockTypes.GLOWSTONE.getDefaultState());
         updateBoth(expected, actual, List.of(center));
         LightTestChunks.assertSameLight(expected, actual);
         assertEquals(15, blockLightAt(actual, center));
     }
 
-    private Long2ObjectMap<CloudChunk> createChunks(long seed, int chunkX, int chunkZ, int size) {
-        Long2ObjectMap<CloudChunk> chunks = LightTestChunks.overworld(seed, chunkX, chunkZ, size);
-        this.ownedChunks.addAll(chunks.values());
-        return chunks;
+    private Long2ObjectMap<CloudChunk> expected(long seed, int chunkX, int chunkZ, int size) {
+        return this.own(fixture(seed, chunkX, chunkZ, size).expected());
+    }
+
+    private Long2ObjectMap<CloudChunk> actual(long seed, int chunkX, int chunkZ, int size) {
+        return this.own(fixture(seed, chunkX, chunkZ, size).actual());
+    }
+
+    private Long2ObjectMap<CloudChunk> own(Long2ObjectMap<CloudChunk> chunks) {
+        Long2ObjectMap<CloudChunk> copies = LightTestChunks.copy(chunks);
+        this.ownedChunks.addAll(copies.values());
+        return copies;
+    }
+
+    private static synchronized Fixture fixture(long seed, int chunkX, int chunkZ, int size) {
+        return FIXTURES.computeIfAbsent(new FixtureKey(seed, chunkX, chunkZ, size), key -> {
+            Long2ObjectMap<CloudChunk> generated = LightTestChunks.overworld(seed, chunkX, chunkZ, size);
+            Long2ObjectMap<CloudChunk> expected = LightTestChunks.copy(generated);
+            Long2ObjectMap<CloudChunk> actual = LightTestChunks.copy(generated);
+            initializeBoth(expected, actual);
+            LightTestChunks.assertSameLight(expected, actual);
+            return new Fixture(generated, expected, actual);
+        });
     }
 
     private static void initializeBoth(Long2ObjectMap<CloudChunk> expected, Long2ObjectMap<CloudChunk> actual) {
@@ -374,5 +384,12 @@ class LightEquivalenceTest {
     }
 
     private record LightLevels(int block, int sky) {
+    }
+
+    private record FixtureKey(long seed, int chunkX, int chunkZ, int size) {
+    }
+
+    private record Fixture(Long2ObjectMap<CloudChunk> generated, Long2ObjectMap<CloudChunk> expected,
+            Long2ObjectMap<CloudChunk> actual) {
     }
 }

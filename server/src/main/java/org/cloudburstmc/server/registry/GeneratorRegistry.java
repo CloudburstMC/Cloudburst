@@ -59,7 +59,10 @@ public class GeneratorRegistry implements Registry {
 
     @Override
     public synchronized void close() {
-        checkClosed();
+        if (this.closed) {
+            return;
+        }
+
         this.closed = true;
 
         this.fallback.sort(Comparator.naturalOrder());

@@ -1,0 +1,2208 @@
+{
+  "size": [
+    6,
+    3,
+    7
+  ],
+  "ticks": 40,
+  "offset": [
+    1,
+    5,
+    7
+  ],
+  "game_time": 3,
+  "actions": [
+    {
+      "tick": 0,
+      "type": "fill",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        5,
+        0,
+        6
+      ],
+      "state": {
+        "name": "minecraft:stone",
+        "states": {}
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        0,
+        1,
+        1
+      ],
+      "state": {
+        "name": "minecraft:lever",
+        "states": {
+          "lever_direction": "up_east_west",
+          "open_bit": false
+        }
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        1,
+        1,
+        1
+      ],
+      "state": {
+        "name": "minecraft:dispenser",
+        "states": {
+          "facing_direction": 5,
+          "triggered_bit": false
+        }
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        2,
+        1,
+        0
+      ],
+      "state": {
+        "name": "minecraft:stone",
+        "states": {}
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        2,
+        1,
+        2
+      ],
+      "state": {
+        "name": "minecraft:stone",
+        "states": {}
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        3,
+        1,
+        1
+      ],
+      "state": {
+        "name": "minecraft:stone",
+        "states": {}
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        0,
+        1,
+        4
+      ],
+      "state": {
+        "name": "minecraft:lever",
+        "states": {
+          "lever_direction": "up_east_west",
+          "open_bit": false
+        }
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        1,
+        1,
+        4
+      ],
+      "state": {
+        "name": "minecraft:dropper",
+        "states": {
+          "facing_direction": 5,
+          "triggered_bit": false
+        }
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        2,
+        1,
+        4
+      ],
+      "state": {
+        "name": "minecraft:dropper",
+        "states": {
+          "facing_direction": 5,
+          "triggered_bit": false
+        }
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        3,
+        1,
+        4
+      ],
+      "state": {
+        "name": "minecraft:chest",
+        "states": {
+          "minecraft:cardinal_direction": "north"
+        }
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        4,
+        1,
+        4
+      ],
+      "state": {
+        "name": "minecraft:unpowered_comparator",
+        "states": {
+          "minecraft:cardinal_direction": "west",
+          "output_lit_bit": false,
+          "output_subtract_bit": false
+        }
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        5,
+        1,
+        4
+      ],
+      "state": {
+        "name": "minecraft:redstone_wire",
+        "states": {
+          "redstone_east": "side",
+          "redstone_north": "none",
+          "redstone_signal": 0,
+          "redstone_south": "none",
+          "redstone_west": "side"
+        }
+      }
+    },
+    {
+      "tick": 0,
+      "type": "set",
+      "pos": [
+        2,
+        1,
+        5
+      ],
+      "state": {
+        "name": "minecraft:lever",
+        "states": {
+          "lever_direction": "up_east_west",
+          "open_bit": false
+        }
+      }
+    },
+    {
+      "tick": 1,
+      "type": "item_slot",
+      "pos": [
+        1,
+        1,
+        1
+      ],
+      "item": "minecraft:water_bucket",
+      "slot": 0,
+      "count": 1
+    },
+    {
+      "tick": 1,
+      "type": "item_slot",
+      "pos": [
+        1,
+        1,
+        4
+      ],
+      "item": "minecraft:stone",
+      "slot": 0,
+      "count": 3
+    },
+    {
+      "tick": 2,
+      "type": "use",
+      "pos": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "tick": 2,
+      "type": "use",
+      "pos": [
+        0,
+        1,
+        4
+      ]
+    },
+    {
+      "tick": 6,
+      "type": "use",
+      "pos": [
+        0,
+        1,
+        4
+      ]
+    },
+    {
+      "tick": 8,
+      "type": "use",
+      "pos": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "tick": 10,
+      "type": "use",
+      "pos": [
+        0,
+        1,
+        4
+      ]
+    },
+    {
+      "tick": 12,
+      "type": "use",
+      "pos": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "tick": 14,
+      "type": "use",
+      "pos": [
+        0,
+        1,
+        4
+      ]
+    },
+    {
+      "tick": 18,
+      "type": "use",
+      "pos": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "tick": 20,
+      "type": "use",
+      "pos": [
+        2,
+        1,
+        5
+      ]
+    },
+    {
+      "tick": 26,
+      "type": "use",
+      "pos": [
+        2,
+        1,
+        5
+      ]
+    },
+    {
+      "tick": 30,
+      "type": "use",
+      "pos": [
+        2,
+        1,
+        5
+      ]
+    },
+    {
+      "tick": 34,
+      "type": "use",
+      "pos": [
+        2,
+        1,
+        5
+      ]
+    }
+  ],
+  "environment": {
+    "-1,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-1,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-1,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "-2,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "-2,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "0,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "0,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "1,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "1,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "2,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "2,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "3,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "3,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "4,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "4,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "5,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "5,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "6,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "6,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-1,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,-2,-1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,-2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,0": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,1": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,2": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,3": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,4": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,5": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,6": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,7": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,-2,8": {
+      "name": "minecraft:sandstone",
+      "states": {}
+    },
+    "7,3,-1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,-2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,0": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,1": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,2": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,3": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,4": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,5": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,6": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,7": {
+      "name": "minecraft:barrier",
+      "states": {}
+    },
+    "7,3,8": {
+      "name": "minecraft:barrier",
+      "states": {}
+    }
+  },
+  "trace": [
+    {
+      "tick": 0,
+      "phase": "actions",
+      "changes": {
+        "0,0,0": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "0,0,1": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "0,0,2": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "0,0,3": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "0,0,4": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "0,0,5": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "0,0,6": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "0,1,1": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        },
+        "0,1,4": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        },
+        "1,0,0": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "1,0,1": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "1,0,2": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "1,0,3": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "1,0,4": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "1,0,5": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "1,0,6": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "1,1,1": {
+          "name": "minecraft:dispenser",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        },
+        "1,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        },
+        "2,0,0": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,0,1": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,0,2": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,0,3": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,0,4": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,0,5": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,0,6": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,1,0": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,1,2": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "2,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        },
+        "2,1,5": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        },
+        "3,0,0": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "3,0,1": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "3,0,2": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "3,0,3": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "3,0,4": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "3,0,5": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "3,0,6": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "3,1,1": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "3,1,4": {
+          "name": "minecraft:chest",
+          "states": {
+            "minecraft:cardinal_direction": "north"
+          }
+        },
+        "4,0,0": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "4,0,1": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "4,0,2": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "4,0,3": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "4,0,4": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "4,0,5": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "4,0,6": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "4,1,4": {
+          "name": "minecraft:unpowered_comparator",
+          "states": {
+            "minecraft:cardinal_direction": "west",
+            "output_lit_bit": false,
+            "output_subtract_bit": false
+          }
+        },
+        "5,0,0": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "5,0,1": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "5,0,2": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "5,0,3": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "5,0,4": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "5,0,5": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "5,0,6": {
+          "name": "minecraft:stone",
+          "states": {}
+        },
+        "5,1,4": {
+          "name": "minecraft:redstone_wire",
+          "states": {
+            "redstone_east": "side",
+            "redstone_north": "none",
+            "redstone_signal": 0,
+            "redstone_south": "none",
+            "redstone_west": "side"
+          }
+        }
+      }
+    },
+    {
+      "tick": 2,
+      "phase": "actions",
+      "changes": {
+        "0,1,1": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": true
+          }
+        },
+        "0,1,4": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": true
+          }
+        },
+        "1,1,1": {
+          "name": "minecraft:dispenser",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": true
+          }
+        },
+        "1,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": true
+          }
+        }
+      }
+    },
+    {
+      "tick": 6,
+      "phase": "tick",
+      "changes": {
+        "2,1,1": {
+          "name": "minecraft:water",
+          "states": {
+            "liquid_depth": 0
+          }
+        }
+      }
+    },
+    {
+      "tick": 6,
+      "phase": "actions",
+      "changes": {
+        "0,1,4": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        },
+        "1,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        }
+      }
+    },
+    {
+      "tick": 8,
+      "phase": "actions",
+      "changes": {
+        "0,1,1": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        },
+        "1,1,1": {
+          "name": "minecraft:dispenser",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        }
+      }
+    },
+    {
+      "tick": 10,
+      "phase": "actions",
+      "changes": {
+        "0,1,4": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": true
+          }
+        },
+        "1,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": true
+          }
+        }
+      }
+    },
+    {
+      "tick": 12,
+      "phase": "actions",
+      "changes": {
+        "0,1,1": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": true
+          }
+        },
+        "1,1,1": {
+          "name": "minecraft:dispenser",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": true
+          }
+        }
+      }
+    },
+    {
+      "tick": 14,
+      "phase": "actions",
+      "changes": {
+        "0,1,4": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        },
+        "1,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        }
+      }
+    },
+    {
+      "tick": 16,
+      "phase": "tick",
+      "changes": {
+        "2,1,1": {
+          "name": "minecraft:air",
+          "states": {}
+        }
+      }
+    },
+    {
+      "tick": 18,
+      "phase": "actions",
+      "changes": {
+        "0,1,1": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        },
+        "1,1,1": {
+          "name": "minecraft:dispenser",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        }
+      }
+    },
+    {
+      "tick": 20,
+      "phase": "actions",
+      "changes": {
+        "2,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": true
+          }
+        },
+        "2,1,5": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": true
+          }
+        }
+      }
+    },
+    {
+      "tick": 26,
+      "phase": "tick",
+      "changes": {
+        "4,1,4": {
+          "name": "minecraft:powered_comparator",
+          "states": {
+            "minecraft:cardinal_direction": "west",
+            "output_lit_bit": true,
+            "output_subtract_bit": false
+          }
+        },
+        "5,1,4": {
+          "name": "minecraft:redstone_wire",
+          "states": {
+            "redstone_east": "side",
+            "redstone_north": "none",
+            "redstone_signal": 1,
+            "redstone_south": "none",
+            "redstone_west": "side"
+          }
+        }
+      }
+    },
+    {
+      "tick": 26,
+      "phase": "actions",
+      "changes": {
+        "2,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        },
+        "2,1,5": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        }
+      }
+    },
+    {
+      "tick": 30,
+      "phase": "actions",
+      "changes": {
+        "2,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": true
+          }
+        },
+        "2,1,5": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": true
+          }
+        }
+      }
+    },
+    {
+      "tick": 34,
+      "phase": "actions",
+      "changes": {
+        "2,1,4": {
+          "name": "minecraft:dropper",
+          "states": {
+            "facing_direction": 5,
+            "triggered_bit": false
+          }
+        },
+        "2,1,5": {
+          "name": "minecraft:lever",
+          "states": {
+            "lever_direction": "up_east_west",
+            "open_bit": false
+          }
+        }
+      }
+    }
+  ]
+}

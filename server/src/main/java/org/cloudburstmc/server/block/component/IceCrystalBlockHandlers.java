@@ -1,9 +1,10 @@
 package org.cloudburstmc.server.block.component;
 
 import lombok.experimental.UtilityClass;
+import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.component.NeighborBlockHandler;
 import org.cloudburstmc.api.block.component.PlacementStateHandler;
+import org.cloudburstmc.api.block.component.ShapeUpdateHandler;
 import org.cloudburstmc.api.block.component.SurviveBlockHandler;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -22,10 +23,8 @@ public class IceCrystalBlockHandlers {
                 && block.getLevel().getLoadedBlock(support) != null && BlockSupport.isFaceSturdy(block.getLevel(), support, facing);
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
-        Direction facing = block.getState().ensureTrait(BlockTraits.BLOCK_FACE);
-        if (neighbor.getPosition().equals(facing.getOpposite().relative(block.getPosition()))) {
-            VegetationBlockHandlers.checkSurvival(CAN_SURVIVE).execute(block, neighbor);
-        }
-    };
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) ->
+            direction == block.getState().ensureTrait(BlockTraits.BLOCK_FACE).getOpposite() && !CAN_SURVIVE.execute(block)
+                    ? BlockStates.AIR
+                    : block.getState();
 }

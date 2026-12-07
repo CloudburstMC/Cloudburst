@@ -162,6 +162,16 @@ public class PlayerInventoryManager {
         this.player.sendPacket(packet);
     }
 
+    /**
+     * Returns the id of the open window, as the client knows it.
+     *
+     * @return the window id, or none when no window is open
+     */
+    public int getOpenWindowId() {
+        Window active = this.window;
+        return active != null ? active.id() : ContainerId.NONE;
+    }
+
     public int getWindowId(Container container) {
         Window active = this.window;
         return active != null && active.storage() == container ? active.id() : ContainerId.NONE;

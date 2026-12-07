@@ -20,7 +20,9 @@ import org.cloudburstmc.server.player.CloudPlayer;
 public class ScaffoldingBlockHandlers {
 
     private static final int UNSUPPORTED = 7;
+
     private static final VoxelShape TOP = CloudVoxelShapes.box(0, 0.875f, 0, 1, 1, 1);
+
     private static final ComplexBlockHandler START_FALLING = FallingBlockHandlers.startFalling(
             SoundTypes.BLOCK_SCAFFOLDING_FALL, SoundTypes.BLOCK_SCAFFOLDING_BREAK, 0, 0);
 
@@ -31,7 +33,7 @@ public class ScaffoldingBlockHandlers {
 
     public static final ComplexBlockHandler ON_ADDED = FallingBlockHandlers.scheduleFall(1);
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> ON_ADDED.execute(block);
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> ON_ADDED.execute(block);
 
     public static final CollisionShapeHandler GET_COLLISION_SHAPE = new CollisionShapeHandler() {
         @Override

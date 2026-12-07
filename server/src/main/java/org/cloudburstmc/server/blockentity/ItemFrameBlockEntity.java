@@ -53,7 +53,6 @@ public class ItemFrameBlockEntity extends BaseBlockEntity implements ItemFrame {
             data().setItem(item.withCount(1));
         } else {
             data().setItem(null);
-            data().setItemRotation(0);
         }
 
         this.updateMapState();
@@ -101,7 +100,7 @@ public class ItemFrameBlockEntity extends BaseBlockEntity implements ItemFrame {
         if (data().getItemRotation() != itemRotation) {
             data().setItemRotation(itemRotation);
             this.setDirty();
-            this.getLevel().updateComparatorOutputLevel(this.getPosition());
+            this.getLevel().updateNeighbourForOutputSignal(this.getPosition(), this.getBlockState().getType());
         }
     }
 
@@ -118,13 +117,9 @@ public class ItemFrameBlockEntity extends BaseBlockEntity implements ItemFrame {
 
         if (!Objects.equals(data().getItem(), displayed)) {
             data().setItem(displayed);
-            if (displayed == null) {
-                data().setItemRotation(0);
-            }
-
             this.updateMapState();
             this.setDirty();
-            this.getLevel().updateComparatorOutputLevel(this.getPosition());
+            this.getLevel().updateNeighbourForOutputSignal(this.getPosition(), this.getBlockState().getType());
         }
     }
 
@@ -165,7 +160,7 @@ public class ItemFrameBlockEntity extends BaseBlockEntity implements ItemFrame {
         BlockState state = this.getLevel().getBlockState(this.getPosition());
         if (state.getType() == BlockTypes.FRAME || state.getType() == BlockTypes.GLOW_FRAME) {
             this.getLevel().setBlockState(this.getPosition(), state.withTrait(BlockTraits.HAS_MAP,
-                    getItem().getType() == ItemTypes.FILLED_MAP), false, true);
+                    getItem().getType() == ItemTypes.FILLED_MAP));
         }
     }
 

@@ -44,7 +44,8 @@ class BlockEntityRegistryTest {
         return new ValidBlockFamily[]{
                 new ValidBlockFamily(BlockEntityTypes.SHULKER_BOX, BlockTypes.UNDYED_SHULKER_BOX),
                 new ValidBlockFamily(BlockEntityTypes.SHULKER_BOX, BlockTypes.RED_SHULKER_BOX),
-                new ValidBlockFamily(BlockEntityTypes.SIGN, BlockTypes.PALE_OAK_HANGING_SIGN),
+                new ValidBlockFamily(BlockEntityTypes.SIGN, BlockTypes.PALE_OAK_STANDING_SIGN),
+                new ValidBlockFamily(BlockEntityTypes.HANGING_SIGN, BlockTypes.PALE_OAK_HANGING_SIGN),
                 new ValidBlockFamily(BlockEntityTypes.CAMPFIRE, BlockTypes.SOUL_CAMPFIRE),
                 new ValidBlockFamily(BlockEntityTypes.ITEM_FRAME, BlockTypes.FRAME),
                 new ValidBlockFamily(BlockEntityTypes.GLOW_ITEM_FRAME, BlockTypes.GLOW_FRAME)

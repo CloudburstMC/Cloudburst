@@ -14,6 +14,11 @@ public class ItemTags {
     public static final ItemTagKey BEACON_PAYMENT_ITEMS = tag("beacon_payment_items");
 
     /**
+     * Items whose dropped item entities make no vibrations.
+     */
+    public static final ItemTagKey DAMPENS_VIBRATIONS = tag("dampens_vibrations");
+
+    /**
      * Logs and wood that can be smelted into charcoal.
      */
     public static final ItemTagKey LOGS_THAT_BURN = tag("logs_that_burn");

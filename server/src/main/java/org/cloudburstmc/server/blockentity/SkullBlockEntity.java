@@ -10,7 +10,6 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.CardinalDirection;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMapBuilder;
-import org.cloudburstmc.server.block.util.RedstoneSignals;
 import org.cloudburstmc.server.blockentity.data.CloudSkullData;
 
 import java.util.Objects;
@@ -93,7 +92,7 @@ public class SkullBlockEntity extends BaseBlockEntity implements Skull {
 
     private boolean updatePower() {
         BlockType type = this.getBlockState().getType();
-        boolean powered = (type == BlockTypes.DRAGON_HEAD || type == BlockTypes.PIGLIN_HEAD) && RedstoneSignals.hasNeighborSignal(this.getBlock());
+        boolean powered = (type == BlockTypes.DRAGON_HEAD || type == BlockTypes.PIGLIN_HEAD) && this.getLevel().hasNeighborSignal(this.getPosition());
         boolean changed = this.powered != powered;
         this.powered = powered;
         return changed;

@@ -3,12 +3,14 @@ package org.cloudburstmc.server.blockentity;
 import lombok.Getter;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
+import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.persistence.PersistentDataContainer;
+import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
@@ -26,6 +28,7 @@ import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 
@@ -53,6 +56,7 @@ public abstract class BaseBlockEntity implements BlockEntity {
     @Getter
     private boolean closed;
     private boolean pendingInitialUpdate = true;
+    private boolean loading;
 
     protected BaseBlockEntity(BlockEntityType<?> type, Chunk chunk, Vector3i position) {
         this(type, chunk, position, new CloudBlockEntityData());
@@ -171,6 +175,20 @@ public abstract class BaseBlockEntity implements BlockEntity {
     public void applyPlacementItem(ItemStack item) {
     }
 
+    /**
+     * Called after a player places the block and its item data is applied.
+     *
+     * @param player the player who placed the block
+     */
+    public void placedBy(Player player) {
+    }
+
+    /**
+     * Called after the level sends this block entity's data to the players viewing it.
+     */
+    public void afterClientSync() {
+    }
+
     @Override
     public void onBreak() {
     }
@@ -181,6 +199,15 @@ public abstract class BaseBlockEntity implements BlockEntity {
         }
     }
 
+    /**
+     * Returns whether saved data is being loaded into this block entity.
+     *
+     * @return whether it is loading
+     */
+    protected boolean isLoading() {
+        return this.loading;
+    }
+
     @Override
     public void setDirty() {
         if (this.chunk != null) {
@@ -188,9 +215,33 @@ public abstract class BaseBlockEntity implements BlockEntity {
         }
     }
 
+    /**
+     * Marks the block entity as changed. Its chunk needs saving and comparators reading the
+     * block update. Loading saved data changes nothing.
+     */
+    public void setChanged() {
+        if (this.loading) {
+            return;
+        }
+
+        this.setDirty();
+        if (!this.closed && this.level != null) {
+            this.level.updateNeighbourForOutputSignal(this.position, this.getBlockState().getType());
+        }
+    }
+
     @Override
     public boolean isSpawnable() {
         return false;
+    }
+
+    /**
+     * Returns the block clients see in place of the block holding this block entity.
+     *
+     * @return the block clients see, or {@code null} to show the block itself
+     */
+    public @Nullable BlockState getClientBlockState() {
+        return null;
     }
 
     protected void queueClientUpdate() {
@@ -208,9 +259,14 @@ public abstract class BaseBlockEntity implements BlockEntity {
 
     public final void loadAdditionalData(NbtMap tag) {
         this.loadedTag = checkNotNull(tag, "tag");
-        this.persistentData.load(tag);
-        ServerNbt.MAPPER.readInto(tag, this.data);
-        this.loadCustom(tag);
+        this.loading = true;
+        try {
+            this.persistentData.load(tag);
+            ServerNbt.MAPPER.readInto(tag, this.data);
+            this.loadCustom(tag);
+        } finally {
+            this.loading = false;
+        }
     }
 
     public final NbtMap getServerTag() {
@@ -231,6 +287,26 @@ public abstract class BaseBlockEntity implements BlockEntity {
         this.writePosition(tag);
         this.writeClientData(tag);
         return tag.build();
+    }
+
+    /**
+     * Updates the block at this block entity straight in its chunk, with no updates or events.
+     * Loading uses it, since the level does not see a chunk that is still loading.
+     *
+     * @param update turns the stored block state into the one to keep
+     */
+    protected void updateStateInChunk(UnaryOperator<BlockState> update) {
+        if (this.chunk == null) {
+            return;
+        }
+
+        int x = this.position.getX() & 15;
+        int z = this.position.getZ() & 15;
+        BlockState state = this.chunk.getBlockState(x, this.position.getY(), z, BlockLayer.PRIMARY);
+        BlockState updated = update.apply(state);
+        if (updated != state) {
+            this.chunk.setBlockState(x, this.position.getY(), z, BlockLayer.PRIMARY, updated);
+        }
     }
 
     protected void loadCustom(NbtMap tag) {

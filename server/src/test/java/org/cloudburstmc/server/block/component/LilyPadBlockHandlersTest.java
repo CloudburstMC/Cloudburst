@@ -57,7 +57,7 @@ class LilyPadBlockHandlersTest {
         world.setState(POSITION, BlockTypes.WATERLILY.getDefaultState());
 
         REGISTRY.requireComponent(BlockTypes.WATERLILY, BlockComponents.ON_NEIGHBOUR_CHANGED)
-                .execute(world.block(POSITION), world.block(POSITION.add(0, -1, 0)));
+                .execute(world.block(POSITION), world.state(POSITION.add(0, -1, 0)).getType(), false);
 
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertEquals(1, world.getBreakCount());

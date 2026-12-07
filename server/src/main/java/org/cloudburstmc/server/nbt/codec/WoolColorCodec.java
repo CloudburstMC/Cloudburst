@@ -13,7 +13,7 @@ public class WoolColorCodec implements NbtValueCodec<DyeColor> {
 
     @Override
     public Object toNbt(DyeColor value) {
-        return (byte) value.getWoolData();
+        return (byte) value.getId();
     }
 
     @Override
@@ -22,6 +22,6 @@ public class WoolColorCodec implements NbtValueCodec<DyeColor> {
             throw new NbtKindMismatchException("Expected a number for wool colour, got " + nbt.getClass().getSimpleName());
         }
 
-        return DyeColor.getByWoolData(number.intValue());
+        return DyeColor.byId(number.intValue());
     }
 }

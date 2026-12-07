@@ -4,14 +4,12 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.enchantment.EnchantmentTypes;
 import org.cloudburstmc.api.entity.passive.Cat;
-import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
-import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.SlabSlot;
@@ -19,10 +17,7 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.blockentity.BaseBlockEntity;
 import org.cloudburstmc.server.blockentity.ChestBlockEntity;
-import org.cloudburstmc.server.container.CloudContainer;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
-import org.cloudburstmc.server.registry.CloudItemRegistry;
 import org.cloudburstmc.server.registry.VanillaChestBlocks;
 import org.cloudburstmc.server.registry.VanillaCopperBlocks;
 
@@ -36,9 +31,9 @@ public class ChestBlockHandlers {
 
     public static final ComplexBlockHandler CHEST_ADDED = ChestBlockHandlers::chestAdded;
 
-    public static final PlaceBlockHandler PLACE_CHEST = (state, player, position, _, _) -> placeChest(state, player, position);
+    public static final PlaceBlockHandler PLACE_CHEST = (state, block, _, _, _) -> placeChest(state, block);
 
-    public static final ComplexBlockHandler CHEST_REMOVED = block -> {
+    public static final BlockRemovedHandler CHEST_REMOVED = (block, movedByPiston) -> {
         BlockType removed = block.getState().getType();
         BlockType replacement = block.refresh().getState().getType();
         if (!(VanillaChestBlocks.isCopper(removed) && VanillaChestBlocks.isCopper(replacement)) && blockEntity(block) instanceof ChestBlockEntity chest) {
@@ -47,19 +42,11 @@ public class ChestBlockHandlers {
         }
     };
 
-    public static final ComplexBlockHandler ENDER_CHEST_ADDED = block -> {
-        if (block.getLevel().getBlockEntity(block.getPosition()) == null) {
-            CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.ENDER_CHEST, block);
-        }
-    };
-
     public static final BlockLootHandler ENDER_CHEST_LOOT = (_, context) -> List.of(
             context.enchantmentLevel(EnchantmentTypes.SILK_TOUCH) > 0
                     ? ItemStack.from(ItemTypes.ENDER_CHEST)
                     : ItemStack.from(ItemTypes.OBSIDIAN, 8)
     );
-
-    public static final ComparatorOutputHandler GET_COMPARATOR_OUTPUT = ChestBlockHandlers::getComparatorOutput;
 
     public static final RedstoneSignalHandler GET_TRAPPED_SIGNAL = (block, _) -> blockEntity(block) instanceof ChestBlockEntity chest ? chest.getRedstoneSignal() : 0;
 
@@ -123,12 +110,7 @@ public class ChestBlockHandlers {
     }
 
     private static void chestAdded(Block block) {
-        BlockEntity entity = blockEntity(block);
-        if (entity == null) {
-            entity = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.CHEST, block);
-        }
-
-        if (!(entity instanceof ChestBlockEntity chest)) {
+        if (!(blockEntity(block) instanceof ChestBlockEntity chest)) {
             return;
         }
 
@@ -141,12 +123,13 @@ public class ChestBlockHandlers {
         }
     }
 
-    private static boolean placeChest(BlockState state, Player player, Vector3i position) {
-        if (player == null || !player.getLevel().setBlockState(position, state, true, true)) {
+    private static boolean placeChest(BlockState state, Block block) {
+        Vector3i position = block.getPosition();
+        if (!block.getLevel().setBlockState(position, state, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
             return false;
         }
 
-        if (player.getLevel() instanceof CloudLevel level && level.getLoadedBlockEntity(position) instanceof ChestBlockEntity chest) {
+        if (block.getLevel() instanceof CloudLevel level && level.getLoadedBlockEntity(position) instanceof ChestBlockEntity chest) {
             Direction facing = state.ensureTrait(BlockTraits.CARDINAL_DIRECTION).toDirection();
             if (!pairAt(level, chest, facing.rotateClockwise())) {
                 pairAt(level, chest, facing.rotateCounterClockwise());
@@ -174,7 +157,7 @@ public class ChestBlockHandlers {
     private static void applyType(ChestBlockEntity chest, BlockType type) {
         BlockState state = chest.getBlockState();
         if (state.getType() != type) {
-            chest.getBlock().set(type.getDefaultState().copyTraits(state), false, true);
+            chest.getBlock().set(type.getDefaultState().copyTraits(state));
         }
     }
 
@@ -205,29 +188,6 @@ public class ChestBlockHandlers {
         }
 
         CopperWeatheringBlockHandlers.ON_RANDOM_TICK.execute(block, random);
-    }
-
-    private static int getComparatorOutput(Block block) {
-        if (!(blockEntity(block) instanceof ChestBlockEntity chest) || chest.isBlocked()) {
-            return 0;
-        }
-
-        CloudContainer inventory = chest.getContainer();
-        double fullness = 0;
-        for (int slot = 0; slot < inventory.size(); slot++) {
-            ItemStack item = inventory.getItem(slot);
-            if (!item.isEmpty()) {
-                int stackLimit = CloudItemRegistry.get()
-                        .requireComponent(item.getType(), ItemBehaviors.GET_MAX_STACK_SIZE)
-                        .execute(item);
-                int limit = Math.min(inventory.getMaxStackSize(slot), stackLimit);
-                if (limit > 0) {
-                    fullness += (double) item.getCount() / limit;
-                }
-            }
-        }
-
-        return fullness == 0 ? 0 : Math.min(15, 1 + (int) (14 * fullness / inventory.size()));
     }
 
     private static BlockEntity blockEntity(Block block) {

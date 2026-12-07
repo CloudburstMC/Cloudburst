@@ -15,6 +15,7 @@ import org.cloudburstmc.api.persistence.PersistentDataHolder;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.api.util.PushReaction;
 import org.cloudburstmc.math.vector.Vector2f;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -447,7 +448,7 @@ public interface Entity extends Emitter, PersistentDataHolder {
      * @return push reaction
      */
     default PushReaction getPushReaction() {
-        return PushReaction.NORMAL;
+        return PushReaction.PUSH_PULL;
     }
 
     /**

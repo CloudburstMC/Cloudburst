@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.level.provider;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.server.level.CloudLevelData;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
@@ -27,12 +26,24 @@ public interface LevelProvider extends PlayerDataProvider, Closeable {
     CloudChunk readChunk(CloudChunkBuilder chunkBuilder);
 
     /**
-     * Persists the complete state of a chunk asynchronously.
+     * Reads the complete state of a chunk to save: its blocks, block entities, entities and
+     * scheduled ticks. Call it on the server thread between ticks, so every part comes from
+     * the same moment and matches the state of the neighboring chunks.
      *
-     * @param chunk chunk to persist
+     * @param chunk chunk to capture
+     * @return the captured state, or {@code null} when the chunk has nothing to store
+     */
+    @Nullable
+    ChunkSave captureChunk(CloudChunk chunk);
+
+    /**
+     * Writes a captured chunk asynchronously. The provider takes ownership of the capture and
+     * closes it. Writes of the same chunk must be started in the order they were captured.
+     *
+     * @param save captured chunk state
      * @return future completed after the chunk is persisted
      */
-    CompletableFuture<Void> saveChunk(Chunk chunk);
+    CompletableFuture<Void> writeChunk(ChunkSave save);
 
     /**
      * Atomically persists converted terrain and entity records without loading entities.
@@ -52,17 +63,6 @@ public interface LevelProvider extends PlayerDataProvider, Closeable {
     CompletableFuture<Void> completeImport();
 
     /**
-     * Persists a chunk's pending ticks without performing a complete chunk save.
-     * Providers that cannot store pending ticks independently may retain the no-op implementation.
-     *
-     * @param chunk chunk whose pending ticks should be persisted
-     * @return future completed after the pending ticks are persisted
-     */
-    default CompletableFuture<Void> savePendingTicks(CloudChunk chunk) {
-        return CompletableFuture.completedFuture(null);
-    }
-
-    /**
      * Loads the level's persisted state asynchronously.
      *
      * @param initialData complete baseline for fields absent from storage
@@ -77,4 +77,16 @@ public interface LevelProvider extends PlayerDataProvider, Closeable {
      * @return future completed after the level state is persisted
      */
     CompletableFuture<Void> saveLevelData(CloudLevelData levelData);
+
+    /**
+     * The state of one chunk read for saving, waiting to be written.
+     */
+    interface ChunkSave extends AutoCloseable {
+
+        /**
+         * Releases the captured state without writing it.
+         */
+        @Override
+        void close();
+    }
 }

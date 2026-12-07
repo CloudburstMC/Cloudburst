@@ -4,6 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.data.DripleafTilt;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -50,12 +51,13 @@ public class SmallDripleafBlockHandlers {
                 && block.getLiquid().getType().isSameFamily(LiquidTypes.WATER);
     };
 
-    public static final PlaceBlockHandler ON_PLACE = (state, player, position, face, click) -> {
-        if (player == null || position.getY() + 1 >= player.getLevel().getMaxHeight()) {
+    public static final PlaceBlockHandler ON_PLACE = (state, block, player, face, click) -> {
+        Level level = block.getLevel();
+        Vector3i position = block.getPosition();
+        if (position.getY() + 1 >= level.getMaxHeight()) {
             return false;
         }
 
-        Level level = player.getLevel();
         Block lower = level.getLoadedBlock(position);
         Block upper = level.getLoadedBlock(position.add(0, 1, 0));
         BlockState bottom = state.withTrait(BlockTraits.IS_UPPER_BLOCK, false);
@@ -66,18 +68,16 @@ public class SmallDripleafBlockHandlers {
             return false;
         }
 
-        if (!level.setBlockState(position, bottom, false, false)) {
+        if (!level.setBlockState(position, bottom, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
             return false;
         }
 
-        if (!level.setBlockState(upper.getPosition(), top, false, false)) {
-            level.setBlockState(position, lower.getState(), false, false);
-            level.setBlockState(position, BlockLayer.SECONDARY, lower.getSecondaryState(), false, false);
+        if (!level.setBlockState(upper.getPosition(), top, BlockUpdateFlags.DEFAULT)) {
+            level.setBlockState(position, lower.getState(), BlockUpdateFlags.KNOWN_SHAPE);
+            level.setBlockState(position, BlockLayer.SECONDARY, lower.getSecondaryState(), BlockUpdateFlags.KNOWN_SHAPE);
             return false;
         }
 
-        level.updateAround(position);
-        level.updateAround(upper.getPosition());
         return true;
     };
 
@@ -85,13 +85,13 @@ public class SmallDripleafBlockHandlers {
 
     public static final ComplexBlockHandler ON_STATE_CHANGED = block -> {
         if (!CAN_SURVIVE.execute(block)) {
-            block.getLevel().scheduleUpdate(block.getPosition(), 1);
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 1);
         }
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         if (hasBrokenStructure(block)) {
-            block.getLevel().scheduleUpdate(block.getPosition(), 1);
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 1);
         }
     };
 

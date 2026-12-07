@@ -95,7 +95,7 @@ class ItemFramePersistenceTest {
     }
 
     @Test
-    void rotationResetsWithoutItem() {
+    void rotationIsKeptWithoutItem() {
         ItemFrameBlockEntity entity = (ItemFrameBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.ITEM_FRAME, POSITION);
         entity.loadAdditionalData(NbtMap.builder()
                 .putString("id", "ItemFrame")
@@ -107,8 +107,8 @@ class ItemFramePersistenceTest {
                 .putBoolean("Fixed", false)
                 .build());
 
-        assertEquals(0, entity.getItemRotation());
-        assertEquals(0.0f, entity.getServerTag().getFloat("ItemRotation"));
+        assertEquals(2, entity.getItemRotation());
+        assertEquals(90.0f, entity.getServerTag().getFloat("ItemRotation"));
     }
 
     @Test

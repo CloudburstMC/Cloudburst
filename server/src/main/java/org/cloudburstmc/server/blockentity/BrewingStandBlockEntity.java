@@ -17,6 +17,7 @@ import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.Direction;
@@ -40,6 +41,10 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     public static final int FIRST_BOTTLE_SLOT = 1;
     public static final int BOTTLE_COUNT = 3;
     public static final int FUEL_SLOT = FIRST_BOTTLE_SLOT + BOTTLE_COUNT;
+
+    private static final int[] SLOTS_FOR_UP = {INGREDIENT_SLOT};
+    private static final int[] SLOTS_FOR_DOWN = {FIRST_BOTTLE_SLOT, FIRST_BOTTLE_SLOT + 1, FIRST_BOTTLE_SLOT + 2, INGREDIENT_SLOT};
+    private static final int[] SLOTS_FOR_SIDES = {FIRST_BOTTLE_SLOT, FIRST_BOTTLE_SLOT + 1, FIRST_BOTTLE_SLOT + 2, FUEL_SLOT};
 
     private static final int BREW_TICKS = 400;
     private static final int FUEL_USES = 20;
@@ -231,17 +236,22 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     }
 
     @Override
-    public boolean blocksInsertionFrom(int slot, Direction side, ItemStack item) {
-        return switch (side) {
-            case UP -> slot != INGREDIENT_SLOT || !this.acceptsItem(slot, item);
-            case DOWN -> true;
-            default -> slot == INGREDIENT_SLOT || !this.acceptsItem(slot, item);
+    public int[] slotsForFace(Direction face) {
+        return switch (face) {
+            case UP -> SLOTS_FOR_UP;
+            case DOWN -> SLOTS_FOR_DOWN;
+            default -> SLOTS_FOR_SIDES;
         };
     }
 
     @Override
-    public boolean blocksExtractionBelow(int slot) {
-        return !isBottleSlot(slot) && (slot != INGREDIENT_SLOT || this.getIngredient().getType() != ItemTypes.GLASS_BOTTLE);
+    public boolean canPlaceItem(int slot, ItemStack item, @Nullable Direction face) {
+        return this.acceptsItem(slot, item) && (!isBottleSlot(slot) || this.getItem(slot).isEmpty());
+    }
+
+    @Override
+    public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+        return slot != INGREDIENT_SLOT || item.getType() == ItemTypes.GLASS_BOTTLE;
     }
 
     @Override
@@ -259,7 +269,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
 
         if (this.inventoryChanged) {
             this.inventoryChanged = false;
-            this.getLevel().updateComparatorOutputLevel(this.getPosition());
+            this.getLevel().updateNeighbourForOutputSignal(this.getPosition(), this.getBlockState().getType());
         }
 
         if (this.data().getFuelAmount() == 0) {
@@ -413,7 +423,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
                 .withTrait(BlockTraits.IS_BREWING_B, !this.getBottle(1).isEmpty())
                 .withTrait(BlockTraits.IS_BREWING_C, !this.getBottle(2).isEmpty());
         if (!updated.equals(state)) {
-            this.getLevel().setBlockState(this.getPosition(), updated, false, false);
+            this.getLevel().setBlockState(this.getPosition(), updated, BlockUpdateFlags.KNOWN_SHAPE);
         }
     }
 

@@ -13,7 +13,7 @@ public class DyeDataIntCodec implements NbtValueCodec<DyeColor> {
 
     @Override
     public Object toNbt(DyeColor value) {
-        return value.getDyeData();
+        return value.getDyeId();
     }
 
     @Override
@@ -22,6 +22,6 @@ public class DyeDataIntCodec implements NbtValueCodec<DyeColor> {
             throw new NbtKindMismatchException("Expected a number for dye colour, got " + nbt.getClass().getSimpleName());
         }
 
-        return DyeColor.getByDyeData(number.intValue());
+        return DyeColor.byDyeId(number.intValue());
     }
 }

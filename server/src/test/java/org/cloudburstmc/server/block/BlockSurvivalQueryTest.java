@@ -115,7 +115,7 @@ class BlockSurvivalQueryTest {
         Block proposed = new CloudBlock(player.getLevel(), POSITION, new BlockState[]{resolved, BlockStates.AIR});
         assertTrue(proposed.requireComponent(BlockComponents.CAN_BE_PLACED).execute(proposed));
         boolean placed = BlockTestRegistry.get().requireComponent(BlockTypes.TORCH, BlockComponents.ON_PLACE)
-                .execute(resolved, player, POSITION, Direction.UP, Vector3f.ZERO);
+                .execute(resolved, world.block(POSITION), player, Direction.UP, Vector3f.ZERO);
         assertTrue(placed);
         assertEquals(Direction.UP, world.state(POSITION).ensureTrait(BlockTraits.TORCH_DIRECTION));
         assertTrue(world.state(POSITION).isSupported(world.block(POSITION)));
@@ -149,7 +149,7 @@ class BlockSurvivalQueryTest {
     }
 
     @Test
-    void everyDoorChecksTheFloorOrItsMatchingLowerHalf() {
+    void everyDoorChecksTheFloorOrTheSameDoorBelow() {
         int checked = 0;
         for (BlockType type : BlockTypes.values()) {
             if (!type.getTraits().contains(BlockTraits.IS_DOOR_HINGE)) {
@@ -169,6 +169,8 @@ class BlockSurvivalQueryTest {
             world.setState(POSITION.add(0, -1, 0), lower);
             assertTrue(upper.isSupported(world.block(POSITION)));
             world.setState(POSITION.add(0, -1, 0), upper);
+            assertTrue(upper.isSupported(world.block(POSITION)));
+            world.setState(POSITION.add(0, -1, 0), BlockStates.STONE);
             assertFalse(upper.isSupported(world.block(POSITION)));
             checked++;
         }
@@ -215,7 +217,7 @@ class BlockSurvivalQueryTest {
                 world.setState(face.getOpposite().relative(POSITION), BlockStates.STONE);
                 assertTrue(proposed.requireComponent(BlockComponents.CAN_BE_PLACED).execute(proposed));
                 assertTrue(proposed.requireComponent(BlockComponents.ON_PLACE)
-                        .execute(resolved, player, POSITION, face, Vector3f.ZERO));
+                        .execute(resolved, world.block(POSITION), player, face, Vector3f.ZERO));
                 assertSame(resolved, world.state(POSITION));
             }
         }

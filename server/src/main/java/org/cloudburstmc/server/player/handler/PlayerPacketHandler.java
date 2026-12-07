@@ -25,6 +25,7 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.item.component.GetBlockStateHandler;
 import org.cloudburstmc.api.item.component.StabHandler;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Ability;
 import org.cloudburstmc.api.player.ExhaustionReason;
@@ -52,10 +53,8 @@ import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.protocol.common.PacketSignal;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.block.BlockPlacementResult;
-import org.cloudburstmc.server.blockentity.BannerBlockEntity;
-import org.cloudburstmc.server.blockentity.BaseBlockEntity;
-import org.cloudburstmc.server.blockentity.LecternBlockEntity;
-import org.cloudburstmc.server.blockentity.ShulkerBoxBlockEntity;
+import org.cloudburstmc.server.blockentity.*;
+import org.cloudburstmc.server.container.screen.CloudCrafterContainerScreen;
 import org.cloudburstmc.server.container.screen.CloudLecternContainerScreen;
 import org.cloudburstmc.server.container.screen.CloudPlayerInventoryScreen;
 import org.cloudburstmc.server.entity.CloudEntity;
@@ -441,7 +440,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         Block block = target.getSide(face);
         if (block.getState().getType() == BlockTypes.FIRE) {
-            block.set(BlockStates.AIR, true);
+            block.set(BlockStates.AIR, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);
             level.addLevelSoundEvent(block.getPosition(), SoundEvent.EXTINGUISH_FIRE);
             return;
         }
@@ -1789,6 +1788,25 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     @Override
+    public PacketSignal handle(ToggleCrafterSlotRequestPacket packet) {
+        if (this.player.isSpectator() || !(this.player.getInventoryManager().getScreen() instanceof CloudCrafterContainerScreen screen) || !screen.getBlock().getPosition().equals(packet.getBlockPosition())) {
+            return PacketSignal.HANDLED;
+        }
+
+        if (!screen.isAvailable()) {
+            this.player.getInventoryManager().closeScreen(InventoryCloseReason.CANT_USE);
+            return PacketSignal.HANDLED;
+        }
+
+        CrafterBlockEntity crafter = screen.crafterEntity();
+        if (!crafter.toggleSlot(packet.getSlot(), packet.isDisabled())) {
+            this.player.getLevel().sendBlockEntityUpdate(crafter, this.player);
+        }
+
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
     public PacketSignal handle(SetLocalPlayerAsInitializedPacket packet) {
         if (player.isInitialized() || !player.isSpawned() || packet.getRuntimeEntityId() != player.getRuntimeId()) {
             return PacketSignal.HANDLED;
@@ -1890,12 +1908,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
                     ByteBuf sectionBuf = ByteBufAllocator.DEFAULT.ioBuffer();
                     try {
-                        section.writeToNetwork(sectionBuf, sectionY);
-
-                        // Append block entities in this section
                         int minBlockY = sectionY * 16;
                         int maxBlockY = minBlockY + 15;
                         Set<? extends BlockEntity> tiles = locked.getBlockEntities();
+                        section.writeToNetwork(sectionBuf, sectionY, clientStates(tiles, minBlockY, maxBlockY));
+
+                        // Append block entities in this section
                         if (!tiles.isEmpty()) {
                             try (ByteBufOutputStream stream = new ByteBufOutputStream(sectionBuf);
                                  NBTOutputStream nbtOut = NbtUtils.createNetworkWriter(stream)) {
@@ -1946,6 +1964,22 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         });
 
         return PacketSignal.HANDLED;
+    }
+
+    private static Map<Integer, BlockState> clientStates(Set<? extends BlockEntity> blockEntities, int minY, int maxY) {
+        Map<Integer, BlockState> shown = new HashMap<>();
+        for (BlockEntity blockEntity : blockEntities) {
+            Vector3i position = blockEntity.getPosition();
+            if (position.getY() < minY || position.getY() > maxY || !(blockEntity instanceof BaseBlockEntity entity) || entity.isClosed()) {
+                continue;
+            }
+
+            BlockState state = entity.getClientBlockState();
+            if (state != null) {
+                shown.put(CloudChunkSection.blockIndex(position.getX() & 0xf, position.getY() & 0xf, position.getZ() & 0xf), state);
+            }
+        }
+        return shown;
     }
 
     @Override

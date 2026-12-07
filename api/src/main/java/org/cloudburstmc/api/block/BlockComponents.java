@@ -4,6 +4,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.util.PushReaction;
 
 /**
  * Component keys for block placement, interactions, geometry and destruction.
@@ -91,13 +92,14 @@ public class BlockComponents {
     public static final ComponentType<ComplexBlockHandler> CHECK_ALIVE = ComponentType.of("check_alive", ComplexBlockHandler.class);
 
     /**
-     * Checks whether a block carries direct redstone power to its neighbors.
+     * Checks whether a block conducts the strong signals it receives to its neighbors. Defaults to
+     * states whose collision shape is a full block.
      */
     public static final ComponentType<BooleanBlockStateHandler> CONDUCTS_REDSTONE = ComponentType.of("conducts_redstone", BooleanBlockStateHandler.class);
 
     /**
      * Determines whether redstone wire can connect to a block, independently of its signal strength.
-     * Defaults to rejecting connections.
+     * Defaults to {@code true} for signal sources beside the wire and {@code false} otherwise.
      */
     public static final ComponentType<RedstoneConnectionHandler> CONNECTS_TO_REDSTONE_WIRE = ComponentType.of("connects_to_redstone_wire", RedstoneConnectionHandler.class);
 
@@ -127,9 +129,10 @@ public class BlockComponents {
     public static final ComponentType<ColorBlockHandler> GET_COLOR = ComponentType.of("get_color", ColorBlockHandler.class);
 
     /**
-     * Reads a block's analog output independently of its normal redstone signal.
+     * Reads the analog output a comparator measures. Only read for states with
+     * {@link #HAS_ANALOG_OUTPUT_SIGNAL}.
      */
-    public static final ComponentType<ComparatorOutputHandler> GET_COMPARATOR_OUTPUT = ComponentType.of("get_comparator_output", ComparatorOutputHandler.class);
+    public static final ComponentType<AnalogOutputHandler> GET_ANALOG_OUTPUT_SIGNAL = ComponentType.of("get_analog_output_signal", AnalogOutputHandler.class);
 
     /**
      * TODO: Implement block description queries.
@@ -137,7 +140,13 @@ public class BlockComponents {
     public static final ComponentType<DescriptionBlockHandler> GET_DESCRIPTION_ID = ComponentType.of("get_description_id", DescriptionBlockHandler.class);
 
     /**
-     * Resolves redstone power emitted into a neighboring conductor.
+     * Resolves the signal a block feeds into the side of a diode next to it. Defaults to the
+     * strong signal of a signal source and zero for any other block.
+     */
+    public static final ComponentType<RedstoneSignalHandler> GET_CONTROL_INPUT_SIGNAL = ComponentType.of("get_control_input_signal", RedstoneSignalHandler.class);
+
+    /**
+     * Resolves the strong signal emitted toward a receiver. Strong signals pass through conductors.
      */
     public static final ComponentType<RedstoneSignalHandler> GET_DIRECT_REDSTONE_SIGNAL = ComponentType.of("get_direct_redstone_signal", RedstoneSignalHandler.class);
 
@@ -215,9 +224,14 @@ public class BlockComponents {
     public static final ComponentType<PickBlockHandler> GET_PICK_BLOCK = ComponentType.of("get_pick_block", PickBlockHandler.class);
 
     /**
-     * Resolves redstone power emitted toward a neighboring block.
+     * Resolves the signal emitted toward a receiver.
      */
     public static final ComponentType<RedstoneSignalHandler> GET_REDSTONE_SIGNAL = ComponentType.of("get_redstone_signal", RedstoneSignalHandler.class);
+
+    /**
+     * Checks whether comparators measure the analog output of a state. Defaults to {@code false}.
+     */
+    public static final ComponentType<BooleanBlockStateHandler> HAS_ANALOG_OUTPUT_SIGNAL = ComponentType.of("has_analog_output_signal", BooleanBlockStateHandler.class);
 
     /**
      * The ordinary block type an infested block reverts to.
@@ -228,6 +242,17 @@ public class BlockComponents {
      * The block type a compatible host becomes when infested.
      */
     public static final ComponentType<BlockType> INFESTED_VARIANT = ComponentType.of("infested_variant", BlockType.class);
+
+    /**
+     * Marks diodes, the blocks that carry a signal in one direction with a delay. Defaults to
+     * {@code false}.
+     */
+    public static final ComponentType<Boolean> IS_DIODE = ComponentType.of("is_diode", Boolean.class);
+
+    /**
+     * Checks whether a state emits redstone signals. Defaults to {@code false}.
+     */
+    public static final ComponentType<BooleanBlockStateHandler> IS_SIGNAL_SOURCE = ComponentType.of("is_signal_source", BooleanBlockStateHandler.class);
 
     /**
      * Checks whether the supplied item is allowed to break a block. This is separate from mining speed and loot eligibility.
@@ -246,6 +271,11 @@ public class BlockComponents {
     public static final ComponentType<BooleanBlockStateHandler> IS_SOLID_SUPPORT = ComponentType.of("is_solid_support", BooleanBlockStateHandler.class);
 
     /**
+     * How pistons move the block. Defaults to {@link PushReaction#PUSH_PULL}.
+     */
+    public static final ComponentType<PushReaction> PISTON_PUSH_REACTION = ComponentType.of("piston_push_reaction", PushReaction.class);
+
+    /**
      * Selects the instrument this block contributes when placed above or below a note block.
      */
     public static final ComponentType<NoteBlockInstrument> NOTE_BLOCK_INSTRUMENT = ComponentType.of("note_block_instrument", NoteBlockInstrument.class);
@@ -261,10 +291,15 @@ public class BlockComponents {
     public static final ComponentType<BooleanBlockHandler> MAY_PLACE_ON = ComponentType.of("may_place_on", BooleanBlockHandler.class);
 
     /**
-     * Runs after this block type replaces a different primary block type.
-     * State changes and changes to contained liquids do not invoke this callback.
+     * Runs after a primary state of this block type is stored, including changes between states
+     * of the same type, unless the change skips it. Changes to contained liquids do not invoke it.
      */
-    public static final ComponentType<ComplexBlockHandler> ON_ADDED = ComponentType.of("on_added", ComplexBlockHandler.class);
+    public static final ComponentType<BlockAddedHandler> ON_ADDED = ComponentType.of("on_added", BlockAddedHandler.class);
+
+    /**
+     * Handles a queued block event. Defaults to ignoring the event.
+     */
+    public static final ComponentType<BlockEventHandler> ON_BLOCK_EVENT = ComponentType.of("on_block_event", BlockEventHandler.class);
 
     /**
      * Removes a destroyed block and applies any multi-block effects. Loot is resolved separately.
@@ -298,7 +333,7 @@ public class BlockComponents {
     public static final ComponentType<FallingLandBlockHandler> ON_FALLING_LAND = ComponentType.of("on_falling_land", FallingLandBlockHandler.class);
 
     /**
-     * TODO: Implement block lightning callbacks.
+     * Reacts to lightning striking the block. Defaults to doing nothing.
      */
     public static final ComponentType<ComplexBlockHandler> ON_LIGHTNING_HIT = ComponentType.of("on_lightning_hit", ComplexBlockHandler.class);
 
@@ -314,7 +349,8 @@ public class BlockComponents {
     public static final ComponentType<ComplexBlockHandler> ON_LIQUID_TICK = ComponentType.of("on_liquid_tick", ComplexBlockHandler.class);
 
     /**
-     * Handles a change to a neighboring block.
+     * Handles a notification from a neighboring position, such as a change of the signal this
+     * block receives.
      */
     public static final ComponentType<NeighborBlockHandler> ON_NEIGHBOUR_CHANGED = ComponentType.of("on_neighbour_changed", NeighborBlockHandler.class);
 
@@ -334,14 +370,10 @@ public class BlockComponents {
     public static final ComponentType<TickBlockHandler> ON_RANDOM_TICK = ComponentType.of("on_random_tick", TickBlockHandler.class);
 
     /**
-     * Handles a redstone update.
+     * Runs after this block was replaced by a block of another type, when the change notifies
+     * neighbors or was made by a piston. Receives the old block after the new state has been stored.
      */
-    public static final ComponentType<ComplexBlockHandler> ON_REDSTONE_UPDATE = ComponentType.of("on_redstone_update", ComplexBlockHandler.class);
-
-    /**
-     * Handles replacement by a different block type. Receives the old block, after the new state has been stored.
-     */
-    public static final ComponentType<ComplexBlockHandler> ON_REMOVE = ComponentType.of("on_remove", ComplexBlockHandler.class);
+    public static final ComponentType<BlockRemovedHandler> ON_REMOVE = ComponentType.of("on_remove", BlockRemovedHandler.class);
 
     /**
      * Handles a change to either block layer. Receives the resulting primary block
@@ -380,6 +412,13 @@ public class BlockComponents {
     public static final ComponentType<FallingBlockPlacementHandler> RESOLVE_FALLING_PLACEMENT = ComponentType.of("resolve_falling_placement", FallingBlockPlacementHandler.class);
 
     /**
+     * Marks blocks that read the analog output signal of the blocks beside them, directly or
+     * through a conductor. They are notified whenever such an output changes. Defaults to
+     * {@code false}.
+     */
+    public static final ComponentType<Boolean> READS_ANALOG_OUTPUT_SIGNAL = ComponentType.of("reads_analog_output_signal", Boolean.class);
+
+    /**
      * Resolves the proposed state before survival, collision and placement checks, without changing the level.
      * Returning {@code null} rejects placement.
      */
@@ -394,6 +433,24 @@ public class BlockComponents {
      * Classifies states that participate in suffocation collision checks.
      */
     public static final ComponentType<BooleanBlockStateHandler> SUFFOCATING = ComponentType.of("suffocating", BooleanBlockStateHandler.class);
+
+    /**
+     * Marks blocks that carry redstone wire on top even without a sturdy top face. Defaults to
+     * {@code false}.
+     */
+    public static final ComponentType<Boolean> SUPPORTS_REDSTONE_WIRE = ComponentType.of("supports_redstone_wire", Boolean.class);
+
+    /**
+     * Updates the shapes of blocks the block reaches without touching them, after it was placed
+     * or removed. Defaults to doing nothing.
+     */
+    public static final ComponentType<IndirectShapeUpdateHandler> UPDATE_INDIRECT_NEIGHBOUR_SHAPES = ComponentType.of("update_indirect_neighbour_shapes", IndirectShapeUpdateHandler.class);
+
+    /**
+     * Returns the state a block should have after a neighbor's state changed. Defaults to keeping
+     * the current state.
+     */
+    public static final ComponentType<ShapeUpdateHandler> UPDATE_SHAPE = ComponentType.of("update_shape", ShapeUpdateHandler.class);
 
     /**
      * Handles block interaction after {@link #CAN_BE_USED} permits it. Returning {@code true} consumes the interaction.

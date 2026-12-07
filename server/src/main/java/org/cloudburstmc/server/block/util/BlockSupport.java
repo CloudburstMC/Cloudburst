@@ -13,6 +13,7 @@ import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.VoxelShape;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.block.component.CollisionSupportShapeHandler;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,8 +24,7 @@ public class BlockSupport {
 
     private static final float PIXEL = 1f / 16f;
     private static final VoxelShape FULL_SUPPORT_SHAPE = CloudVoxelShapes.block();
-    private static final VoxelShape CENTER_SUPPORT_SHAPE =
-            CloudVoxelShapes.box(7 * PIXEL, 0, 7 * PIXEL, 9 * PIXEL, 10 * PIXEL, 9 * PIXEL);
+    private static final VoxelShape CENTER_SUPPORT_SHAPE = CloudVoxelShapes.box(7 * PIXEL, 0, 7 * PIXEL, 9 * PIXEL, 10 * PIXEL, 9 * PIXEL);
     private static final VoxelShape RIGID_SUPPORT_SHAPE = CloudVoxelShapes.fromBoxes(
             0, 0, 0, 1, 1, 2 * PIXEL,
             0, 0, 14 * PIXEL, 1, 1, 1,
@@ -53,6 +53,10 @@ public class BlockSupport {
 
     public static boolean isCollisionShapeFullBlock(BlockState state) {
         return CloudVoxelShapes.isFullBlock(state.getCollisionShape());
+    }
+
+    public static boolean isCollisionFaceFull(BlockState state, Direction direction) {
+        return hasRequiredSupport(state.getCollisionShape(), direction, SupportType.FULL);
     }
 
     public static boolean blocksMotion(Level level, Vector3i pos) {
@@ -99,7 +103,7 @@ public class BlockSupport {
 
     public static boolean isFaceSturdy(Level level, Vector3i pos, BlockState state, Direction direction, SupportType supportType) {
         BlockSupportShapeHandler handler = getSupportShapeHandler(level.getServer().getBlockRegistry(), state);
-        if (handler.contextRequirement() != ShapeContextRequirement.STATE_ONLY) {
+        if (contextRequirement(handler, state) != ShapeContextRequirement.STATE_ONLY) {
             return hasRequiredSupport(handler.execute(state, BlockShapeContext.at(level, pos)), direction, supportType);
         }
 
@@ -108,11 +112,17 @@ public class BlockSupport {
 
     public static boolean isFaceSturdy(BlockRegistry registry, BlockState state, Direction direction, SupportType supportType) {
         BlockSupportShapeHandler handler = getSupportShapeHandler(registry, state);
-        if (handler.contextRequirement() != ShapeContextRequirement.STATE_ONLY) {
+        if (contextRequirement(handler, state) != ShapeContextRequirement.STATE_ONLY) {
             return hasRequiredSupport(handler.execute(state, BlockShapeContext.empty()), direction, supportType);
         }
 
         return getCachedFaceSupport(registry, state, direction, supportType);
+    }
+
+    private static ShapeContextRequirement contextRequirement(BlockSupportShapeHandler handler, BlockState state) {
+        return handler instanceof CollisionSupportShapeHandler collision
+                ? collision.contextRequirement(state)
+                : handler.contextRequirement();
     }
 
     private static BlockSupportShapeHandler getSupportShapeHandler(BlockRegistry registry, BlockState state) {

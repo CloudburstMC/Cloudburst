@@ -8,6 +8,7 @@ import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.event.server.ServerInitializationEvent;
 import org.cloudburstmc.api.util.Identifier;
 
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -30,15 +31,24 @@ public interface BlockEntityRegistry extends KeyedRegistry<BlockEntityType<?>> {
     boolean isValid(BlockEntityType<?> type, BlockState state);
 
     /**
+     * Returns the block-entity type that a block creates when it is placed, if any.
+     *
+     * @param blockType the block
+     * @return the type its block entity has
+     */
+    Optional<BlockEntityType<?>> forBlock(BlockType blockType);
+
+    /**
      * Registers a custom block-entity type. Plugins should register types while handling
      * {@link ServerInitializationEvent}. Calls made after registries close are rejected.
      *
      * @param type         custom, non-{@code minecraft} namespaced type key
      * @param factory      factory used to create instances
      * @param persistentId unique persistent identifier
-     * @param validBlocks  non-empty set of block types that may host the entity
+     * @param validBlocks  non-empty set of block types that host the entity and create it when placed
      * @throws RegistryException if registration is closed, the type is already registered,
-     *                           or the persistent identifier is already in use
+     *                           the persistent identifier is already in use, or one of the
+     *                           blocks already creates another type
      * @see ServerInitializationEvent
      */
     <T extends BlockEntity> void register(BlockEntityType<T> type, BlockEntityFactory<T> factory, String persistentId, Set<BlockType> validBlocks) throws RegistryException;

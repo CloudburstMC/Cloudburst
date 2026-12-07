@@ -35,11 +35,11 @@ public final class TestBlockEntities {
 
     public static void registerAll(org.cloudburstmc.server.registry.CloudBlockEntityRegistry registry) {
         registry.register(MIGRATED_TYPE, MigratedBlockEntity::new, "TestMigrated",
-                Set.of(BlockTypes.CHEST));
+                Set.of(BlockTypes.DIRT));
         registry.register(LEGACY_TYPE, LegacyBlockEntity::new, "TestLegacy",
-                Set.of(BlockTypes.CHEST));
+                Set.of(BlockTypes.GRAVEL));
         registry.register(PLUGIN_CHEST_TYPE, PluginChestBlockEntity::new, "TestPluginChest",
-                Set.of(BlockTypes.CHEST));
+                Set.of(BlockTypes.SAND));
     }
 
     @Getter

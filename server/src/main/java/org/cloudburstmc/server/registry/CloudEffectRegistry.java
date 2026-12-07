@@ -12,7 +12,6 @@ import java.util.Collection;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static com.google.common.base.Preconditions.checkState;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CloudEffectRegistry implements EffectRegistry {
@@ -37,7 +36,10 @@ public final class CloudEffectRegistry implements EffectRegistry {
 
     @Override
     public void close() throws RegistryException {
-        checkState(!this.closed, "Registration is already closed");
+        if (this.closed) {
+            return;
+        }
+
         this.closed = true;
     }
 }

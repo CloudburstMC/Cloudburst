@@ -5,9 +5,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.block.component.*;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.blockentity.ItemFrame;
 import org.cloudburstmc.api.entity.misc.Painting;
 import org.cloudburstmc.api.event.player.ItemFrameChangeAction;
@@ -18,8 +16,8 @@ import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.util.BlockSupport;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,26 +40,26 @@ public class ItemFrameBlockHandlers {
         return BlockSupport.isFaceSturdy(block.getLevel(), facing.getOpposite().relative(block.getPosition()), facing);
     };
 
-    public static final PlaceBlockHandler ON_PLACE = (state, player, position, face, click) -> {
+    public static final PlaceBlockHandler ON_PLACE = (state, block, player, face, click) -> {
+        Vector3i position = block.getPosition();
         float x = position.getX();
         float y = position.getY();
         float z = position.getZ();
+
         BoundingBox cell = new BoundingBox(x, y, z, x + 1, y + 1, z + 1);
-        if (!player.getLevel().getNearbyEntities(cell, entity -> entity instanceof Painting && !entity.isClosed()).isEmpty()) {
+        if (!block.getLevel().getNearbyEntities(cell, entity -> entity instanceof Painting && !entity.isClosed()).isEmpty()) {
             return false;
         }
 
-        if (!DEFAULT_PLACE.execute(state, player, position, face, click)) {
+        if (!DEFAULT_PLACE.execute(state, block, player, face, click)) {
             return false;
         }
 
-        CloudBlockEntityRegistry.get().newEntity(state.getType() == BlockTypes.GLOW_FRAME
-                ? BlockEntityTypes.GLOW_ITEM_FRAME : BlockEntityTypes.ITEM_FRAME, player.getLevel().getBlock(position));
-        player.getLevel().playSound(position, SoundTypes.BLOCK_ITEMFRAME_PLACE, 1, 1);
+        block.getLevel().playSound(position, SoundTypes.BLOCK_ITEMFRAME_PLACE, 1, 1);
         return true;
     };
 
-    public static final UseBlockHandler USE = (block, player, direction, held) -> {
+    public static final UseBlockHandler USE = (block, player, direction, _, held) -> {
         if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof ItemFrame frame) || frame.isFixed()) {
             return false;
         }
@@ -110,7 +108,7 @@ public class ItemFrameBlockHandlers {
         return true;
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         if (!CAN_SURVIVE.execute(block)) {
             block.getLevel().breakBlock(block.getPosition(), ItemStack.EMPTY, null, true);
         }
@@ -143,16 +141,6 @@ public class ItemFrameBlockHandlers {
         }
 
         return drops;
-    };
-
-    public static final ComplexBlockHandler ON_REMOVE = block -> {
-        if (block.getLevel().getBlockEntity(block.getPosition()) instanceof ItemFrame frame) {
-            if (shouldDrop(block, frame)) {
-                block.getLevel().dropItem(block.getPosition(), frame.getItem());
-            }
-
-            frame.setItem(ItemStack.EMPTY);
-        }
     };
 
     public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {

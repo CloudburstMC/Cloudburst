@@ -6,6 +6,7 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
@@ -34,13 +35,13 @@ class DaylightDetectorBlockHandlersTest {
         world.setState(POSITION, normal);
 
         assertTrue(REGISTRY.requireComponent(BlockTypes.DAYLIGHT_DETECTOR, BlockComponents.USE)
-                .execute(world.block(POSITION), player, Direction.UP, ItemStack.EMPTY));
+                .execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY));
         assertSame(inverted, world.state(POSITION));
-        assertEquals(0, REGISTRY.requireComponent(BlockTypes.DAYLIGHT_DETECTOR_INVERTED, BlockComponents.GET_REDSTONE_SIGNAL)
+        assertEquals(7, REGISTRY.requireComponent(BlockTypes.DAYLIGHT_DETECTOR_INVERTED, BlockComponents.GET_REDSTONE_SIGNAL)
                 .execute(world.block(POSITION), Direction.UP));
 
         assertTrue(REGISTRY.requireComponent(BlockTypes.DAYLIGHT_DETECTOR_INVERTED, BlockComponents.USE)
-                .execute(world.block(POSITION), player, Direction.UP, ItemStack.EMPTY));
+                .execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY));
         assertSame(normal, world.state(POSITION));
     }
 
@@ -51,7 +52,7 @@ class DaylightDetectorBlockHandlersTest {
         Player player = InterfaceProxy.create(Player.class, Map.of("isAdventure", true));
 
         assertFalse(REGISTRY.requireComponent(BlockTypes.DAYLIGHT_DETECTOR, BlockComponents.USE)
-                .execute(world.block(POSITION), player, Direction.UP, ItemStack.EMPTY));
+                .execute(world.block(POSITION), player, Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY));
         assertSame(BlockStates.DAYLIGHT_DETECTOR, world.state(POSITION));
     }
 

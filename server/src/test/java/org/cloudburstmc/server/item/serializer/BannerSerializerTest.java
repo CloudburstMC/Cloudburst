@@ -24,10 +24,10 @@ class BannerSerializerTest {
         for (DyeColor color : List.of(DyeColor.WHITE, DyeColor.RED, DyeColor.BLACK)) {
             ItemStack item = ItemStack.builder(ItemTypes.BANNER).setData(ItemDataComponents.BANNER_DATA, BannerData.of(0, color, List.of())).build();
 
-            assertEquals(color.getDyeData(), serializer.getAuxValue(item));
+            assertEquals(color.getDyeId(), serializer.getAuxValue(item));
 
             ItemStackBuilder restored = ItemStack.builder(ItemTypes.BANNER);
-            serializer.deserialize(ItemTypes.BANNER.getId(), (short) color.getDyeData(), restored, NbtMap.EMPTY);
+            serializer.deserialize(ItemTypes.BANNER.getId(), (short) color.getDyeId(), restored, NbtMap.EMPTY);
             assertSame(color, restored.build().get(ItemDataComponents.COLOR));
         }
     }

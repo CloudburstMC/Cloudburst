@@ -11,6 +11,7 @@ import org.cloudburstmc.api.event.block.BlockFadeEvent;
 import org.cloudburstmc.api.event.block.BlockGrowEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnReason;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.WorldClock;
@@ -23,6 +24,7 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.CrackedState;
 import org.cloudburstmc.api.util.data.TurtleEggCount;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.util.BlockSupport;
 import org.cloudburstmc.server.block.util.PhysicalInteractions;
 import org.cloudburstmc.server.entity.CloudEntity;
@@ -58,7 +60,7 @@ public class TurtleEggBlockHandlers {
                 && block.getState().ensureTrait(BlockTraits.TURTLE_EGG_COUNT) != TurtleEggCount.FOUR_EGG;
     };
 
-    public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, player, face, click) -> {
+    public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, _, _, _) -> {
         if (block.getState().getType() != BlockTypes.TURTLE_EGG) {
             if (!BlockSupport.isFaceSturdy(block.getLevel(), block.getPosition().add(0, -1, 0), Direction.UP)) {
                 return null;
@@ -73,14 +75,11 @@ public class TurtleEggBlockHandlers {
         return count == COUNTS.length - 1 ? null : current.withTrait(BlockTraits.TURTLE_EGG_COUNT, COUNTS[count + 1]);
     };
 
-    public static final PlaceBlockHandler ON_PLACE = (state, player, position, face, click) -> {
-        if (player == null) {
-            return false;
-        }
-
-        Level level = player.getLevel();
+    public static final PlaceBlockHandler ON_PLACE = (state, block, _, _, _) -> {
+        Level level = block.getLevel();
+        Vector3i position = block.getPosition();
         BlockState previous = level.getBlockState(position);
-        if (!level.setBlockState(position, state, true, true)) {
+        if (!level.setBlockState(position, state, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
             return false;
         }
 
@@ -119,7 +118,7 @@ public class TurtleEggBlockHandlers {
         DefaultBlockHandlers.ON_FALL_ON.execute(block, entity, distance);
     };
 
-    public static final TickBlockHandler ON_RANDOM_TICK = (block, random) -> grow(block, random == null ? ThreadLocalRandom.current() : random);
+    public static final TickBlockHandler ON_RANDOM_TICK = TurtleEggBlockHandlers::grow;
 
     private static void trample(Block block, Entity entity, int randomness) {
         if (entity.getType() == EntityTypes.TURTLE || entity.getType() == EntityTypes.BAT) {

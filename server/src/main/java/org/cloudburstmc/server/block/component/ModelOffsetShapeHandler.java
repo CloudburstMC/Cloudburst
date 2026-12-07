@@ -2,7 +2,7 @@ package org.cloudburstmc.server.block.component;
 
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.component.BlockShapeContext;
-import org.cloudburstmc.api.block.component.BlockSupportShapeHandler;
+import org.cloudburstmc.api.block.component.BlockShapeHandler;
 import org.cloudburstmc.api.block.component.CollisionShapeHandler;
 import org.cloudburstmc.api.block.component.ShapeContextRequirement;
 import org.cloudburstmc.api.util.CollisionContext;
@@ -11,7 +11,7 @@ import org.cloudburstmc.server.block.BlockGeometryData;
 import org.cloudburstmc.server.block.BlockModelOffset;
 import org.cloudburstmc.server.block.BlockPalette;
 
-public class ModelOffsetShapeHandler implements CollisionShapeHandler, BlockSupportShapeHandler {
+public class ModelOffsetShapeHandler implements CollisionShapeHandler, BlockShapeHandler {
 
     private final BlockPalette palette;
     private final boolean outline;

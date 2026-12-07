@@ -24,7 +24,7 @@ class FallingBlockHandlersTest {
         for (Vector3i position : List.of(POSITION, next, last)) {
             world.setState(position, BlockStates.SAND);
             Block added = world.block(position);
-            added.requireComponent(BlockComponents.ON_ADDED).execute(added);
+            added.requireComponent(BlockComponents.ON_ADDED).execute(added, BlockStates.AIR, false);
         }
 
         assertEquals(Map.of(POSITION, 2, next, 2, last, 2), world.getScheduledUpdates());
@@ -39,7 +39,7 @@ class FallingBlockHandlersTest {
 
         Block sand = world.block(POSITION);
         sand.requireComponent(BlockComponents.ON_NEIGHBOUR_CHANGED)
-                .execute(sand, world.block(POSITION.add(1, 0, 0)));
+                .execute(sand, world.state(POSITION.add(1, 0, 0)).getType(), false);
 
         assertEquals(Map.of(POSITION, 1), world.getScheduledUpdates());
         assertFalse(sand.requireComponent(BlockComponents.IS_FREE_TO_FALL).execute(sand));
@@ -59,9 +59,9 @@ class FallingBlockHandlersTest {
         world.setState(POSITION, type.getDefaultState());
         Block block = world.block(POSITION);
 
-        block.requireComponent(BlockComponents.ON_ADDED).execute(block);
+        block.requireComponent(BlockComponents.ON_ADDED).execute(block, BlockStates.AIR, false);
         block.requireComponent(BlockComponents.ON_NEIGHBOUR_CHANGED)
-                .execute(block, world.block(POSITION.sub(0, 1, 0)));
+                .execute(block, world.state(POSITION.sub(0, 1, 0)).getType(), false);
 
         assertEquals(List.of(2, 1), world.getScheduledDelays(), type.toString());
     }

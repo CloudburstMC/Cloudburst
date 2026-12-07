@@ -226,7 +226,7 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
 
     private void updateComparator() {
         if (this.getLevel() != null && !this.isClosed()) {
-            this.getLevel().updateComparatorOutputLevel(this.getPosition());
+            this.getLevel().updateNeighbourForOutputSignal(this.getPosition(), this.getBlockState().getType());
         }
     }
 

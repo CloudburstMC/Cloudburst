@@ -5,13 +5,15 @@ import org.cloudburstmc.api.enchantment.EnchantmentTypes;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
-import org.cloudburstmc.api.item.*;
+import org.cloudburstmc.api.item.EquipmentSlot;
+import org.cloudburstmc.api.item.ItemDataComponents;
+import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.item.component.ArmorComponent;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
-import org.cloudburstmc.server.registry.CloudItemRegistry;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.junit.jupiter.api.Test;
 
@@ -44,18 +46,10 @@ class MobDamageTest {
 
     @Test
     void largePluginArmorValuesRemainBounded() {
-        CloudItemRegistry registry = CloudItemRegistry.get();
-        ArmorComponent original = registry.requireComponent(ItemTypes.DIAMOND_CHESTPLATE, ItemBehaviors.ARMOR);
-        try {
-            registry.configure(ItemTypes.DIAMOND_CHESTPLATE)
-                    .set(ItemBehaviors.ARMOR, new ArmorComponent(Integer.MAX_VALUE, Float.MAX_VALUE, 0));
-            ArmoredMob mob = new ArmoredMob();
-            mob.getArmor().setChestplate(ItemStack.builder().itemType(ItemTypes.DIAMOND_CHESTPLATE).build());
+        ArmoredMob mob = new ArmoredMob(new ArmorComponent(Integer.MAX_VALUE, Float.MAX_VALUE, 0));
+        mob.getArmor().setChestplate(ItemStack.builder().itemType(ItemTypes.DIAMOND_CHESTPLATE).build());
 
-            assertEquals(2, mob.createDamageEvent(DamageSource.of(DamageTypes.PLAYER_ATTACK), 10).getFinalDamage(), 1.0e-5f);
-        } finally {
-            registry.configure(ItemTypes.DIAMOND_CHESTPLATE).set(ItemBehaviors.ARMOR, original);
-        }
+        assertEquals(2, mob.createDamageEvent(DamageSource.of(DamageTypes.PLAYER_ATTACK), 10).getFinalDamage(), 1.0e-5f);
     }
 
     @Test
@@ -148,8 +142,20 @@ class MobDamageTest {
     }
 
     private static class ArmoredMob extends CloudMob {
+        private final ArmorComponent armorOverride;
+
         private ArmoredMob() {
+            this(null);
+        }
+
+        private ArmoredMob(ArmorComponent armorOverride) {
             super(EntityTypes.ZOMBIE, Location.from(Vector3f.ZERO, InterfaceProxy.create(Level.class)));
+            this.armorOverride = armorOverride;
+        }
+
+        @Override
+        protected ArmorComponent armorComponent(ItemStack armor) {
+            return this.armorOverride == null ? super.armorComponent(armor) : this.armorOverride;
         }
     }
 }

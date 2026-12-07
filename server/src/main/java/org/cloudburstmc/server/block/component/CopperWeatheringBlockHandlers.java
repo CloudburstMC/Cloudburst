@@ -34,7 +34,7 @@ public class CopperWeatheringBlockHandlers {
         block.getLevel().getServer().getEventManager().fire(event);
 
         if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == original) {
-            block.set(event.getNewState(), false, true);
+            block.set(event.getNewState());
         }
     };
 

@@ -71,7 +71,10 @@ class CrafterPersistenceTest {
                     NbtType.byClass(saved.get(key).getClass()), "type of " + key);
         }
 
-        assertEquals(Set.of("id"), entity.getClientTag().keySet());
+        NbtMap client = entity.getClientTag();
+        assertEquals(Set.of("id", "disabled_slots", "crafting_ticks_remaining"), client.keySet());
+        assertEquals((short) 0b101, client.getShort("disabled_slots"));
+        assertEquals(0, client.getInt("crafting_ticks_remaining"));
     }
 
     @Test

@@ -56,7 +56,7 @@ public final class PrecipitationHandler {
         BlockFormEvent event = new BlockFormEvent(block, state);
         level.getServer().getEventManager().fire(event);
         if (!event.cancellation().isCancelled()) {
-            block.set(event.getNewState(), false, true);
+            block.set(event.getNewState());
         }
     }
 }

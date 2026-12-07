@@ -1,108 +1,127 @@
 package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.blockentity.BlockEntityType;
+import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.blockentity.Piston;
-import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.level.chunk.Chunk;
-import org.cloudburstmc.api.util.BoundingBox;
-import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
-import org.cloudburstmc.nbt.NbtType;
+import org.cloudburstmc.nbt.NbtMapBuilder;
+import org.cloudburstmc.server.blockentity.data.CloudPistonData;
+import org.cloudburstmc.server.nbt.ServerNbt;
+import org.cloudburstmc.server.nbt.client.ClientNbtWriter;
+import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 public class PistonBlockEntity extends BaseBlockEntity implements Piston {
 
-    private final List<Vector3i> attachedBlocks = new ArrayList<>();
-    private final List<Vector3i> breakBlocks = new ArrayList<>();
-    public Direction facing;
-    public boolean extending = false;
-    public boolean powered = false;
-    private float progress = 1.0F;
-    private float lastProgress = 1.0F;
-    private byte state = 1;
-    private byte newState = 1;
-    private boolean sticky = false;
+    private static final byte RETRACTED = 0;
+    private static final byte EXTENDING = 1;
+    private static final byte EXTENDED = 2;
+    private static final byte RETRACTING = 3;
+
+    private final CloudPistonData persistenceState;
 
     public PistonBlockEntity(BlockEntityType<?> type, Chunk chunk, Vector3i position) {
-        super(type, chunk, position);
+        CloudPistonData state = new CloudPistonData();
+        super(type, chunk, position, state);
+        this.persistenceState = state;
     }
 
     @Override
-    protected void loadCustom(NbtMap tag) {
-        this.progress = tag.getFloat("Progress", 1.0f);
-        this.lastProgress = tag.getFloat("LastProgress", 1.0f);
-        this.state = tag.getByte("State", (byte) 1);
-        this.newState = tag.getByte("NewState", (byte) 1);
-        this.sticky = tag.getBoolean("Sticky");
-
-        List<Integer> attachedBlocks = tag.getList("AttachedBlocks", NbtType.INT);
-
-        for (int i = 0; i < attachedBlocks.size(); i += 3) {
-            this.attachedBlocks.add(Vector3i.from(
-                    attachedBlocks.get(i),
-                    attachedBlocks.get(i + 1),
-                    attachedBlocks.get(i + 2)
-            ));
-        }
-
-        List<Integer> breakBlocks = tag.getList("BreakBlocks", NbtType.INT);
-
-        for (int i = 0; i < breakBlocks.size(); i += 3) {
-            this.breakBlocks.add(Vector3i.from(
-                    breakBlocks.get(i),
-                    breakBlocks.get(i + 1),
-                    breakBlocks.get(i + 2)
-            ));
-        }
+    protected CloudPistonData data() {
+        return this.persistenceState;
     }
 
-    private void pushEntities() {
-        float lastProgress = this.getExtendedProgress(this.lastProgress);
-        float x = lastProgress * this.facing.getStepX();
-        float y = lastProgress * this.facing.getStepY();
-        float z = lastProgress * this.facing.getStepZ();
-        BoundingBox bb = new BoundingBox(x, y, z, x + 1f, y + 1f, z + 1f);
-        Set<Entity> entities = this.getLevel().getCollidingEntities(bb);
-        if (!entities.isEmpty()) {
-
-        }
-
-    }
-
-    private float getExtendedProgress(float progress) {
-        return this.extending ? progress - 1.0F : 1.0F - progress;
-    }
-
-    public float getProgress() {
-        return progress;
-    }
-
-    public float getLastProgress() {
-        return lastProgress;
-    }
-
+    @Override
     public boolean isSticky() {
-        return sticky;
+        return data().isSticky();
     }
 
     public void setSticky(boolean sticky) {
-        this.sticky = sticky;
-    }
-
-    @Override
-    public boolean isPowered() {
-        return powered;
-    }
-
-    @Override
-    public void setPowered(boolean powered) {
-        if (this.powered != powered) {
-            this.powered = powered;
-            this.setDirty();
+        if (data().isSticky() != sticky) {
+            data().setSticky(sticky);
+            this.changed();
         }
+    }
+
+    @Override
+    public boolean isExtended() {
+        return data().getState() == EXTENDING || data().getState() == EXTENDED;
+    }
+
+    public float getProgress() {
+        return data().getProgress();
+    }
+
+    public float getLastProgress() {
+        return data().getLastProgress();
+    }
+
+    public void setExtended(boolean extended) {
+        byte state = extended ? EXTENDED : RETRACTED;
+        float progress = extended ? 1 : 0;
+        if (data().getState() == state && data().getNewState() == state && data().getProgress() == progress) {
+            return;
+        }
+
+        data().setState(state);
+        data().setNewState(state);
+        data().setProgress(progress);
+        data().setLastProgress(progress);
+        data().getAttachedBlocks().clear();
+        this.changed();
+    }
+
+    public void startExtending(List<Vector3i> attached) {
+        data().setState(EXTENDING);
+        data().setNewState(EXTENDING);
+        data().setProgress(0);
+        data().setLastProgress(0);
+        data().setAttachedBlocks(flatten(attached));
+        this.changed();
+    }
+
+    private void changed() {
+        data().setMovable(data().getState() == RETRACTED);
+        this.setDirty();
+        this.queueClientUpdate();
+    }
+
+    public static NbtMap retractingClientTag(boolean sticky, List<Vector3i> attached) {
+        CloudPistonData data = new CloudPistonData();
+        data.setState(RETRACTING);
+        data.setNewState(RETRACTING);
+        data.setProgress(1);
+        data.setLastProgress(1);
+        data.setSticky(sticky);
+        data.setAttachedBlocks(flatten(attached));
+        NbtMapBuilder tag = NbtMap.builder();
+        tag.putString("id", CloudBlockEntityRegistry.get().getPersistentId(BlockEntityTypes.PISTON));
+        tag.putAll(ClientNbtWriter.write(ServerNbt.MAPPER, data));
+        tag.putBoolean("isMovable", false);
+        return tag.build();
+    }
+
+    private static List<Integer> flatten(List<Vector3i> positions) {
+        List<Integer> flattened = new ArrayList<>(positions.size() * 3);
+        for (Vector3i position : positions) {
+            flattened.add(position.getX());
+            flattened.add(position.getY());
+            flattened.add(position.getZ());
+        }
+        return flattened;
+    }
+
+    @Override
+    public boolean isSpawnable() {
+        return true;
+    }
+
+    @Override
+    protected void saveCustomClient(NbtMapBuilder tag) {
+        tag.putBoolean("isMovable", data().isMovable());
     }
 }

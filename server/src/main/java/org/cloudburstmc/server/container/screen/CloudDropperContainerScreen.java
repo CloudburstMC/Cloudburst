@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.container.screen;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.inventory.DropperScreen;
 import org.cloudburstmc.api.inventory.ScreenTypes;
 import org.cloudburstmc.api.inventory.view.BlockDropperView;
@@ -21,7 +20,7 @@ public class CloudDropperContainerScreen extends CloudBlockContainerScreen imple
 
     public CloudDropperContainerScreen(CloudPlayer player, Block block) {
         super(ScreenTypes.DROPPER, player, block);
-        this.dropperEntity = getOrCreateBlockEntity(block, BlockEntityTypes.DROPPER, DropperBlockEntity.class);
+        this.dropperEntity = blockEntity(block, DropperBlockEntity.class);
     }
 
     @Override

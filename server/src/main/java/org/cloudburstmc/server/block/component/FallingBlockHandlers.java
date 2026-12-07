@@ -67,7 +67,7 @@ public class FallingBlockHandlers {
     };
 
     public static ComplexBlockHandler scheduleFall(int delay) {
-        return block -> block.getLevel().scheduleUpdate(block.getPosition(), delay);
+        return block -> block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), delay);
     }
 
     public static ComplexBlockHandler startFalling(@Nullable SoundType landingSound, @Nullable SoundType breakSound, float damagePerBlock, int maximumDamage) {

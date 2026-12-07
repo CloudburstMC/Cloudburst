@@ -65,7 +65,7 @@ class FrogspawnBlockHandlersTest {
         BlockTestWorld world = world();
 
         REGISTRY.requireComponent(BlockTypes.FROG_SPAWN, BlockComponents.ON_STATE_CHANGED).execute(world.block(POSITION));
-        FrogspawnBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(BELOW));
+        FrogspawnBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(BELOW).getType(), false);
 
         assertEquals(1, world.getScheduledDelays().size());
         int delay = world.getScheduledDelays().getFirst();
@@ -78,7 +78,7 @@ class FrogspawnBlockHandlersTest {
             BlockTestWorld world = world();
             world.setState(BELOW, support);
 
-            FrogspawnBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(BELOW));
+            FrogspawnBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(BELOW).getType(), false);
 
             assertSame(BlockStates.AIR, world.state(POSITION));
             assertTrue(world.getDrops().isEmpty());

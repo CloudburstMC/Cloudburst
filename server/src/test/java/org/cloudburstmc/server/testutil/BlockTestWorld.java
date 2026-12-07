@@ -9,6 +9,7 @@ import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.event.EventManager;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.particle.ParticleEmission;
@@ -145,14 +146,18 @@ public class BlockTestWorld {
                 this.blockBreakEffects.add(new BlockBreakEffect((Vector3i) arguments[0], (BlockState) arguments[1]));
                 yield null;
             }
-            case "updateAround" -> {
-                this.neighborUpdates.add((Vector3i) arguments[0]);
+            case "updateNeighborsAt", "updateNeighborsAtExceptFromFacing" -> {
+                this.updateNeighbors((Vector3i) arguments[0], (BlockType) arguments[1], false);
+                yield null;
+            }
+            case "neighborChanged" -> {
+                this.neighborChanged((Vector3i) arguments[0], (BlockType) arguments[1], false);
                 yield null;
             }
             case "scheduleUpdate" -> {
-                this.scheduledDelays.add((Integer) arguments[1]);
+                this.scheduledDelays.add((Integer) arguments[2]);
                 Vector3i position = arguments[0] instanceof Block block ? block.getPosition() : (Vector3i) arguments[0];
-                this.scheduledUpdates.put(position, (Integer) arguments[1]);
+                this.scheduledUpdates.put(position, (Integer) arguments[2]);
                 yield null;
             }
             case "isUpdateScheduled" -> this.scheduledUpdates.containsKey((Vector3i) arguments[0]);
@@ -162,7 +167,12 @@ public class BlockTestWorld {
                 this.breakCount++;
                 yield ItemStack.EMPTY;
             }
-            default -> throw new AssertionError("Unexpected level access: " + method);
+            default -> {
+                if (method.isDefault()) {
+                    yield InvocationHandler.invokeDefault(proxy, method, arguments);
+                }
+                throw new AssertionError("Unexpected level access: " + method);
+            }
         });
     }
 
@@ -308,7 +318,9 @@ public class BlockTestWorld {
         Vector3i position = position(arguments);
         int index = arguments[0] instanceof Vector3i ? 1 : 3;
         BlockLayer layer = arguments[index] instanceof BlockLayer requested ? requested : BlockLayer.PRIMARY;
-        BlockState state = (BlockState) arguments[index + (arguments[index] instanceof BlockLayer ? 1 : 0)];
+        int stateIndex = index + (arguments[index] instanceof BlockLayer ? 1 : 0);
+        BlockState state = (BlockState) arguments[stateIndex];
+        int flags = arguments.length > stateIndex + 1 ? (Integer) arguments[stateIndex + 1] : BlockUpdateFlags.DEFAULT;
 
         BlockLayers before = new BlockLayers(this.state(position), this.secondaryState(position));
         BlockLayers after = BlockLayerRules.resolveReplacement(before, layer, state);
@@ -320,25 +332,30 @@ public class BlockTestWorld {
         this.secondaryStates.put(position, after.secondary());
         this.liquids.remove(position);
 
-        boolean update = !(arguments[arguments.length - 1] instanceof Boolean flag) || flag;
-        if (update) {
-            this.neighborUpdates.add(position);
-            if (!this.neighborUpdateTypes.isEmpty()) {
-                Block changed = this.block(position);
-                for (Direction direction : Direction.values()) {
-                    Vector3i neighborPosition = direction.relative(position);
-                    if (!this.unloadedPositions.contains(neighborPosition)) {
-                        Block neighbor = this.block(neighborPosition);
-                        if (this.neighborUpdateTypes.contains(neighbor.getState().getType())) {
-                            this.registry.requireComponent(neighbor.getState().getType(), BlockComponents.ON_NEIGHBOUR_CHANGED)
-                                    .execute(neighbor, changed);
-                        }
-                    }
-                }
-            }
+        if (BlockUpdateFlags.has(flags, BlockUpdateFlags.NEIGHBORS)) {
+            this.updateNeighbors(position, before.primary().getType(), BlockUpdateFlags.has(flags, BlockUpdateFlags.MOVED_BY_PISTON));
         }
 
         return true;
+    }
+
+    private void updateNeighbors(Vector3i position, BlockType source, boolean movedByPiston) {
+        this.neighborUpdates.add(position);
+        for (Direction direction : Direction.values()) {
+            this.neighborChanged(direction.relative(position), source, movedByPiston);
+        }
+    }
+
+    private void neighborChanged(Vector3i position, BlockType source, boolean movedByPiston) {
+        if (this.unloadedPositions.contains(position)) {
+            return;
+        }
+
+        Block block = this.block(position);
+        if (this.neighborUpdateTypes.contains(block.getState().getType())) {
+            this.registry.requireComponent(block.getState().getType(), BlockComponents.ON_NEIGHBOUR_CHANGED)
+                    .execute(block, source, movedByPiston);
+        }
     }
 
     private LiquidState liquid(Vector3i position) {

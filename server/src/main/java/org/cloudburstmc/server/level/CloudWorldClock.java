@@ -48,7 +48,7 @@ public class CloudWorldClock implements WorldClock {
         long next = Math.addExact(previous, event.getSkipAmount());
         if (previous != next) {
             this.state.setTotalTicks(next);
-            this.level.synchronizeDaylightTime();
+            this.level.sendTime();
         }
 
         return true;

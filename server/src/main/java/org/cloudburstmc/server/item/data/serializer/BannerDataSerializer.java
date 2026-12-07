@@ -25,14 +25,14 @@ public class BannerDataSerializer implements ItemDataComponentSerializer<BannerD
     }
 
     public static void write(NbtMapBuilder tag, BannerData value) {
-        tag.putInt("Base", value.getBase().getDyeData());
+        tag.putInt("Base", value.getBase().getDyeId());
         tag.putInt("Type", value.getType());
 
         if (!value.getPatterns().isEmpty()) {
             List<NbtMap> patternsTag = new ArrayList<>();
             for (BannerPattern pattern : value.getPatterns()) {
                 patternsTag.add(NbtMap.builder().
-                        putInt("Color", pattern.getColor().getDyeData() & 0x0f).
+                        putInt("Color", pattern.getColor().getDyeId()).
                         putString("Pattern", pattern.getType().getName())
                         .build());
             }
@@ -52,7 +52,7 @@ public class BannerDataSerializer implements ItemDataComponentSerializer<BannerD
             return null;
         }
 
-        DyeColor base = DyeColor.getByDyeData(tag.getInt("Base", 0));
+        DyeColor base = DyeColor.byDyeId(tag.getInt("Base", 0));
         int bannerType = tag.getInt("Type", 0);
 
         List<NbtMap> patternTags = tag.getList("Patterns", NbtType.COMPOUND);
@@ -63,7 +63,7 @@ public class BannerDataSerializer implements ItemDataComponentSerializer<BannerD
 
             for (NbtMap patternTag : patternTags) {
                 String pattern = patternTag.getString("Pattern");
-                DyeColor color = DyeColor.getByDyeData(patternTag.getInt("Color"));
+                DyeColor color = DyeColor.byDyeId(patternTag.getInt("Color"));
                 BannerPattern.Type type = BannerPattern.Type.getByName(pattern);
                 if (type == null) {
                     throw new IllegalArgumentException("Unknown banner pattern: " + pattern);

@@ -60,6 +60,10 @@ final class UnsafeChunk implements Chunk, Closeable {
 
     private final Level level;
 
+    private final int minHeight;
+
+    private final int maxHeight;
+
     private final CloudChunkSection[] sections;
 
     private final Set<CloudPlayer> players = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -86,6 +90,8 @@ final class UnsafeChunk implements Chunk, Closeable {
         this.x = x;
         this.z = z;
         this.level = level;
+        this.minHeight = level.getMinHeight();
+        this.maxHeight = level.getMaxHeight();
         this.sections = new CloudChunkSection[level.getSectionsCount()];
         this.heightMap = new int[CloudChunk.ARRAY_SIZE];
         this.initialized = INITIALIZATION_COMPLETE;
@@ -96,11 +102,21 @@ final class UnsafeChunk implements Chunk, Closeable {
         this.x = x;
         this.z = z;
         this.level = level;
+        this.minHeight = level.getMinHeight();
+        this.maxHeight = level.getMaxHeight();
         Preconditions.checkNotNull(sections, "sections");
         this.sections = Arrays.copyOf(sections, level.getSectionsCount());
         Preconditions.checkNotNull(heightMap, "heightMap");
         this.heightMap = Arrays.copyOf(heightMap, CloudChunk.ARRAY_SIZE);
         this.generationStatus = Preconditions.checkNotNull(generationStatus, "generationStatus");
+    }
+
+    private boolean isOutsideBuildHeight(int y) {
+        return y < this.minHeight || y >= this.maxHeight;
+    }
+
+    private int sectionIndex(int y) {
+        return (y - this.minHeight) >> 4;
     }
 
     static void checkBounds(int x, int y, int z) {
@@ -143,7 +159,7 @@ final class UnsafeChunk implements Chunk, Closeable {
     /**
      * Returns the section at the given array index, creating it when absent
      * without marking the chunk dirty.
-     *
+     * <p>
      * The owning chunk's write lock must be held.
      *
      * @param sectionIndex the section index from {@code 0} to the level's section count minus one
@@ -180,10 +196,10 @@ final class UnsafeChunk implements Chunk, Closeable {
     @Override
     public BlockState getBlockState(int x, int y, int z, BlockLayer layer) {
         checkBounds(x, y, z);
-        if (this.level.isOutsideBuildHeight(y)) {
+        if (this.isOutsideBuildHeight(y)) {
             return BlockStates.AIR;
         }
-        CloudChunkSection section = this.getSection(this.level.getSectionIndex(y));
+        CloudChunkSection section = this.getSection(this.sectionIndex(y));
         BlockState blockState;
         if (section == null) {
             blockState = BlockStates.AIR;
@@ -197,17 +213,17 @@ final class UnsafeChunk implements Chunk, Closeable {
     @Override
     public BlockState setBlockState(int x, int y, int z, BlockLayer layer, BlockState blockState) {
         checkBounds(x, y, z);
-        if (this.level.isOutsideBuildHeight(y)) {
+        if (this.isOutsideBuildHeight(y)) {
             return BlockStates.AIR;
         }
 
-        CloudChunkSection section = this.getSection(this.level.getSectionIndex(y));
+        CloudChunkSection section = this.getSection(this.sectionIndex(y));
         if (section == null) {
             if (blockState.getType() == BlockTypes.AIR) {
                 // Setting air in an empty section.
                 return BlockStates.AIR;
             }
-            section = this.getOrCreateSection(this.level.getSectionIndex(y));
+            section = this.getOrCreateSection(this.sectionIndex(y));
         }
 
         BlockState previousBlockState = section.setBlockState(x, y & 0xf, z, layer, blockState);
@@ -218,11 +234,11 @@ final class UnsafeChunk implements Chunk, Closeable {
     @Override
     public int getBiome(int x, int y, int z) {
         checkBounds(x, z);
-        if (this.level.isOutsideBuildHeight(y)) {
+        if (this.isOutsideBuildHeight(y)) {
             return CloudChunkSection.DEFAULT_BIOME_ID;
         }
 
-        CloudChunkSection section = this.getSection(this.level.getSectionIndex(y));
+        CloudChunkSection section = this.getSection(this.sectionIndex(y));
         if (section == null) {
             return CloudChunkSection.DEFAULT_BIOME_ID;
         }
@@ -233,17 +249,17 @@ final class UnsafeChunk implements Chunk, Closeable {
     @Override
     public void setBiome(int x, int y, int z, int biome) {
         checkBounds(x, z);
-        if (this.level.isOutsideBuildHeight(y)) {
+        if (this.isOutsideBuildHeight(y)) {
             return;
         }
-        this.getOrCreateSection(this.level.getSectionIndex(y)).setBiome(x, y & 0xf, z, biome);
+        this.getOrCreateSection(this.sectionIndex(y)).setBiome(x, y & 0xf, z, biome);
         this.markDirty();
     }
 
     @Override
     public void fillColumnBiome(int x, int z, int biomeId) {
         checkBounds(x, z);
-        int sectionCount = this.level.getSectionsCount();
+        int sectionCount = this.sections.length;
         for (int i = 0; i < sectionCount; i++) {
             this.getOrCreateSection(i).fillColumnBiome(x, z, biomeId);
         }
@@ -253,28 +269,28 @@ final class UnsafeChunk implements Chunk, Closeable {
     @Override
     public int getSkyLight(int x, int y, int z) {
         checkBounds(x, y, z);
-        CloudChunkSection section = this.getSection(this.level.getSectionIndex(y));
+        CloudChunkSection section = this.getSection(this.sectionIndex(y));
         return section == null ? 0 : section.getSkyLight(x, y & 0xf, z);
     }
 
     @Override
     public void setSkyLight(int x, int y, int z, int level) {
         checkBounds(x, y, z);
-        this.getOrCreateSection(this.level.getSectionIndex(y)).setSkyLight(x, y & 0xf, z, level);
+        this.getOrCreateSection(this.sectionIndex(y)).setSkyLight(x, y & 0xf, z, level);
         this.markDirty();
     }
 
     @Override
     public int getBlockLight(int x, int y, int z) {
         checkBounds(x, y, z);
-        CloudChunkSection section = this.getSection(this.level.getSectionIndex(y));
+        CloudChunkSection section = this.getSection(this.sectionIndex(y));
         return section == null ? 0 : section.getBlockLight(x, y & 0xf, z);
     }
 
     @Override
     public void setBlockLight(int x, int y, int z, int level) {
         checkBounds(x, y, z);
-        this.getOrCreateSection(this.level.getSectionIndex(y)).setBlockLight(x, y & 0xf, z, level);
+        this.getOrCreateSection(this.sectionIndex(y)).setBlockLight(x, y & 0xf, z, level);
         this.markDirty();
     }
 
@@ -286,7 +302,7 @@ final class UnsafeChunk implements Chunk, Closeable {
             if (section != null) {
                 for (int y = 15; y >= 0; y--) {
                     if (section.getBlockState(x, y, z, BlockLayer.PRIMARY) != BlockStates.AIR) {
-                        return ((sectionIdx + this.level.getMinSectionY()) << 4) | y;
+                        return ((sectionIdx + (this.minHeight >> 4)) << 4) | y;
                     }
                 }
             }
@@ -314,7 +330,7 @@ final class UnsafeChunk implements Chunk, Closeable {
 
     public void registerBlockEntity(BlockEntity blockEntity) {
         Preconditions.checkNotNull(blockEntity, "blockEntity");
-        int hash = CloudChunk.blockKey(blockEntity.getPosition(), this.level.getMinHeight());
+        int hash = CloudChunk.blockKey(blockEntity.getPosition(), this.minHeight);
         if (this.tiles.put(hash, (BaseBlockEntity) blockEntity) != blockEntity && this.isInitializationComplete()) {
             this.markDirty();
         }
@@ -322,7 +338,7 @@ final class UnsafeChunk implements Chunk, Closeable {
 
     public void unregisterBlockEntity(BlockEntity blockEntity) {
         Preconditions.checkNotNull(blockEntity, "blockEntity");
-        int hash = CloudChunk.blockKey(blockEntity.getPosition(), this.level.getMinHeight());
+        int hash = CloudChunk.blockKey(blockEntity.getPosition(), this.minHeight);
         if (this.tiles.remove(hash) == blockEntity && this.isInitializationComplete()) {
             this.markDirty();
         }
@@ -332,7 +348,7 @@ final class UnsafeChunk implements Chunk, Closeable {
     @Override
     public BlockEntity getBlockEntity(int x, int y, int z) {
         checkBounds(x, y, z);
-        return this.tiles.get(CloudChunk.blockKey(x, y, z, this.level.getMinHeight()));
+        return this.tiles.get(CloudChunk.blockKey(x, y, z, this.minHeight));
     }
 
     @Override
@@ -416,6 +432,13 @@ final class UnsafeChunk implements Chunk, Closeable {
 
     public void markDirty() {
         CLEAR_CACHE_FIELD.set(this, 1);
+        this.markUnsaved();
+    }
+
+    /**
+     * Records a change to saved state that clients do not see, such as a scheduled tick.
+     */
+    public void markUnsaved() {
         CONTENT_REVISION_FIELD.incrementAndGet(this);
     }
 

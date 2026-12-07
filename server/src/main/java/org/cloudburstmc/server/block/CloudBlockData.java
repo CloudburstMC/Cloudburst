@@ -7,12 +7,15 @@ import org.cloudburstmc.api.block.data.*;
 import org.cloudburstmc.api.block.trait.BooleanBlockTrait;
 import org.cloudburstmc.api.block.trait.EnumBlockTrait;
 import org.cloudburstmc.api.block.trait.IntegerBlockTrait;
-import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.data.CardinalDirection;
+import org.cloudburstmc.server.registry.CloudBlockRegistry;
 
-import java.util.*;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 import static com.google.common.base.Preconditions.checkArgument;
@@ -24,19 +27,6 @@ import static java.util.Objects.requireNonNull;
  */
 @UtilityClass
 public class CloudBlockData {
-
-    private static final Map<String, StateVariants> LIT_VARIANTS = indexVariants(List.of(
-            new StateVariants("furnace", "lit_furnace"),
-            new StateVariants("blast_furnace", "lit_blast_furnace"),
-            new StateVariants("smoker", "lit_smoker"),
-            new StateVariants("redstone_lamp", "lit_redstone_lamp"),
-            new StateVariants("unlit_redstone_torch", "redstone_torch"),
-            new StateVariants("redstone_ore", "lit_redstone_ore"),
-            new StateVariants("deepslate_redstone_ore", "lit_deepslate_redstone_ore")));
-
-    private static final Map<String, StateVariants> POWER_VARIANTS = indexVariants(List.of(
-            new StateVariants("unpowered_repeater", "powered_repeater"),
-            new StateVariants("unpowered_comparator", "powered_comparator")));
 
     private static final Set<Direction.Axis> PORTAL_AXES = Set.of(Direction.Axis.X, Direction.Axis.Z);
 
@@ -142,14 +132,9 @@ public class CloudBlockData {
         return Optional.of(dataType.cast(new WaterData(captured)));
     }
 
-    private static Map<String, StateVariants> indexVariants(List<StateVariants> definitions) {
-        Map<String, StateVariants> variants = new HashMap<>();
-        for (StateVariants variant : definitions) {
-            variants.put(variant.inactive(), variant);
-            variants.put(variant.active(), variant);
-        }
-
-        return Map.copyOf(variants);
+    private static @Nullable BlockVariants variants(BlockState state, BlockVariantProperty property) {
+        BlockVariants variants = CloudBlockRegistry.get().getVariants(state.getType());
+        return variants != null && variants.property() == property ? variants : null;
     }
 
     private static @Nullable Lightable lightable(BlockState state) {
@@ -161,14 +146,8 @@ public class CloudBlockData {
             return new LitData(state, BlockTraits.IS_EXTINGUISHED, true);
         }
 
-        if (state.getType().getId().getNamespace().equals("minecraft")) {
-            StateVariants variant = LIT_VARIANTS.get(state.getType().getId().getName());
-            if (variant != null) {
-                return new VariantLitData(state, variant);
-            }
-        }
-
-        return null;
+        BlockVariants variants = variants(state, BlockVariantProperty.LIT);
+        return variants == null ? null : new VariantLitData(state, variants);
     }
 
     private static @Nullable Powerable powerable(BlockState state) {
@@ -188,14 +167,8 @@ public class CloudBlockData {
             return new SignalData(state);
         }
 
-        if (state.getType().getId().getNamespace().equals("minecraft")) {
-            StateVariants variants = POWER_VARIANTS.get(state.getType().getId().getName());
-            if (variants != null) {
-                return new VariantPowerData(state, variants);
-            }
-        }
-
-        return null;
+        BlockVariants variants = variants(state, BlockVariantProperty.POWERED);
+        return variants == null ? null : new VariantPowerData(state, variants);
     }
 
     private static boolean isLever(BlockState state) {
@@ -371,23 +344,7 @@ public class CloudBlockData {
         }
     }
 
-    private record StateVariants(String inactive, String active) {
-
-        public boolean isActive(BlockState state) {
-            return state.getType().getId().getName().equals(this.active);
-        }
-
-        public BlockState withValue(BlockState state, boolean active) {
-            if (this.isActive(state) == active) {
-                return state;
-            }
-
-            String name = active ? this.active : this.inactive;
-            return BlockRegistry.get().getOrThrow(Identifier.parse(name)).getDefaultState().copyTraits(state);
-        }
-    }
-
-    private record VariantLitData(BlockState state, StateVariants variant) implements Lightable {
+    private record VariantLitData(BlockState state, BlockVariants variants) implements Lightable {
 
         @Override
         public BlockState getState() {
@@ -396,12 +353,12 @@ public class CloudBlockData {
 
         @Override
         public boolean isLit() {
-            return this.variant.isActive(this.state);
+            return this.variants.isOn(this.state);
         }
 
         @Override
         public BlockState withLit(boolean lit) {
-            return this.variant.withValue(this.state, lit);
+            return this.variants.with(this.state, lit);
         }
     }
 
@@ -460,7 +417,7 @@ public class CloudBlockData {
         }
     }
 
-    private record VariantPowerData(BlockState state, StateVariants variants) implements Powerable {
+    private record VariantPowerData(BlockState state, BlockVariants variants) implements Powerable {
 
         @Override
         public BlockState getState() {
@@ -469,12 +426,12 @@ public class CloudBlockData {
 
         @Override
         public boolean isPowered() {
-            return this.variants.isActive(this.state);
+            return this.variants.isOn(this.state);
         }
 
         @Override
         public BlockState withPowered(boolean powered) {
-            BlockState changed = this.variants.withValue(this.state, powered);
+            BlockState changed = this.variants.with(this.state, powered);
             if (changed.getTraits().containsKey(BlockTraits.IS_OUTPUT_LIT)) {
                 return changed.withTrait(BlockTraits.IS_OUTPUT_LIT, powered);
             }

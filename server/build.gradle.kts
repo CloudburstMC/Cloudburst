@@ -154,6 +154,8 @@ tasks.shadowJar {
 tasks.test {
     // Generated-terrain measurements are opt-in.
     System.getProperty("cloudburst.lightBenchmark")?.let { systemProperty("cloudburst.lightBenchmark", it) }
+    systemProperty("org.jline.terminal.disableDeprecatedProviderWarning", "true")
+    systemProperty("guice_bytecode_gen_option", "DISABLED")
 }
 
 tasks.register<JavaExec>("run") {

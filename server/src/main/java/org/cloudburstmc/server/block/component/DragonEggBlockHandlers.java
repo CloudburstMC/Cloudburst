@@ -31,7 +31,7 @@ public class DragonEggBlockHandlers {
         return true;
     };
 
-    public static final UseBlockHandler USE = (block, player, direction, item) -> {
+    public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         teleport(block);
         return true;
     };

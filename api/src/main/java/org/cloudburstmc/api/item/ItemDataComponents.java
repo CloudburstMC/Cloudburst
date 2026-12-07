@@ -30,84 +30,19 @@ public class ItemDataComponents {
     public static final ItemDataComponentType<ArmorTrim> ARMOR_TRIM = value("armor_trim", ArmorTrim.class);
 
     /**
+     * Banner base color and patterns.
+     */
+    public static final ItemDataComponentType<BannerData> BANNER_DATA = value("banner_data", BannerData.class);
+
+    /**
      * Block state represented by a block item.
      */
     public static final ItemDataComponentType<BlockState> BLOCK_STATE = value("block_state", BlockState.class);
 
     /**
-     * Custom display name.
+     * Written-book contents.
      */
-    public static final ItemDataComponentType<String> CUSTOM_NAME = value("custom_name", String.class);
-
-    /**
-     * Custom lore lines.
-     */
-    public static final ItemDataComponentType<List<String>> CUSTOM_LORE = list("custom_lore", String.class);
-
-    /**
-     * Durability damage already sustained by the item.
-     */
-    public static final ItemDataComponentType<Integer> DAMAGE = value("damage", Integer.class);
-
-    /**
-     * Additional anvil cost accumulated by prior operations.
-     */
-    public static final ItemDataComponentType<Integer> REPAIR_COST = value("repair_cost", Integer.class);
-
-    /**
-     * Inventory lock mode.
-     */
-    public static final ItemDataComponentType<ItemLockMode> ITEM_LOCK = value("item_lock", ItemLockMode.class);
-
-    /**
-     * Whether the item remains in its owner's inventory after death.
-     */
-    public static final ItemDataComponentType<Boolean> KEEP_ON_DEATH = booleanValue("keep_on_death");
-
-    /**
-     * Whether durability damage is disabled for the item.
-     */
-    public static final ItemDataComponentType<Boolean> UNBREAKABLE = booleanValue("unbreakable");
-
-    /**
-     * Dye color applied to the item.
-     */
-    public static final ItemDataComponentType<DyeColor> COLOR = value("dye_color", DyeColor.class);
-
-    /**
-     * Custom dye applied to equipment as a 24-bit RGB value. Absence preserves its default color.
-     */
-    public static final ItemDataComponentType<Integer> DYED_COLOR = value("dyed_color", Integer.class);
-
-    /**
-     * Enchantments indexed by type.
-     */
-    public static final ItemDataComponentType<Map<EnchantmentType, Enchantment>> ENCHANTMENTS = ItemDataComponentType.registerMap(Identifier.parse("enchantments"), EnchantmentType.class, Enchantment.class);
-
-    /**
-     * Potion contained in a drinkable potion, thrown potion, or tipped arrow.
-     */
-    public static final ItemDataComponentType<PotionType> POTION_TYPE = value("potion_type", PotionType.class);
-
-    /**
-     * Effects applied when suspicious stew is consumed. An empty list produces no effects.
-     */
-    public static final ItemDataComponentType<List<PotionEffect>> SUSPICIOUS_STEW_EFFECTS = list("suspicious_stew_effects", PotionEffect.class);
-
-    /**
-     * Zero-based Bad Omen level stored by an ominous bottle.
-     */
-    public static final ItemDataComponentType<Integer> OMINOUS_BOTTLE_AMPLIFIER = value("ominous_bottle_amplifier", Integer.class);
-
-    /**
-     * Projectile stored in a charged crossbow.
-     */
-    public static final ItemDataComponentType<ItemStack> CHARGED_PROJECTILE = value("charged_projectile", ItemStack.class);
-
-    /**
-     * Firework rocket or star data.
-     */
-    public static final ItemDataComponentType<FireworkData> FIREWORK_DATA = value("firework_data", FireworkData.class);
+    public static final ItemDataComponentType<WrittenBook> BOOK_DATA = value("book_data", WrittenBook.class);
 
     /**
      * Fluid stored by a bucket item.
@@ -120,16 +55,6 @@ public class ItemDataComponents {
     public static final ItemDataComponentType<BucketEntityData> BUCKET_ENTITY_DATA = value("bucket_entity_data", BucketEntityData.class);
 
     /**
-     * Persistent entity state to restore when an entity-placement item is used.
-     */
-    public static final ItemDataComponentType<EntitySnapshot> ENTITY_DATA = value("entity_data", EntitySnapshot.class);
-
-    /**
-     * Items carried by a portable shulker box.
-     */
-    public static final ItemDataComponentType<ShulkerBoxContents> SHULKER_BOX_CONTENTS = value("shulker_box_contents", ShulkerBoxContents.class);
-
-    /**
      * Blocks the item may destroy in adventure mode.
      */
     public static final ItemDataComponentType<List<BlockType>> CAN_DESTROY = list("can_destroy", BlockType.class);
@@ -140,19 +65,59 @@ public class ItemDataComponents {
     public static final ItemDataComponentType<List<BlockType>> CAN_PLACE_ON = list("can_place_on", BlockType.class);
 
     /**
-     * Entity type represented by a spawn egg.
+     * Projectile stored in a charged crossbow.
      */
-    public static final ItemDataComponentType<EntityType<?>> SPAWN_EGG_TYPE = value("spawn_egg_type", EntityType.class);
+    public static final ItemDataComponentType<ItemStack> CHARGED_PROJECTILE = value("charged_projectile", ItemStack.class);
 
     /**
-     * Tree species encoded by a legacy item variant.
+     * Dye color applied to the item.
      */
-    public static final ItemDataComponentType<TreeSpecies> TREE_SPECIES = value("tree_species", TreeSpecies.class);
+    public static final ItemDataComponentType<DyeColor> COLOR = value("dye_color", DyeColor.class);
 
     /**
-     * Written-book contents.
+     * Custom lore lines.
      */
-    public static final ItemDataComponentType<WrittenBook> BOOK_DATA = value("book_data", WrittenBook.class);
+    public static final ItemDataComponentType<List<String>> CUSTOM_LORE = list("custom_lore", String.class);
+
+    /**
+     * Custom display name.
+     */
+    public static final ItemDataComponentType<String> CUSTOM_NAME = value("custom_name", String.class);
+
+    /**
+     * Durability damage already sustained by the item.
+     */
+    public static final ItemDataComponentType<Integer> DAMAGE = value("damage", Integer.class);
+
+    /**
+     * Custom dye applied to equipment as a 24-bit RGB value. Absence preserves its default color.
+     */
+    public static final ItemDataComponentType<Integer> DYED_COLOR = value("dyed_color", Integer.class);
+
+    /**
+     * Enchantments indexed by type.
+     */
+    public static final ItemDataComponentType<Map<EnchantmentType, Enchantment>> ENCHANTMENTS = ItemDataComponentType.registerMap(Identifier.parse("enchantments"), EnchantmentType.class, Enchantment.class);
+
+    /**
+     * Persistent entity state to restore when an entity-placement item is used.
+     */
+    public static final ItemDataComponentType<EntitySnapshot> ENTITY_DATA = value("entity_data", EntitySnapshot.class);
+
+    /**
+     * Firework rocket or star data.
+     */
+    public static final ItemDataComponentType<FireworkData> FIREWORK_DATA = value("firework_data", FireworkData.class);
+
+    /**
+     * Inventory lock mode.
+     */
+    public static final ItemDataComponentType<ItemLockMode> ITEM_LOCK = value("item_lock", ItemLockMode.class);
+
+    /**
+     * Whether the item remains in its owner's inventory after death.
+     */
+    public static final ItemDataComponentType<Boolean> KEEP_ON_DEATH = booleanValue("keep_on_death");
 
     /**
      * Identifier of a map stored by the server.
@@ -165,13 +130,49 @@ public class ItemDataComponents {
     public static final ItemDataComponentType<Boolean> MAP_TRACKING_POSITION = booleanValue("map_tracking_position");
 
     /**
-     * Banner base color and patterns.
+     * Zero-based Bad Omen level stored by an ominous bottle.
      */
-    public static final ItemDataComponentType<BannerData> BANNER_DATA = value("banner_data", BannerData.class);
+    public static final ItemDataComponentType<Integer> OMINOUS_BOTTLE_AMPLIFIER = value("ominous_bottle_amplifier", Integer.class);
 
-    private static <T> ItemDataComponentType<T> value(String id, Class<? super T> valueType) {
-        return ItemDataComponentType.builtInValue(Identifier.parse(id), valueType);
-    }
+    /**
+     * The item shown on each side of a decorated pot.
+     */
+    public static final ItemDataComponentType<PotDecorations> POT_DECORATIONS = value("pot_decorations", PotDecorations.class);
+
+    /**
+     * Potion contained in a drinkable potion, thrown potion, or tipped arrow.
+     */
+    public static final ItemDataComponentType<PotionType> POTION_TYPE = value("potion_type", PotionType.class);
+
+    /**
+     * Additional anvil cost accumulated by prior operations.
+     */
+    public static final ItemDataComponentType<Integer> REPAIR_COST = value("repair_cost", Integer.class);
+
+    /**
+     * Items carried by a portable shulker box.
+     */
+    public static final ItemDataComponentType<ShulkerBoxContents> SHULKER_BOX_CONTENTS = value("shulker_box_contents", ShulkerBoxContents.class);
+
+    /**
+     * Entity type represented by a spawn egg.
+     */
+    public static final ItemDataComponentType<EntityType<?>> SPAWN_EGG_TYPE = value("spawn_egg_type", EntityType.class);
+
+    /**
+     * Effects applied when suspicious stew is consumed. An empty list produces no effects.
+     */
+    public static final ItemDataComponentType<List<PotionEffect>> SUSPICIOUS_STEW_EFFECTS = list("suspicious_stew_effects", PotionEffect.class);
+
+    /**
+     * Tree species encoded by a legacy item variant.
+     */
+    public static final ItemDataComponentType<TreeSpecies> TREE_SPECIES = value("tree_species", TreeSpecies.class);
+
+    /**
+     * Whether durability damage is disabled for the item.
+     */
+    public static final ItemDataComponentType<Boolean> UNBREAKABLE = booleanValue("unbreakable");
 
     private static ItemDataComponentType<Boolean> booleanValue(String id) {
         return ItemDataComponentType.builtInBooleanValue(Identifier.parse(id));
@@ -179,5 +180,9 @@ public class ItemDataComponents {
 
     private static <E> ItemDataComponentType<List<E>> list(String id, Class<E> elementType) {
         return ItemDataComponentType.builtInList(Identifier.parse(id), elementType);
+    }
+
+    private static <T> ItemDataComponentType<T> value(String id, Class<? super T> valueType) {
+        return ItemDataComponentType.builtInValue(Identifier.parse(id), valueType);
     }
 }

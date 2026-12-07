@@ -1,19 +1,22 @@
 package org.cloudburstmc.server.block.component;
 
+import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.component.PlaceBlockHandler;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
-import org.cloudburstmc.api.util.data.CardinalDirection;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.block.util.BlockSupport;
 
 public class DoorPlaceHandler implements PlaceBlockHandler {
 
     @Override
-    public boolean execute(BlockState blockState, Player player, Vector3i blockPosition, Direction face, Vector3f clickPosition) {
+    public boolean execute(BlockState blockState, Block block, @Nullable Player player, Direction face, Vector3f clickPosition) {
         if (player == null) {
             return false;
         }
@@ -22,7 +25,8 @@ public class DoorPlaceHandler implements PlaceBlockHandler {
             return false;
         }
 
-        Level level = player.getLevel();
+        Level level = block.getLevel();
+        Vector3i blockPosition = block.getPosition();
         if (!blockState.withTrait(BlockTraits.IS_UPPER_BLOCK, false).isSupported(level, blockPosition)) {
             return false;
         }
@@ -33,51 +37,53 @@ public class DoorPlaceHandler implements PlaceBlockHandler {
             return false;
         }
 
-        Direction playerFacing = player.getHorizontalDirection();
-        CardinalDirection doorDirection = playerFacing.rotateClockwise().getCardinalDirection();
-
-        boolean hingeRight = resolveHinge(level, blockPosition, playerFacing);
+        Direction facing = player.getHorizontalDirection();
+        boolean powered = level.hasNeighborSignal(blockPosition) || level.hasNeighborSignal(upperPosition);
         BlockState lowerState = blockState
-                .withTrait(BlockTraits.CARDINAL_DIRECTION, doorDirection)
-                .withTrait(BlockTraits.IS_DOOR_HINGE, hingeRight)
-                .withTrait(BlockTraits.IS_OPEN, false);
+                .withTrait(BlockTraits.CARDINAL_DIRECTION, facing.rotateClockwise().getCardinalDirection())
+                .withTrait(BlockTraits.IS_DOOR_HINGE, isRightHinge(level, blockPosition, facing, clickPosition))
+                .withTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL, powered)
+                .withTrait(BlockTraits.IS_OPEN, powered)
+                .withTrait(BlockTraits.IS_UPPER_BLOCK, false);
 
-        BlockState upperState = lowerState.withTrait(BlockTraits.IS_UPPER_BLOCK, true);
-        BlockState lowerExisting = level.getBlockState(blockPosition);
-        if (!level.setBlockState(blockPosition, lowerState, false, false)) {
+        if (!level.setBlockState(blockPosition, lowerState, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
             return false;
         }
 
-        if (!level.setBlockState(upperPosition, upperState, false, true)) {
-            level.setBlockState(blockPosition, lowerExisting, false, false);
-            return false;
-        }
-
+        level.setBlockState(upperPosition, lowerState.withTrait(BlockTraits.IS_UPPER_BLOCK, true));
         return true;
     }
 
-    private boolean resolveHinge(Level level, Vector3i blockPosition, Direction playerFacing) {
-        Direction left = playerFacing.rotateCounterClockwise();
-        Direction right = playerFacing.rotateClockwise();
+    private static boolean isRightHinge(Level level, Vector3i position, Direction facing, Vector3f click) {
+        Vector3i above = Direction.UP.relative(position);
+        Direction left = facing.rotateCounterClockwise();
+        Direction right = facing.rotateClockwise();
+        int solidBalance = (isFullBlock(level, left.relative(position)) ? -1 : 0)
+                + (isFullBlock(level, left.relative(above)) ? -1 : 0)
+                + (isFullBlock(level, right.relative(position)) ? 1 : 0)
+                + (isFullBlock(level, right.relative(above)) ? 1 : 0);
+        boolean doorLeft = isLowerDoor(level.getBlockState(left.relative(position)));
+        boolean doorRight = isLowerDoor(level.getBlockState(right.relative(position)));
+        if (doorLeft && !doorRight || solidBalance > 0) {
+            return true;
+        }
 
-        Vector3i leftPosition = left.relative(blockPosition);
-        Vector3i rightPosition = right.relative(blockPosition);
+        if (doorRight && !doorLeft || solidBalance < 0) {
+            return false;
+        }
 
-        BlockState leftState = level.getBlockState(leftPosition);
-        BlockState rightState = level.getBlockState(rightPosition);
-
-        return isDoorLowerHalf(leftState) || rightState.isSolid() && !leftState.isSolid();
+        int stepX = facing.getStepX();
+        int stepZ = facing.getStepZ();
+        boolean leftHinge = (stepX >= 0 || click.getZ() >= 0.5f) && (stepX <= 0 || click.getZ() <= 0.5f)
+                && (stepZ >= 0 || click.getX() <= 0.5f) && (stepZ <= 0 || click.getX() >= 0.5f);
+        return !leftHinge;
     }
 
-    private boolean isDoorLowerHalf(BlockState state) {
-        if (!state.getTraits().containsKey(BlockTraits.IS_UPPER_BLOCK)) {
-            return false;
-        }
+    private static boolean isFullBlock(Level level, Vector3i position) {
+        return BlockSupport.isCollisionShapeFullBlock(level, position);
+    }
 
-        if (!state.getTraits().containsKey(BlockTraits.IS_OPEN)) {
-            return false;
-        }
-
-        return !state.ensureTrait(BlockTraits.IS_UPPER_BLOCK);
+    private static boolean isLowerDoor(BlockState state) {
+        return DoorBlockHandlers.isDoor(state) && !state.ensureTrait(BlockTraits.IS_UPPER_BLOCK);
     }
 }

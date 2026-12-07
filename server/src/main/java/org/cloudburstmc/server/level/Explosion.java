@@ -1,7 +1,6 @@
 package org.cloudburstmc.server.level;
 
 import org.cloudburstmc.api.block.*;
-import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.KnockbackCause;
 import org.cloudburstmc.api.entity.damage.DamageSource;
@@ -220,13 +219,6 @@ public class Explosion {
             List<ItemStack> drops = block.getComponents().require(BlockComponents.GET_EXPLOSION_LOOT)
                     .execute(block, new BlockLootContext(ItemStack.EMPTY, this.settings.sourceEntity(), this.level.getRandom()));
             boolean decays = block.getComponents().require(BlockComponents.EXPLOSION_LOOT_DECAYS).execute(block);
-            BlockEntity blockEntity = this.level.getLoadedBlockEntity(block.getPosition());
-            if (blockEntity != null) {
-                blockEntity.onBreak();
-                blockEntity.close();
-                this.level.updateComparatorOutputLevel(block.getPosition());
-            }
-
             block.getComponents().require(BlockComponents.ON_DESTROY).execute(block, this.settings.sourceEntity());
             for (ItemStack stack : drops) {
                 if (stack == null || stack.isEmpty()) {

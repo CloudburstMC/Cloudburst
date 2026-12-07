@@ -17,6 +17,7 @@ import org.cloudburstmc.server.utils.BlockUpdateEntry;
 import java.util.*;
 import java.util.concurrent.locks.StampedLock;
 import java.util.function.BiConsumer;
+import java.util.function.LongConsumer;
 import java.util.function.LongPredicate;
 import java.util.function.Predicate;
 
@@ -46,10 +47,10 @@ import java.util.function.Predicate;
  * <p>Uses a {@link StampedLock} for fine-grained concurrency:
  * <ul>
  *   <li>Read-only queries ({@link #contains}, {@link #willTickThisTick},
- *       {@link #isDirty}, {@link #getPendingBlockUpdates}) acquire optimistic
+ *       {@link #getPendingBlockUpdates}) acquire optimistic
  *       or shared read stamps.</li>
  *   <li>All mutating operations ({@link #add}, {@link #remove}, {@link #tick},
- *       {@link #markSaved}, {@link #clearArea}, {@link #copyArea}) acquire
+ *       {@link #clearArea}, {@link #copyArea}) acquire
  *       exclusive write stamps.</li>
  * </ul>
  *
@@ -131,12 +132,20 @@ public class BlockUpdateScheduler {
      */
     private final ObjectOpenCustomHashSet<BlockUpdateEntry> toRunThisTickSet;
 
+    /**
+     * Told the chunk key whenever a registered chunk's scheduled ticks change, so the chunk
+     * is saved with them.
+     */
+    private final LongConsumer changeListener;
+
     private long lastTick;
 
-    public BlockUpdateScheduler(long currentTick, LongPredicate tickCheck, BiConsumer<Vector3i, BlockType> ticker) {
+    public BlockUpdateScheduler(long currentTick, LongPredicate tickCheck, BiConsumer<Vector3i, BlockType> ticker,
+                                LongConsumer changeListener) {
         this.lastTick = currentTick;
         this.tickCheck = tickCheck;
         this.ticker = ticker;
+        this.changeListener = changeListener;
         this.chunkTicks = new Long2ObjectOpenHashMap<>();
         this.nextTickForContainer = new Long2LongOpenHashMap();
         this.nextTickForContainer.defaultReturnValue(Long.MAX_VALUE);
@@ -179,6 +188,7 @@ public class BlockUpdateScheduler {
             LevelChunkTicks container = chunkTicks.get(chunkKey);
             if (container == null) return;
             container.setOnTickAdded(null);
+            container.setOnChanged(null);
             nextTickForContainer.remove(chunkKey);
         } finally {
             lock.unlockWrite(stamp);
@@ -203,6 +213,7 @@ public class BlockUpdateScheduler {
             chunkTicks.remove(chunkKey);
             nextTickForContainer.remove(chunkKey);
             container.setOnTickAdded(null);
+            container.setOnChanged(null);
         } finally {
             lock.unlockWrite(stamp);
         }
@@ -390,7 +401,7 @@ public class BlockUpdateScheduler {
         }
 
         long minTime = lastTick + 1;
-        BlockUpdateEntry toSchedule = (entry.delay >= minTime) ? entry : BlockUpdateEntry.ofWithId(entry.pos, entry.type, minTime, entry.id);
+        BlockUpdateEntry toSchedule = (entry.delay >= minTime) ? entry : BlockUpdateEntry.ofWithId(entry.pos, entry.type, minTime, entry.priority, entry.id);
         container.schedule(toSchedule);
     }
 
@@ -413,40 +424,6 @@ public class BlockUpdateScheduler {
         }
     }
 
-    /**
-     * Records a successful save of tick data for the given chunk.
-     *
-     * @param chunkKey packed chunk key
-     */
-    public void markSaved(long chunkKey) {
-        long stamp = lock.writeLock();
-        try {
-            LevelChunkTicks container = chunkTicks.get(chunkKey);
-            if (container != null) {
-                container.markSaved();
-            }
-        } finally {
-            lock.unlockWrite(stamp);
-        }
-    }
-
-    /** Returns whether the chunk's scheduled ticks changed since its last save. */
-    public boolean isDirty(long chunkKey) {
-        long stamp = lock.tryOptimisticRead();
-        LevelChunkTicks container = chunkTicks.get(chunkKey);
-        boolean result = container != null && container.isDirty();
-        if (!lock.validate(stamp)) {
-            stamp = lock.readLock();
-            try {
-                container = chunkTicks.get(chunkKey);
-                result = container != null && container.isDirty();
-            } finally {
-                lock.unlockRead(stamp);
-            }
-        }
-
-        return result;
-    }
 
     /**
      * O(1) check via the per-chunk dedup index.
@@ -709,7 +686,7 @@ public class BlockUpdateScheduler {
             Vector3i newPos = src.pos.add(offset);
             long newDelay = Math.max(src.delay, lastTick + 1);
             long newId = (src.id - idMin) + globalIdMax + 1;
-            BlockUpdateEntry copy = BlockUpdateEntry.ofWithId(newPos, src.type, newDelay, newId);
+            BlockUpdateEntry copy = BlockUpdateEntry.ofWithId(newPos, src.type, newDelay, src.priority, newId);
             addUnderLock(copy);
         }
     }
@@ -727,6 +704,7 @@ public class BlockUpdateScheduler {
                 nextTickForContainer.put(key, newEntry.delay);
             }
         });
+        container.setOnChanged(() -> this.changeListener.accept(key));
     }
 
     /**

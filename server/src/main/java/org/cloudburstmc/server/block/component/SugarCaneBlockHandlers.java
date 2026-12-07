@@ -6,6 +6,7 @@ import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.event.block.BlockGrowEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -46,9 +47,9 @@ public class SugarCaneBlockHandlers {
         return false;
     };
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, neighbor) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         if (!CAN_SURVIVE.execute(block)) {
-            block.getLevel().scheduleUpdate(block.getPosition(), 1);
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 1);
         }
     };
 
@@ -142,7 +143,7 @@ public class SugarCaneBlockHandlers {
         BlockState original = block.getState();
         int age = original.ensureTrait(BlockTraits.AGE);
         if (age < MAX_AGE) {
-            block.set(original.withTrait(BlockTraits.AGE, age + 1), false, false);
+            block.set(original.withTrait(BlockTraits.AGE, age + 1), BlockUpdateFlags.KNOWN_SHAPE);
             return;
         }
 
@@ -154,7 +155,7 @@ public class SugarCaneBlockHandlers {
         }
 
         if (level.getBlockState(block.getPosition()) == original) {
-            block.set(original.withTrait(BlockTraits.AGE, 0), false, false);
+            block.set(original.withTrait(BlockTraits.AGE, 0), BlockUpdateFlags.KNOWN_SHAPE);
         }
     }
 

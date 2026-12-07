@@ -314,7 +314,7 @@ class BlockRegistryTest {
         for (BlockType type : REGISTRY.getTag(BlockTags.FENCE).getValues()) {
             assertAll(type.toString(),
                     () -> assertSame(FenceBlockHandlers.RESOLVE_PLACEMENT_STATE, component(type, BlockComponents.RESOLVE_PLACEMENT_STATE)),
-                    () -> assertSame(FenceBlockHandlers.ON_NEIGHBOUR_CHANGED, component(type, BlockComponents.ON_NEIGHBOUR_CHANGED))
+                    () -> assertSame(FenceBlockHandlers.UPDATE_SHAPE, component(type, BlockComponents.UPDATE_SHAPE))
             );
         }
 
@@ -325,14 +325,14 @@ class BlockRegistryTest {
         for (BlockType type : REGISTRY.getTag(BlockTags.STAIRS).getValues()) {
             assertAll(type.toString(),
                     () -> assertSame(StairBlockHandlers.RESOLVE_PLACEMENT_STATE, component(type, BlockComponents.RESOLVE_PLACEMENT_STATE)),
-                    () -> assertSame(StairBlockHandlers.ON_NEIGHBOUR_CHANGED, component(type, BlockComponents.ON_NEIGHBOUR_CHANGED))
+                    () -> assertSame(StairBlockHandlers.UPDATE_SHAPE, component(type, BlockComponents.UPDATE_SHAPE))
             );
         }
 
         for (BlockType type : REGISTRY.getTag(BlockTags.WALLS).getValues()) {
             assertAll(type.toString(),
                     () -> assertSame(WallBlockHandlers.RESOLVE_PLACEMENT_STATE, component(type, BlockComponents.RESOLVE_PLACEMENT_STATE)),
-                    () -> assertSame(WallBlockHandlers.ON_NEIGHBOUR_CHANGED, component(type, BlockComponents.ON_NEIGHBOUR_CHANGED))
+                    () -> assertSame(WallBlockHandlers.UPDATE_SHAPE, component(type, BlockComponents.UPDATE_SHAPE))
             );
         }
     }
@@ -374,7 +374,7 @@ class BlockRegistryTest {
             if (bars.contains(type) || panes.contains(type)) {
                 assertAll(type.toString(),
                         () -> assertSame(BarBlockHandlers.RESOLVE_PLACEMENT_STATE, component(type, BlockComponents.RESOLVE_PLACEMENT_STATE)),
-                        () -> assertSame(BarBlockHandlers.ON_NEIGHBOUR_CHANGED, component(type, BlockComponents.ON_NEIGHBOUR_CHANGED)));
+                        () -> assertSame(BarBlockHandlers.UPDATE_SHAPE, component(type, BlockComponents.UPDATE_SHAPE)));
             }
         }
     }

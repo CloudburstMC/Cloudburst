@@ -58,7 +58,7 @@ public class EntitySmallFireball extends EntityProjectile implements SmallFireba
         if (!event.cancellation().isCancelled() && !this.isClosed()) {
             Block current = level.getLoadedBlock(position);
             if (current != null && current.getState().getType() == BlockTypes.AIR) {
-                level.setBlockState(position, FireBlockHandlers.placementState(current), false, true);
+                level.setBlockState(position, FireBlockHandlers.placementState(current));
             }
         }
     }

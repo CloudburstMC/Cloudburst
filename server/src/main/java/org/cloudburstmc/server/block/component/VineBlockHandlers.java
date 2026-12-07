@@ -49,7 +49,7 @@ public class VineBlockHandlers {
 
     public static final SurviveBlockHandler CAN_SURVIVE = block -> supportedFaces(block) != 0 || hasSupport(block, Direction.UP);
 
-    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _) -> {
+    public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, _, _) -> {
         BlockState state = block.getState();
         int supported = supportedFaces(block);
 

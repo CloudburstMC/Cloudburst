@@ -10,8 +10,8 @@ import org.cloudburstmc.api.block.component.PlacementStateHandler;
 import org.cloudburstmc.api.block.trait.BlockTrait;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
-import org.cloudburstmc.api.util.data.CardinalDirection;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.server.block.util.PlacementSupport;
 
 import java.util.Map;
 
@@ -42,31 +42,9 @@ public class DefaultPlacementStateHandler implements PlacementStateHandler {
         }
 
         if (traits.containsKey(BlockTraits.FACING_DIRECTION)) {
-            state = state.withTrait(BlockTraits.FACING_DIRECTION, resolveFacingDirection(player));
-        }
-
-        if (traits.containsKey(BlockTraits.SIGN_DIRECTION)) {
-            state = state.withTrait(BlockTraits.SIGN_DIRECTION, yawToCardinalDirection(player.getYaw()));
+            state = state.withTrait(BlockTraits.FACING_DIRECTION, PlacementSupport.facingToward(player, block.getPosition()));
         }
 
         return state;
-    }
-
-    private static Direction resolveFacingDirection(Player player) {
-        float pitch = player.getPitch();
-        if (pitch < -45f) {
-            return Direction.UP;
-        }
-
-        if (pitch > 45f) {
-            return Direction.DOWN;
-        }
-
-        return player.getHorizontalDirection().getOpposite();
-    }
-
-    private static CardinalDirection yawToCardinalDirection(float yaw) {
-        int index = Math.round(((yaw % 360f) + 360f) % 360f / 22.5f) % 16;
-        return CardinalDirection.values()[index];
     }
 }

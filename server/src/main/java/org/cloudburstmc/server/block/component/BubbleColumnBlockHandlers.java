@@ -53,7 +53,7 @@ public class BubbleColumnBlockHandlers {
     };
 
     public static void schedule(Block block) {
-        block.getLevel().scheduleUpdate(block.getPosition(), CHECK_DELAY);
+        block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), CHECK_DELAY);
     }
 
     public static void scheduleFormation(Block block) {
@@ -63,7 +63,7 @@ public class BubbleColumnBlockHandlers {
 
         Block below = block.getLevel().getLoadedBlock(Direction.DOWN.relative(block.getPosition()));
         if (below != null && direction(below.getState()) != null) {
-            block.getLevel().scheduleUpdate(block.getPosition(), below.getState().getType() == BlockTypes.BUBBLE_COLUMN ? CHECK_DELAY : FORMATION_DELAY);
+            block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), below.getState().getType() == BlockTypes.BUBBLE_COLUMN ? CHECK_DELAY : FORMATION_DELAY);
         }
     }
 

@@ -76,8 +76,8 @@ class PointedDripstoneShapeTest {
                 REGISTRY.requireComponent(BlockTypes.POINTED_DRIPSTONE, BlockComponents.GET_COLLISION_SHAPE).contextRequirement());
         assertEquals(ShapeContextRequirement.POSITION,
                 REGISTRY.requireComponent(BlockTypes.POINTED_DRIPSTONE, BlockComponents.GET_OUTLINE_SHAPE).contextRequirement());
-        assertEquals(ShapeContextRequirement.POSITION,
-                REGISTRY.requireComponent(BlockTypes.POINTED_DRIPSTONE, BlockComponents.GET_BLOCK_SUPPORT_SHAPE).contextRequirement());
+        assertEquals(ShapeContextRequirement.POSITION, ((CollisionSupportShapeHandler) REGISTRY.requireComponent(
+                BlockTypes.POINTED_DRIPSTONE, BlockComponents.GET_BLOCK_SUPPORT_SHAPE)).contextRequirement(state));
     }
 
     @Test

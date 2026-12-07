@@ -184,4 +184,8 @@ public class EntityPrimedTnt extends CloudEntity implements PrimedTnt {
         this.markChunkDirty();
     }
 
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
+    }
 }

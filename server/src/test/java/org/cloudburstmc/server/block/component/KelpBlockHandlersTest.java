@@ -85,7 +85,7 @@ class KelpBlockHandlersTest {
             assertFalse(KelpBlockHandlers.CAN_SURVIVE.execute(world.block(POSITION)));
         }
 
-        KelpBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(POSITION.add(0, -1, 0)));
+        KelpBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(POSITION.add(0, -1, 0)).getType(), false);
         assertEquals(List.of(1), world.getScheduledDelays());
         assertEquals(0, world.getBreakCount());
 
@@ -108,7 +108,7 @@ class KelpBlockHandlersTest {
         assertEquals(POSITION, events.getFirst().getSource().getPosition());
         assertEquals(above, events.getFirst().getBlock().getPosition());
 
-        KelpBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.block(above));
+        KelpBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(above).getType(), false);
         assertSame(kelp(25), world.state(POSITION));
     }
 
@@ -185,7 +185,7 @@ class KelpBlockHandlersTest {
         BlockTestWorld world = wetPlant(25);
         world.setState(POSITION.add(0, 1, 0), BlockStates.WATER);
 
-        KelpBlockHandlers.ON_REMOVE.execute(world.block(POSITION.add(0, 1, 0)));
+        KelpBlockHandlers.ON_REMOVE.execute(world.block(POSITION.add(0, 1, 0)), false);
 
         BlockState tip = world.state(POSITION);
         assertTrue(tip.ensureTrait(BlockTraits.KELP_AGE) < 25);

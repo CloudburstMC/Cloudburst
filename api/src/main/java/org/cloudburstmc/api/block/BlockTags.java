@@ -79,6 +79,16 @@ public class BlockTags {
     public static final BlockTagKey CROPS = tag("crops");
 
     /**
+     * Blocks that stop game events from being detected when one is involved in the event.
+     */
+    public static final BlockTagKey DAMPENS_VIBRATIONS = tag("dampens_vibrations");
+
+    /**
+     * Full blocks that still let a hopper below pick up the items inside them.
+     */
+    public static final BlockTagKey DOES_NOT_BLOCK_HOPPERS = tag("does_not_block_hoppers");
+
+    /**
      * Blocks that are doors.
      */
     public static final BlockTagKey DOOR = tag("door");
@@ -114,12 +124,17 @@ public class BlockTags {
     public static final BlockTagKey FENCE_GATE = tag("fence_gate");
 
     /**
+     * Blocks that are fire. Pistons break them without break effects.
+     */
+    public static final BlockTagKey FIRE = tag("fire");
+
+    /**
      * Glass panes that connect to bars, other panes, and walls.
      */
     public static final BlockTagKey GLASS_PANES = tag("glass_panes");
 
     /**
-     * Ground blocks used by vanilla placement, support, or movement checks.
+     * Ground blocks used by placement, support, or movement checks.
      */
     public static final BlockTagKey GROUND = tag("ground");
 
@@ -234,6 +249,11 @@ public class BlockTags {
     public static final BlockTagKey NEEDS_STONE_TOOL = tag("needs_stone_tool");
 
     /**
+     * Blocks that stop vibrations from travelling through them.
+     */
+    public static final BlockTagKey OCCLUDES_VIBRATION_SIGNALS = tag("occludes_vibration_signals");
+
+    /**
      * Blocks that are planks.
      */
     public static final BlockTagKey PLANKS = tag("planks");
@@ -304,7 +324,7 @@ public class BlockTags {
     public static final BlockTagKey SLAB = tag("slab");
 
     /**
-     * Blocks treated as solid for vanilla support and collision checks.
+     * Blocks treated as solid for support and collision checks.
      */
     public static final BlockTagKey SOLID = tag("solid");
 
@@ -404,7 +424,7 @@ public class BlockTags {
     public static final BlockTagKey SUPPORTS_WITHER_ROSE = tag("supports_wither_rose");
 
     /**
-     * Blocks treated as transparent for vanilla visibility or rendering checks.
+     * Blocks treated as transparent for visibility checks.
      */
     public static final BlockTagKey TRANSPARENT = tag("transparent");
 
@@ -422,6 +442,11 @@ public class BlockTags {
      * Blocks with unstable bottom-center support.
      */
     public static final BlockTagKey UNSTABLE_BOTTOM_CENTER = tag("unstable_bottom_center");
+
+    /**
+     * Blocks that repeat the frequency of a sculk sensor activated next to them.
+     */
+    public static final BlockTagKey VIBRATION_RESONATORS = tag("vibration_resonators");
 
     /**
      * Blocks that force a wall below them to keep its center post.

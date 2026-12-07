@@ -2,11 +2,7 @@ package org.cloudburstmc.server.registry;
 
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.*;
-import org.cloudburstmc.api.block.component.BlockLootHandler;
-import org.cloudburstmc.api.block.component.ComplexBlockHandler;
-import org.cloudburstmc.api.block.component.SurviveBlockHandler;
-import org.cloudburstmc.api.block.component.UseBlockHandler;
-import org.cloudburstmc.api.blockentity.BlockEntity;
+import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.enchantment.EnchantmentTypes;
@@ -15,18 +11,28 @@ import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.level.SignalGetter;
 import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
-import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.component.ComponentBuilder;
+import org.cloudburstmc.server.block.BlockVariantProperty;
+import org.cloudburstmc.server.block.BlockVariants;
 import org.cloudburstmc.server.block.CloudBlockType;
 import org.cloudburstmc.server.block.SlabFamily;
 import org.cloudburstmc.server.block.component.*;
+import org.cloudburstmc.server.block.util.Pistons;
+import org.cloudburstmc.server.block.util.PressurePlate;
+import org.cloudburstmc.server.block.util.PressurePlateSensitivity;
+import org.cloudburstmc.server.block.util.TripwireCalculator;
+import org.cloudburstmc.server.container.ItemTransfer;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
+import org.cloudburstmc.server.math.CubicBezierEasing;
+import org.cloudburstmc.server.math.PeriodicKeyframeTrack;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.cloudburstmc.api.block.BlockTypes.*;
 
@@ -35,6 +41,103 @@ import static org.cloudburstmc.api.block.BlockTypes.*;
  */
 @UtilityClass
 public class VanillaBlockBehaviors {
+
+    /**
+     * Blocks stored as an off and an on type.
+     */
+    private static final List<BlockVariants> BLOCK_VARIANTS = List.of(
+            new BlockVariants(UNLIT_REDSTONE_TORCH, REDSTONE_TORCH, BlockVariantProperty.LIT),
+            new BlockVariants(UNPOWERED_REPEATER, POWERED_REPEATER, BlockVariantProperty.POWERED),
+            new BlockVariants(UNPOWERED_COMPARATOR, POWERED_COMPARATOR, BlockVariantProperty.POWERED),
+            new BlockVariants(REDSTONE_LAMP, LIT_REDSTONE_LAMP, BlockVariantProperty.LIT),
+            new BlockVariants(DAYLIGHT_DETECTOR, DAYLIGHT_DETECTOR_INVERTED, BlockVariantProperty.INVERTED),
+            new BlockVariants(REDSTONE_ORE, LIT_REDSTONE_ORE, BlockVariantProperty.LIT),
+            new BlockVariants(DEEPSLATE_REDSTONE_ORE, LIT_DEEPSLATE_REDSTONE_ORE, BlockVariantProperty.LIT),
+            new BlockVariants(FURNACE, LIT_FURNACE, BlockVariantProperty.LIT),
+            new BlockVariants(BLAST_FURNACE, LIT_BLAST_FURNACE, BlockVariantProperty.LIT),
+            new BlockVariants(SMOKER, LIT_SMOKER, BlockVariantProperty.LIT)
+    );
+
+    private static final List<BlockType> COPPER_BULBS = List.of(
+            COPPER_BULB, EXPOSED_COPPER_BULB, OXIDIZED_COPPER_BULB, WEATHERED_COPPER_BULB,
+            WAXED_COPPER_BULB, WAXED_EXPOSED_COPPER_BULB, WAXED_OXIDIZED_COPPER_BULB, WAXED_WEATHERED_COPPER_BULB
+    );
+
+    /**
+     * Full blocks that do not pass strong signals on to their neighbors.
+     */
+    private static final List<BlockType> NON_CONDUCTORS = List.of(
+            BAMBOO, BEACON, CHORUS_FLOWER, FROSTED_ICE, GLASS, GLOWSTONE, HARD_GLASS, ICE, ICE_CRYSTAL, ICICLE,
+            MOVING_BLOCK, OBSERVER, PISTON, POINTED_DRIPSTONE, POWDER_SNOW, REDSTONE_BLOCK, SCAFFOLDING,
+            SEA_LANTERN, STICKY_PISTON, SULFUR_SPIKE, TINTED_GLASS, TNT, UNDERWATER_TNT,
+            BLACK_STAINED_GLASS, BLUE_STAINED_GLASS, BROWN_STAINED_GLASS, CYAN_STAINED_GLASS, GRAY_STAINED_GLASS,
+            GREEN_STAINED_GLASS, LIGHT_BLUE_STAINED_GLASS, LIGHT_GRAY_STAINED_GLASS, LIME_STAINED_GLASS,
+            MAGENTA_STAINED_GLASS, ORANGE_STAINED_GLASS, PINK_STAINED_GLASS, PURPLE_STAINED_GLASS, RED_STAINED_GLASS,
+            WHITE_STAINED_GLASS, YELLOW_STAINED_GLASS,
+            HARD_BLACK_STAINED_GLASS, HARD_BLUE_STAINED_GLASS, HARD_BROWN_STAINED_GLASS, HARD_CYAN_STAINED_GLASS,
+            HARD_GRAY_STAINED_GLASS, HARD_GREEN_STAINED_GLASS, HARD_LIGHT_BLUE_STAINED_GLASS, HARD_LIGHT_GRAY_STAINED_GLASS,
+            HARD_LIME_STAINED_GLASS, HARD_MAGENTA_STAINED_GLASS, HARD_ORANGE_STAINED_GLASS, HARD_PINK_STAINED_GLASS,
+            HARD_PURPLE_STAINED_GLASS, HARD_RED_STAINED_GLASS, HARD_WHITE_STAINED_GLASS, HARD_YELLOW_STAINED_GLASS,
+            COPPER_BULB, EXPOSED_COPPER_BULB, OXIDIZED_COPPER_BULB, WEATHERED_COPPER_BULB,
+            WAXED_COPPER_BULB, WAXED_EXPOSED_COPPER_BULB, WAXED_OXIDIZED_COPPER_BULB, WAXED_WEATHERED_COPPER_BULB,
+            COPPER_GRATE, EXPOSED_COPPER_GRATE, OXIDIZED_COPPER_GRATE, WEATHERED_COPPER_GRATE,
+            WAXED_COPPER_GRATE, WAXED_EXPOSED_COPPER_GRATE, WAXED_OXIDIZED_COPPER_GRATE, WAXED_WEATHERED_COPPER_GRATE
+    );
+
+    /**
+     * Blocks without a full collision shape that still pass strong signals on.
+     */
+    private static final List<BlockType> FORCED_CONDUCTORS = List.of(MUD, SOUL_SAND);
+
+    /**
+     * Doors and trapdoors that only a signal opens.
+     */
+    private static final List<BlockType> SIGNAL_ONLY_OPENABLES = List.of(IRON_DOOR, IRON_TRAPDOOR);
+
+    /**
+     * The sun angle in degrees over the overworld day, from zero at noon to a full turn by the
+     * next noon.
+     */
+    private static final PeriodicKeyframeTrack SUN_ANGLE = new PeriodicKeyframeTrack(
+            List.of(new PeriodicKeyframeTrack.Keyframe(6000, 360f), new PeriodicKeyframeTrack.Keyframe(6000, 0f)),
+            24000, CubicBezierEasing.symmetric(0.362f, 0.241f));
+
+    /**
+     * Tripwire hooks and the wire strung between them.
+     */
+    private static final TripwireCalculator TRIPWIRE = new TripwireCalculator(TRIPWIRE_HOOK, TRIP_WIRE);
+
+    /**
+     * Pistons, the block that stands in for moving blocks, and the blocks that stick to what
+     * they touch while moving.
+     */
+    public static final Pistons PISTONS = new Pistons(
+            List.of(new Pistons.PistonType(PISTON, PISTON_ARM_COLLISION, false),
+                    new Pistons.PistonType(STICKY_PISTON, STICKY_PISTON_ARM_COLLISION, true)),
+            MOVING_BLOCK, Set.of(SLIME, HONEY_BLOCK), Set.of(SLIME), Set.of(HONEY_BLOCK));
+
+    /**
+     * How each pressure plate senses the entities on it.
+     */
+    private static final Map<BlockType, PressurePlate> PRESSURE_PLATES = Map.ofEntries(
+            Map.entry(ACACIA_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(BAMBOO_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(BIRCH_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(CHERRY_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(CRIMSON_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(DARK_OAK_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(JUNGLE_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(MANGROVE_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(OAK_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(PALE_OAK_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(POPLAR_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(SPRUCE_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(WARPED_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.EVERYTHING)),
+            Map.entry(STONE_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.MOBS)),
+            Map.entry(POLISHED_BLACKSTONE_PRESSURE_PLATE, PressurePlate.binary(PressurePlateSensitivity.MOBS)),
+            Map.entry(LIGHT_WEIGHTED_PRESSURE_PLATE, PressurePlate.weighted(15)),
+            Map.entry(HEAVY_WEIGHTED_PRESSURE_PLATE, PressurePlate.weighted(150))
+    );
 
     private static final List<BlockType> DOUBLE_PLANTS = List.of(
             LARGE_FERN, LILAC, PEONY, PITCHER_PLANT, ROSE_BUSH, SUNFLOWER, TALL_GRASS
@@ -91,6 +194,32 @@ public class VanillaBlockBehaviors {
             SUSPICIOUS_GRAVEL, SUSPICIOUS_SAND, TRIAL_SPAWNER, VAULT
     );
 
+    /**
+     * Each standing sign and the wall sign it becomes against the side of a block.
+     */
+    private static final Map<BlockType, BlockType> SIGNS = Map.ofEntries(
+            Map.entry(ACACIA_STANDING_SIGN, ACACIA_WALL_SIGN),
+            Map.entry(BAMBOO_STANDING_SIGN, BAMBOO_WALL_SIGN),
+            Map.entry(BIRCH_STANDING_SIGN, BIRCH_WALL_SIGN),
+            Map.entry(CHERRY_STANDING_SIGN, CHERRY_WALL_SIGN),
+            Map.entry(CRIMSON_STANDING_SIGN, CRIMSON_WALL_SIGN),
+            Map.entry(DARKOAK_STANDING_SIGN, DARKOAK_WALL_SIGN),
+            Map.entry(JUNGLE_STANDING_SIGN, JUNGLE_WALL_SIGN),
+            Map.entry(MANGROVE_STANDING_SIGN, MANGROVE_WALL_SIGN),
+            Map.entry(OAK_STANDING_SIGN, OAK_WALL_SIGN),
+            Map.entry(PALE_OAK_STANDING_SIGN, PALE_OAK_WALL_SIGN),
+            Map.entry(POPLAR_STANDING_SIGN, POPLAR_WALL_SIGN),
+            Map.entry(SPRUCE_STANDING_SIGN, SPRUCE_WALL_SIGN),
+            Map.entry(WARPED_STANDING_SIGN, WARPED_WALL_SIGN)
+    );
+
+    private static final List<BlockType> GLAZED_TERRACOTTA = List.of(
+            BLACK_GLAZED_TERRACOTTA, BLUE_GLAZED_TERRACOTTA, BROWN_GLAZED_TERRACOTTA, CYAN_GLAZED_TERRACOTTA,
+            GRAY_GLAZED_TERRACOTTA, GREEN_GLAZED_TERRACOTTA, LIGHT_BLUE_GLAZED_TERRACOTTA, LIGHT_GRAY_GLAZED_TERRACOTTA,
+            LIME_GLAZED_TERRACOTTA, MAGENTA_GLAZED_TERRACOTTA, ORANGE_GLAZED_TERRACOTTA, PINK_GLAZED_TERRACOTTA,
+            PURPLE_GLAZED_TERRACOTTA, RED_GLAZED_TERRACOTTA, WHITE_GLAZED_TERRACOTTA, YELLOW_GLAZED_TERRACOTTA
+    );
+
     private static final List<BlockType> RENEWABLE_TALL_FLOWERS = List.of(
             LILAC, PEONY, ROSE_BUSH, SUNFLOWER
     );
@@ -103,7 +232,9 @@ public class VanillaBlockBehaviors {
     );
 
     public static void configure(CloudBlockRegistry registry) {
+        BLOCK_VARIANTS.forEach(registry::registerVariants);
         VanillaNoteBlockInstruments.configure(registry);
+        VanillaPushReactions.configure(registry);
         configureFenceGates(registry);
         configureFences(registry);
         configureBars(registry);
@@ -137,11 +268,6 @@ public class VanillaBlockBehaviors {
         configureTrapdoor(registry, BAMBOO_TRAPDOOR);
         configureUsable(registry, BARREL, ContainerBlockHandlers.BARREL);
         configureUsable(registry, BEACON, ContainerBlockHandlers.BEACON);
-        registry.configure(BEACON).set(BlockComponents.ON_ADDED, block -> {
-            if (block.getLevel().getBlockEntity(block.getPosition()) == null) {
-                CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.BEACON, block);
-            }
-        });
         configureBell(registry);
         configureBed(registry, BED);
 
@@ -166,15 +292,12 @@ public class VanillaBlockBehaviors {
         configureConcretePowder(registry, BLACK_CONCRETE_POWDER, BLACK_CONCRETE);
         configureShulkerBox(registry, BLACK_SHULKER_BOX);
         configureSlab(registry, BLACKSTONE_SLAB, BLACKSTONE_DOUBLE_SLAB);
-        configureFurnace(registry, BLAST_FURNACE, BlockEntityTypes.BLAST_FURNACE, ContainerBlockHandlers.BLAST_FURNACE);
+        configureFurnace(registry, BLAST_FURNACE, ContainerBlockHandlers.BLAST_FURNACE);
         configureConcretePowder(registry, BLUE_CONCRETE_POWDER, BLUE_CONCRETE);
         registry.configure(BLUE_ICE).set(BlockComponents.GET_LOOT, VanillaBlockLoot.silkTouchOnly(BLUE_ICE));
         configureShulkerBox(registry, BLUE_SHULKER_BOX);
         configureUsable(registry, BREWING_STAND, ContainerBlockHandlers.BREWING_STAND);
-        registry.configure(BREWING_STAND)
-                .set(BlockComponents.ON_ADDED, BrewingStandBlockHandlers.ON_ADDED)
-                .set(BlockComponents.ON_REMOVE, BrewingStandBlockHandlers.ON_REMOVE)
-                .set(BlockComponents.GET_LOOT, BrewingStandBlockHandlers.GET_LOOT);
+        registry.configure(BREWING_STAND).set(BlockComponents.GET_LOOT, BrewingStandBlockHandlers.GET_LOOT);
         configureSlab(registry, BRICK_SLAB, BRICK_DOUBLE_SLAB);
         configureConcretePowder(registry, BROWN_CONCRETE_POWDER, BROWN_CONCRETE);
         configureShulkerBox(registry, BROWN_SHULKER_BOX);
@@ -183,7 +306,7 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_BE_REPLACED, (block, replacement, context) -> true)
                 .set(BlockComponents.ON_STATE_CHANGED, BubbleColumnBlockHandlers::schedule)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED,
-                        (block, neighbor) -> BubbleColumnBlockHandlers.schedule(block))
+                        (block, _, _) -> BubbleColumnBlockHandlers.schedule(block))
                 .set(BlockComponents.ON_TICK, (block, random) -> BubbleColumnBlockHandlers.update(block))
                 .set(BlockComponents.ON_ENTITY_INSIDE, BubbleColumnBlockHandlers.ON_ENTITY_INSIDE);
 
@@ -192,6 +315,8 @@ public class VanillaBlockBehaviors {
         configureUsable(registry, CAKE, CakeBlockHandlers.cake(CANDLE_CAKES));
         configureCakeSupport(registry, CAKE);
         CANDLE_CAKES.forEach((candle, cake) -> configureCandleCake(registry, cake, candle));
+        configureSculkSensor(registry, CALIBRATED_SCULK_SENSOR,
+                new SculkSensorHandlers(10, 16, true));
         configureCampfire(registry, CAMPFIRE);
         configureUsable(registry, CARTOGRAPHY_TABLE, ContainerBlockHandlers.CARTOGRAPHY_TABLE);
         registry.configure(CARVED_PUMPKIN).set(BlockComponents.ON_PLACE, new CarvedPumpkinPlaceHandler());
@@ -216,14 +341,14 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_RANDOM_TICK, true)
                 .set(BlockComponents.CAN_SURVIVE, ChorusBlockHandlers.FLOWER_CAN_SURVIVE)
                 .set(BlockComponents.GET_BLOCK_SUPPORT_SHAPE, DefaultBlockHandlers.CHORUS_FLOWER_BLOCK_SUPPORT_SHAPE)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, ChorusBlockHandlers.FLOWER_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.UPDATE_SHAPE, ChorusBlockHandlers.FLOWER_UPDATE_SHAPE)
                 .set(BlockComponents.ON_PROJECTILE_HIT, ChorusBlockHandlers.FLOWER_PROJECTILE_HIT)
                 .set(BlockComponents.ON_RANDOM_TICK, ChorusBlockHandlers.FLOWER_RANDOM_TICK)
                 .set(BlockComponents.ON_TICK, ChorusBlockHandlers.ON_TICK);
 
         registry.configure(CHORUS_PLANT)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ChorusBlockHandlers.PLANT_PLACEMENT)
-                .set(BlockComponents.ON_ADDED, ChorusBlockHandlers.PLANT_ADDED)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(ChorusBlockHandlers.PLANT_ADDED))
                 .set(BlockComponents.CAN_SURVIVE, ChorusBlockHandlers.PLANT_CAN_SURVIVE)
                 .set(BlockComponents.GET_LOOT, ChorusBlockHandlers.PLANT_LOOT)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, ChorusBlockHandlers.PLANT_NEIGHBOUR_CHANGED)
@@ -246,8 +371,15 @@ public class VanillaBlockBehaviors {
         configureTorch(registry, COPPER_TORCH);
         configureTrapdoor(registry, COPPER_TRAPDOOR);
         configureUsable(registry, COMPOSTER, ComposterBlockHandlers.USE);
-        registry.configure(COMPOSTER).set(BlockComponents.ON_TICK, ComposterBlockHandlers.ON_TICK);
+        registry.configure(COMPOSTER)
+                .set(BlockComponents.ON_TICK, ComposterBlockHandlers.ON_TICK)
+                .set(ItemTransfer.CONTAINER, ComposterBlockHandlers.CONTAINER);
         configureUsable(registry, CRAFTER, ContainerBlockHandlers.CRAFTER);
+        registry.configure(CRAFTER)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, CrafterBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.ON_PLACE, CrafterBlockHandlers.ON_PLACE)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, CrafterBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_TICK, CrafterBlockHandlers.CRAFT);
         configureUsable(registry, CRAFTING_TABLE, ContainerBlockHandlers.CRAFTING_TABLE);
         configureWoodenButton(registry, CRIMSON_BUTTON);
         configureDoor(registry, CRIMSON_DOOR);
@@ -282,10 +414,13 @@ public class VanillaBlockBehaviors {
         configureOre(registry, DEEPSLATE_LAPIS_ORE, OreLoot.lapis(DEEPSLATE_LAPIS_ORE.getDefaultState()));
         configureOre(registry, DEEPSLATE_REDSTONE_ORE, OreLoot.redstone(DEEPSLATE_REDSTONE_ORE.getDefaultState()));
         configureSlab(registry, DEEPSLATE_TILE_SLAB, DEEPSLATE_TILE_DOUBLE_SLAB);
-        configurePoweredRail(registry, DETECTOR_RAIL);
+        configureDetectorRail(registry);
         configureOre(registry, DIAMOND_ORE, OreLoot.diamond(DIAMOND_ORE.getDefaultState()));
         configureSlab(registry, DIORITE_SLAB, DIORITE_DOUBLE_SLAB);
         configureUsable(registry, DISPENSER, ContainerBlockHandlers.DISPENSER);
+        registry.configure(DISPENSER)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, DispenserBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_TICK, DispenserBlockHandlers.DISPENSE);
         configureFalling(registry, DRAGON_EGG, SoundTypes.LAND_STONE, SoundTypes.DIG_STONE)
                 .set(BlockComponents.ATTACK, DragonEggBlockHandlers.ATTACK)
                 .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
@@ -293,17 +428,18 @@ public class VanillaBlockBehaviors {
 
         registry.configure(DRIED_GHAST)
                 .set(BlockComponents.CAN_RANDOM_TICK, true)
-                .set(BlockComponents.ON_ADDED, DriedGhastBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(DriedGhastBlockHandlers.ON_ADDED))
                 .set(BlockComponents.ON_LIQUID_CHANGED, DriedGhastBlockHandlers.ON_LIQUID_CHANGED)
                 .set(BlockComponents.ON_RANDOM_TICK, DriedGhastBlockHandlers.ON_RANDOM_TICK)
                 .set(BlockComponents.ON_TICK, DriedGhastBlockHandlers.ON_TICK);
 
         configureUsable(registry, DROPPER, ContainerBlockHandlers.DROPPER);
+        registry.configure(DROPPER)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, DispenserBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_TICK, DispenserBlockHandlers.dispense(item -> VanillaDispenseBehaviors.DROPPER.behaviors()));
         configureOre(registry, EMERALD_ORE, OreLoot.emerald(EMERALD_ORE.getDefaultState()));
         configureUsable(registry, ENCHANTING_TABLE, ContainerBlockHandlers.ENCHANTING_TABLE);
-        registry.configure(ENCHANTING_TABLE)
-                .set(BlockComponents.ON_ADDED, EnchantingTableBlockHandlers.ON_ADDED)
-                .set(BlockComponents.GET_LOOT, EnchantingTableBlockHandlers.GET_LOOT);
+        registry.configure(ENCHANTING_TABLE).set(BlockComponents.GET_LOOT, EnchantingTableBlockHandlers.GET_LOOT);
 
         registry.configure(END_GATEWAY)
                 .set(BlockComponents.GET_COLLISION_SHAPE, EndGatewayBlockHandlers.COLLISION_SHAPE)
@@ -328,7 +464,7 @@ public class VanillaBlockBehaviors {
 
         registry.configure(FIRE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, FireBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.ON_ADDED, FireBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(FireBlockHandlers.ON_ADDED))
                 .set(BlockComponents.CAN_SURVIVE, FireBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, FireBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.ON_ENTITY_INSIDE, DefaultBlockHandlers.FIRE_ENTITY_INSIDE);
@@ -336,12 +472,12 @@ public class VanillaBlockBehaviors {
         configureLiquid(registry, FLOWING_LAVA, LiquidTypes.FLOWING_LAVA)
                 .set(BlockComponents.CAN_RANDOM_TICK, true)
                 .set(BlockComponents.ON_RANDOM_TICK, LiquidBlockHandlers::randomTick)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, neighbor) -> LiquidBlockHandlers.schedule(block))
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, _, _) -> LiquidBlockHandlers.schedule(block))
                 .set(BlockComponents.ON_ENTITY_INSIDE, DefaultBlockHandlers.LAVA_ENTITY_INSIDE);
         configureLiquid(registry, FLOWING_WATER, LiquidTypes.FLOWING_WATER)
                 .set(BlockComponents.ON_STATE_CHANGED, BubbleColumnBlockHandlers::scheduleFormation)
                 .set(BlockComponents.ON_TICK, (block, random) -> BubbleColumnBlockHandlers.update(block))
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, neighbor) -> {
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, _, _) -> {
                     LiquidBlockHandlers.schedule(block);
                     BubbleColumnBlockHandlers.scheduleFormation(block);
                 });
@@ -353,18 +489,17 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_SURVIVE, FlowerPotBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED,
                         VegetationBlockHandlers.checkSurvival(FlowerPotBlockHandlers.CAN_SURVIVE))
-                .set(BlockComponents.ON_ADDED, FlowerPotBlockHandlers.ON_ADDED)
                 .set(BlockComponents.GET_LOOT, FlowerPotBlockHandlers.GET_LOOT)
                 .set(BlockComponents.GET_PICK_BLOCK, FlowerPotBlockHandlers.GET_PICK_BLOCK);
 
         registry.configure(FROSTED_ICE)
                 .set(BlockComponents.AFTER_BREAK, IceBlockHandlers.AFTER_BREAK)
-                .set(BlockComponents.ON_ADDED, FrostedIceBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(FrostedIceBlockHandlers.ON_ADDED))
                 .set(BlockComponents.ON_TICK, FrostedIceBlockHandlers.ON_TICK)
                 .set(BlockComponents.ON_REMOVE, FrostedIceBlockHandlers.ON_REMOVE)
                 .set(BlockComponents.GET_PICK_BLOCK, FrostedIceBlockHandlers.GET_PICK_BLOCK);
 
-        configureFurnace(registry, FURNACE, BlockEntityTypes.FURNACE, ContainerBlockHandlers.FURNACE);
+        configureFurnace(registry, FURNACE, ContainerBlockHandlers.FURNACE);
         registry.configure(GLASS).set(BlockComponents.GET_LOOT, VanillaBlockLoot.silkTouchOnly(GLASS));
         configureItemFrame(registry, GLOW_FRAME);
 
@@ -395,6 +530,12 @@ public class VanillaBlockBehaviors {
                         VegetationBlockHandlers.checkSurvival(GrindstoneBlockHandlers.CAN_SURVIVE))
                 .set(BlockComponents.ON_LIQUID_CHANGED, GrindstoneBlockHandlers.ON_LIQUID_CHANGED);
         configureUsable(registry, HOPPER, ContainerBlockHandlers.HOPPER);
+        registry.configure(HOPPER)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, HopperBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(HopperBlockHandlers.ON_PLACED))
+                .set(BlockComponents.ON_ENTITY_INSIDE, HopperBlockHandlers.ON_ENTITY_INSIDE)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, HopperBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.SUPPORTS_REDSTONE_WIRE, true);
 
         registry.configure(ICE)
                 .set(BlockComponents.GET_LOOT, VanillaBlockLoot.silkTouchOnly(ICE))
@@ -405,7 +546,7 @@ public class VanillaBlockBehaviors {
         registry.configure(ICE_CRYSTAL)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, IceCrystalBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.CAN_SURVIVE, IceCrystalBlockHandlers.CAN_SURVIVE)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, IceCrystalBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                .set(BlockComponents.UPDATE_SHAPE, IceCrystalBlockHandlers.UPDATE_SHAPE);
 
         configureSpeleothem(registry, ICICLE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, IcicleBlockHandlers.RESOLVE_PLACEMENT_STATE)
@@ -435,12 +576,13 @@ public class VanillaBlockBehaviors {
         configureTrapdoor(registry, IRON_TRAPDOOR);
 
         configureUsable(registry, JUKEBOX, JukeboxBlockHandlers.USE);
-        registry.configure(JUKEBOX)
-                .set(BlockComponents.ON_ADDED, JukeboxBlockHandlers.ON_ADDED)
-                .set(BlockComponents.ON_REMOVE, JukeboxBlockHandlers.ON_REMOVE)
-                .set(BlockComponents.GET_COMPARATOR_OUTPUT, JukeboxBlockHandlers.GET_COMPARATOR_OUTPUT)
-                .set(BlockComponents.GET_REDSTONE_SIGNAL, JukeboxBlockHandlers.GET_REDSTONE_SIGNAL)
-                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, JukeboxBlockHandlers.GET_REDSTONE_SIGNAL);
+        configureUsable(registry, CHISELED_BOOKSHELF, ChiseledBookshelfBlockHandlers.USE);
+        configureUsable(registry, DECORATED_POT, DecoratedPotBlockHandlers.USE);
+        registry.configure(DECORATED_POT)
+                .set(BlockComponents.GET_LOOT, DecoratedPotBlockHandlers.GET_LOOT)
+                .set(BlockComponents.GET_PICK_BLOCK, DecoratedPotBlockHandlers.GET_PICK_BLOCK)
+                .set(BlockComponents.ON_PROJECTILE_HIT, DecoratedPotBlockHandlers.ON_PROJECTILE_HIT);
+        registry.configure(JUKEBOX).set(BlockComponents.GET_REDSTONE_SIGNAL, JukeboxBlockHandlers.GET_REDSTONE_SIGNAL);
 
         configureWoodenButton(registry, JUNGLE_BUTTON);
         configureDoor(registry, JUNGLE_DOOR);
@@ -452,7 +594,7 @@ public class VanillaBlockBehaviors {
         configureLiquid(registry, LAVA, LiquidTypes.LAVA)
                 .set(BlockComponents.CAN_RANDOM_TICK, true)
                 .set(BlockComponents.ON_RANDOM_TICK, LiquidBlockHandlers::randomTick)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, neighbor) -> LiquidBlockHandlers.schedule(block))
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, _, _) -> LiquidBlockHandlers.schedule(block))
                 .set(BlockComponents.ON_ENTITY_INSIDE, DefaultBlockHandlers.LAVA_ENTITY_INSIDE);
         registry.configure(LECTERN)
                 .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
@@ -460,6 +602,8 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.ATTACK, LecternBlockHandlers.ATTACK)
                 .set(BlockComponents.GET_REDSTONE_SIGNAL, LecternBlockHandlers.GET_REDSTONE_SIGNAL)
                 .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, LecternBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, LecternBlockHandlers.IS_SIGNAL_SOURCE)
+                .set(BlockComponents.ON_REMOVE, LecternBlockHandlers.ON_REMOVE)
                 .set(BlockComponents.ON_TICK, LecternBlockHandlers.ON_TICK);
 
         registry.configure(LEVER)
@@ -469,8 +613,9 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, LeverBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)
                 .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, LeverBlockHandlers.USE)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, LeverBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                .set(BlockComponents.ON_DESTROY, LeverBlockHandlers.ON_DESTROY);
+                .set(BlockComponents.UPDATE_SHAPE, LeverBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.ON_REMOVE, LeverBlockHandlers.ON_REMOVE)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, LeverBlockHandlers.IS_SIGNAL_SOURCE);
 
         configureConcretePowder(registry, LIGHT_BLUE_CONCRETE_POWDER, LIGHT_BLUE_CONCRETE);
         configureShulkerBox(registry, LIGHT_BLUE_SHULKER_BOX);
@@ -478,12 +623,12 @@ public class VanillaBlockBehaviors {
         configureShulkerBox(registry, LIGHT_GRAY_SHULKER_BOX);
         configureConcretePowder(registry, LIME_CONCRETE_POWDER, LIME_CONCRETE);
         configureShulkerBox(registry, LIME_SHULKER_BOX);
-        configureFurnace(registry, LIT_BLAST_FURNACE, BlockEntityTypes.BLAST_FURNACE, ContainerBlockHandlers.BLAST_FURNACE);
+        configureFurnace(registry, LIT_BLAST_FURNACE, ContainerBlockHandlers.BLAST_FURNACE);
         configureOre(registry, LIT_DEEPSLATE_REDSTONE_ORE, OreLoot.redstone(DEEPSLATE_REDSTONE_ORE.getDefaultState()));
-        configureFurnace(registry, LIT_FURNACE, BlockEntityTypes.FURNACE, ContainerBlockHandlers.FURNACE);
+        configureFurnace(registry, LIT_FURNACE, ContainerBlockHandlers.FURNACE);
         registry.configure(LIT_PUMPKIN).set(BlockComponents.ON_PLACE, new CarvedPumpkinPlaceHandler());
         configureOre(registry, LIT_REDSTONE_ORE, OreLoot.redstone(REDSTONE_ORE.getDefaultState()));
-        configureFurnace(registry, LIT_SMOKER, BlockEntityTypes.SMOKER, ContainerBlockHandlers.SMOKER);
+        configureFurnace(registry, LIT_SMOKER, ContainerBlockHandlers.SMOKER);
         configureUsable(registry, LOOM, ContainerBlockHandlers.LOOM);
         configureConcretePowder(registry, MAGENTA_CONCRETE_POWDER, MAGENTA_CONCRETE);
         configureShulkerBox(registry, MAGENTA_SHULKER_BOX);
@@ -521,12 +666,22 @@ public class VanillaBlockBehaviors {
 
         configureUsable(registry, NOTE_BLOCK, NoteBlockHandlers.USE);
         registry.configure(NOTE_BLOCK)
-                .set(BlockComponents.ON_ADDED, NoteBlockHandlers.UPDATE_POWER)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(NoteBlockHandlers.ON_PLACED))
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, NoteBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                .set(BlockComponents.ON_REDSTONE_UPDATE, NoteBlockHandlers.UPDATE_POWER)
                 .set(BlockComponents.ON_START_MINING, NoteBlockHandlers.ON_START_MINING);
 
         configureWoodenButton(registry, OAK_BUTTON);
+
+        registry.configure(OBSERVER)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ObserverBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.UPDATE_SHAPE, ObserverBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.ON_TICK, ObserverBlockHandlers.ON_TICK)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(ObserverBlockHandlers.ON_PLACED))
+                .set(BlockComponents.ON_REMOVE, ObserverBlockHandlers.ON_REMOVE)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, ObserverBlockHandlers.IS_SIGNAL_SOURCE)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, ObserverBlockHandlers.GET_REDSTONE_SIGNAL)
+                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, ObserverBlockHandlers.GET_REDSTONE_SIGNAL)
+                .set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, ObserverBlockHandlers.CONNECTS_TO_REDSTONE_WIRE);
         configureDoor(registry, OAK_DOOR);
         configureHangingSign(registry, OAK_HANGING_SIGN);
         configureLeaves(registry, OAK_LEAVES, VanillaBlockLoot.leaves(OAK_LEAVES, OAK_SAPLING, true));
@@ -570,7 +725,7 @@ public class VanillaBlockBehaviors {
         configureTrapdoor(registry, POPLAR_TRAPDOOR);
 
         registry.configure(PORTAL)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, PortalBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.UPDATE_SHAPE, PortalBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.CAN_RANDOM_TICK, true)
                 .set(BlockComponents.ON_RANDOM_TICK, PortalBlockHandlers.ON_RANDOM_TICK);
 
@@ -588,11 +743,9 @@ public class VanillaBlockBehaviors {
         configureOre(registry, QUARTZ_ORE, OreLoot.quartz(QUARTZ_ORE.getDefaultState()));
         configureSlab(registry, QUARTZ_SLAB, QUARTZ_DOUBLE_SLAB);
 
-        registry.configure(RAIL)
-                .set(BlockComponents.CAN_SURVIVE, RailBlockHandlers.CAN_SURVIVE)
-                .set(BlockComponents.ON_PLACE, RailPlaceHandler.INSTANCE)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, RailBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                .set(BlockComponents.ON_REMOVE, RailBlockHandlers.ON_REMOVE);
+        configureRail(registry, RAIL)
+                .set(BlockComponents.ON_ADDED, RailBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, RailBlockHandlers.ON_NEIGHBOUR_CHANGED);
 
         configureConcretePowder(registry, RED_CONCRETE_POWDER, RED_CONCRETE);
         configureSlab(registry, RED_NETHER_BRICK_SLAB, RED_NETHER_BRICK_DOUBLE_SLAB);
@@ -606,27 +759,34 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_SURVIVE, RedstoneWireBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, RedstoneWireBlockHandlers.USE)
-                .set(BlockComponents.ON_ADDED, RedstoneWireBlockHandlers.ON_ADDED)
+                .set(BlockComponents.UPDATE_SHAPE, RedstoneWireBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.UPDATE_INDIRECT_NEIGHBOUR_SHAPES, RedstoneWireBlockHandlers.UPDATE_INDIRECT_NEIGHBOUR_SHAPES)
+                .set(BlockComponents.GET_CONTROL_INPUT_SIGNAL, RedstoneWireBlockHandlers.GET_CONTROL_INPUT_SIGNAL)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(RedstoneWireBlockHandlers.ON_PLACED))
                 .set(BlockComponents.ON_REMOVE, RedstoneWireBlockHandlers.ON_REMOVE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, RedstoneWireBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                .set(BlockComponents.ON_REDSTONE_UPDATE, RedstoneWireBlockHandlers.ON_REDSTONE_UPDATE)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, RedstoneWireBlockHandlers.IS_SIGNAL_SOURCE)
                 .set(BlockComponents.GET_REDSTONE_SIGNAL, RedstoneWireBlockHandlers.GET_REDSTONE_SIGNAL)
-                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, RedstoneWireBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL);
+                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, RedstoneWireBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)
+                .set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, RedstoneWireBlockHandlers.CONNECTS_TO_REDSTONE_WIRE);
 
         configureOre(registry, REDSTONE_ORE, OreLoot.redstone(REDSTONE_ORE.getDefaultState()));
-        configureTorch(registry, REDSTONE_TORCH);
+        configureRedstoneTorch(registry, REDSTONE_TORCH);
 
-        registry.configure(REDSTONE_TORCH)
-                .set(BlockComponents.GET_REDSTONE_SIGNAL,
-                        (block, face) -> face != block.getState().ensureTrait(BlockTraits.TORCH_DIRECTION)
-                                ? 15 : 0)
-                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, (block, face) -> face == Direction.UP ? 15 : 0);
+        registry.configure(REDSTONE_BLOCK)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, state -> true)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, (block, direction) -> SignalGetter.MAX_SIGNAL)
+                .set(BlockComponents.GET_CONTROL_INPUT_SIGNAL, (block, direction) -> SignalGetter.MAX_SIGNAL);
 
-        registry.configure(REDSTONE_BLOCK).set(BlockComponents.GET_REDSTONE_SIGNAL, (block, face) -> 15);
+        configureRedstoneLamp(registry, REDSTONE_LAMP);
+        configureRedstoneLamp(registry, LIT_REDSTONE_LAMP);
+        configureRepeater(registry, POWERED_REPEATER);
+        configureRepeater(registry, UNPOWERED_REPEATER);
         configureSlab(registry, RESIN_BRICK_SLAB, RESIN_BRICK_DOUBLE_SLAB);
         configureUsable(registry, RESPAWN_ANCHOR, RespawnAnchorBlockHandlers.RESPAWN_ANCHOR);
         configureFalling(registry, SAND, SoundTypes.LAND_SAND, SoundTypes.DIG_SAND);
         configureSlab(registry, SANDSTONE_SLAB, SANDSTONE_DOUBLE_SLAB);
+        configureSculkSensor(registry, SCULK_SENSOR, new SculkSensorHandlers(30, 8, false));
 
         registry.configure(SEA_LANTERN)
                 .set(BlockComponents.GET_LOOT,
@@ -642,7 +802,7 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.GET_LOOT, SeaPickleBlockHandlers.GET_LOOT);
 
         configureUsable(registry, SMITHING_TABLE, ContainerBlockHandlers.SMITHING_TABLE);
-        configureFurnace(registry, SMOKER, BlockEntityTypes.SMOKER, ContainerBlockHandlers.SMOKER);
+        configureFurnace(registry, SMOKER, ContainerBlockHandlers.SMOKER);
         configureSlab(registry, SMOOTH_QUARTZ_SLAB, SMOOTH_QUARTZ_DOUBLE_SLAB);
         configureSlab(registry, SMOOTH_RED_SANDSTONE_SLAB, SMOOTH_RED_SANDSTONE_DOUBLE_SLAB);
         configureSlab(registry, SMOOTH_SANDSTONE_SLAB, SMOOTH_SANDSTONE_DOUBLE_SLAB);
@@ -662,7 +822,7 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.GET_FALLING_BREAK_DROP, SnowLayerBlockHandlers.FALLING_BREAK_DROP)
                 .set(BlockComponents.GET_LOOT, SnowLayerBlockHandlers.GET_LOOT)
                 .set(BlockComponents.IS_FREE_TO_FALL, SnowLayerBlockHandlers.IS_FREE_TO_FALL)
-                .update(BlockComponents.ON_NEIGHBOUR_CHANGED, SnowLayerBlockHandlers::withSnowCoverUpdates)
+                .set(BlockComponents.UPDATE_SHAPE, SnowLayerBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.RESOLVE_FALLING_PLACEMENT, SnowLayerBlockHandlers.RESOLVE_FALLING_PLACEMENT)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, SnowLayerBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.ON_RANDOM_TICK, SnowLayerBlockHandlers.ON_RANDOM_TICK);
@@ -680,7 +840,9 @@ public class VanillaBlockBehaviors {
 
         registry.configure(SPONGE)
                 .set(BlockComponents.ON_STATE_CHANGED, SpongeBlockHandlers::absorb)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, neighbor) -> SpongeBlockHandlers.absorb(block));
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, _, _) -> SpongeBlockHandlers.absorb(block));
+
+        registry.configure(SLIME).set(BlockComponents.ON_FALL_ON, SlimeBlockHandlers.ON_FALL_ON);
 
         registry.configure(SMALL_DRIPLEAF_BLOCK)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, SmallDripleafBlockHandlers.RESOLVE_PLACEMENT_STATE)
@@ -732,33 +894,41 @@ public class VanillaBlockBehaviors {
                         .set(BlockComponents.USE, TntBlockHandlers.USE)
                         .set(BlockComponents.GET_EXPLOSION_LOOT, DefaultBlockHandlers.NO_LOOT)
                         .set(BlockComponents.ON_EXPLOSION_HIT, TntBlockHandlers.ON_EXPLOSION_HIT)
-                        .set(BlockComponents.ON_PROJECTILE_HIT, TntBlockHandlers.ON_PROJECTILE_HIT));
+                        .set(BlockComponents.ON_PROJECTILE_HIT, TntBlockHandlers.ON_PROJECTILE_HIT)
+                        .set(BlockComponents.ON_DESTROY, TntBlockHandlers.ON_DESTROY)
+                        .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(TntBlockHandlers.ON_PLACED))
+                        .set(BlockComponents.ON_NEIGHBOUR_CHANGED, TntBlockHandlers.ON_NEIGHBOUR_CHANGED));
         configureTorch(registry, TORCH);
 
         registry.configure(TRIP_WIRE)
-                .set(BlockComponents.ON_PLACE, new TripwireBlockPlaceHandler())
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, TripwireBlockHandlers.resolvePlacementState(TRIPWIRE))
+                .set(BlockComponents.UPDATE_SHAPE, TripwireBlockHandlers.updateShape(TRIPWIRE))
                 .set(BlockComponents.GET_LOOT, TripwireBlockHandlers.GET_LOOT)
                 .set(BlockComponents.GET_PICK_BLOCK, TripwireBlockHandlers.GET_PICK_BLOCK)
-                .set(BlockComponents.ON_ENTITY_INSIDE, TripwireBlockHandlers.ON_ENTITY_INSIDE)
+                .set(BlockComponents.ON_ENTITY_INSIDE, TripwireBlockHandlers.entityInside(TRIPWIRE))
                 .set(BlockComponents.GET_ENTITY_INSIDE_COLLISION_SHAPE, (state, context) -> state.getOutlineShape())
-                .set(BlockComponents.ON_TICK, TripwireBlockHandlers.ON_TICK)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, TripwireBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_TICK, TripwireBlockHandlers.tick(TRIPWIRE))
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(TripwireBlockHandlers.placed(TRIPWIRE)))
+                .set(BlockComponents.ON_REMOVE, TripwireBlockHandlers.remove(TRIPWIRE))
                 .set(BlockComponents.ON_DESTROY, TripwireBlockHandlers.ON_DESTROY);
 
         registry.configure(TRIPWIRE_HOOK)
                 .set(BlockComponents.CAN_SURVIVE, TripwireHookBlockHandlers.CAN_SURVIVE)
+                .set(BlockComponents.UPDATE_SHAPE, TripwireHookBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, TripwireHookBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.ON_PLACE, TripwireHookBlockHandlers.ON_PLACE)
-                .set(BlockComponents.ON_TICK, TripwireHookBlockHandlers.ON_TICK)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, TripwireHookBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                .set(BlockComponents.ON_DESTROY, TripwireHookBlockHandlers.ON_DESTROY);
+                .set(BlockComponents.ON_PLACE, TripwireHookBlockHandlers.place(TRIPWIRE))
+                .set(BlockComponents.ON_TICK, TripwireHookBlockHandlers.tick(TRIPWIRE))
+                .set(BlockComponents.ON_REMOVE, TripwireHookBlockHandlers.remove(TRIPWIRE))
+                .set(BlockComponents.IS_SIGNAL_SOURCE, TripwireHookBlockHandlers.IS_SIGNAL_SOURCE)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, TripwireHookBlockHandlers.GET_REDSTONE_SIGNAL)
+                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, TripwireHookBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL);
 
         configureSlab(registry, TUFF_BRICK_SLAB, TUFF_BRICK_DOUBLE_SLAB);
         configureSlab(registry, TUFF_SLAB, TUFF_DOUBLE_SLAB);
 
         registry.configure(TURTLE_EGG)
                 .set(BlockComponents.CAN_RANDOM_TICK, true)
-                .set(BlockComponents.ON_ADDED, TurtleEggBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(TurtleEggBlockHandlers.ON_ADDED))
                 .set(BlockComponents.CAN_BE_REPLACED, TurtleEggBlockHandlers.CAN_BE_REPLACED)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, TurtleEggBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.ON_PLACE, TurtleEggBlockHandlers.ON_PLACE)
@@ -770,7 +940,7 @@ public class VanillaBlockBehaviors {
 
         configureTorch(registry, UNDERWATER_TORCH);
         configureShulkerBox(registry, UNDYED_SHULKER_BOX);
-        configureTorch(registry, UNLIT_REDSTONE_TORCH);
+        configureRedstoneTorch(registry, UNLIT_REDSTONE_TORCH);
         configureWoodenButton(registry, WARPED_BUTTON);
         configureDoor(registry, WARPED_DOOR);
         configureHangingSign(registry, WARPED_HANGING_SIGN);
@@ -779,7 +949,7 @@ public class VanillaBlockBehaviors {
         configureLiquid(registry, WATER, LiquidTypes.WATER)
                 .set(BlockComponents.ON_STATE_CHANGED, BubbleColumnBlockHandlers::scheduleFormation)
                 .set(BlockComponents.ON_TICK, (block, random) -> BubbleColumnBlockHandlers.update(block))
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, neighbor) -> {
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, _, _) -> {
                     LiquidBlockHandlers.schedule(block);
                     BubbleColumnBlockHandlers.scheduleFormation(block);
                 });
@@ -821,6 +991,26 @@ public class VanillaBlockBehaviors {
         configureLeaves(registry, YELLOW_POPLAR_LEAVES, VanillaBlockLoot.leaves(YELLOW_POPLAR_LEAVES, POPLAR_SAPLING, false));
         configureShulkerBox(registry, YELLOW_SHULKER_BOX);
 
+        for (Map.Entry<BlockType, BlockType> sign : SIGNS.entrySet()) {
+            PlacementStateHandler placement = StandingWallBlockHandlers.placement(sign.getKey(), sign.getValue());
+            for (BlockType type : List.of(sign.getKey(), sign.getValue())) {
+                registry.configure(type)
+                        .set(BlockComponents.RESOLVE_PLACEMENT_STATE, placement)
+                        .set(BlockComponents.CAN_SURVIVE, StandingWallBlockHandlers.CAN_SURVIVE)
+                        .set(BlockComponents.UPDATE_SHAPE, StandingWallBlockHandlers.UPDATE_SHAPE)
+                        .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
+                        .set(BlockComponents.USE, SignBlockHandlers.USE);
+            }
+        }
+
+        for (BlockType type : List.of(MELON_STEM, PUMPKIN_STEM)) {
+            registry.configure(type).set(BlockComponents.RESOLVE_PLACEMENT_STATE, StemBlockHandlers.RESOLVE_PLACEMENT_STATE);
+        }
+
+        for (BlockType type : GLAZED_TERRACOTTA) {
+            registry.configure(type).set(BlockComponents.RESOLVE_PLACEMENT_STATE, GlazedTerracottaBlockHandlers.RESOLVE_PLACEMENT_STATE);
+        }
+
         for (BlockType type : BlockTypes.values()) {
             if (type.getTraits().contains(BlockTraits.CANDLES)) {
                 registry.configure(type)
@@ -839,7 +1029,14 @@ public class VanillaBlockBehaviors {
             registry.configure(type).set(BlockComponents.GET_LOOT, DefaultBlockHandlers.NO_LOOT);
         }
 
-        configureRedstoneConnections(registry);
+        configureSignalSources(registry);
+        configureAnalogOutputs(registry);
+        configureCopperBulbs(registry);
+        configurePressurePlates(registry);
+        configureLightningRods(registry);
+        configureTarget(registry);
+        configurePistons(registry);
+        configureRedstoneConductors(registry);
         configureLightOcclusion(registry);
     }
 
@@ -936,9 +1133,8 @@ public class VanillaBlockBehaviors {
             registry.configure(type)
                     .set(BlockComponents.IS_SOLID_SUPPORT, state -> true)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, BannerBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                    .set(BlockComponents.CAN_SURVIVE, BannerBlockHandlers.CAN_SURVIVE)
-                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, BannerBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                    .set(BlockComponents.ON_ADDED, BannerBlockHandlers.ON_ADDED)
+                    .set(BlockComponents.CAN_SURVIVE, StandingWallBlockHandlers.CAN_SURVIVE)
+                    .set(BlockComponents.UPDATE_SHAPE, StandingWallBlockHandlers.UPDATE_SHAPE)
                     .set(BlockComponents.GET_LOOT, BannerBlockHandlers.GET_LOOT)
                     .set(BlockComponents.GET_PICK_BLOCK, BannerBlockHandlers.GET_PICK_BLOCK);
         }
@@ -948,13 +1144,13 @@ public class VanillaBlockBehaviors {
         for (BlockType type : VanillaBlockTags.values(BlockTags.BARS)) {
             registry.configure(type)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, BarBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, BarBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                    .set(BlockComponents.UPDATE_SHAPE, BarBlockHandlers.UPDATE_SHAPE);
         }
 
         for (BlockType type : VanillaBlockTags.values(BlockTags.GLASS_PANES)) {
             registry.configure(type)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, BarBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, BarBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                    .set(BlockComponents.UPDATE_SHAPE, BarBlockHandlers.UPDATE_SHAPE);
         }
     }
 
@@ -973,9 +1169,8 @@ public class VanillaBlockBehaviors {
         registry.configure(BELL)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, BellBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.CAN_SURVIVE, BellBlockHandlers.CAN_SURVIVE)
-                .set(BlockComponents.ON_ADDED, BellBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(BellBlockHandlers.UPDATE_POWER))
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, BellBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                .set(BlockComponents.ON_REDSTONE_UPDATE, BellBlockHandlers.UPDATE_POWER)
                 .set(BlockComponents.ON_PROJECTILE_HIT, BellBlockHandlers.ON_PROJECTILE_HIT);
     }
 
@@ -992,15 +1187,13 @@ public class VanillaBlockBehaviors {
         registry.configure(type)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, CampfireBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.GET_IGNITED_STATE, BlockIgnitionHandlers.litState(BlockTraits.IS_EXTINGUISHED, false))
-                .set(BlockComponents.ON_ADDED, CampfireBlockHandlers.ON_ADDED)
                 .set(BlockComponents.ON_STATE_CHANGED, CampfireBlockHandlers.ON_STATE_CHANGED)
                 .set(BlockComponents.ON_LIQUID_CHANGED, CampfireBlockHandlers.ON_LIQUID_CHANGED)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, CampfireBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.GET_ENTITY_INSIDE_COLLISION_SHAPE, CampfireBlockHandlers.INSIDE_SHAPE)
                 .set(BlockComponents.ON_ENTITY_INSIDE, CampfireBlockHandlers.ON_ENTITY_INSIDE)
                 .set(BlockComponents.ON_PROJECTILE_HIT, CampfireBlockHandlers.ON_PROJECTILE_HIT)
-                .set(BlockComponents.GET_LOOT, CampfireBlockHandlers.GET_LOOT)
-                .set(BlockComponents.ON_REMOVE, CampfireBlockHandlers.ON_REMOVE);
+                .set(BlockComponents.GET_LOOT, CampfireBlockHandlers.GET_LOOT);
     }
 
     private void configureCandleCake(CloudBlockRegistry registry, BlockType type, ItemType candle) {
@@ -1024,7 +1217,7 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_BE_PLACED, block -> true)
                 .set(BlockComponents.CAN_SURVIVE, ScaffoldingBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.GET_COLLISION_SHAPE, ScaffoldingBlockHandlers.GET_COLLISION_SHAPE)
-                .set(BlockComponents.ON_ADDED, ScaffoldingBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(ScaffoldingBlockHandlers.ON_ADDED))
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, ScaffoldingBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.ON_TICK, ScaffoldingBlockHandlers.ON_TICK);
 
@@ -1055,24 +1248,21 @@ public class VanillaBlockBehaviors {
         VanillaChestBlocks.definitions().forEach((type, definition) -> {
             if (definition.family() == VanillaChestBlocks.Family.ENDER) {
                 configureUsable(registry, type, ContainerBlockHandlers.ENDER_CHEST);
-                registry.configure(type)
-                        .set(BlockComponents.ON_ADDED, ChestBlockHandlers.ENDER_CHEST_ADDED)
-                        .set(BlockComponents.GET_LOOT, ChestBlockHandlers.ENDER_CHEST_LOOT);
+                registry.configure(type).set(BlockComponents.GET_LOOT, ChestBlockHandlers.ENDER_CHEST_LOOT);
                 return;
             }
 
             configureUsable(registry, type, ContainerBlockHandlers.CHEST);
             registry.configure(type)
-                    .set(BlockComponents.ON_ADDED, ChestBlockHandlers.CHEST_ADDED)
+                    .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(ChestBlockHandlers.CHEST_ADDED))
                     .set(BlockComponents.ON_REMOVE, ChestBlockHandlers.CHEST_REMOVED)
-                    .set(BlockComponents.ON_PLACE, ChestBlockHandlers.PLACE_CHEST)
-                    .set(BlockComponents.GET_COMPARATOR_OUTPUT, ChestBlockHandlers.GET_COMPARATOR_OUTPUT);
+                    .set(BlockComponents.ON_PLACE, ChestBlockHandlers.PLACE_CHEST);
 
             if (definition.family().emitsSignal()) {
                 registry.configure(type)
                         .set(BlockComponents.GET_REDSTONE_SIGNAL, ChestBlockHandlers.GET_TRAPPED_SIGNAL)
                         .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, ChestBlockHandlers.GET_DIRECT_TRAPPED_SIGNAL)
-                        .set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, RedstoneConnectionHandlers.ALL_SIDES);
+                        .set(BlockComponents.IS_SIGNAL_SOURCE, state -> true);
             }
 
             if (VanillaCopperBlocks.next(type) != null) {
@@ -1103,9 +1293,9 @@ public class VanillaBlockBehaviors {
 
     private void configureDaylightDetectors(CloudBlockRegistry registry) {
         for (BlockType type : List.of(DAYLIGHT_DETECTOR, DAYLIGHT_DETECTOR_INVERTED)) {
-            configureUsable(registry, type, DaylightDetectorBlockHandlers.USE);
+            configureUsable(registry, type, DaylightDetectorBlockHandlers.use(SUN_ANGLE));
             registry.configure(type)
-                    .set(BlockComponents.ON_ADDED, DaylightDetectorBlockHandlers.ON_ADDED)
+                    .set(BlockComponents.ON_TICK, DaylightDetectorBlockHandlers.updateSignalStrength(SUN_ANGLE))
                     .set(BlockComponents.GET_LOOT, DaylightDetectorBlockHandlers.GET_LOOT)
                     .set(BlockComponents.GET_REDSTONE_SIGNAL, DaylightDetectorBlockHandlers.GET_REDSTONE_SIGNAL);
         }
@@ -1115,9 +1305,10 @@ public class VanillaBlockBehaviors {
         registry.configure(type)
                 .set(BlockComponents.CAN_SURVIVE, DoorBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_PLACE, new DoorPlaceHandler())
-                .set(BlockComponents.CAN_BE_USED, DoorBlockHandlers.CAN_BE_USED)
+                .set(BlockComponents.CAN_BE_USED, openableByHand(type))
                 .set(BlockComponents.GET_LOOT, DoorBlockHandlers.GET_LOOT)
                 .set(BlockComponents.USE, DoorBlockHandlers.USE)
+                .set(BlockComponents.UPDATE_SHAPE, DoorBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, DoorBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.ON_DESTROY, DoorBlockHandlers.ON_DESTROY);
     }
@@ -1168,8 +1359,8 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.IS_FREE_TO_FALL, FallingBlockHandlers.IS_FREE_TO_FALL)
                 .set(BlockComponents.START_FALLING,
                         FallingBlockHandlers.startFalling(landingSound, breakSound, damagePerBlock, MAXIMUM_FALL_DAMAGE))
-                .set(BlockComponents.ON_ADDED, FallingBlockHandlers.scheduleFall(FALL_PLACEMENT_DELAY))
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, neighbor) -> scheduleNeighbourFall.execute(block))
+                .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(FallingBlockHandlers.scheduleFall(FALL_PLACEMENT_DELAY)))
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, _, _) -> scheduleNeighbourFall.execute(block))
                 .set(BlockComponents.ON_TICK, FallingBlockHandlers.ON_TICK);
     }
 
@@ -1180,6 +1371,7 @@ public class VanillaBlockBehaviors {
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, FenceGateBlockHandlers.RESOLVE_PLACEMENT_STATE)
                     .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                     .set(BlockComponents.USE, FenceGateBlockHandlers.USE)
+                    .set(BlockComponents.UPDATE_SHAPE, FenceGateBlockHandlers.UPDATE_SHAPE)
                     .set(BlockComponents.ON_NEIGHBOUR_CHANGED, FenceGateBlockHandlers.ON_NEIGHBOUR_CHANGED);
         }
     }
@@ -1188,7 +1380,7 @@ public class VanillaBlockBehaviors {
         for (BlockType type : VanillaBlockTags.values(BlockTags.FENCE)) {
             registry.configure(type)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, FenceBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, FenceBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                    .set(BlockComponents.UPDATE_SHAPE, FenceBlockHandlers.UPDATE_SHAPE);
         }
     }
 
@@ -1201,17 +1393,9 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.GET_LOOT, VanillaBlockLoot.flowerBed(type));
     }
 
-    private <T extends BlockEntity> void configureFurnace(
-            CloudBlockRegistry registry, BlockType type, BlockEntityType<T> entityType, UseBlockHandler use) {
+    private void configureFurnace(CloudBlockRegistry registry, BlockType type, UseBlockHandler use) {
         configureUsable(registry, type, use);
-        registry.configure(type)
-                .set(BlockComponents.GET_LOOT, FurnaceBlockHandlers.GET_LOOT)
-                .set(BlockComponents.ON_REMOVE, FurnaceBlockHandlers.ON_REMOVE)
-                .set(BlockComponents.ON_ADDED, block -> {
-                    if (block.getLevel().getBlockEntity(block.getPosition()) == null) {
-                        CloudBlockEntityRegistry.get().newEntity(entityType, block);
-                    }
-                });
+        registry.configure(type).set(BlockComponents.GET_LOOT, FurnaceBlockHandlers.GET_LOOT);
     }
 
     private ComponentBuilder configureGrowingVine(CloudBlockRegistry registry, BlockType type, GrowingVines vine) {
@@ -1227,20 +1411,67 @@ public class VanillaBlockBehaviors {
 
     private void configureHangingSign(CloudBlockRegistry registry, BlockType type) {
         registry.configure(type)
-                .set(BlockComponents.GET_BLOCK_SUPPORT_SHAPE, DefaultBlockHandlers.OUTLINE_BLOCK_SUPPORT_SHAPE);
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, HangingSignBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.CAN_SURVIVE, HangingSignBlockHandlers.CAN_SURVIVE)
+                .set(BlockComponents.UPDATE_SHAPE, HangingSignBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.GET_BLOCK_SUPPORT_SHAPE, DefaultBlockHandlers.OUTLINE_BLOCK_SUPPORT_SHAPE)
+                .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
+                .set(BlockComponents.USE, SignBlockHandlers.USE);
     }
 
     private void configureComparator(CloudBlockRegistry registry, BlockType type) {
         configureUsable(registry, type, ComparatorBlockHandlers.USE);
         registry.configure(type)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ComparatorBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.ON_ADDED, ComparatorBlockHandlers.SCHEDULE_UPDATE)
+                .set(BlockComponents.ON_PLACE, ComparatorBlockHandlers.ON_PLACE)
+                .set(BlockComponents.READS_ANALOG_OUTPUT_SIGNAL, true)
+                .set(BlockComponents.IS_DIODE, true)
+                .set(BlockComponents.CAN_SURVIVE, ComparatorBlockHandlers.CAN_SURVIVE)
+                .set(BlockComponents.UPDATE_SHAPE, ComparatorBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.ON_ADDED, ComparatorBlockHandlers.ON_ADDED)
                 .set(BlockComponents.ON_REMOVE, ComparatorBlockHandlers.ON_REMOVE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, ComparatorBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                .set(BlockComponents.ON_REDSTONE_UPDATE, ComparatorBlockHandlers.SCHEDULE_UPDATE)
                 .set(BlockComponents.ON_TICK, ComparatorBlockHandlers.ON_TICK)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, ComparatorBlockHandlers.IS_SIGNAL_SOURCE)
                 .set(BlockComponents.GET_REDSTONE_SIGNAL, ComparatorBlockHandlers.GET_REDSTONE_SIGNAL)
                 .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, ComparatorBlockHandlers.GET_REDSTONE_SIGNAL);
+    }
+
+    private void configureRepeater(CloudBlockRegistry registry, BlockType type) {
+        configureUsable(registry, type, RepeaterBlockHandlers.USE);
+        registry.configure(type)
+                .set(BlockComponents.IS_DIODE, true)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, RepeaterBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.ON_PLACE, RepeaterBlockHandlers.ON_PLACE)
+                .set(BlockComponents.CAN_SURVIVE, RepeaterBlockHandlers.CAN_SURVIVE)
+                .set(BlockComponents.UPDATE_SHAPE, RepeaterBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.ON_ADDED, RepeaterBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_REMOVE, RepeaterBlockHandlers.ON_REMOVE)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, RepeaterBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_TICK, RepeaterBlockHandlers.ON_TICK)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, RepeaterBlockHandlers.IS_SIGNAL_SOURCE)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, RepeaterBlockHandlers.GET_REDSTONE_SIGNAL)
+                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, RepeaterBlockHandlers.GET_REDSTONE_SIGNAL)
+                .set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, RepeaterBlockHandlers.CONNECTS_TO_REDSTONE_WIRE);
+    }
+
+    private void configureRedstoneLamp(CloudBlockRegistry registry, BlockType type) {
+        registry.configure(type)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, RedstoneLampBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, RedstoneLampBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_TICK, RedstoneLampBlockHandlers.ON_TICK);
+    }
+
+    private void configureRedstoneTorch(CloudBlockRegistry registry, BlockType type) {
+        configureTorch(registry, type);
+        registry.configure(type)
+                .set(BlockComponents.ON_TICK, RedstoneTorchBlockHandlers.ON_TICK)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, RedstoneTorchBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_ADDED, RedstoneTorchBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_REMOVE, RedstoneTorchBlockHandlers.ON_REMOVE)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, RedstoneTorchBlockHandlers.IS_SIGNAL_SOURCE)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, RedstoneTorchBlockHandlers.GET_REDSTONE_SIGNAL)
+                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, RedstoneTorchBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL);
     }
 
     private void configureItemFrame(CloudBlockRegistry registry, BlockType type) {
@@ -1257,7 +1488,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.EXPLOSION_LOOT_DECAYS, block -> false)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, ItemFrameBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.GET_LOOT, ItemFrameBlockHandlers.GET_LOOT)
-                .set(BlockComponents.ON_REMOVE, ItemFrameBlockHandlers.ON_REMOVE)
                 .set(BlockComponents.ON_DESTROY, ItemFrameBlockHandlers.ON_DESTROY);
     }
 
@@ -1266,7 +1496,7 @@ public class VanillaBlockBehaviors {
             registry.configure(type)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, LanternBlockHandlers.RESOLVE_PLACEMENT_STATE)
                     .set(BlockComponents.CAN_SURVIVE, LanternBlockHandlers.CAN_SURVIVE)
-                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, LanternBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                    .set(BlockComponents.UPDATE_SHAPE, LanternBlockHandlers.UPDATE_SHAPE);
 
             if (VanillaCopperBlocks.next(type) != null) {
                 registry.configure(type)
@@ -1328,31 +1558,181 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.GET_EXPERIENCE, (block, context) -> loot.experience(context));
     }
 
-    private void configurePoweredRail(CloudBlockRegistry registry, BlockType type) {
-        registry.configure(type)
+    private ComponentBuilder configureRail(CloudBlockRegistry registry, BlockType type) {
+        return registry.configure(type)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, RailBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.CAN_SURVIVE, RailBlockHandlers.CAN_SURVIVE)
-                .set(BlockComponents.ON_PLACE, RailPlaceHandler.INSTANCE)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, PoweredRailBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.ON_REMOVE, RailBlockHandlers.ON_REMOVE);
     }
 
-    private static void configureRedstoneConnections(CloudBlockRegistry registry) {
+    private void configurePoweredRail(CloudBlockRegistry registry, BlockType type) {
+        configureRail(registry, type)
+                .set(BlockComponents.ON_ADDED, RailBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, PoweredRailBlockHandlers.ON_NEIGHBOUR_CHANGED);
+    }
+
+    private void configureDetectorRail(CloudBlockRegistry registry) {
+        configureRail(registry, DETECTOR_RAIL)
+                .set(BlockComponents.ON_ADDED, DetectorRailBlockHandlers.ON_ADDED)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, DetectorRailBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_ENTITY_INSIDE, DetectorRailBlockHandlers.ON_ENTITY_INSIDE)
+                .set(BlockComponents.ON_TICK, DetectorRailBlockHandlers.ON_TICK)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, DetectorRailBlockHandlers.IS_SIGNAL_SOURCE)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, DetectorRailBlockHandlers.GET_REDSTONE_SIGNAL)
+                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, DetectorRailBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)
+                .set(BlockComponents.HAS_ANALOG_OUTPUT_SIGNAL, AnalogOutputHandlers.HAS_OUTPUT)
+                .set(BlockComponents.GET_ANALOG_OUTPUT_SIGNAL, DetectorRailBlockHandlers.GET_ANALOG_OUTPUT_SIGNAL);
+    }
+
+    private static void configureCopperBulbs(CloudBlockRegistry registry) {
+        for (BlockType type : COPPER_BULBS) {
+            registry.configure(type)
+                    .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(CopperBulbBlockHandlers.ON_PLACED))
+                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, CopperBulbBlockHandlers.ON_NEIGHBOUR_CHANGED);
+        }
+    }
+
+    private static void configurePressurePlates(CloudBlockRegistry registry) {
+        PRESSURE_PLATES.forEach((type, plate) -> registry.configure(type)
+                .set(BlockComponents.CAN_SURVIVE, PressurePlateBlockHandlers.CAN_SURVIVE)
+                .set(BlockComponents.UPDATE_SHAPE, PressurePlateBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.ON_ENTITY_INSIDE, PressurePlateBlockHandlers.entityInside(plate))
+                .set(BlockComponents.ON_TICK, PressurePlateBlockHandlers.tick(plate))
+                .set(BlockComponents.ON_REMOVE, PressurePlateBlockHandlers.ON_REMOVE)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, PressurePlateBlockHandlers.IS_SIGNAL_SOURCE)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, PressurePlateBlockHandlers.GET_REDSTONE_SIGNAL)
+                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, PressurePlateBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL));
+    }
+
+    private static void configureLightningRods(CloudBlockRegistry registry) {
+        for (BlockType type : VanillaBlockTags.values(BlockTags.LIGHTNING_RODS)) {
+            registry.configure(type)
+                    .set(BlockComponents.RESOLVE_PLACEMENT_STATE, LightningRodBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                    .set(BlockComponents.ON_LIGHTNING_HIT, LightningRodBlockHandlers.ON_LIGHTNING_HIT)
+                    .set(BlockComponents.ON_TICK, LightningRodBlockHandlers.ON_TICK)
+                    .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(LightningRodBlockHandlers.ON_PLACED))
+                    .set(BlockComponents.ON_REMOVE, LightningRodBlockHandlers.ON_REMOVE)
+                    .set(BlockComponents.IS_SIGNAL_SOURCE, LightningRodBlockHandlers.IS_SIGNAL_SOURCE)
+                    .set(BlockComponents.GET_REDSTONE_SIGNAL, LightningRodBlockHandlers.GET_REDSTONE_SIGNAL)
+                    .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, LightningRodBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL);
+        }
+    }
+
+    private static void configureTarget(CloudBlockRegistry registry) {
+        registry.configure(TARGET)
+                .set(BlockComponents.ON_PROJECTILE_HIT, TargetBlockHandlers.ON_PROJECTILE_HIT)
+                .set(BlockComponents.ON_TICK, TargetBlockHandlers.ON_TICK)
+                .set(BlockComponents.ON_REMOVE, TargetBlockHandlers.ON_REMOVE)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, TargetBlockHandlers.IS_SIGNAL_SOURCE)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, TargetBlockHandlers.GET_REDSTONE_SIGNAL);
+    }
+
+    private static void configurePistons(CloudBlockRegistry registry) {
+        for (Pistons.PistonType piston : PISTONS.types()) {
+            registry.configure(piston.base())
+                    .set(BlockComponents.RESOLVE_PLACEMENT_STATE, PistonBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                    .set(BlockComponents.GET_OUTLINE_SHAPE, PistonBlockHandlers.GET_OUTLINE_SHAPE)
+                    .set(BlockComponents.GET_COLLISION_SHAPE, PistonBlockHandlers.GET_COLLISION_SHAPE)
+                    .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(PistonBlockHandlers.placed(PISTONS, piston)))
+                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, PistonBlockHandlers.neighborChanged(PISTONS))
+                    .set(BlockComponents.ON_BLOCK_EVENT, PistonBlockHandlers.blockEvent(PISTONS, piston));
+            registry.configure(piston.head())
+                    .set(BlockComponents.GET_OUTLINE_SHAPE, PistonHeadBlockHandlers.GET_OUTLINE_SHAPE)
+                    .set(BlockComponents.GET_COLLISION_SHAPE, PistonHeadBlockHandlers.GET_COLLISION_SHAPE)
+                    .set(BlockComponents.GET_PICK_BLOCK, PistonHeadBlockHandlers.pickBlock(piston))
+                    .set(BlockComponents.CAN_SURVIVE, PistonHeadBlockHandlers.canSurvive(PISTONS))
+                    .set(BlockComponents.UPDATE_SHAPE, PistonHeadBlockHandlers.updateShape(PISTONS))
+                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, PistonHeadBlockHandlers.neighborChanged(PISTONS))
+                    .set(BlockComponents.ON_DESTROY, PistonHeadBlockHandlers.destroy(PISTONS))
+                    .set(BlockComponents.ON_REMOVE, PistonHeadBlockHandlers.remove(PISTONS));
+        }
+        registry.configure(PISTONS.movingBlock())
+                .set(BlockComponents.GET_COLLISION_SHAPE, MovingBlockHandlers.GET_COLLISION_SHAPE)
+                .set(BlockComponents.GET_LOOT, MovingBlockHandlers.GET_LOOT)
+                .set(BlockComponents.EXPLOSION_LOOT_DECAYS, MovingBlockHandlers.EXPLOSION_LOOT_DECAYS);
+    }
+
+    private static void configureRedstoneConductors(CloudBlockRegistry registry) {
         for (BlockType type : BlockTypes.values()) {
-            if (type.is(BlockTags.BUTTON) || type.is(BlockTags.PRESSURE_PLATE) || type.is(BlockTags.LIGHTNING_RODS)) {
-                registry.configure(type).set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, RedstoneConnectionHandlers.ALL_SIDES);
+            if (type.is(BlockTags.LEAVES)) {
+                registry.configure(type).set(BlockComponents.CONDUCTS_REDSTONE, state -> false);
             }
         }
 
-        for (BlockType type : List.of(LEVER, REDSTONE_TORCH, UNLIT_REDSTONE_TORCH, REDSTONE_BLOCK,
-                POWERED_COMPARATOR, UNPOWERED_COMPARATOR, DAYLIGHT_DETECTOR, DAYLIGHT_DETECTOR_INVERTED,
-                DETECTOR_RAIL, TRIPWIRE_HOOK, LECTERN, TARGET, JUKEBOX, SCULK_SENSOR, CALIBRATED_SCULK_SENSOR)) {
-            registry.configure(type).set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, RedstoneConnectionHandlers.ALL_SIDES);
+        for (BlockType type : NON_CONDUCTORS) {
+            registry.configure(type).set(BlockComponents.CONDUCTS_REDSTONE, state -> false);
         }
-        for (BlockType type : List.of(POWERED_REPEATER, UNPOWERED_REPEATER)) {
-            registry.configure(type).set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, RedstoneConnectionHandlers.REPEATER);
+
+        for (BlockType type : FORCED_CONDUCTORS) {
+            registry.configure(type).set(BlockComponents.CONDUCTS_REDSTONE, state -> true);
         }
-        registry.configure(OBSERVER).set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, RedstoneConnectionHandlers.OBSERVER);
-        registry.configure(REDSTONE_WIRE).set(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, RedstoneConnectionHandlers.WIRE);
+    }
+
+    private static void configureAnalogOutputs(CloudBlockRegistry registry) {
+        for (BlockEntityType<?> type : List.of(BlockEntityTypes.BARREL, BlockEntityTypes.BLAST_FURNACE, BlockEntityTypes.BREWING_STAND,
+                BlockEntityTypes.DISPENSER, BlockEntityTypes.DROPPER, BlockEntityTypes.FURNACE, BlockEntityTypes.HOPPER,
+                BlockEntityTypes.SHULKER_BOX, BlockEntityTypes.SMOKER)) {
+            for (BlockType block : VanillaBlockEntityBlocks.get(type)) {
+                configureAnalogOutput(registry, block, AnalogOutputHandlers.CONTAINER);
+            }
+        }
+
+        for (BlockType block : VanillaBlockEntityBlocks.get(BlockEntityTypes.CHEST)) {
+            configureAnalogOutput(registry, block, AnalogOutputHandlers.CHEST);
+        }
+
+        for (BlockType block : VanillaBlockEntityBlocks.get(BlockEntityTypes.CRAFTER)) {
+            configureAnalogOutput(registry, block, AnalogOutputHandlers.CRAFTER);
+        }
+
+        for (BlockType block : CANDLE_CAKES.values()) {
+            configureAnalogOutput(registry, block, AnalogOutputHandlers.CANDLE_CAKE);
+        }
+
+        for (BlockType block : COPPER_BULBS) {
+            configureAnalogOutput(registry, block, AnalogOutputHandlers.COPPER_BULB);
+        }
+
+        configureAnalogOutput(registry, JUKEBOX, AnalogOutputHandlers.JUKEBOX);
+        configureAnalogOutput(registry, LECTERN, AnalogOutputHandlers.LECTERN);
+        configureAnalogOutput(registry, CHISELED_BOOKSHELF, ChiseledBookshelfBlockHandlers.ANALOG_OUTPUT);
+        configureAnalogOutput(registry, DECORATED_POT, DecoratedPotBlockHandlers.ANALOG_OUTPUT);
+        configureAnalogOutput(registry, CAKE, AnalogOutputHandlers.CAKE);
+        configureAnalogOutput(registry, COMPOSTER, AnalogOutputHandlers.COMPOSTER);
+        configureAnalogOutput(registry, BEEHIVE, AnalogOutputHandlers.BEEHIVE);
+        configureAnalogOutput(registry, BEE_NEST, AnalogOutputHandlers.BEEHIVE);
+        configureAnalogOutput(registry, END_PORTAL_FRAME, AnalogOutputHandlers.END_PORTAL_FRAME);
+        configureAnalogOutput(registry, RESPAWN_ANCHOR, AnalogOutputHandlers.RESPAWN_ANCHOR);
+        registry.configure(CAULDRON)
+                .set(BlockComponents.HAS_ANALOG_OUTPUT_SIGNAL, AnalogOutputHandlers.CAULDRON_HAS_OUTPUT)
+                .set(BlockComponents.GET_ANALOG_OUTPUT_SIGNAL, AnalogOutputHandlers.CAULDRON);
+    }
+
+    private static void configureAnalogOutput(CloudBlockRegistry registry, BlockType type, AnalogOutputHandler handler) {
+        registry.configure(type)
+                .set(BlockComponents.HAS_ANALOG_OUTPUT_SIGNAL, AnalogOutputHandlers.HAS_OUTPUT)
+                .set(BlockComponents.GET_ANALOG_OUTPUT_SIGNAL, handler);
+    }
+
+    private static void configureSignalSources(CloudBlockRegistry registry) {
+        for (BlockType type : List.of(DAYLIGHT_DETECTOR, DAYLIGHT_DETECTOR_INVERTED, JUKEBOX)) {
+            registry.configure(type).set(BlockComponents.IS_SIGNAL_SOURCE, state -> true);
+        }
+    }
+
+    private static void configureSculkSensor(CloudBlockRegistry registry, BlockType type, SculkSensorHandlers behavior) {
+        registry.configure(type)
+                .set(SculkSensorHandlers.COMPONENT, behavior)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, (state, _, player, _, _) -> behavior.placementState(state, player))
+                .set(BlockComponents.ON_ADDED, SculkSensorHandlers.ON_ADDED)
+                .set(BlockComponents.ON_REMOVE, SculkSensorHandlers.ON_REMOVE)
+                .set(BlockComponents.ON_TICK, behavior::tick)
+                .set(BlockComponents.ON_STEP_ON, behavior::stepOn)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, _ -> true)
+                .set(BlockComponents.GET_REDSTONE_SIGNAL, behavior::signal)
+                .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, behavior::directSignal)
+                .set(BlockComponents.HAS_ANALOG_OUTPUT_SIGNAL, _ -> true)
+                .set(BlockComponents.GET_ANALOG_OUTPUT_SIGNAL, SculkSensorHandlers.GET_ANALOG_OUTPUT_SIGNAL);
     }
 
     private void configureShulkerBox(CloudBlockRegistry registry, BlockType type) {
@@ -1378,14 +1758,12 @@ public class VanillaBlockBehaviors {
         for (BlockType type : VanillaBlockEntityBlocks.get(BlockEntityTypes.SKULL)) {
             registry.configure(type)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, SkullBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                    .set(BlockComponents.ON_PLACE, SkullBlockHandlers.ON_PLACE)
-                    .set(BlockComponents.ON_ADDED, SkullBlockHandlers.ON_ADDED);
+                    .set(BlockComponents.ON_PLACE, SkullBlockHandlers.ON_PLACE);
         }
 
         for (BlockType type : List.of(DRAGON_HEAD, PIGLIN_HEAD)) {
             registry.configure(type)
-                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, SkullBlockHandlers.ON_NEIGHBOUR_CHANGED)
-                    .set(BlockComponents.ON_REDSTONE_UPDATE, SkullBlockHandlers.UPDATE_POWER);
+                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, SkullBlockHandlers.ON_NEIGHBOUR_CHANGED);
         }
     }
 
@@ -1401,7 +1779,7 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, SpeleothemBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.CAN_SURVIVE, SpeleothemBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.START_FALLING, SpeleothemBlockHandlers.START_FALLING)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, SpeleothemBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.UPDATE_SHAPE, SpeleothemBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.ON_TICK, SpeleothemBlockHandlers.ON_TICK)
                 .set(BlockComponents.ON_PROJECTILE_HIT, SpeleothemBlockHandlers.ON_PROJECTILE_HIT)
                 .set(BlockComponents.BREAKS_ON_LANDING, true)
@@ -1413,7 +1791,7 @@ public class VanillaBlockBehaviors {
         for (BlockType type : VanillaBlockTags.values(BlockTags.STAIRS)) {
             registry.configure(type)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, StairBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, StairBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                    .set(BlockComponents.UPDATE_SHAPE, StairBlockHandlers.UPDATE_SHAPE);
         }
     }
 
@@ -1427,21 +1805,28 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, ButtonBlockHandlers.USE)
                 .set(BlockComponents.ON_TICK, ButtonBlockHandlers.ON_TICK)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, ButtonBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                .set(BlockComponents.UPDATE_SHAPE, ButtonBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.ON_REMOVE, ButtonBlockHandlers.ON_REMOVE)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, ButtonBlockHandlers.IS_SIGNAL_SOURCE);
     }
 
     private void configureTorch(CloudBlockRegistry registry, BlockType type) {
         registry.configure(type)
                 .set(BlockComponents.CAN_SURVIVE, TorchBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, TorchBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, TorchBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                .set(BlockComponents.UPDATE_SHAPE, TorchBlockHandlers.UPDATE_SHAPE);
+    }
+
+    private UseCheckHandler openableByHand(BlockType type) {
+        return SIGNAL_ONLY_OPENABLES.contains(type) ? (block, player) -> false : DefaultBlockHandlers.CAN_BE_USED;
     }
 
     private void configureTrapdoor(CloudBlockRegistry registry, BlockType type) {
         registry.configure(type)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, TrapdoorBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                .set(BlockComponents.CAN_BE_USED, TrapdoorBlockHandlers.CAN_BE_USED)
-                .set(BlockComponents.USE, TrapdoorBlockHandlers.USE);
+                .set(BlockComponents.CAN_BE_USED, openableByHand(type))
+                .set(BlockComponents.USE, TrapdoorBlockHandlers.USE)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, TrapdoorBlockHandlers.ON_NEIGHBOUR_CHANGED);
     }
 
     private void configureUsable(CloudBlockRegistry registry, BlockType type, UseBlockHandler handler) {
@@ -1503,7 +1888,7 @@ public class VanillaBlockBehaviors {
         for (BlockType type : VanillaBlockTags.values(BlockTags.WALLS)) {
             registry.configure(type)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, WallBlockHandlers.RESOLVE_PLACEMENT_STATE)
-                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED, WallBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                    .set(BlockComponents.UPDATE_SHAPE, WallBlockHandlers.UPDATE_SHAPE);
         }
     }
 
@@ -1517,7 +1902,9 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_BE_USED, DefaultBlockHandlers.CAN_BE_USED)
                 .set(BlockComponents.USE, ButtonBlockHandlers.USE)
                 .set(BlockComponents.ON_TICK, ButtonBlockHandlers.ON_TICK)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, ButtonBlockHandlers.ON_NEIGHBOUR_CHANGED);
+                .set(BlockComponents.UPDATE_SHAPE, ButtonBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.ON_REMOVE, ButtonBlockHandlers.ON_REMOVE)
+                .set(BlockComponents.IS_SIGNAL_SOURCE, ButtonBlockHandlers.IS_SIGNAL_SOURCE);
     }
 
     private record CoralFamily(BlockType block, BlockType deadBlock, BlockType plant, BlockType deadPlant,

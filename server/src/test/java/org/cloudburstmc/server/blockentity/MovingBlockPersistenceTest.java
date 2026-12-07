@@ -3,6 +3,7 @@ package org.cloudburstmc.server.blockentity;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.blockentity.BlockEntityTypes;
+import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
@@ -12,8 +13,8 @@ import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,21 +22,27 @@ import static org.junit.jupiter.api.Assertions.*;
 class MovingBlockPersistenceTest {
 
     private static final Vector3i POSITION = Vector3i.from(10, 64, -5);
+    private static final Vector3i PISTON = Vector3i.from(10, 63, -5);
 
     private static final BlockState POPPY = BlockTestRegistry.get().getBlock(BlockTypes.POPPY);
     private static final BlockState STONE = BlockTestRegistry.get().getBlock(BlockTypes.STONE);
 
-    private static NbtMap movingBlockTag() {
+    private static NbtMap signTag() {
         SignBlockEntity sign = (SignBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.SIGN, POSITION);
         sign.loadAdditionalData(NbtMap.builder()
                 .putString("id", "Sign")
                 .putInt("x", 10)
                 .putInt("y", 64)
                 .putInt("z", -5)
-                .putString("Text", "one\ntwo\nthree\nfour")
-                .putString("TextOwner", "Steve")
+                .putCompound("FrontText", NbtMap.builder()
+                        .putString("Text", "one\ntwo\nthree\nfour")
+                        .putString("TextOwner", "Steve")
+                        .build())
                 .build());
+        return sign.getServerTag();
+    }
 
+    private static NbtMap movingBlockTag() {
         return NbtMap.builder()
                 .putString("id", "MovingBlock")
                 .putInt("x", 10)
@@ -45,7 +52,11 @@ class MovingBlockPersistenceTest {
                 .putString("CustomName", "Moving")
                 .putCompound("movingBlock", BlockPalette.INSTANCE.getSerialized(POPPY))
                 .putCompound("movingBlockExtra", BlockPalette.INSTANCE.getSerialized(STONE))
-                .putCompound("movingEntity", sign.getServerTag())
+                .putCompound("movingEntity", signTag())
+                .putBoolean("expanding", true)
+                .putBoolean("source", false)
+                .putFloat("progress", 0.5f)
+                .putInt("facing", Direction.UP.getIndex())
                 .putInt("pistonPosX", 10)
                 .putInt("pistonPosY", 63)
                 .putInt("pistonPosZ", -5)
@@ -55,15 +66,17 @@ class MovingBlockPersistenceTest {
 
     @Test
     void roundTripPreservesKeysAndTypes() {
-
         MovingBlockEntity entity = (MovingBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.MOVING_BLOCK, POSITION);
         NbtMap input = movingBlockTag();
         entity.loadAdditionalData(input);
 
-        assertEquals(POPPY, entity.getMovingBlock());
-        assertEquals(STONE, entity.getExtraBlock());
-        assertEquals(Vector3i.from(10, 63, -5), entity.getPiston());
-        assertNotNull(entity.getBlockEntity());
+        assertEquals(POPPY, entity.getMovedState());
+        assertEquals(PISTON, entity.getPiston());
+        assertEquals(Direction.UP, entity.getDirection());
+        assertTrue(entity.isExtending());
+        assertFalse(entity.isSourcePiston());
+        assertEquals(0.5f, entity.getPreviousProgress());
+        assertEquals(signTag(), entity.getMovedEntity());
 
         NbtMap saved = entity.getServerTag();
         Set<String> expectedKeys = new HashSet<>(input.keySet());
@@ -75,7 +88,8 @@ class MovingBlockPersistenceTest {
                     NbtType.byClass(saved.get(key).getClass()), "type of " + key);
         }
 
-        assertEquals(Set.of("id"), entity.getClientTag().keySet());
+        assertEquals(Set.of("id", "movingBlock", "movingBlockExtra", "movingEntity", "expanding",
+                "pistonPosX", "pistonPosY", "pistonPosZ"), entity.getClientTag().keySet());
     }
 
     @Test
@@ -96,56 +110,74 @@ class MovingBlockPersistenceTest {
         MovingBlockEntity entity = (MovingBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.MOVING_BLOCK, POSITION);
         entity.loadAdditionalData(input);
 
-        assertEquals(air, entity.getExtraBlock());
-
         NbtMap saved = entity.getServerTag();
         assertEquals(input.getCompound("movingBlockExtra"), saved.getCompound("movingBlockExtra"));
         assertEquals(NbtType.COMPOUND, NbtType.byClass(saved.get("movingBlockExtra").getClass()));
     }
 
     @Test
-    void defaultMovingBlockOmitsNestedEntity() {
+    void startedMovingBlockOmitsMissingEntity() {
         MovingBlockEntity entity = (MovingBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.MOVING_BLOCK, POSITION);
-        entity.setBlock(POPPY);
-        entity.setExtraBlock(STONE);
-        entity.setPiston(Vector3i.from(10, 63, -5));
+        entity.start(POPPY, null, Direction.UP, true, false, PISTON);
 
-        assertNull(entity.getBlockEntity());
+        assertNull(entity.getMovedEntity());
 
         NbtMap saved = entity.getServerTag();
-        assertEquals(Set.of("id", "x", "y", "z", "isMovable", "movingBlock", "movingBlockExtra",
-                "pistonPosX", "pistonPosY", "pistonPosZ"), saved.keySet());
+        assertEquals(Set.of("id", "x", "y", "z", "isMovable", "movingBlock", "movingBlockExtra", "expanding", "source",
+                "progress", "facing", "pistonPosX", "pistonPosY", "pistonPosZ"), saved.keySet());
         assertEquals(10, saved.getInt("pistonPosX"));
+        assertEquals(Direction.UP.getIndex(), saved.getInt("facing"));
 
-        assertEquals(Set.of("id"), entity.getClientTag().keySet());
+        assertFalse(entity.getClientTag().containsKey("movingEntity"));
     }
 
     @Test
-    void movingBlockClearedEntityIsNotWritten() {
+    void startedMovingBlockCarriesEntity() {
         MovingBlockEntity entity = (MovingBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.MOVING_BLOCK, POSITION);
-        entity.loadAdditionalData(movingBlockTag());
-        assertNotNull(entity.getBlockEntity());
+        entity.start(POPPY, signTag(), Direction.UP, true, false, PISTON);
 
-        entity.setBlockEntity(null);
-        assertNull(entity.getBlockEntity());
+        assertEquals(signTag(), entity.getServerTag().getCompound("movingEntity"));
+        assertEquals(signTag(), entity.getClientTag().getCompound("movingEntity"));
+    }
 
-        NbtMap saved = entity.getServerTag();
-        assertFalse(saved.containsKey("movingEntity"), "server tag still has movingEntity");
+    @Test
+    void movedBlocksShowThemselvesAsMovingBlocks() {
+        MovingBlockEntity entity = (MovingBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.MOVING_BLOCK, POSITION);
+        entity.start(POPPY, null, Direction.UP, true, false, PISTON);
 
-        NbtMap client = entity.getClientTag();
-        assertFalse(client.containsKey("movingEntity"), "client tag still has movingEntity");
+        assertNull(entity.getClientBlockState());
+        assertTrue(entity.isSpawnable());
+        assertEquals("MovingBlock", entity.createUpdatePacket().getData().getString("id"));
+    }
+
+    @Test
+    void extendingHeadShowsAPlainHead() {
+        BlockState head = BlockTestRegistry.get().getBlock(BlockTypes.PISTON_ARM_COLLISION);
+        MovingBlockEntity entity = (MovingBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.MOVING_BLOCK, POSITION);
+        entity.start(head, null, Direction.UP, true, true, PISTON);
+
+        assertSame(head, entity.getClientBlockState());
+        assertFalse(entity.isSpawnable());
+    }
+
+    @Test
+    void retractingBaseShowsThePistonWithItsArmGoingIn() {
+        BlockState base = BlockTestRegistry.get().getBlock(BlockTypes.STICKY_PISTON);
+        MovingBlockEntity entity = (MovingBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.MOVING_BLOCK, PISTON);
+        entity.start(base, null, Direction.UP, false, true, PISTON);
+        entity.setPulledBlocks(List.of(POSITION.add(0, 1, 0)));
+
+        assertSame(base, entity.getClientBlockState());
+        assertTrue(entity.isSpawnable());
+        NbtMap tag = entity.createUpdatePacket().getData();
+        assertEquals("PistonArm", tag.getString("id"));
+        assertEquals((byte) 3, tag.getByte("State"));
+        assertTrue(tag.getBoolean("Sticky"));
+        assertEquals(List.of(10, 65, -5), tag.getList("AttachedBlocks", NbtType.INT));
     }
 
     @Test
     void movingBlockBlockEntityKeepsNoDuplicateState() {
         DtoStateChecks.assertKeepsNoDuplicateState(MovingBlockEntity.class, CloudMovingBlockData.class);
-        Set<String> fields = new HashSet<>();
-        for (Field field : MovingBlockEntity.class.getDeclaredFields()) {
-            fields.add(field.getName());
-        }
-        assertFalse(fields.contains("blockState"),
-                "MovingBlockEntity keeps blockState; state must live in CloudMovingBlockData only");
-        assertFalse(fields.contains("extraBlockState"),
-                "MovingBlockEntity keeps extraBlockState; state must live in CloudMovingBlockData only");
     }
 }

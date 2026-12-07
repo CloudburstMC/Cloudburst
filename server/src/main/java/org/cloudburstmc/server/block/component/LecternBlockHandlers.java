@@ -3,38 +3,28 @@ package org.cloudburstmc.server.block.component;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.BlockTypes;
-import org.cloudburstmc.api.block.component.AttackBlockHandler;
-import org.cloudburstmc.api.block.component.RedstoneSignalHandler;
-import org.cloudburstmc.api.block.component.TickBlockHandler;
-import org.cloudburstmc.api.block.component.UseBlockHandler;
-import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
+import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.event.player.PlayerInsertLecternBookEvent;
 import org.cloudburstmc.api.event.player.PlayerTakeLecternBookEvent;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
+import org.cloudburstmc.api.level.SignalGetter;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.blockentity.LecternBlockEntity;
 import org.cloudburstmc.server.container.screen.CloudLecternContainerScreen;
-import org.cloudburstmc.server.level.CloudLevel;
+import org.cloudburstmc.server.event.RedstoneEvents;
 import org.cloudburstmc.server.player.CloudPlayer;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 @UtilityClass
 public class LecternBlockHandlers {
 
-    public static final UseBlockHandler USE = (block, player, direction, item) -> {
+    public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         if (!(player instanceof CloudPlayer cloudPlayer)) {
             return false;
         }
 
-        BlockEntity existing = block.getLevel().getBlockEntity(block.getPosition());
-        if (existing == null && LecternBlockEntity.isBook(item)) {
-            existing = CloudBlockEntityRegistry.get().newEntity(BlockEntityTypes.LECTERN, block);
-        }
-
-        if (!(existing instanceof LecternBlockEntity lectern)) {
+        if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof LecternBlockEntity lectern)) {
             return false;
         }
 
@@ -85,29 +75,37 @@ public class LecternBlockHandlers {
         return true;
     };
 
-    public static final RedstoneSignalHandler GET_REDSTONE_SIGNAL = (block, face) -> block.getState().ensureTrait(BlockTraits.IS_POWERED) ? 15 : 0;
+    public static final BlockRemovedHandler ON_REMOVE = (block, movedByPiston) -> {
+        if (block.getState().ensureTrait(BlockTraits.IS_POWERED)) {
+            updateBelow(block);
+        }
+    };
 
-    public static final RedstoneSignalHandler GET_DIRECT_REDSTONE_SIGNAL = (block, face) -> face == Direction.UP ? GET_REDSTONE_SIGNAL.execute(block, face) : 0;
+    public static final BooleanBlockStateHandler IS_SIGNAL_SOURCE = state -> true;
 
-    public static final TickBlockHandler ON_TICK = (block, random) -> setPowered(block, false);
+    public static final RedstoneSignalHandler GET_REDSTONE_SIGNAL = (block, direction) ->
+            block.getState().ensureTrait(BlockTraits.IS_POWERED) ? SignalGetter.MAX_SIGNAL : 0;
+
+    public static final RedstoneSignalHandler GET_DIRECT_REDSTONE_SIGNAL = (block, direction) ->
+            direction == Direction.UP ? GET_REDSTONE_SIGNAL.execute(block, direction) : 0;
+
+    public static final TickBlockHandler ON_TICK = (block, random) -> changePowered(block, false);
 
     public static void pulse(Block block) {
-        if (block.getState().getType() != BlockTypes.LECTERN) {
-            return;
-        }
-
-        setPowered(block, true);
-        CloudLevel level = (CloudLevel) block.getLevel();
-        level.scheduleUpdate(level.getBlock(block.getPosition()), 2);
+        changePowered(block, true);
+        block.getLevel().scheduleUpdate(block.getPosition(), block.getState().getType(), 2);
     }
 
-    private static void setPowered(Block block, boolean powered) {
-        if (block.getState().ensureTrait(BlockTraits.IS_POWERED) == powered) {
+    private static void changePowered(Block block, boolean powered) {
+        if (block.getState().ensureTrait(BlockTraits.IS_POWERED) != powered && !RedstoneEvents.callBinaryRedstoneChange(block, powered)) {
             return;
         }
 
-        CloudLevel level = (CloudLevel) block.getLevel();
-        level.setBlockState(block.getPosition(), block.getState().withTrait(BlockTraits.IS_POWERED, powered), false, true);
-        level.updateAround(block.getPosition().sub(0, 1, 0));
+        block.getLevel().setBlockState(block.getPosition(), block.getState().withTrait(BlockTraits.IS_POWERED, powered), BlockUpdateFlags.DEFAULT);
+        updateBelow(block);
+    }
+
+    private static void updateBelow(Block block) {
+        block.getLevel().updateNeighborsAt(Direction.DOWN.relative(block.getPosition()), block.getState().getType());
     }
 }

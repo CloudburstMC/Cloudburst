@@ -2,13 +2,11 @@ package org.cloudburstmc.server.container.screen;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.inventory.EnderChestScreen;
 import org.cloudburstmc.api.inventory.ScreenTypes;
 import org.cloudburstmc.api.inventory.view.EnderChestView;
 import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerSlotType;
-import org.cloudburstmc.server.block.component.ChestBlockHandlers;
 import org.cloudburstmc.server.blockentity.EnderChestBlockEntity;
 import org.cloudburstmc.server.container.Container;
 import org.cloudburstmc.server.container.mapping.SimpleContainerMapping;
@@ -30,13 +28,7 @@ public class CloudEnderChestScreen extends CloudBlockContainerScreen implements 
     }
 
     public static @Nullable CloudEnderChestScreen create(CloudPlayer player, Block block) {
-        BlockEntity entity = block.getLevel().getBlockEntity(block.getPosition());
-        if (entity == null) {
-            ChestBlockHandlers.ENDER_CHEST_ADDED.execute(block);
-            entity = block.getLevel().getBlockEntity(block.getPosition());
-        }
-
-        if (!(entity instanceof EnderChestBlockEntity chest) || chest.isBlocked()) {
+        if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof EnderChestBlockEntity chest) || chest.isBlocked()) {
             return null;
         }
 

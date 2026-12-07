@@ -8,7 +8,7 @@ import org.cloudburstmc.api.block.BlockTagKey;
 import org.cloudburstmc.api.block.BlockTags;
 
 /**
- * Standard vanilla tool materials.
+ * Built-in tool materials.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ToolMaterials {

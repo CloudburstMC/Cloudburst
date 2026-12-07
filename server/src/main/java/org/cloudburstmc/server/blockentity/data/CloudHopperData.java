@@ -23,5 +23,5 @@ public class CloudHopperData extends CloudContainerData {
     private ItemContainer items = new CloudContainer(5);
 
     @JsonProperty("TransferCooldown")
-    private int transferCooldown = 8;
+    private int transferCooldown = -1;
 }

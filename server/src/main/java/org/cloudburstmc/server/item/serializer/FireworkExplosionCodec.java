@@ -38,14 +38,14 @@ public class FireworkExplosionCodec {
 
     private static byte[] palette(List<DyeColor> colors) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream(colors.size());
-        colors.forEach(color -> bytes.write(color.getDyeData()));
+        colors.forEach(color -> bytes.write(color.getDyeId()));
         return bytes.toByteArray();
     }
 
     private static List<DyeColor> palette(byte[] bytes) {
         List<DyeColor> colors = new ArrayList<>(bytes.length);
         for (byte data : bytes) {
-            colors.add(DyeColor.getByDyeData(data));
+            colors.add(DyeColor.byDyeId(data));
         }
 
         return List.copyOf(colors);

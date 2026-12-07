@@ -5,6 +5,8 @@ import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.data.CardinalDirection;
+import org.cloudburstmc.server.testutil.BlockTestRegistry;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,6 +15,11 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BlockDataAccessTest {
+
+    @BeforeAll
+    static void initializeRegistry() {
+        BlockTestRegistry.ensureInitialized();
+    }
 
     @Test
     void ageUsesBlockSpecificLimitsWithoutMutatingItsSource() {

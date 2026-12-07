@@ -129,122 +129,92 @@ public interface ChunkManager {
     Block getLoadedBlock(int x, int y, int z);
 
     /**
-     * Replaces the primary state at a position and runs normal updates.
+     * Replaces the primary state at a position with {@link BlockUpdateFlags#DEFAULT} updates.
      *
-     * @param position the block position
+     * @param position   the block position
      * @param blockState the replacement state
      * @return {@code true} when the stored state changed
      */
     default boolean setBlockState(Vector3i position, BlockState blockState) {
-        return this.setBlockState(position.getX(), position.getY(), position.getZ(), BlockLayer.PRIMARY, blockState);
-    }
-
-    /**
-     * Replaces a state at a position and runs normal updates.
-     *
-     * @param position the block position
-     * @param layer the block layer to replace
-     * @param blockState the replacement state
-     * @return {@code true} when the stored state changed
-     */
-    default boolean setBlockState(Vector3i position, BlockLayer layer, BlockState blockState) {
-        return this.setBlockState(position.getX(), position.getY(), position.getZ(), layer, blockState);
+        return this.setBlockState(position, BlockLayer.PRIMARY, blockState, BlockUpdateFlags.DEFAULT);
     }
 
     /**
      * Replaces the primary state at a position.
      *
-     * @param position the block position
+     * @param position   the block position
      * @param blockState the replacement state
-     * @param direct whether to send the change immediately instead of batching it
+     * @param flags      the {@link BlockUpdateFlags} to apply
      * @return {@code true} when the stored state changed
      */
-    default boolean setBlockState(Vector3i position, BlockState blockState, boolean direct) {
-        return this.setBlockState(position, blockState, direct, true);
+    default boolean setBlockState(Vector3i position, BlockState blockState, int flags) {
+        return this.setBlockState(position, BlockLayer.PRIMARY, blockState, flags);
+    }
+
+    /**
+     * Replaces a state at a position with {@link BlockUpdateFlags#DEFAULT} updates.
+     *
+     * @param position   the block position
+     * @param layer      the block layer to replace
+     * @param blockState the replacement state
+     * @return {@code true} when the stored state changed
+     */
+    default boolean setBlockState(Vector3i position, BlockLayer layer, BlockState blockState) {
+        return this.setBlockState(position, layer, blockState, BlockUpdateFlags.DEFAULT);
     }
 
     /**
      * Replaces a state at a position.
      *
-     * @param position the block position
-     * @param layer the block layer to replace
+     * @param position   the block position
+     * @param layer      the block layer to replace
      * @param blockState the replacement state
-     * @param direct whether to send the change immediately instead of batching it
-     * @param update whether to process lighting, entities, liquids, and neighboring blocks
+     * @param flags      the {@link BlockUpdateFlags} to apply
      * @return {@code true} when the stored state changed
      */
-    default boolean setBlockState(Vector3i position, BlockLayer layer, BlockState blockState, boolean direct, boolean update) {
-        return setBlockState(position.getX(), position.getY(), position.getZ(), layer, blockState, direct, update);
+    default boolean setBlockState(Vector3i position, BlockLayer layer, BlockState blockState, int flags) {
+        return this.setBlockState(position.getX(), position.getY(), position.getZ(), layer, blockState, flags);
     }
 
     /**
-     * Replaces the primary state at a position.
+     * Replaces the primary state at the supplied coordinates with {@link BlockUpdateFlags#DEFAULT} updates.
      *
-     * @param position the block position
-     * @param blockState the replacement state
-     * @param direct whether to send the change immediately instead of batching it
-     * @param update whether to process lighting, entities, liquids, and neighboring blocks
-     * @return {@code true} when the stored state changed
-     */
-    default boolean setBlockState(Vector3i position, BlockState blockState, boolean direct, boolean update) {
-        return setBlockState(position.getX(), position.getY(), position.getZ(), BlockLayer.PRIMARY, blockState, direct, update);
-    }
-
-    /**
-     * Replaces the primary state at the supplied coordinates and runs normal updates.
-     *
-     * @param x the block X coordinate
-     * @param y the block Y coordinate
-     * @param z the block Z coordinate
+     * @param x     the block X coordinate
+     * @param y     the block Y coordinate
+     * @param z     the block Z coordinate
      * @param state the replacement state
      * @return {@code true} when the stored state changed
      */
     default boolean setBlockState(int x, int y, int z, BlockState state) {
-        return setBlockState(x, y, z, BlockLayer.PRIMARY, state, false, true);
+        return this.setBlockState(x, y, z, BlockLayer.PRIMARY, state, BlockUpdateFlags.DEFAULT);
     }
 
     /**
-     * Replaces the primary state at the supplied coordinates.
+     * Replaces a state at the supplied coordinates with {@link BlockUpdateFlags#DEFAULT} updates.
      *
-     * @param x the block X coordinate
-     * @param y the block Y coordinate
-     * @param z the block Z coordinate
-     * @param state the replacement state
-     * @param direct whether to send the change immediately instead of batching it
-     * @param update whether to process lighting, entities, liquids, and neighboring blocks
-     * @return {@code true} when the stored state changed
-     */
-    default boolean setBlockState(int x, int y, int z, BlockState state, boolean direct, boolean update) {
-        return this.setBlockState(x, y, z, BlockLayer.PRIMARY, state, direct, update);
-    }
-
-    /**
-     * Replaces a state at the supplied coordinates and runs normal updates.
-     *
-     * @param x the block X coordinate
-     * @param y the block Y coordinate
-     * @param z the block Z coordinate
+     * @param x     the block X coordinate
+     * @param y     the block Y coordinate
+     * @param z     the block Z coordinate
      * @param layer the block layer to replace
      * @param state the replacement state
      * @return {@code true} when the stored state changed
      */
     default boolean setBlockState(int x, int y, int z, BlockLayer layer, BlockState state) {
-        return setBlockState(x, y, z, layer, state, false, true);
+        return this.setBlockState(x, y, z, layer, state, BlockUpdateFlags.DEFAULT);
     }
 
     /**
      * Replaces a block state in the requested layer.
      *
-     * @param x      the block X coordinate
-     * @param y      the block Y coordinate
-     * @param z      the block Z coordinate
-     * @param layer  the block layer to replace
-     * @param state  the replacement state
-     * @param direct whether to send the change immediately instead of batching it
-     * @param update whether to process lighting, entities, liquids, and neighboring blocks
+     * @param x     the block X coordinate
+     * @param y     the block Y coordinate
+     * @param z     the block Z coordinate
+     * @param layer the block layer to replace
+     * @param state the replacement state
+     * @param flags the {@link BlockUpdateFlags} to apply
      * @return {@code true} when the stored state changed
      */
-    boolean setBlockState(int x, int y, int z, BlockLayer layer, BlockState state, boolean direct, boolean update);
+    boolean setBlockState(int x, int y, int z, BlockLayer layer, BlockState state, int flags);
 
     /**
      * Returns the chunk containing a position, loading it when necessary.

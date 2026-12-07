@@ -82,7 +82,7 @@ public class SnowLayerBlockHandlers {
         block.getLevel().getServer().getEventManager().fire(event);
 
         if (!event.cancellation().isCancelled() && block.refresh().getState() == state) {
-            block.set(event.getNewState(), false, true);
+            block.set(event.getNewState());
         }
     };
 
@@ -115,17 +115,8 @@ public class SnowLayerBlockHandlers {
         return shape.getFaceShape(Direction.UP).covers(CloudVoxelShapes.block());
     }
 
-    public static NeighborBlockHandler withSnowCoverUpdates(NeighborBlockHandler handler) {
-        return (block, neighbor) -> {
-            BlockState state = withCoveredState(block);
-            if (state != block.getState()) {
-                block.set(state, false, true);
-                block = block.refresh();
-            }
-
-            handler.execute(block, neighbor);
-        };
-    }
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) ->
+            direction == Direction.DOWN ? withCoveredState(block) : block.getState();
 
     private static List<BlockChange> resolveFallingPlacement(BlockState falling, Block target) {
         BlockState existing = target.getState();

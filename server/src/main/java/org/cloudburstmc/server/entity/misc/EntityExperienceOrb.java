@@ -328,4 +328,9 @@ public class EntityExperienceOrb extends CloudEntity implements ExperienceOrb {
     public void setPickupDelay(int pickupDelay) {
         this.data().setPickupDelay(Math.clamp(pickupDelay, 0, Short.MAX_VALUE));
     }
+
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
+    }
 }
