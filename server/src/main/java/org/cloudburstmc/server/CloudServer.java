@@ -6,6 +6,7 @@ import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.google.inject.Stage;
 import com.spotify.futures.CompletableFutures;
+import io.netty.channel.Channel;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 import net.kyori.adventure.text.Component;
@@ -343,6 +344,7 @@ public class CloudServer implements Server {
 
         this.loadResourcePacks();
         this.registerCustomBlocks();
+        this.registerCustomEntities();
 
         // Close registries
         try {
@@ -624,6 +626,13 @@ public class CloudServer implements Server {
 
     public void onPlayerCompleteLoginSequence(Player player) {
         this.sendFullPlayerListData((CloudPlayer) player);
+    }
+
+    public void reportExternalPlayerJoin(Channel channel) {
+        CloudNetwork network = this.network;
+        if (network != null) {
+            network.reportExternalJoin(channel);
+        }
     }
 
     public void addPlayer(SocketAddress socketAddress, Player player) {
@@ -1428,6 +1437,15 @@ public class CloudServer implements Server {
             this.eventManager.fire(new BlockRegistrationEvent(definition -> {
                 phase.requireOpen();
                 return this.blockRegistry.registerCustomBlock(definition);
+            }));
+        }
+    }
+
+    private void registerCustomEntities() {
+        try (RegistrationPhase phase = new RegistrationPhase()) {
+            this.eventManager.fire(new EntityRegistrationEvent(definition -> {
+                phase.requireOpen();
+                return this.entityRegistry.registerInteraction(definition);
             }));
         }
     }

@@ -28,10 +28,7 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.server.ServerJson;
-import org.cloudburstmc.server.entity.CloudEntity;
-import org.cloudburstmc.server.entity.CloudEntitySnapshot;
-import org.cloudburstmc.server.entity.CloudHumanEntity;
-import org.cloudburstmc.server.entity.UnknownEntity;
+import org.cloudburstmc.server.entity.*;
 import org.cloudburstmc.server.entity.component.BucketableEntityHandlers;
 import org.cloudburstmc.server.entity.component.PickItemEntityHandlers;
 import org.cloudburstmc.server.entity.component.SnowGolemEntityHandlers;
@@ -123,7 +120,12 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         this.registerUndeadTypes();
         this.registerArthropodSensitivity();
         this.registerSnowGolemComponents();
-        customEntityStart = runtimeTypeAllocator;
+
+        for (NbtMap vanilla : VANILLA_ENTITIES) {
+            this.runtimeTypeAllocator = Math.max(this.runtimeTypeAllocator, vanilla.getInt("rid", -1) + 1);
+        }
+
+        this.customEntityStart = this.runtimeTypeAllocator;
     }
 
     public static CloudEntityRegistry get() {
@@ -135,15 +137,21 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         return super.getComponents(type);
     }
 
-    @Override
-    public synchronized <T extends Entity> void register(EntityType<T> type, EntityFactory<T> factory,
-                                                         int priority, boolean hasSpawnEgg) {
-        this.registerInternal(null, type, factory, this.runtimeTypeAllocator, priority, hasSpawnEgg);
+    public synchronized EntityType<InteractionEntity> registerInteraction(InteractionEntityDefinition definition) {
+        checkClosed();
+        Objects.requireNonNull(definition, "definition");
+        if (this.identifierTypeMap.containsKey(definition.id())) {
+            throw new RegistryException(definition.id() + " is already registered");
+        }
+
+        EntityType<InteractionEntity> type = EntityType.from(definition.id(), InteractionEntity.class);
+        EntityFactory<InteractionEntity> factory = (registered, location) -> new CloudInteractionEntity(registered, location, definition);
+        this.registerEntityType(type, factory);
+        return type;
     }
 
-    public synchronized <T extends Entity> void register(Object plugin, EntityType<T> type, EntityFactory<T> factory,
-                                                         int priority, boolean hasSpawnEgg) {
-        this.registerInternal(plugin, type, factory, this.runtimeTypeAllocator, priority, hasSpawnEgg);
+    public synchronized <T extends Entity> void registerEntityType(EntityType<T> type, EntityFactory<T> factory) {
+        this.registerInternal(null, type, factory, this.runtimeTypeAllocator, 1000, false);
     }
 
     private <T extends Entity> void registerVanilla(EntityType<T> type, EntityFactory<T> factory, int legacyId) {
@@ -210,14 +218,6 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         });
     }
 
-    /**
-     * Creates new entity of given type
-     *
-     * @param type     entity type
-     * @param location location to spawn entity
-     * @param <T>      entity class type
-     * @return new entity
-     */
     @Override
     public <T extends Entity> T create(EntityType<T> type, Location location) {
         checkState(closed, "Cannot create entity till registry is closed");
@@ -242,28 +242,6 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         }
 
         return stored.createEntity(location);
-    }
-
-    /**
-     * Creates new entity of given type from specific plugin factory
-     *
-     * @param type     entity type
-     * @param location location to spawn entity
-     * @param <T>      entity class type
-     * @return new entity
-     */
-    public <T extends Entity> T newEntity(EntityType<T> type, Object plugin, Location location) {
-        checkState(closed, "Cannot create entity till registry is closed");
-        checkNotNull(type, "type");
-        checkNotNull(plugin, "plugin");
-        checkNotNull(location, "location");
-
-        RegistryProvider<EntityFactory<T>> provider = getServiceProvider(type).getProvider(plugin);
-        if (provider == null) {
-            throw new RegistryException("Plugin has no registered provider for " + type.getId());
-        }
-
-        return this.create(provider.getValue(), type, location);
     }
 
     private <T extends Entity> T create(EntityFactory<T> factory, EntityType<T> type, Location location) {
@@ -355,7 +333,7 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
             entityIdentifiers.add(NbtMap.builder()
                     .putBoolean("summonable", true)
                     .putBoolean("hasSpawnEgg", data.hasSpawnEgg())
-                    .putBoolean("experimental", true) // If there are experimental features, we may as well enable them
+                    .putBoolean("experimental", false)
                     .putString("id", type.getId().toString())
                     .putString("bid", "") // ???
                     .putInt("rid", id)

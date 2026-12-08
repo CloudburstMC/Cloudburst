@@ -2,6 +2,7 @@ package org.cloudburstmc.server.player;
 
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockStates;
+import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -64,6 +65,7 @@ class PlayerLandingTest {
             assertEquals(0f, player.getFallDistance());
             float landedHealth = player.getHealth();
             assertTrue(landedHealth < health);
+            assertSame(DamageTypes.FALL, player.getLastDamageCause().getDamageType());
 
             receiveInput(testPlayer, GROUND, 2, true);
 
@@ -76,7 +78,6 @@ class PlayerLandingTest {
 
     private static CloudPlayer prepare(TestPlayer testPlayer) {
         CloudPlayer player = testPlayer.getPlayer();
-        assertTrue(player.acknowledgeTeleport(player.getPosition()));
         player.setGameMode(GameMode.SURVIVAL);
         player.setFallDistance(8);
         return player;

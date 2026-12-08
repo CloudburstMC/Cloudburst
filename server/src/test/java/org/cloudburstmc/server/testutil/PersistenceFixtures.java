@@ -74,8 +74,8 @@ public class PersistenceFixtures {
             Object provider = getProviderMethod.invoke(serviceProvider);
             java.lang.reflect.Method getValueMethod = provider.getClass().getDeclaredMethod("getValue");
             getValueMethod.setAccessible(true);
-            org.cloudburstmc.api.entity.EntityFactory<T> factory =
-                    (org.cloudburstmc.api.entity.EntityFactory<T>) getValueMethod.invoke(provider);
+            org.cloudburstmc.server.entity.EntityFactory<T> factory =
+                    (org.cloudburstmc.server.entity.EntityFactory<T>) getValueMethod.invoke(provider);
             T entity = factory.create(type, location);
             // Initialize synced metadata (e.g. Sheep COLOR) without needing a live world.
             // initialize() itself requires chunk/level/server, but initEntity() only

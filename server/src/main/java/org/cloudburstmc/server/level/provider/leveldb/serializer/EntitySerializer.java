@@ -59,6 +59,10 @@ public class EntitySerializer {
         try (ByteArrayOutputStream stream = new ByteArrayOutputStream();
              NBTOutputStream nbtOutputStream = NbtUtils.createWriterLE(stream)) {
             for (CloudEntity entity : entities) {
+                if (!entity.shouldSave()) {
+                    continue;
+                }
+
                 NbtMapBuilder tag = NbtMap.builder();
                 entity.saveAdditionalData(tag);
                 nbtOutputStream.writeTag(tag.build());
@@ -67,7 +71,12 @@ public class EntitySerializer {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        db.put(key, value);
+
+        if (value.length == 0) {
+            db.delete(key);
+        } else {
+            db.put(key, value);
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -123,9 +132,11 @@ public class EntitySerializer {
 
                     try {
                         CloudEntity entity = (CloudEntity) registry.newEntity(type, location);
-                        if (entity != null) {
+                        if (entity != null && entity.shouldSave()) {
                             entity.loadAdditionalData(entityTag);
                             entity.restoreFromStorage();
+                        } else {
+                            dirty = true;
                         }
                     } catch (RegistryException e) {
                         dirty = true;

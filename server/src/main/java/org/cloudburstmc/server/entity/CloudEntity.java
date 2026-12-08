@@ -425,6 +425,10 @@ public abstract class CloudEntity implements Entity {
         this.loadCustom(tag);
     }
 
+    public boolean shouldSave() {
+        return true;
+    }
+
     public final void saveAdditionalData(NbtMapBuilder tag) {
         this.persistence.writeState(tag, this.customKeys());
 

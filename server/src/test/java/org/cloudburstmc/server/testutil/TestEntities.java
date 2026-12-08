@@ -29,10 +29,10 @@ public class TestEntities {
 
 
     public static void registerAll(CloudEntityRegistry registry) {
-        registry.register(LEGACY_CREATURE_TYPE, TestCreatureEntity::new, 1000, false);
-        registry.register(COUNTING_MOB_TYPE, CountingMob::new, 1001, false);
-        registry.register(LINGERING_TYPE, EntityLingeringPotion::new, 1000, false);
-        registry.register(CONFIGURED_ARROW_TYPE, EntityArrow::new, 1000, false);
+        registry.registerEntityType(LEGACY_CREATURE_TYPE, TestCreatureEntity::new);
+        registry.registerEntityType(COUNTING_MOB_TYPE, CountingMob::new);
+        registry.registerEntityType(LINGERING_TYPE, EntityLingeringPotion::new);
+        registry.registerEntityType(CONFIGURED_ARROW_TYPE, EntityArrow::new);
         ((CloudComponentMap) registry.getComponents(CONFIGURED_ARROW_TYPE))
                 .set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 6f);
     }

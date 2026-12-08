@@ -1,5 +1,7 @@
-package org.cloudburstmc.api.entity;
+package org.cloudburstmc.server.entity;
 
+import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.level.Location;
 
 /**

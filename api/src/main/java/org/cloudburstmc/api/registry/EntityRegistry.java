@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.registry;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.entity.EntityFactory;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.util.Identifier;
@@ -9,43 +8,19 @@ import org.cloudburstmc.api.util.component.ComponentBuilder;
 import org.cloudburstmc.api.util.component.ComponentMap;
 
 /**
- * Registry for entity types, factories, and entity components.
+ * Looks up entity types and creates instances. Use {@link EntityRegistrar} to register a type.
  */
 public interface EntityRegistry extends ComponentRegistry<EntityType<?>>, KeyedRegistry<EntityType<?>> {
 
     /**
-     * Registers an entity factory using the default registration settings.
-     *
-     * @param type    entity type
-     * @param factory factory used to create entities of the type
-     * @param <T>     entity implementation type
-     * @throws RegistryException if registration is closed or the type cannot be registered
-     */
-    default <T extends Entity> void register(EntityType<T> type, EntityFactory<T> factory) throws RegistryException {
-        this.register(type, factory, 1000, false);
-    }
-
-    /**
-     * Registers an entity factory with the given priority and spawn egg setting.
-     *
-     * @param type        entity type
-     * @param factory     factory used to create entities of the type
-     * @param priority    priority used when multiple factories are registered
-     * @param hasSpawnEgg whether the type has a spawn egg entry
-     * @param <T>         entity type
-     * @throws RegistryException if the factory cannot be registered
-     */
-    <T extends Entity> void register(EntityType<T> type, EntityFactory<T> factory, int priority, boolean hasSpawnEgg) throws RegistryException;
-
-    /**
-     * Creates an entity without adding it to the level.
-     * Call {@link Entity#spawn()} to add it.
+     * Creates an entity without spawning it. Call {@link Entity#spawn()} to add it to the level.
      *
      * @param type     entity type
      * @param location the entity's initial location and rotation
-     * @param <T>      entity type
+     * @param <T>      the entity's API type
      * @return the unspawned entity
-     * @throws RegistryException if the type has no registered factory
+     * @throws RegistryException     if the type is not registered
+     * @throws IllegalStateException if entity registration has not closed
      */
     <T extends Entity> T create(EntityType<T> type, Location location) throws RegistryException;
 

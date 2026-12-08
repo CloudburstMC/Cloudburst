@@ -20,10 +20,7 @@ import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.command.CommandPermissions;
-import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.entity.EntityTypes;
-import org.cloudburstmc.api.entity.KnockbackCause;
-import org.cloudburstmc.api.entity.LivingEntity;
+import org.cloudburstmc.api.entity.*;
 import org.cloudburstmc.api.entity.damage.*;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
 import org.cloudburstmc.api.entity.projectile.AbstractArrow;
@@ -486,7 +483,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             return;
         }
 
-        this.server.getNetwork().reportExternalJoin(this.session.getPeer().getChannel());
+        this.server.reportExternalPlayerJoin(this.session.getPeer().getChannel());
         if (event.getJoinMessage() != null) {
             this.server.broadcast(event.getJoinMessage());
         }
@@ -524,8 +521,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         this.getServer().sendRecipeList(this);
         this.syncClientAuthorityState(false);
         this.sendPlayerSpawnStatus();
-
-        this.setNoDamageTicks(60);
 
         this.getChunkManager().pairReadyEntities();
 
@@ -3174,6 +3169,16 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             throw new IllegalArgumentException("bonusDamage must be finite and nonnegative");
         }
 
+        if (!this.canAttemptAttack(target)) {
+            return false;
+        }
+
+        PlayerAttackEntityEvent attack = new PlayerAttackEntityEvent(this, target);
+        this.server.getEventManager().fire(attack);
+        if (attack.cancellation().isCancelled() || target instanceof InteractionEntity || !this.canAttemptAttack(target)) {
+            return false;
+        }
+
         this.interruptBlocking();
 
         int attackSlot = this.getSelectedHotbarSlot();
@@ -3222,6 +3227,10 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         }
 
         return result.accepted();
+    }
+
+    private boolean canAttemptAttack(Entity target) {
+        return target != this && target.isAlive() && this.isAlive() && this.getLevel() == target.getLevel();
     }
 
     public void swingAtAir() {
@@ -3333,6 +3342,12 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     protected void onDamageBlocked(EntityDamageEvent event) {
         super.onDamageBlocked(event);
         this.itemBlocking.onDamageBlocked(event);
+    }
+
+    @Override
+    protected boolean isDamageImmune(DamageSource source) {
+        boolean awaitingClient = !this.initialized || this.packetHandler.isAwaitingRespawnCompletion();
+        return super.isDamageImmune(source) || (awaitingClient && !source.getDamageType().is(DamageTypeTags.BYPASSES_INVULNERABILITY));
     }
 
     @Override

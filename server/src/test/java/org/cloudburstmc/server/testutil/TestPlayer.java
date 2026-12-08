@@ -8,14 +8,12 @@ import lombok.Getter;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
 import org.cloudburstmc.protocol.bedrock.data.auth.AuthType;
 import org.cloudburstmc.protocol.bedrock.data.auth.CertificateChainPayload;
 import org.cloudburstmc.protocol.bedrock.netty.BedrockPacketWrapper;
-import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
-import org.cloudburstmc.protocol.bedrock.packet.ContainerClosePacket;
-import org.cloudburstmc.protocol.bedrock.packet.LoginPacket;
-import org.cloudburstmc.protocol.bedrock.packet.RequestChunkRadiusPacket;
+import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.protocol.bedrock.util.EncryptionUtils;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.ServerJson;
@@ -34,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 /**
  * A player logged in to the headless server over an in-memory connection. It goes through the
@@ -87,24 +86,24 @@ public class TestPlayer {
             radius.setMaxRadius(CHUNK_RADIUS);
             test.receive(radius);
 
-            long deadline = System.nanoTime() + SPAWN_TIMEOUT_NANOS;
-            while (!player.isSpawned()) {
-                if (!player.isConnected()) {
-                    throw new IllegalStateException("The test player was disconnected while joining");
-                }
-                if (System.nanoTime() > deadline) {
-                    throw new IllegalStateException("The test player did not spawn in time");
-                }
-
-                level.promoteReadyChunks();
-                player.processNetworkInput();
-                player.flushNetworkUpdates();
-                test.drain();
-                Thread.onSpinWait();
-            }
+            test.awaitJoinProgress(level, player::isSpawned, "spawn");
 
             player.setGameMode(GameMode.CREATIVE);
-            player.teleportWithoutEvent(Location.from(position, 0, 0, level));
+            if (!player.teleportWithoutEvent(Location.from(position, 0, 0, level))) {
+                throw new IllegalStateException("The test player could not teleport to " + position);
+            }
+
+            int chunkX = position.getFloorX() >> 4;
+            int chunkZ = position.getFloorZ() >> 4;
+            test.awaitJoinProgress(level, () -> player.isChunkSent(chunkX, chunkZ), "receive the teleport chunk");
+            if (!player.acknowledgeTeleport(position)) {
+                throw new IllegalStateException("The test player could not acknowledge teleport to " + position);
+            }
+
+            SetLocalPlayerAsInitializedPacket initialized = new SetLocalPlayerAsInitializedPacket();
+            initialized.setRuntimeEntityId(player.getRuntimeId());
+            test.receive(initialized);
+            test.awaitJoinProgress(level, player::isInitialized, "acknowledge client initialization");
             test.drain();
         } catch (RuntimeException failure) {
             test.leave();
@@ -163,6 +162,24 @@ public class TestPlayer {
         HeadlessServer.get().removePlayer(this.player);
         this.drain();
         this.channel.finishAndReleaseAll();
+    }
+
+    private void awaitJoinProgress(CloudLevel level, BooleanSupplier ready, String step) {
+        long deadline = System.nanoTime() + SPAWN_TIMEOUT_NANOS;
+        while (!ready.getAsBoolean()) {
+            if (!this.player.isConnected()) {
+                throw new IllegalStateException("The test player was disconnected while joining");
+            }
+            if (System.nanoTime() > deadline) {
+                throw new IllegalStateException("The test player did not " + step + " in time");
+            }
+
+            level.promoteReadyChunks();
+            this.player.processNetworkInput();
+            this.player.flushNetworkUpdates();
+            this.drain();
+            Thread.onSpinWait();
+        }
     }
 
     private void drain() {
@@ -236,16 +253,31 @@ public class TestPlayer {
 
         @Override
         public void write(ChannelHandlerContext context, Object message, ChannelPromise promise) throws Exception {
-            if (message instanceof BedrockPacketWrapper wrapper
-                    && wrapper.getPacket() instanceof ContainerClosePacket close && close.isServerInitiated()) {
-                ContainerClosePacket reply = new ContainerClosePacket();
-                reply.setId(close.getId());
-                reply.setType(close.getType());
-                reply.setServerInitiated(false);
-                TestPlayer.this.replies.add(reply);
+            if (message instanceof BedrockPacketWrapper wrapper) {
+                if (wrapper.getPacket() instanceof ContainerClosePacket close && close.isServerInitiated()) {
+                    ContainerClosePacket reply = new ContainerClosePacket();
+                    reply.setId(close.getId());
+                    reply.setType(close.getType());
+                    reply.setServerInitiated(false);
+                    TestPlayer.this.replies.add(reply);
+                } else if (wrapper.getPacket() instanceof LevelChunkPacket chunk
+                        && chunk.isRequestSubChunks() && chunk.getSubChunkLimit() > 0) {
+                    this.requestSubChunks(chunk);
+                }
             }
 
             super.write(context, message, promise);
+        }
+
+        private void requestSubChunks(LevelChunkPacket chunk) {
+            SubChunkRequestPacket request = new SubChunkRequestPacket();
+            request.setDimension(chunk.getDimension());
+            request.setSubChunkPosition(Vector3i.from(chunk.getChunkX(),
+                    TestPlayer.this.player.getLevel().getMinSectionY(), chunk.getChunkZ()));
+            for (int section = 0; section < chunk.getSubChunkLimit(); section++) {
+                request.getPositionOffsets().add(Vector3i.from(0, section, 0));
+            }
+            TestPlayer.this.replies.add(request);
         }
     }
 }

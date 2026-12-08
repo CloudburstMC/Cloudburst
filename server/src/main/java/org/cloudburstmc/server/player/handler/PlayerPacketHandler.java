@@ -117,6 +117,10 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         return this.blockBreakSession != null;
     }
 
+    public boolean isAwaitingRespawnCompletion() {
+        return this.awaitingRespawnCompletion;
+    }
+
     @Override
     public PacketSignal handlePacket(BedrockPacket packet) {
         if (!player.isConnected()) {
@@ -1188,7 +1192,6 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         player.getAbilities().set(Ability.FLYING, false);
         player.getData().set(EntityDataTypes.AIR_SUPPLY, (short) 400);
         player.deadTicks = 0;
-        player.setNoDamageTicks(60);
         player.clearActivePotionEffects(PotionEffectCause.DEATH);
         player.setHealth(player.getMaxHealth());
         player.getFoodData().reset();
@@ -1704,12 +1707,6 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                         break;
                     }
                     case 1: { // attack entity
-                        PlayerInteractEntityEvent attackEntityEvent = new PlayerInteractEntityEvent(player, target, heldItem, clickPos);
-                        player.getServer().getEventManager().fire(attackEntityEvent);
-                        if (attackEntityEvent.cancellation().isCancelled()) {
-                            break;
-                        }
-
                         player.attack(target);
                         break;
                     }
@@ -1736,13 +1733,13 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return PacketSignal.HANDLED;
         }
 
-        this.awaitingRespawnCompletion = false;
+        this.awaitingRespawnCompletion = true;
         Location respawnLocation = performRespawn();
         if (respawnLocation == null) {
+            this.awaitingRespawnCompletion = false;
             return PacketSignal.HANDLED;
         }
 
-        this.awaitingRespawnCompletion = true;
         RespawnPacket response = new RespawnPacket();
         response.setRuntimeEntityId(0);
         response.setPosition(respawnLocation.getPosition());

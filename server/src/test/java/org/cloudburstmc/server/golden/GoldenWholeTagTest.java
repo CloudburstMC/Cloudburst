@@ -296,8 +296,8 @@ class GoldenWholeTagTest {
             Object provider = getProviderMethod.invoke(serviceProvider);
             java.lang.reflect.Method getValueMethod = provider.getClass().getDeclaredMethod("getValue");
             getValueMethod.setAccessible(true);
-            org.cloudburstmc.api.entity.EntityFactory factory =
-                    (org.cloudburstmc.api.entity.EntityFactory) getValueMethod.invoke(provider);
+            org.cloudburstmc.server.entity.EntityFactory factory =
+                    (org.cloudburstmc.server.entity.EntityFactory) getValueMethod.invoke(provider);
             return (T) factory.create(type, location);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot create entity of type " + type.getId(), e);
