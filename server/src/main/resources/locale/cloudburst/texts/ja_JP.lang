@@ -10,6 +10,7 @@ cloudburst.command.plugins.success=プラグイン(%1$2s): %2$2s
 cloudburst.command.version.description=使用中の全てのプラグインを含むサーバーのバージョンを取得します。
 cloudburst.command.version.noSuchPlugin=このサーバーはその名前のプラグインは実行していません。/plugins を使用してプラグインの一覧を取得してください。
 cloudburst.command.version.plugin=%1$2s はバージョン %1$2s で動作しています。
+cloudburst.config.unknownServerProperties=%1$2s 内の不明な設定を無視します: %2$2s
 cloudburst.data.playerNotFound="%1$2s"のプレイヤーデータが見つかりませんでした。新しいプロファイルを作成します。
 cloudburst.language.selected=言語の初期値を %1$2s に設定しました。
 cloudburst.level.defaultError=初期値のワールドが読み込まれませんでした。
