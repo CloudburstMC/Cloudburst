@@ -1,36 +1,42 @@
 package org.cloudburstmc.server.player.handler;
 
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 
 import java.util.concurrent.TimeUnit;
 
 /**
- * Ignores repeated interactions with the same block face within a short interval.
- * A different block or face is accepted at once. Times must come from a monotonic clock.
+ * Limits repeated block interactions. A failed attempt can be retried after the player moves.
  */
 public class BlockInteractionThrottle {
 
     private static final long REPEAT_INTERVAL = TimeUnit.MILLISECONDS.toNanos(110);
 
-    private Target previousTarget;
-    private long acceptedAt;
+    private Target target;
+    private Vector3f playerPosition;
+    private long attemptedAt;
+    private boolean handled;
 
-    public boolean tryAcquire(Vector3i position, Direction face, long now) {
-        Target target = new Target(position, face);
-        boolean repeatedTarget = target.equals(previousTarget);
-        previousTarget = target;
-
-        if (repeatedTarget && now - acceptedAt < REPEAT_INTERVAL) {
+    public boolean tryBegin(Vector3i position, Direction face, Vector3f playerPosition, long now) {
+        Target requested = new Target(position, face);
+        if (requested.equals(this.target) && now - this.attemptedAt < REPEAT_INTERVAL && (this.handled || playerPosition.equals(this.playerPosition))) {
             return false;
         }
 
-        acceptedAt = now;
+        this.target = requested;
+        this.playerPosition = playerPosition;
+        this.attemptedAt = now;
+        this.handled = false;
         return true;
     }
 
+    public void markHandled() {
+        this.handled = true;
+    }
+
     public void reset() {
-        previousTarget = null;
+        this.target = null;
     }
 
     private record Target(Vector3i position, Direction face) {

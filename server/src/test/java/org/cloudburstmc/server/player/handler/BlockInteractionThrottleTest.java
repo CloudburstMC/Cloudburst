@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.player.handler;
 
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BlockInteractionThrottleTest {
 
     private static final Vector3i POSITION = Vector3i.from(10, 70, -5);
+    private static final Vector3f PLAYER_POSITION = Vector3f.from(10.5f, 71, -4.5f);
 
     @Test
     void heldUseIsAllowedAtTheBoundaryEvenAfterRepeatedRejections() {
@@ -29,10 +31,22 @@ class BlockInteractionThrottleTest {
     void changingBlockOrFaceDoesNotDelayAValidInteraction() {
         BlockInteractionThrottle throttle = new BlockInteractionThrottle();
         assertTrue(use(throttle, 0));
-        assertTrue(throttle.tryAcquire(POSITION, Direction.NORTH, 1));
-        assertFalse(throttle.tryAcquire(POSITION, Direction.NORTH, 2));
-        assertTrue(throttle.tryAcquire(POSITION.add(1, 0, 0), Direction.NORTH, 3));
-        assertTrue(throttle.tryAcquire(POSITION, Direction.NORTH, 4));
+        assertTrue(throttle.tryBegin(POSITION, Direction.NORTH, PLAYER_POSITION, 1));
+        assertFalse(throttle.tryBegin(POSITION, Direction.NORTH, PLAYER_POSITION, 2));
+        assertTrue(throttle.tryBegin(POSITION.add(1, 0, 0), Direction.NORTH, PLAYER_POSITION, 3));
+        assertTrue(throttle.tryBegin(POSITION, Direction.NORTH, PLAYER_POSITION, 4));
+    }
+
+    @Test
+    void jumpCanRetryAfterClearingThePlacementSpace() {
+        BlockInteractionThrottle throttle = new BlockInteractionThrottle();
+        assertTrue(throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION.add(0, 0.75f, 0), nanoseconds(0)));
+        assertFalse(throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION.add(0, 0.75f, 0), nanoseconds(1)));
+        assertTrue(throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION.add(0, 1.001f, 0), nanoseconds(52)));
+        throttle.markHandled();
+
+        assertFalse(throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION.add(0, 1.16f, 0), nanoseconds(102)));
+        assertTrue(throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION.add(0, 1.21f, 0), nanoseconds(162)));
     }
 
     @Test
@@ -48,12 +62,16 @@ class BlockInteractionThrottleTest {
     void arbitraryMonotonicOriginAndLongWraparoundAreSupported() {
         BlockInteractionThrottle throttle = new BlockInteractionThrottle();
         long origin = Long.MAX_VALUE - TimeUnit.MILLISECONDS.toNanos(50);
-        assertTrue(throttle.tryAcquire(POSITION, Direction.UP, origin));
-        assertFalse(throttle.tryAcquire(POSITION, Direction.UP, origin + TimeUnit.MILLISECONDS.toNanos(109)));
-        assertTrue(throttle.tryAcquire(POSITION, Direction.UP, origin + TimeUnit.MILLISECONDS.toNanos(110)));
+        assertTrue(throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION, origin));
+        assertFalse(throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION, origin + nanoseconds(109)));
+        assertTrue(throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION, origin + nanoseconds(110)));
     }
 
     private static boolean use(BlockInteractionThrottle throttle, long milliseconds) {
-        return throttle.tryAcquire(POSITION, Direction.UP, TimeUnit.MILLISECONDS.toNanos(milliseconds));
+        return throttle.tryBegin(POSITION, Direction.UP, PLAYER_POSITION, nanoseconds(milliseconds));
+    }
+
+    private static long nanoseconds(long milliseconds) {
+        return TimeUnit.MILLISECONDS.toNanos(milliseconds);
     }
 }

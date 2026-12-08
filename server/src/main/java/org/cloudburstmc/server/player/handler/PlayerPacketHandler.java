@@ -733,7 +733,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         Direction face = interaction.face();
         Vector3f clickPos = interaction.clickPosition();
 
-        if (!blockInteractionThrottle.tryAcquire(blockPos, face, System.nanoTime())) {
+        if (!this.blockInteractionThrottle.tryBegin(blockPos, face, player.getPosition(), System.nanoTime())) {
             rollbackBlock(blockPos, face);
             return;
         }
@@ -762,6 +762,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         BlockInteractionResult result = level.interactWithBlock(target, face, clickPos, item, player);
         if (result != BlockInteractionResult.PASS) {
+            this.blockInteractionThrottle.markHandled();
             if (result == BlockInteractionResult.DENIED && !interaction.repeated() && level.isUnderSpawnProtection(blockPos, player)) {
                 sendSpawnProtectionMessage();
             }
@@ -772,6 +773,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         if (!item.isEmpty()) {
             ItemStack afterUse = level.tryUseItem(target, face, clickPos, item, player);
             if (afterUse != null) {
+                this.blockInteractionThrottle.markHandled();
                 player.getInventory().setSelectedItem(afterUse);
                 rollbackBlock(blockPos, face);
                 return;
@@ -781,6 +783,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         if (!item.isEmpty()) {
             BlockPlacementResult placement = level.tryPlaceBlock(target, side, face, clickPos, item, player, true);
             if (placement != null) {
+                this.blockInteractionThrottle.markHandled();
                 player.getInventory().setSelectedItem(placement.remainingItem());
                 this.reconcilePlacementPrediction(target.getPosition(), side.getPosition(), placement.position());
                 return;
@@ -790,6 +793,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         if (!item.isEmpty() && !interaction.repeated()) {
             ItemStack afterUse = level.tryActivateItem(item, player);
             if (afterUse != null) {
+                this.blockInteractionThrottle.markHandled();
                 this.blockItemActivationTick = player.getServer().getTick();
                 player.getInventory().setSelectedItem(afterUse);
                 rollbackBlock(blockPos, face);
