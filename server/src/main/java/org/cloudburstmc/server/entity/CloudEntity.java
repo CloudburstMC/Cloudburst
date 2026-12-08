@@ -1124,6 +1124,19 @@ public abstract class CloudEntity implements Entity {
         this.updateGroundContact(onGround, movement);
     }
 
+    public void updatePlayerMovementContact(EntityMovementResult movement) {
+        if (movement.collidedBelow() || movement.requestedMovement().getY() > 0) {
+            this.updateCollisionContact(movement.collidedHorizontally(), movement.collidedBelow(), movement.resolvedMovement());
+            return;
+        }
+
+        Vector3i support = this.level.findSupportingBlock(this, this.supportSearchBox()).orElse(null);
+        this.horizontalCollision = movement.collidedHorizontally();
+        this.onGround = support != null;
+        this.supportingBlockPosition = support;
+        this.onGroundNoBlocks = false;
+    }
+
     private void updateGroundContact(boolean onGround, @Nullable Vector3f movement) {
         this.onGround = onGround;
         this.checkSupportingBlock(onGround && this.level != null, movement);
@@ -1136,11 +1149,7 @@ public abstract class CloudEntity implements Entity {
             return;
         }
 
-        BoundingBox box = this.getBoundingBox();
-        BoundingBox testArea = new BoundingBox(
-                box.getMinX(), box.getMinY() - this.supportSearchDepth(), box.getMinZ(),
-                box.getMaxX(), box.getMinY(), box.getMaxZ()
-        );
+        BoundingBox testArea = this.supportSearchBox();
         Optional<Vector3i> supportingBlock = this.level.findSupportingBlock(this, testArea);
         if (supportingBlock.isEmpty() && !this.onGroundNoBlocks && movement != null) {
             BoundingBox fallbackArea = testArea.move(-movement.getX(), 0, -movement.getZ());
@@ -1149,6 +1158,11 @@ public abstract class CloudEntity implements Entity {
 
         this.supportingBlockPosition = supportingBlock.orElse(null);
         this.onGroundNoBlocks = supportingBlock.isEmpty();
+    }
+
+    private BoundingBox supportSearchBox() {
+        BoundingBox box = this.getBoundingBox();
+        return new BoundingBox(box.getMinX(), box.getMinY() - this.supportSearchDepth(), box.getMinZ(), box.getMaxX(), box.getMinY(), box.getMaxZ());
     }
 
     Vector3f limitPistonMovement(Vector3f movement) {

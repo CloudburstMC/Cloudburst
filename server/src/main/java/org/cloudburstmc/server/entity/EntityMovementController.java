@@ -14,6 +14,14 @@ public class EntityMovementController {
 
     public static void move(CloudEntity entity, MovementType type, float dx, float dy, float dz) {
         if (dx == 0 && dz == 0 && dy == 0) {
+            if (type == MovementType.PLAYER) {
+                if (entity.noPhysics) {
+                    entity.updateCollisionContact(false, false, null);
+                } else {
+                    entity.updatePlayerMovementContact(new EntityMovementResult(Vector3f.ZERO, Vector3f.ZERO));
+                }
+            }
+
             return;
         }
 
@@ -60,14 +68,15 @@ public class EntityMovementController {
         applyCollisionState(entity, type, movementResult);
         stopBlockedMotion(entity, movementResult);
 
-        boolean climbing = entity instanceof CloudLivingEntity living && living.isClimbing();
-        if (climbing) {
-            entity.resetFallDistance();
-            if (climbsWithServerMotion && movementResult.collidedHorizontally()) {
-                entity.motion = Vector3f.from(entity.motion.getX(), CLIMB_ASCENT_SPEED, entity.motion.getZ());
+        if (type != MovementType.PLAYER) {
+            if (entity instanceof CloudLivingEntity living && living.isClimbing()) {
+                entity.resetFallDistance();
+                if (climbsWithServerMotion && movementResult.collidedHorizontally()) {
+                    entity.motion = Vector3f.from(entity.motion.getX(), CLIMB_ASCENT_SPEED, entity.motion.getZ());
+                }
+            } else {
+                entity.updateFallState(entity.isOnGround());
             }
-        } else {
-            entity.updateFallState(entity.isOnGround());
         }
 
         if (!entity.isClosed()) {
@@ -153,8 +162,8 @@ public class EntityMovementController {
     }
 
     private static void applyCollisionState(CloudEntity entity, MovementType type, EntityMovementResult movementResult) {
-        if (type == MovementType.PLAYER && movementResult.requestedMovement().getY() == 0) {
-            entity.updateCollisionContact(movementResult.collidedHorizontally(), entity.isOnGround(), movementResult.resolvedMovement());
+        if (type == MovementType.PLAYER) {
+            entity.updatePlayerMovementContact(movementResult);
             return;
         }
 

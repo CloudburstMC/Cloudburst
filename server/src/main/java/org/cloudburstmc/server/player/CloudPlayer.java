@@ -1768,12 +1768,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             authoritativePosition = currentPos;
         }
 
-        if (!revert && distanceSquared != 0) {
-            float dx = newPosition.getX() - currentPos.getX();
-            float dy = newPosition.getY() - currentPos.getY();
-            float dz = newPosition.getZ() - currentPos.getZ();
-
-            this.move(MovementType.PLAYER, dx, dy, dz);
+        if (!revert) {
+            this.move(MovementType.PLAYER, newPosition.sub(currentPos));
             Vector3f resolvedPosition = this.getPosition();
             if (!resolvedPosition.equals(newPosition)) {
                 collisionResolvedPosition = resolvedPosition;
@@ -1814,8 +1810,20 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             }
         }
 
-        if (!revert && !firstMovement && !redirectedMovement && this.getVehicle() == null) {
-            this.addMovementExhaustion(currentPos, this.getPosition());
+        if (!revert && !redirectedMovement && this.newPosition != null && this.getVehicle() == null && !this.isClosed()) {
+            if (this.hasNoPhysics() || this.isClimbing()) {
+                this.resetFallDistance();
+            } else {
+                this.updateFallState(this.isOnGround());
+            }
+
+            if (this.newPosition == null || this.isClosed()) {
+                return;
+            }
+
+            if (!firstMovement) {
+                this.addMovementExhaustion(currentPos, this.getPosition());
+            }
         }
 
         if (revert) {
@@ -1832,6 +1840,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
                     correctedPos.getX() + radius, correctedPos.getY() + this.getHeight(), correctedPos.getZ() + radius
             );
             this.lastPosition = correctedPos;
+            this.move(MovementType.PLAYER, Vector3f.ZERO);
 
             log.debug("[{}] movement corrected: claimed {} corrected to {} ({})", this.getName(), newPosition, correctedPos, revertReason);
             sendMovementCorrection(correctedPos, this.clientTick);

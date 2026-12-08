@@ -258,12 +258,6 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return;
         }
 
-        boolean verticalCollision = packet.getInputData().contains(PlayerAuthInputData.VERTICAL_COLLISION);
-        boolean horizontalCollision = packet.getInputData().contains(PlayerAuthInputData.HORIZONTAL_COLLISION);
-        boolean onGround = verticalCollision && delta.getY() <= 0;
-
-        player.updateCollisionContact(horizontalCollision, onGround, null);
-
         Vector3f newPos = rawPos.sub(0, player.getBaseOffset(), 0);
         Vector3f currentPos = player.getPosition();
 
@@ -295,12 +289,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         player.acceptInputMotion(delta);
 
-        if (newPos.equals(currentPos) && !rotationChanged) {
-            return;
-        }
-
         player.setNewPosition(newPos);
-
     }
 
     private void processVehicleInput(PlayerAuthInputPacket packet) {
