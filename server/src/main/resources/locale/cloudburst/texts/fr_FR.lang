@@ -10,6 +10,7 @@ cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
 cloudburst.command.version.description=Obtient la version du serveur incluant les plugins utilisés
 cloudburst.command.version.noSuchPlugin=Plugin inexistant. Utilisez /plugins pour obtenir la liste de plugins.
 cloudburst.command.version.plugin=%1$2s tourne sur la version %1$2s
+cloudburst.command.weather.cancelled=Le changement de météo a été annulé
 cloudburst.config.unknownServerProperties=Les paramètres inconnus du fichier %1$2s sont ignorés : %2$2s
 cloudburst.data.playerNotFound=Données de joueur non trouvées pour "%1$2s", création d'un nouveau profil
 cloudburst.language.selected=%1$2s sélectionné en tant que langage par défaut.

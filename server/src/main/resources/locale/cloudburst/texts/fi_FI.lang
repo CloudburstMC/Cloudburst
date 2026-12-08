@@ -10,6 +10,7 @@ cloudburst.command.plugins.success=Lisäosat (%1$2s): %2$2s
 cloudburst.command.version.description=Näytä palvelimen versio mukaan lukien kaikki käytössä olevat lisäosat
 cloudburst.command.version.noSuchPlugin=Tämän nimistä lisäosaa ei löytynyt. Käytä /plugins -komentoa saadaksesi listan lisäosista.
 cloudburst.command.version.plugin=%1$2s versio %1$2s
+cloudburst.command.weather.cancelled=Sään muuttaminen peruttiin
 cloudburst.config.unknownServerProperties=Ohitetaan tuntemattomat asetukset tiedostossa %1$2s: %2$2s
 cloudburst.data.playerNotFound=Pelaajatietoja ei löytynyt pelaajalle "%1$2s", luodaan uusi profiili
 cloudburst.language.selected=Valittiin %1$2s oletuskieleksi.

@@ -10,6 +10,7 @@ cloudburst.command.plugins.success=Eklentiler (%1$2s): %2$2s
 cloudburst.command.version.description=Kullanımdaki tüm eklentiler dahil bu sunucunun sürümünü gösterir
 cloudburst.command.version.noSuchPlugin=Bu sunucu bu isimde herhangi bir eklenti çalıştırmıyor. Eklenti listesini görmek için /plugins kullanın.
 cloudburst.command.version.plugin=%1$2s, %1$2s sürümünde çalışıyor
+cloudburst.command.weather.cancelled=Hava durumu değişikliği iptal edildi
 cloudburst.config.unknownServerProperties=%1$2s dosyasındaki bilinmeyen ayarlar yok sayılıyor: %2$2s
 cloudburst.data.playerNotFound="%1$2s" için oyuncu verileri bulunamadı, yeni profil oluşturuluyor
 cloudburst.language.selected=%1$2s varsayılan dil olarak seçildi.
