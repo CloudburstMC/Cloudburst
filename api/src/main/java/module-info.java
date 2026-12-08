@@ -66,6 +66,7 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.level.gamerule;
     exports org.cloudburstmc.api.level.particle;
     exports org.cloudburstmc.api.level.sound;
+    exports org.cloudburstmc.api.level.weather;
     exports org.cloudburstmc.api.map;
     exports org.cloudburstmc.api.network;
     exports org.cloudburstmc.api.pack;

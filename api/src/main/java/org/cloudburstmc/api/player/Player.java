@@ -20,6 +20,7 @@ import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundType;
+import org.cloudburstmc.api.level.weather.ClientWeather;
 import org.cloudburstmc.api.player.skin.Skin;
 import org.cloudburstmc.api.plugin.PluginContainer;
 import org.cloudburstmc.api.util.Identifier;
@@ -325,6 +326,18 @@ public interface Player extends HumanEntity, CommandSender {
     default void resetPlayerTime() {
         this.setPlayerTime(0, true);
     }
+
+    /**
+     * Returns this player's weather override, or {@link ClientWeather#INHERIT}.
+     */
+    ClientWeather getClientWeather();
+
+    /**
+     * Overrides the level's displayed weather for this player.
+     * Use {@link ClientWeather#INHERIT} to follow the level again.
+     * Snowfall appears as clear weather outside the Overworld.
+     */
+    void setClientWeather(ClientWeather weather);
 
     /**
      * Returns the player's current game mode.

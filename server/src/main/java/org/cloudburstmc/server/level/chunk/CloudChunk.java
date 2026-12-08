@@ -12,6 +12,7 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.biome.BiomeTypes;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.level.chunk.ChunkSection;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -22,6 +23,7 @@ import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.gameevent.GameEventListenerRegistry;
 import org.cloudburstmc.server.level.light.LightPositions;
 import org.cloudburstmc.server.player.CloudPlayer;
+import org.cloudburstmc.server.registry.CloudBiomeRegistry;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
 import org.cloudburstmc.server.utils.BlockUpdateEntry;
 
@@ -38,7 +40,8 @@ import static com.google.common.base.Preconditions.checkNotNull;
 public final class CloudChunk implements Chunk, Closeable {
 
     static final int ARRAY_SIZE = 256;
-    private static final BiomeStorage defaultBiomeStorage = new BiomeStorage(CloudChunkSection.DEFAULT_BIOME_ID);
+    private static final BiomeStorage DEFAULT_BIOME = new BiomeStorage(CloudChunkSection.DEFAULT_BIOME_ID);
+    private static final BiomeStorage SNOWY_BIOME = new BiomeStorage(CloudBiomeRegistry.get().getRuntimeId(BiomeTypes.ICE_PLAINS));
 
     private final Lock readLock; // cached from ReadWriteLock to avoid interface dispatch overhead
     private final Lock writeLock;
@@ -510,17 +513,17 @@ public final class CloudChunk implements Chunk, Closeable {
         }
     }
 
-    public LevelChunkPacket createChunkPacket() {
+    public LevelChunkPacket createChunkPacket(boolean snowy) {
         UnsafeChunk.CLEAR_CACHE_FIELD.set(unsafe, 0);
 
-        int dimension;
+        CloudLevel level;
         int sectionCount;
         CloudChunkSection[] sectionSnapshot;
 
         this.readLock.lock();
         try {
-            dimension = ((CloudLevel) unsafe.getLevel()).getDimension();
-            sectionCount = unsafe.getLevel().getSectionsCount();
+            level = (CloudLevel) this.unsafe.getLevel();
+            sectionCount = level.getSectionsCount();
             sectionSnapshot = this.unsafe.getSections();
         } finally {
             this.readLock.unlock();
@@ -538,9 +541,12 @@ public final class CloudChunk implements Chunk, Closeable {
             BiomeStorage previous = null;
             for (int i = 0; i < sectionCount; i++) {
                 CloudChunkSection section = sectionSnapshot[i];
-                BiomeStorage bs = section != null ? section.getBiomeStorage() : defaultBiomeStorage;
-                bs.writeToNetwork(buffer, previous);
-                previous = bs;
+                BiomeStorage biome = section == null ? DEFAULT_BIOME : section.getBiomeStorage();
+                if (snowy) {
+                    biome = SNOWY_BIOME;
+                }
+                biome.writeToNetwork(buffer, previous);
+                previous = biome;
             }
             buffer.writeByte(0); // border blocks (Education Edition only)
 
@@ -551,7 +557,7 @@ public final class CloudChunk implements Chunk, Closeable {
                 entry.setChunkZ(this.getZ());
                 entry.setSubChunkLimit(subChunkLimit);
                 entry.setRequestSubChunks(true);
-                entry.setDimension(dimension);
+                entry.setDimension(level.getDimension());
                 entry.setData(buffer.retainedDuplicate());
                 return entry;
             } finally {

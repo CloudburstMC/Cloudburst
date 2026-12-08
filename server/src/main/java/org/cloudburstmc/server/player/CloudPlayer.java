@@ -46,6 +46,8 @@ import org.cloudburstmc.api.level.*;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundType;
+import org.cloudburstmc.api.level.weather.ClientWeather;
+import org.cloudburstmc.api.level.weather.Weather;
 import org.cloudburstmc.api.permission.EffectivePermission;
 import org.cloudburstmc.api.permission.PermissionAttachment;
 import org.cloudburstmc.api.player.*;
@@ -172,6 +174,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     @Getter
     private boolean playerTimeRelative = true;
+    @Getter
+    private ClientWeather clientWeather = ClientWeather.INHERIT;
 
     @Getter
     private boolean initialized;
@@ -370,8 +374,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         startGamePacket.setAchievementsDisabled(true);
         startGamePacket.setDayCycleStopTime(LevelTimePacketFactory.networkTime(this.getPlayerTime()));
         startGamePacket.setCurrentTick(this.getLevel().getGameTime());
-        startGamePacket.setRainLevel(0);
-        startGamePacket.setLightningLevel(0);
+        Weather weather = this.getDisplayedWeather();
+        startGamePacket.setRainLevel(weather != Weather.CLEAR ? 1.0f : 0.0f);
+        startGamePacket.setLightningLevel(weather == Weather.THUNDER ? 1.0f : 0.0f);
         startGamePacket.setCommandsEnabled(true);
         startGamePacket.setMultiplayerGame(true);
         startGamePacket.setBroadcastingToLan(true);
@@ -531,10 +536,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         if (!this.isSpectator()) {
             this.refreshViewers();
-        }
-
-        if (this.getLevel().isRaining() || this.getLevel().isThundering()) {
-            this.getLevel().sendWeather(this);
         }
 
         CloudPlayerFood food = this.getFoodData();
@@ -729,6 +730,49 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         long ticks = clock.getTotalTicks();
         return (this.playerTimeRelative ? ticks : ticks - DayCycle.timeOfDay(ticks)) + this.playerTimeOffset;
+    }
+
+    @Override
+    public void setClientWeather(ClientWeather weather) {
+        Objects.requireNonNull(weather, "weather");
+        if (this.clientWeather == weather) {
+            return;
+        }
+
+        ClientWeather previous = this.spawned ? this.getEffectiveClientWeather() : ClientWeather.INHERIT;
+        this.clientWeather = weather;
+        this.refreshClientWeather(previous);
+    }
+
+    public ClientWeather getEffectiveClientWeather() {
+        CloudLevel level = this.getLevel();
+        ClientWeather weather = this.clientWeather == ClientWeather.INHERIT ? level.getClientWeather() : this.clientWeather;
+        return weather == ClientWeather.SNOW && level.getDimension() != CloudLevel.DIMENSION_OVERWORLD ? ClientWeather.CLEAR : weather;
+    }
+
+    public Weather getDisplayedWeather() {
+        return switch (this.getEffectiveClientWeather()) {
+            case INHERIT -> this.getLevel().getWeather();
+            case CLEAR -> Weather.CLEAR;
+            case DOWNFALL, SNOW -> Weather.RAIN;
+        };
+    }
+
+    public void refreshClientWeather(ClientWeather previous) {
+        if (!this.spawned || !this.isConnected()) {
+            return;
+        }
+
+        ClientWeather current = this.getEffectiveClientWeather();
+        if (previous == current) {
+            return;
+        }
+
+        if ((previous == ClientWeather.SNOW) != (current == ClientWeather.SNOW)) {
+            this.getChunkManager().prepareRegion(this.getPosition());
+        }
+
+        this.getLevel().sendWeather(this);
     }
 
     @Override

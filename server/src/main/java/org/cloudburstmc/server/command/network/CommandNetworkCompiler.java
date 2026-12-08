@@ -252,22 +252,25 @@ public class CommandNetworkCompiler {
                 switch (presentation) {
                     case NetworkArgumentType.NativeParameter(CommandParam type) -> data.setType(type);
                     case NetworkArgumentType.SoftEnumParameter(String name, List<String> values) -> data.setEnumData(new CommandEnumData(name, enumValues(values), true));
+                    case NetworkArgumentType.ParameterOptions(Set<CommandParamOption> options) -> {
+                        applyArgumentType(data, argument, parser);
+                        data.getOptions().addAll(options);
+                    }
                 }
                 return data;
             }
 
             if (argument.getType() instanceof CommandArgumentType<?> commandArgument) {
-                return toNetworkParameter(argument, commandArgument);
+                data.setName(argumentName(argument, commandArgument));
+                applyArgumentType(data, argument, commandArgument);
+                return data;
             }
         }
 
         throw new IllegalArgumentException("Command node has no client representation: " + node.getName());
     }
 
-    private static CommandParamData toNetworkParameter(ArgumentCommandNode<CommandSourceStack, ?> node, CommandArgumentType<?> argument) {
-        CommandParamData data = new CommandParamData();
-        data.setName(argumentName(node, argument));
-
+    private static void applyArgumentType(CommandParamData data, ArgumentCommandNode<CommandSourceStack, ?> node, CommandArgumentType<?> argument) {
         switch (argument.getKind()) {
             case STRING -> data.setType(CommandParam.STRING);
             case TEXT -> data.setType(CommandParam.TEXT);
@@ -294,8 +297,6 @@ public class CommandNetworkCompiler {
                 }
             }
         }
-
-        return data;
     }
 
     private static String argumentName(ArgumentCommandNode<CommandSourceStack, ?> node, CommandArgumentType<?> argument) {

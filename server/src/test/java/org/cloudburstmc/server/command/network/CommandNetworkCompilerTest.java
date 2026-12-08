@@ -14,6 +14,7 @@ import org.cloudburstmc.api.command.Commands;
 import org.cloudburstmc.api.command.argument.CommandArgumentConstraint;
 import org.cloudburstmc.api.command.argument.CommandArgumentType;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
+import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.level.Location;
@@ -25,6 +26,7 @@ import org.cloudburstmc.server.command.defaults.ClearCommand;
 import org.cloudburstmc.server.command.defaults.GameruleCommand;
 import org.cloudburstmc.server.command.defaults.GiveCommand;
 import org.cloudburstmc.server.command.defaults.TimeCommand;
+import org.cloudburstmc.server.command.defaults.WeatherCommand;
 import org.cloudburstmc.server.registry.CloudCommandRegistry;
 import org.cloudburstmc.server.registry.CloudGameRuleRegistry;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
@@ -259,6 +261,38 @@ class CommandNetworkCompilerTest {
         for (CommandParamData parameter : parameters) {
             assertTrue(parameter.isOptional());
         }
+    }
+
+    @Test
+    void advertisesWeatherSetAndQueryOverloads() {
+        WeatherCommand command = new WeatherCommand();
+        LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal("weather");
+        command.configure(builder, "weather", InterfaceProxy.create(CommandArguments.class));
+
+        List<CommandOverloadData> overloads =
+                CommandNetworkCompiler.compileOverloads(builder.build(), source(), command.networkData());
+
+        assertEquals(2, overloads.size());
+        assertEquals(CommandPermission.GAME_DIRECTORS, command.networkData().permission());
+        assertTrue(command.networkData().flags().isEmpty());
+        assertTrue(command.networkData().clientLocalizesDescription());
+
+        CommandParamData[] set = overloads.getFirst().getOverloads();
+        assertEquals(2, set.length);
+        assertEquals("type", set[0].getName());
+        assertParameterEnum(set[0], "WeatherType", false, "clear", "rain", "thunder");
+        assertFalse(set[0].isOptional());
+        assertEquals(Set.of(CommandParamOption.SUPPRESS_ENUM_AUTOCOMPLETION), set[0].getOptions());
+        assertEquals("duration", set[1].getName());
+        assertEquals(CommandParam.INT, set[1].getType());
+        assertTrue(set[1].isOptional());
+
+        CommandParamData[] query = overloads.getLast().getOverloads();
+        assertEquals(1, query.length);
+        assertEquals("query", query[0].getName());
+        assertParameterEnum(query[0], "WeatherQuery", false, "query");
+        assertFalse(query[0].isOptional());
+        assertTrue(query[0].getOptions().isEmpty());
     }
 
     @Test

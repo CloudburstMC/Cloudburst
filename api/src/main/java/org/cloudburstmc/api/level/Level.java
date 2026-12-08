@@ -18,6 +18,8 @@ import org.cloudburstmc.api.level.particle.ParticleEmitter;
 import org.cloudburstmc.api.level.particle.ParticleOptions;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundType;
+import org.cloudburstmc.api.level.weather.ClientWeather;
+import org.cloudburstmc.api.level.weather.Weather;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.*;
 import org.cloudburstmc.math.vector.Vector3f;
@@ -705,40 +707,44 @@ public interface Level extends SignalGetter, LevelHeightAccessor {
     }
 
     /**
-     * Checks whether rain is active.
-     *
-     * @return {@code true} when it is raining
+     * Returns the level's gameplay weather, regardless of client overrides.
      */
-    boolean isRaining();
+    Weather getWeather();
 
     /**
-     * Starts or stops rain.
+     * Changes gameplay weather for a duration chosen by the weather cycle.
      *
-     * @param raining whether rain should be active
-     * @return {@code true} when the change was accepted
+     * @return false if the change was cancelled
      */
-    boolean setRaining(boolean raining);
+    boolean setWeather(Weather weather);
 
     /**
-     * Returns the remaining rain duration.
+     * Changes gameplay weather for a fixed duration. The duration only counts down while weather cycles.
      *
-     * @return the remaining duration in ticks
+     * @return false if the change was cancelled
+     * @throws IllegalArgumentException if the duration is not positive
      */
-    int getRainTime();
+    boolean setWeather(Weather weather, int durationTicks);
 
     /**
-     * Changes the remaining rain duration.
-     *
-     * @param time the duration in ticks
+     * Returns the ticks until the next scheduled gameplay weather change.
+     * Returns zero when weather cycling is disabled or unsupported.
      */
-    void setRainTime(int time);
+    int getWeatherDuration();
 
     /**
-     * Checks whether a thunderstorm is active.
-     *
-     * @return {@code true} when it is thundering
+     * Returns whether precipitation is active, including during thunderstorms.
      */
-    boolean isThundering();
+    default boolean isRaining() {
+        return this.getWeather() != Weather.CLEAR;
+    }
+
+    /**
+     * Returns whether a thunderstorm is active.
+     */
+    default boolean isThundering() {
+        return this.getWeather() == Weather.THUNDER;
+    }
 
     /**
      * Attempts to spawn a lightning bolt at the given position.
@@ -749,33 +755,17 @@ public interface Level extends SignalGetter, LevelHeightAccessor {
     boolean strikeLightning(Vector3f position);
 
     /**
-     * Starts or stops thunder.
-     *
-     * @param thundering whether thunder should be active
-     * @return {@code true} when the change was accepted
+     * Returns the level's client weather override, or {@link ClientWeather#INHERIT}.
      */
-    boolean setThundering(boolean thundering);
+    ClientWeather getClientWeather();
 
     /**
-     * Returns the remaining thunder duration.
+     * Sets the weather shown to players without a personal override.
+     * Use {@link ClientWeather#INHERIT} to show gameplay weather.
      *
-     * @return the remaining duration in ticks
+     * @throws IllegalStateException if snowfall is selected outside an Overworld level
      */
-    int getThunderTime();
-
-    /**
-     * Changes the remaining thunder duration.
-     *
-     * @param time the duration in ticks
-     */
-    void setThunderTime(int time);
-
-    /**
-     * Sends this level's current weather to the supplied players.
-     *
-     * @param players the recipients
-     */
-    void sendWeather(Player... players);
+    void setClientWeather(ClientWeather weather);
 
     /**
      * Plays a named sound for players in this level. Its resource-pack definition

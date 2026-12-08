@@ -48,6 +48,8 @@ import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.particle.ParticleEmission;
 import org.cloudburstmc.api.level.particle.ParticleEmitter;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
+import org.cloudburstmc.api.level.weather.ClientWeather;
+import org.cloudburstmc.api.level.weather.Weather;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.registry.RegistryException;
@@ -181,6 +183,8 @@ public class CloudLevel implements Level, BlockStateRegion {
     private final CollisionEngine collisionEngine;
     private final EndFightManager endFight;
 
+    @Getter
+    private volatile ClientWeather clientWeather = ClientWeather.INHERIT;
     private Generator generator;
 
     @Inject
@@ -209,11 +213,11 @@ public class CloudLevel implements Level, BlockStateRegion {
         this.generator = generatorRegistry.getGeneratorFactory(this.levelData.getGenerator()).create(this.getSeed(), this.levelData.getGeneratorOptions());
 
         if (this.levelData.getRainTime() <= 0) {
-            setRainTime(this.random.nextInt(168000) + 12000);
+            this.levelData.setRainTime(this.sampleRainTime(this.levelData.getRainLevel() > 0));
         }
 
         if (this.levelData.getLightningTime() <= 0) {
-            setThunderTime(this.random.nextInt(168000) + 12000);
+            this.levelData.setLightningTime(this.sampleThunderTime(this.levelData.getLightningLevel() > 0));
         }
 
         this.chunkTickList.clear();
@@ -542,35 +546,8 @@ public class CloudLevel implements Level, BlockStateRegion {
             this.sendTime();
         }
 
-        // Tick Weather
-        if (this.getDimension() != CloudLevel.DIMENSION_NETHER && this.getDimension() != CloudLevel.DIMENSION_THE_END && this.doWeatherCycle()) {
-            this.levelData.setRainTime(getRainTime() - 1);
-            if (this.levelData.getRainTime() <= 0) {
-                if (!this.setRaining(this.levelData.getRainLevel() <= 0)) {
-                    if (this.levelData.getRainLevel() > 0) {
-                        setRainTime(this.random.nextInt(12000) + 12000);
-                    } else {
-                        setRainTime(this.random.nextInt(168000) + 12000);
-                    }
-                }
-            }
-
-            this.levelData.setLightningTime(this.levelData.getLightningTime() - 1);
-            if (this.levelData.getLightningTime() <= 0) {
-                if (!this.setThundering(this.levelData.getLightningLevel() <= 0)) {
-                    if (this.levelData.getLightningLevel() > 0) {
-                        setThunderTime(this.random.nextInt(12000) + 3600);
-                    } else {
-                        setThunderTime(this.random.nextInt(168000) + 12000);
-                    }
-                }
-            }
-
-            if (this.isThundering()) {
-                for (Chunk chunk : this.getChunks()) {
-                    this.performThunder(chunk);
-                }
-            }
+        if (this.getDimension() == DIMENSION_OVERWORLD && this.doWeatherCycle()) {
+            this.tickWeather();
         }
 
         this.checkSleep();
@@ -685,14 +662,8 @@ public class CloudLevel implements Level, BlockStateRegion {
             }
         }
 
-        if (this.doWeatherCycle()) {
-            if (this.isRaining()) {
-                this.setRaining(false);
-            }
-
-            if (this.levelData.getLightningLevel() > 0) {
-                this.setThundering(false);
-            }
+        if (this.doWeatherCycle() && (this.isRaining() || this.levelData.getLightningLevel() > 0)) {
+            this.changeWeather(Weather.CLEAR, 0, WeatherChangeCause.SLEEP);
         }
     }
 
@@ -2899,48 +2870,35 @@ public class CloudLevel implements Level, BlockStateRegion {
         CloudServer.broadcastPacket(((CloudEntity) entity).getViewers(), packet);
     }
 
-    public boolean isRaining() {
-        return this.levelData.getRainLevel() > 0;
+    @Override
+    public Weather getWeather() {
+        return weatherOf(this.levelData.getRainLevel() > 0, this.levelData.getLightningLevel() > 0);
     }
 
-    public boolean setRaining(boolean raining) {
-        WeatherChangeEvent ev = new WeatherChangeEvent(this, raining);
-        this.getServer().getEventManager().fire(ev);
+    @Override
+    public boolean setWeather(Weather weather) {
+        return this.changeWeather(weather, 0, WeatherChangeCause.PLUGIN);
+    }
 
-        if (ev.cancellation().isCancelled()) {
-            return false;
+    @Override
+    public boolean setWeather(Weather weather, int durationTicks) {
+        return this.setWeather(weather, durationTicks, WeatherChangeCause.PLUGIN);
+    }
+
+    public boolean setWeather(Weather weather, int durationTicks, WeatherChangeCause cause) {
+        checkArgument(durationTicks > 0, "Weather duration must be positive");
+        return this.changeWeather(weather, durationTicks, cause);
+    }
+
+    @Override
+    public int getWeatherDuration() {
+        if (this.getDimension() != DIMENSION_OVERWORLD || !this.doWeatherCycle()) {
+            return 0;
         }
 
-        this.levelData.setRainLevel(raining ? 1 : 0);
-
-        LevelEventPacket packet = new LevelEventPacket();
-        // These numbers are from Minecraft
-
-        if (raining) {
-            packet.setType(LevelEvent.START_RAINING);
-            packet.setData(this.random.nextInt(50000) + 10000);
-            setRainTime(this.random.nextInt(12000) + 12000);
-        } else {
-            packet.setType(LevelEvent.STOP_RAINING);
-            setRainTime(this.random.nextInt(168000) + 12000);
-        }
-        packet.setPosition(Vector3f.ZERO);
-
-        CloudServer.broadcastPacket(this.getPlayers().values().toArray(new CloudPlayer[0]), packet);
-
-        return true;
-    }
-
-    public int getRainTime() {
-        return this.levelData.getRainTime();
-    }
-
-    public void setRainTime(int rainTime) {
-        this.levelData.setRainTime(rainTime);
-    }
-
-    public boolean isThundering() {
-        return isRaining() && this.levelData.getLightningLevel() > 0;
+        int rainTime = this.levelData.getRainTime();
+        int nextChange = this.isRaining() ? Math.min(rainTime, this.levelData.getLightningTime()) : rainTime;
+        return Math.max(0, nextChange);
     }
 
     @Override
@@ -2951,86 +2909,150 @@ public class CloudLevel implements Level, BlockStateRegion {
         return !event.cancellation().isCancelled() && ((CloudEntity) bolt).spawn();
     }
 
-    public boolean setThundering(boolean thundering) {
-        ThunderChangeEvent ev = new ThunderChangeEvent(this, thundering);
-        this.getServer().getEventManager().fire(ev);
+    @Override
+    public void setClientWeather(ClientWeather weather) {
+        checkNotNull(weather, "weather");
+        checkState(weather != ClientWeather.SNOW || this.getDimension() == DIMENSION_OVERWORLD, "Client snowfall requires an Overworld level");
+        ClientWeather previous = this.clientWeather;
+        if (previous == weather) {
+            return;
+        }
 
-        if (ev.cancellation().isCancelled()) {
+        this.clientWeather = weather;
+        for (CloudPlayer player : this.players.values().toArray(CloudPlayer[]::new)) {
+            if (player.getLevel() == this && player.getClientWeather() == ClientWeather.INHERIT) {
+                player.refreshClientWeather(previous);
+            }
+        }
+    }
+
+    public void sendWeather(CloudPlayer player) {
+        Weather weather = player.getDisplayedWeather();
+        player.sendPacket(precipitationPacket(weather));
+        player.sendPacket(thunderPacket(weather));
+    }
+
+    private boolean changeWeather(Weather weather, int durationTicks, WeatherChangeCause cause) {
+        checkNotNull(weather, "weather");
+        boolean raining = weather != Weather.CLEAR;
+        boolean thundering = weather == Weather.THUNDER;
+        if (!this.applyWeather(raining, thundering, cause)) {
             return false;
         }
 
-        if (thundering && !isRaining()) {
-            setRaining(true);
+        int rainTime = durationTicks == 0 ? this.sampleRainTime(raining) : durationTicks;
+        int thunderTime = durationTicks == 0 ? this.sampleThunderTime(thundering) : durationTicks;
+
+        if (durationTicks > 0 && !thundering) {
+            thunderTime = (int) Math.min(Integer.MAX_VALUE, (long) durationTicks + this.sampleThunderTime(false));
         }
 
+        this.levelData.setRainTime(rainTime);
+        this.levelData.setLightningTime(thunderTime);
+        return true;
+    }
+
+    private void tickWeather() {
+        int rainTime = this.levelData.getRainTime() - 1;
+        int thunderTime = this.levelData.getLightningTime() - 1;
+        if (rainTime <= 0 || thunderTime <= 0) {
+            boolean raining = this.levelData.getRainLevel() > 0;
+            boolean thundering = this.levelData.getLightningLevel() > 0;
+
+            this.applyWeather(rainTime <= 0 ? !raining : raining, thunderTime <= 0 ? !thundering : thundering, WeatherChangeCause.NATURAL);
+            if (rainTime <= 0) {
+                rainTime = this.sampleRainTime(this.levelData.getRainLevel() > 0);
+            }
+
+            if (thunderTime <= 0) {
+                thunderTime = this.sampleThunderTime(this.levelData.getLightningLevel() > 0);
+            }
+        }
+
+        this.levelData.setRainTime(rainTime);
+        this.levelData.setLightningTime(thunderTime);
+
+        if (this.isThundering()) {
+            for (Chunk chunk : this.getChunks()) {
+                this.performThunder(chunk);
+            }
+        }
+    }
+
+    private boolean applyWeather(boolean raining, boolean thundering, WeatherChangeCause cause) {
+        Weather previous = this.getWeather();
+        Weather next = weatherOf(raining, thundering);
+        if (previous != next) {
+            WeatherChangeEvent event = new WeatherChangeEvent(this, previous, next, cause);
+            this.server.getEventManager().fire(event);
+            if (event.cancellation().isCancelled()) {
+                return false;
+            }
+        }
+
+        this.levelData.setRainLevel(raining ? 1 : 0);
         this.levelData.setLightningLevel(thundering ? 1 : 0);
-
-        LevelEventPacket packet = new LevelEventPacket();
-        // These numbers are from Minecraft
-        if (thundering) {
-            packet.setType(LevelEvent.START_THUNDERSTORM);
-            packet.setData(this.random.nextInt(50000) + 10000);
-            setThunderTime(this.random.nextInt(12000) + 3600);
-        } else {
-            packet.setType(LevelEvent.STOP_THUNDERSTORM);
-            setThunderTime(this.random.nextInt(168000) + 12000);
+        if (previous != next) {
+            this.broadcastWeatherChange(previous, next);
         }
-        packet.setPosition(Vector3f.ZERO);
-
-        CloudServer.broadcastPacket(this.getPlayers().values().toArray(new CloudPlayer[0]), packet);
 
         return true;
     }
 
-    public int getThunderTime() {
-        return this.levelData.getLightningTime();
-    }
+    private void broadcastWeatherChange(Weather previous, Weather next) {
+        boolean precipitationChanged = (previous == Weather.CLEAR) != (next == Weather.CLEAR);
+        boolean thunderChanged = (previous == Weather.THUNDER) != (next == Weather.THUNDER);
 
-    public void setThunderTime(int thunderTime) {
-        this.levelData.setLightningTime(thunderTime);
-    }
+        LevelEventPacket precipitation = precipitationChanged ? precipitationPacket(next) : null;
+        LevelEventPacket thunder = thunderChanged ? thunderPacket(next) : null;
 
-    public void sendWeather(Player[] toSend) {
-        CloudPlayer[] players;
-        if (toSend == null) {
-            players = this.getPlayers().values().toArray(new CloudPlayer[0]);
-        } else {
-            players = Arrays.asList(toSend).toArray(new CloudPlayer[0]);
-        }
+        for (CloudPlayer player : this.players.values().toArray(CloudPlayer[]::new)) {
+            if (player.getLevel() != this || player.getEffectiveClientWeather() != ClientWeather.INHERIT) {
+                continue;
+            }
 
-        LevelEventPacket rainEvent = new LevelEventPacket();
-        if (this.isRaining()) {
-            rainEvent.setType(LevelEvent.START_RAINING);
-            rainEvent.setData(this.random.nextInt(50000) + 10000);
-        } else {
-            rainEvent.setType(LevelEvent.STOP_RAINING);
-        }
+            if (precipitation != null) {
+                player.sendPacket(precipitation);
+            }
 
-        rainEvent.setPosition(Vector3f.ZERO);
-        CloudServer.broadcastPacket(players, rainEvent);
-
-        LevelEventPacket thunderEvent = new LevelEventPacket();
-        if (this.isThundering()) {
-            thunderEvent.setType(LevelEvent.START_THUNDERSTORM);
-            thunderEvent.setData(this.random.nextInt(50000) + 10000);
-        } else {
-            thunderEvent.setType(LevelEvent.STOP_THUNDERSTORM);
-        }
-        thunderEvent.setPosition(Vector3f.ZERO);
-        CloudServer.broadcastPacket(players, thunderEvent);
-    }
-
-    public void sendWeather(Player player) {
-        if (player != null) {
-            this.sendWeather(new Player[]{player});
+            if (thunder != null) {
+                player.sendPacket(thunder);
+            }
         }
     }
 
-    public void sendWeather(Collection<Player> players) {
-        if (players == null) {
-            this.sendWeather(this.getPlayers().values().toArray(new CloudPlayer[0]));
+    private int sampleRainTime(boolean raining) {
+        return this.random.nextInt(raining ? 12000 : 168000) + 12000;
+    }
+
+    private int sampleThunderTime(boolean thundering) {
+        return thundering ? this.random.nextInt(12000) + 3600 : this.random.nextInt(168000) + 12000;
+    }
+
+    private static Weather weatherOf(boolean raining, boolean thundering) {
+        if (!raining) {
+            return Weather.CLEAR;
         }
-        this.sendWeather(players.toArray(new Player[0]));
+
+        return thundering ? Weather.THUNDER : Weather.RAIN;
+    }
+
+    private static LevelEventPacket precipitationPacket(Weather weather) {
+        boolean raining = weather != Weather.CLEAR;
+        return weatherPacket(raining ? LevelEvent.START_RAINING : LevelEvent.STOP_RAINING, raining);
+    }
+
+    private static LevelEventPacket thunderPacket(Weather weather) {
+        boolean thundering = weather == Weather.THUNDER;
+        return weatherPacket(thundering ? LevelEvent.START_THUNDERSTORM : LevelEvent.STOP_THUNDERSTORM, thundering);
+    }
+
+    private static LevelEventPacket weatherPacket(LevelEvent type, boolean active) {
+        LevelEventPacket packet = new LevelEventPacket();
+        packet.setType(type);
+        packet.setData(active ? 65535 : 0);
+        packet.setPosition(Vector3f.ZERO);
+        return packet;
     }
 
     public int getDimension() {

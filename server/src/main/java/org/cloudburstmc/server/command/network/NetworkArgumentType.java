@@ -10,10 +10,12 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.argument.CommandArgumentType;
 import org.cloudburstmc.protocol.bedrock.data.command.CommandParam;
+import org.cloudburstmc.protocol.bedrock.data.command.CommandParamOption;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public record NetworkArgumentType<T>(CommandArgumentType<T> parser, Presentation presentation) implements ArgumentType<T> {
@@ -42,7 +44,7 @@ public record NetworkArgumentType<T>(CommandArgumentType<T> parser, Presentation
         return this.parser.getExamples();
     }
 
-    public sealed interface Presentation permits NativeParameter, SoftEnumParameter {
+    public sealed interface Presentation permits NativeParameter, SoftEnumParameter, ParameterOptions {
     }
 
     public record NativeParameter(CommandParam type) implements Presentation {
@@ -55,6 +57,12 @@ public record NetworkArgumentType<T>(CommandArgumentType<T> parser, Presentation
         public SoftEnumParameter {
             Objects.requireNonNull(enumName, "enumName");
             values = List.copyOf(values);
+        }
+    }
+
+    public record ParameterOptions(Set<CommandParamOption> options) implements Presentation {
+        public ParameterOptions {
+            options = Set.copyOf(options);
         }
     }
 }

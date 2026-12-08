@@ -7,6 +7,7 @@ import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.event.player.PlayerChunkLoadEvent;
 import org.cloudburstmc.api.event.player.PlayerChunkUnloadEvent;
+import org.cloudburstmc.api.level.weather.ClientWeather;
 import org.cloudburstmc.math.GenericMath;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.packet.ChunkRadiusUpdatedPacket;
@@ -388,6 +389,7 @@ public final class PlayerChunkManager {
         }
 
         ChunkSend request = new ChunkSend(this.player.getLevel());
+        boolean snowy = this.player.getEffectiveClientWeather() == ClientWeather.SNOW;
         this.sendQueue.put(key, request);
         this.retainChunk(key, request.level);
 
@@ -399,7 +401,7 @@ public final class PlayerChunkManager {
                     }
                 }, asyncExecutor)
                 .thenApplyAsync(
-                        chunk -> chunk == null ? null : chunk.createChunkPacket(),
+                        chunk -> chunk == null ? null : chunk.createChunkPacket(snowy),
                         asyncExecutor
                 )
                 .whenCompleteAsync((packet, throwable) -> {
