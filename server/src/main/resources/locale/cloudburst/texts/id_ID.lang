@@ -10,6 +10,7 @@ cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
 cloudburst.command.version.description=Gets the version of this server including any plugins in use
 cloudburst.command.version.noSuchPlugin=This server is not running any plugin by that name. Use /plugins to get a list of plugins.
 cloudburst.command.version.plugin=%1$2s running version %1$2s
+cloudburst.config.unknownServerProperties=Pengaturan yang tidak dikenal di %1$2s diabaikan: %2$2s
 cloudburst.data.playerNotFound=Data pemain tidak ditemukan untuk "%1$2s". membuat profil baru
 cloudburst.language.selected=%1$2s terpilih sebagai lokal bawaan.
 cloudburst.level.defaultError=Tidak ada level bawaan yang dimuat
