@@ -1,11 +1,22 @@
 package org.cloudburstmc.server.level.provider.migration;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
 import net.daporkchop.ldbjni.LevelDB;
+import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockStates;
+import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.nbt.NBTOutputStream;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtUtils;
+import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.CloudLevelData;
+import org.cloudburstmc.server.level.chunk.BiomeStorage;
+import org.cloudburstmc.server.level.chunk.BlockStorage;
+import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
+import org.cloudburstmc.server.testutil.HeadlessServer;
 import org.iq80.leveldb.CompressionType;
 import org.iq80.leveldb.DB;
 import org.iq80.leveldb.Options;
@@ -27,6 +38,36 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LevelDBImportSourceTest {
+
+    @Test
+    void discardsAirPaddingWithoutShiftingPlayableBiomes(@TempDir Path directory) throws Exception {
+        CloudLevel level = HeadlessServer.level();
+        int sectionCount = level.getSectionsCount();
+        int minHeight = level.getMinHeight();
+        writeWorld(directory, paddedChunk(level, BlockStates.AIR));
+
+        try (LevelDBImportSource source = new LevelDBImportSource(directory, 0, LevelDBImportProfile.BEDROCK, Runnable::run)) {
+            source.visitChunks((x, z) -> new CloudChunkBuilder(x, z, level), imported -> {
+                assertEquals(2, imported.chunk().getBiome(0, minHeight, 0));
+                assertEquals(4, imported.chunk().getBiome(0, minHeight + 16, 0));
+                assertEquals(4, imported.chunk().getBiome(0, minHeight + (sectionCount - 1) * 16, 0));
+            }).join();
+        }
+    }
+
+    @Test
+    void rejectsBlocksInThePaddingSection(@TempDir Path directory) throws Exception {
+        CloudLevel level = HeadlessServer.level();
+        writeWorld(directory, paddedChunk(level, BlockTypes.STONE.getDefaultState()));
+
+        try (LevelDBImportSource source = new LevelDBImportSource(directory, 0, LevelDBImportProfile.BEDROCK, Runnable::run)) {
+            CompletionException failure = assertThrows(CompletionException.class, () ->
+                    source.visitChunks((x, z) -> new CloudChunkBuilder(x, z, level), imported ->
+                            fail("A section with out-of-range blocks must not be imported")).join());
+            assertEquals("Imported section contains blocks outside the destination height: -5",
+                    failure.getCause().getCause().getMessage());
+        }
+    }
 
     @Test
     void acceptsAnEmptyDimensionAndPreservesItsMetadataWithoutChangingTheSource(@TempDir Path directory) throws Exception {
@@ -192,6 +233,36 @@ class LevelDBImportSourceTest {
         }, chunk -> {
             throw new AssertionError("No selected chunk should be consumed");
         }).join());
+    }
+
+    private static Map<byte[], byte[]> paddedChunk(CloudLevel level, BlockState padding) {
+        int paddingY = level.getMinSectionY() - 1;
+        ByteBuf section = Unpooled.buffer();
+        ByteBuf biomes = Unpooled.buffer();
+        try {
+            BlockStorage blocks = new BlockStorage();
+            blocks.setBlock(0, padding);
+            section.writeByte(9).writeByte(1).writeByte(paddingY);
+            blocks.writeToStorage(section);
+
+            biomes.writeZero(256 * Short.BYTES);
+            BiomeStorage lower = new BiomeStorage(2);
+            lower.writeToDisk(biomes, null);
+            lower.writeToDisk(biomes, lower);
+            BiomeStorage upper = new BiomeStorage(4);
+            upper.writeToDisk(biomes, lower);
+            for (int i = 2; i < level.getSectionsCount(); i++) {
+                upper.writeToDisk(biomes, upper);
+            }
+
+            return Map.of(
+                    LevelDBImportKeys.key(0, 27, 0, ','), new byte[]{42},
+                    LevelDBImportKeys.section(0, 27, 0, paddingY), ByteBufUtil.getBytes(section),
+                    LevelDBImportKeys.key(0, 27, 0, '+'), ByteBufUtil.getBytes(biomes));
+        } finally {
+            section.release();
+            biomes.release();
+        }
     }
 
     private static void writeWorld(Path world, Map<byte[], byte[]> records) throws IOException {

@@ -8,6 +8,7 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.level.chunk.BiomeStorage;
+import org.cloudburstmc.server.level.chunk.BlockStorage;
 import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
 import org.cloudburstmc.server.level.chunk.CloudChunkSection;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
@@ -62,8 +63,8 @@ public class LevelDBChunkReader {
         if (version < 3) {
             readLegacyTerrain(builder, sections, heightMap);
         } else {
-            readSections(builder, sections, version);
-            readBiomes(builder, sections, heightMap);
+            boolean hasLowerPadding = this.readSections(builder, sections, version);
+            this.readBiomes(builder, sections, heightMap, hasLowerPadding);
         }
 
         readExtraBlocks(builder, sections, version);
@@ -82,7 +83,11 @@ public class LevelDBChunkReader {
         return this.database.get(LevelDBImportKeys.key(builder.getX(), builder.getZ(), this.dimension, tag));
     }
 
-    private void readSections(CloudChunkBuilder builder, CloudChunkSection[] sections, int version) throws IOException {
+    private boolean readSections(CloudChunkBuilder builder, CloudChunkSection[] sections, int version) throws IOException {
+        boolean hasLowerPadding = false;
+        int minSectionY = builder.getLevel().getMinSectionY();
+        boolean canHaveLowerPadding = this.dimension == 0 && this.codec instanceof BedrockLevelDBChunkCodec;
+
         for (int keyY = Byte.MIN_VALUE; keyY <= Byte.MAX_VALUE; keyY++) {
             byte[] data = this.database.get(LevelDBImportKeys.section(builder.getX(), builder.getZ(), this.dimension, keyY));
             if (data == null) {
@@ -90,9 +95,22 @@ public class LevelDBChunkReader {
             }
 
             int y = version >= 24 && version <= 26 ? keyY - 4 : keyY;
+            if (canHaveLowerPadding && y == minSectionY - 1) {
+                for (BlockStorage layer : this.codec.readSection(data, y)) {
+                    if (!layer.isEmpty()) {
+                        throw new IOException("Imported section contains blocks outside the destination height: " + y);
+                    }
+                }
+
+                hasLowerPadding = true;
+                continue;
+            }
+
             int index = sectionIndex(builder, y);
             sections[index] = new CloudChunkSection(builder.getLevel().getServer().getBlockRegistry(), this.codec.readSection(data, y));
         }
+
+        return hasLowerPadding;
     }
 
     private void readLegacyTerrain(CloudChunkBuilder builder, CloudChunkSection[] sections, int[] heights) throws IOException {
@@ -129,7 +147,7 @@ public class LevelDBChunkReader {
         }
     }
 
-    private void readBiomes(CloudChunkBuilder builder, CloudChunkSection[] sections, int[] heights) throws IOException {
+    private void readBiomes(CloudChunkBuilder builder, CloudChunkSection[] sections, int[] heights, boolean hasLowerPadding) throws IOException {
         byte[] data = get(builder, '+');
         boolean threeDimensional = data != null;
         if (data == null) {
@@ -140,6 +158,10 @@ public class LevelDBChunkReader {
             throw new IOException("LevelDB chunk has no biome data");
         }
 
+        if (hasLowerPadding && !threeDimensional) {
+            throw new IOException("Lower section padding requires matching 3D biome data");
+        }
+
         ByteBuf input = Unpooled.wrappedBuffer(data);
         try {
             for (int i = 0; i < 256; i++) {
@@ -147,7 +169,7 @@ public class LevelDBChunkReader {
             }
 
             if (threeDimensional) {
-                BiomeStorage previous = null;
+                BiomeStorage previous = hasLowerPadding ? BiomeStorage.readFromDisk(input, null) : null;
                 for (int i = 0; i < sections.length; i++) {
                     previous = BiomeStorage.readFromDisk(input, previous);
                     section(builder, sections, i + builder.getLevel().getMinSectionY()).setBiomeStorage(previous);
