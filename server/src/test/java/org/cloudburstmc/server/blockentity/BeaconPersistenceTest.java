@@ -5,6 +5,7 @@ import org.cloudburstmc.api.potion.EffectTypes;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
+import org.cloudburstmc.server.blockentity.data.CloudBeaconData;
 import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.junit.jupiter.api.Test;
