@@ -67,6 +67,7 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.level.particle;
     exports org.cloudburstmc.api.level.sound;
     exports org.cloudburstmc.api.map;
+    exports org.cloudburstmc.api.network;
     exports org.cloudburstmc.api.pack;
     exports org.cloudburstmc.api.permission;
     exports org.cloudburstmc.api.persistence;

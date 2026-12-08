@@ -29,6 +29,8 @@ import org.cloudburstmc.protocol.bedrock.netty.codec.packet.BedrockPacketCodec;
 import org.cloudburstmc.protocol.bedrock.netty.codec.packet.BedrockPacketCodec_v3;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 import org.cloudburstmc.protocol.bedrock.packet.DisconnectPacket;
+import org.cloudburstmc.server.network.CloudBedrockPeer;
+import org.cloudburstmc.server.network.CloudLoginTimeoutHandler;
 import org.junit.jupiter.api.Test;
 
 import javax.crypto.spec.SecretKeySpec;
@@ -109,7 +111,7 @@ class CloudNetherNetPeerTest {
 
         try {
             peer.disconnectSession(session, DisconnectFailReason.SHUTDOWN, Component.text("Server closed"), Locale.US);
-            ChannelGroupFuture closing = connections.newCloseFuture(CloudNetherNetPeer::hasPendingDisconnect);
+            ChannelGroupFuture closing = connections.newCloseFuture(CloudBedrockPeer::hasPendingDisconnect);
             assertFalse(closing.isDone());
 
             pending.close();
@@ -150,11 +152,11 @@ class CloudNetherNetPeerTest {
         RecordingSession session = new RecordingSession(peer);
 
         try {
-            assertFalse(CloudNetherNetPeer.hasPendingDisconnect(channel));
+            assertFalse(CloudBedrockPeer.hasPendingDisconnect(channel));
             peer.disconnectSession(session, DisconnectFailReason.KICKED, Component.text("Banned"), Locale.US);
             channel.runPendingTasks();
 
-            assertTrue(CloudNetherNetPeer.hasPendingDisconnect(channel));
+            assertTrue(CloudBedrockPeer.hasPendingDisconnect(channel));
             assertNull(channel.pipeline().get(CloudLoginTimeoutHandler.class));
             channel.advanceTimeBy(1, TimeUnit.SECONDS);
             channel.runScheduledPendingTasks();

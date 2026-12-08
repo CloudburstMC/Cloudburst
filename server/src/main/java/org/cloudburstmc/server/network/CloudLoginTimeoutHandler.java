@@ -1,4 +1,4 @@
-package org.cloudburstmc.server.network.nethernet;
+package org.cloudburstmc.server.network;
 
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Applies an absolute deadline through client readiness, unaffected by incoming traffic.
+ * Times out a connection that does not finish joining, even if packets are still arriving.
  */
 @RequiredArgsConstructor(access = AccessLevel.PUBLIC)
 public class CloudLoginTimeoutHandler extends ChannelInboundHandlerAdapter {
@@ -22,7 +22,7 @@ public class CloudLoginTimeoutHandler extends ChannelInboundHandlerAdapter {
     public void channelActive(ChannelHandlerContext context) {
         if (this.timeout == null) {
             this.timeout = context.executor().schedule(() -> {
-                if (!CloudNetherNetPeer.hasPendingDisconnect(context.channel())) {
+                if (!CloudBedrockPeer.hasPendingDisconnect(context.channel())) {
                     context.close();
                 }
             }, this.timeoutSeconds, TimeUnit.SECONDS);

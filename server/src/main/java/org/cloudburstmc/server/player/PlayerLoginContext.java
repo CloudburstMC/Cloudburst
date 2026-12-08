@@ -14,7 +14,7 @@ import org.cloudburstmc.protocol.bedrock.data.DisconnectFailReason;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.locale.LocaleManager;
-import org.cloudburstmc.server.network.nethernet.CloudNetherNetPeer;
+import org.cloudburstmc.server.network.CloudBedrockPeer;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -66,7 +66,7 @@ public class PlayerLoginContext {
 
     public void disconnect(DisconnectFailReason reason, Component message) {
         if (this.disconnected.compareAndSet(false, true)) {
-            ((CloudNetherNetPeer) this.session.getPeer()).disconnectSession(this.session, reason, message, this.locale());
+            ((CloudBedrockPeer) this.session.getPeer()).disconnectSession(this.session, reason, message, this.locale());
         }
     }
 

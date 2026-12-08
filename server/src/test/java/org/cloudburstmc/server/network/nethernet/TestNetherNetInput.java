@@ -5,6 +5,7 @@ import io.netty.buffer.Unpooled;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
 import org.cloudburstmc.protocol.bedrock.netty.BedrockPacketWrapper;
+import org.cloudburstmc.protocol.bedrock.netty.codec.packet.BedrockPacketCodec;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 
 /**
@@ -21,10 +22,7 @@ public class TestNetherNetInput {
      */
     public static void receive(BedrockServerSession session, BedrockPacket packet) {
         ByteBuf buffer = Unpooled.wrappedBuffer(new byte[1]);
-        try {
-            ((CloudNetherNetPeer) session.getPeer()).onBedrockPacket(BedrockPacketWrapper.create(0, 0, 0, packet, buffer));
-        } finally {
-            buffer.release();
-        }
+        session.getPeer().getChannel().pipeline().context(BedrockPacketCodec.NAME)
+                .fireChannelRead(BedrockPacketWrapper.create(0, 0, 0, packet, buffer));
     }
 }

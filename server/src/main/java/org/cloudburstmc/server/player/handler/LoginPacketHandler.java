@@ -12,7 +12,7 @@ import org.cloudburstmc.protocol.bedrock.packet.LoginPacket;
 import org.cloudburstmc.protocol.bedrock.packet.PlayStatusPacket;
 import org.cloudburstmc.protocol.common.PacketSignal;
 import org.cloudburstmc.server.CloudServer;
-import org.cloudburstmc.server.network.nethernet.CloudNetherNetPeer;
+import org.cloudburstmc.server.network.CloudBedrockPeer;
 import org.cloudburstmc.server.player.AuthenticatedPlayerData;
 import org.cloudburstmc.server.player.PlayerLoginContext;
 
@@ -42,6 +42,11 @@ public class LoginPacketHandler implements BedrockPacketHandler {
         }
 
         this.loginStarted = true;
+
+        if (packet.getProtocolVersion() != this.session.getCodec().getProtocolVersion()) {
+            this.disconnect(DisconnectFailReason.NOT_AUTHENTICATED, "disconnectionScreen.notAuthenticated");
+            return PacketSignal.HANDLED;
+        }
 
         if (!this.server.getNetwork().executeLogin(() -> this.validateLogin(packet))) {
             this.disconnect(DisconnectFailReason.SERVER_FULL, "disconnectionScreen.serverFull");
@@ -77,7 +82,7 @@ public class LoginPacketHandler implements BedrockPacketHandler {
         }
 
         AuthenticatedPlayerData playerData = this.loginContext.getPlayerData();
-        CloudNetherNetPeer peer = (CloudNetherNetPeer) this.session.getPeer();
+        CloudBedrockPeer peer = (CloudBedrockPeer) this.session.getPeer();
         String identityMismatch = peer.loginIdentityMismatch(playerData.getParsedIdentityPublicKey(), playerData.getXuid(), this.authenticatedTransport);
         if (identityMismatch != null) {
             log.debug("Rejected login identity from {}: {}", this.session.getSocketAddress(), identityMismatch);
@@ -85,7 +90,7 @@ public class LoginPacketHandler implements BedrockPacketHandler {
             return;
         }
 
-        if ((this.authenticatedTransport || this.server.getConfig().isOnlineMode()) && !playerData.isAuthenticated()) {
+        if ((this.authenticatedTransport || peer.requiresAuthenticatedLogin() || this.server.getConfig().isOnlineMode()) && !playerData.isAuthenticated()) {
             this.disconnect(DisconnectFailReason.NOT_AUTHENTICATED, "disconnectionScreen.notAuthenticated");
             return;
         }

@@ -26,6 +26,7 @@ import org.cloudburstmc.api.event.player.QuitReason;
 import org.cloudburstmc.api.event.server.*;
 import org.cloudburstmc.api.level.Difficulty;
 import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.network.ForwardedPlayerConnection;
 import org.cloudburstmc.api.permission.PermissionManager;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.api.player.OfflinePlayer;
@@ -75,13 +76,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 @Log4j2
 public class CloudServer implements Server {
@@ -1156,6 +1160,11 @@ public class CloudServer implements Server {
 
     public CloudNetwork getNetwork() {
         return network;
+    }
+
+    @Override
+    public CompletionStage<ForwardedPlayerConnection> openForwardedPlayer(InetSocketAddress clientAddress, int protocolVersion, Consumer<byte[]> sendPacket) {
+        return this.network.openForwardedPlayer(clientAddress, protocolVersion, sendPacket);
     }
 
     public ServerConfigurations getConfig() {

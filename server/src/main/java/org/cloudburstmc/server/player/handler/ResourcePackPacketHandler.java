@@ -12,7 +12,7 @@ import org.cloudburstmc.protocol.bedrock.data.ResourcePackType;
 import org.cloudburstmc.protocol.bedrock.netty.BedrockPacketWrapper;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.protocol.common.PacketSignal;
-import org.cloudburstmc.server.network.nethernet.CloudNetherNetPeer;
+import org.cloudburstmc.server.network.CloudBedrockPeer;
 import org.cloudburstmc.server.pack.CloudPackManager;
 import org.cloudburstmc.server.pack.CloudResourcePack;
 
@@ -31,7 +31,7 @@ public class ResourcePackPacketHandler implements BedrockPacketHandler {
     private static final int MAX_PENDING_CHUNKS = 64;
 
     private final BedrockServerSession session;
-    private final CloudNetherNetPeer peer;
+    private final CloudBedrockPeer peer;
     private final CloudPackManager packs;
     private final Predicate<Runnable> submitRead;
     private final Runnable onComplete;
@@ -60,7 +60,7 @@ public class ResourcePackPacketHandler implements BedrockPacketHandler {
                                      Predicate<Runnable> submitRead, Runnable onComplete, Consumer<Boolean> onCacheStatus,
                                      Locale locale) {
         this.session = session;
-        this.peer = (CloudNetherNetPeer) session.getPeer();
+        this.peer = (CloudBedrockPeer) session.getPeer();
         this.channel = this.peer.getChannel();
         this.packs = packs;
         this.required = required;

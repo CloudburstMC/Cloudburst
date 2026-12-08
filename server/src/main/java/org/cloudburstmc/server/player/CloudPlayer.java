@@ -62,7 +62,6 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
-import org.cloudburstmc.netty.channel.nethernet.NetherNetChannel;
 import org.cloudburstmc.protocol.adventure.BedrockLegacyTextSerializer;
 import org.cloudburstmc.protocol.bedrock.BedrockDisconnectReasons;
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
@@ -110,8 +109,6 @@ import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.network.*;
 import org.cloudburstmc.server.network.inventory.InventoryRequestQueue;
 import org.cloudburstmc.server.network.inventory.ItemStackNetworkIds;
-import org.cloudburstmc.server.network.nethernet.CloudLoginTimeoutHandler;
-import org.cloudburstmc.server.network.nethernet.CloudNetherNetPeer;
 import org.cloudburstmc.server.permission.CloudPermissible;
 import org.cloudburstmc.server.player.handler.PlayerPacketHandler;
 import org.cloudburstmc.server.player.manager.PlayerChunkManager;
@@ -300,7 +297,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         this.armor.getContainer().addContainerListener(this);
         this.offhand.getContainer().addContainerListener(this);
 
-        this.inboundQueue = ((CloudNetherNetPeer) session.getPeer()).startGameplay(session, new SessionHandler(),
+        this.inboundQueue = ((CloudBedrockPeer) session.getPeer()).startGameplay(session, new SessionHandler(),
                 PacketLimiter.create(this.server.getConfig().getNetwork().getPacketLimits()));
     }
 
@@ -566,7 +563,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             return 0;
         }
 
-        long ping = ((NetherNetChannel) this.session.getPeer().getChannel()).getPing();
+        long ping = ((CloudBedrockPeer) this.session.getPeer()).getPing();
         return Math.clamp(ping, 0, Integer.MAX_VALUE);
     }
 
@@ -1089,7 +1086,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             this.inboundQueue.close();
 
             if (this.session.getPeer().isConnected()) {
-                ((CloudNetherNetPeer) this.session.getPeer()).disconnectSession(this.session, failReason, reason, this.getLocale());
+                ((CloudBedrockPeer) this.session.getPeer()).disconnectSession(this.session, failReason, reason, this.getLocale());
             }
 
             PlayerQuitEvent ev = null;

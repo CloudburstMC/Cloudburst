@@ -11,6 +11,7 @@ import lombok.extern.log4j.Log4j2;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.event.server.ServerListPingEvent;
+import org.cloudburstmc.api.network.ForwardedPlayerConnection;
 import org.cloudburstmc.netty.channel.nethernet.NetherNetChannelFactory;
 import org.cloudburstmc.netty.channel.nethernet.NetherNetChildChannel;
 import org.cloudburstmc.netty.channel.nethernet.config.NetherChannelMetrics;
@@ -23,10 +24,16 @@ import org.cloudburstmc.netty.signaling.ProviderClient;
 import org.cloudburstmc.netty.signaling.provider.ProviderRuntimeConfiguration;
 import org.cloudburstmc.netty.util.nethernet.*;
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
+import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.configuration.GlobalConfiguration;
 import org.cloudburstmc.server.configuration.type.SignalingMode;
-import org.cloudburstmc.server.network.nethernet.*;
+import org.cloudburstmc.server.network.forwarding.CloudForwardedPlayerConnection;
+import org.cloudburstmc.server.network.forwarding.CloudForwardedPlayerInitializer;
+import org.cloudburstmc.server.network.nethernet.CloudExternalSignaling;
+import org.cloudburstmc.server.network.nethernet.CloudNetherNetServerInitializer;
+import org.cloudburstmc.server.network.nethernet.NetherNetJoinThrottle;
+import org.cloudburstmc.server.player.handler.LoginPacketHandler;
 import org.cloudburstmc.server.player.handler.NetworkSettingsPacketHandler;
 
 import java.net.InetAddress;
@@ -40,6 +47,7 @@ import java.util.Set;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.function.Consumer;
 
 @Log4j2
 public class CloudNetwork implements AutoCloseable {
@@ -269,6 +277,28 @@ public class CloudNetwork implements AutoCloseable {
         this.acceptingConnections.set(false);
     }
 
+    public CompletionStage<ForwardedPlayerConnection> openForwardedPlayer(InetSocketAddress clientAddress, int protocolVersion, Consumer<byte[]> sendPacket) {
+        Objects.requireNonNull(sendPacket, "sendPacket");
+        if (Objects.requireNonNull(clientAddress, "clientAddress").isUnresolved()) {
+            return CompletableFuture.failedStage(new IllegalArgumentException("The forwarded player address must be resolved"));
+        }
+
+        if (!this.acceptingConnections.get()) {
+            return CompletableFuture.failedStage(new IllegalStateException("The server is not accepting players"));
+        }
+
+        BedrockCodec codec = ProtocolInfo.getPacketCodec(protocolVersion);
+        if (codec == null) {
+            return CompletableFuture.failedStage(new IllegalArgumentException("Unsupported forwarded player protocol: " + protocolVersion));
+        }
+
+        CloudForwardedPlayerInitializer initializer = new CloudForwardedPlayerInitializer(codec,
+                this.server.getConfig().getNetwork().getLoginTimeoutSeconds(), channel -> this.admit(channel, clientAddress),
+                session -> session.setPacketHandler(new LoginPacketHandler(session, this.server, false))
+        );
+        return CloudForwardedPlayerConnection.open(this.eventLoopGroup, clientAddress, sendPacket, initializer);
+    }
+
     private @Nullable JoinRefusal refuseConnection(PlayerInfo player, NetherNetJoinThrottle joinThrottle) {
         if (!this.acceptingConnections.get()) {
             return JoinRefusal.ERROR;
@@ -281,7 +311,7 @@ public class CloudNetwork implements AutoCloseable {
         return joinThrottle.refuse(player.remoteAddress());
     }
 
-    private boolean admit(NetherNetChildChannel channel, @Nullable InetSocketAddress address) {
+    private boolean admit(Channel channel, @Nullable InetSocketAddress address) {
         InetAddress ip = address == null ? null : address.getAddress();
         if (!this.acceptingConnections.get() || ip == null || !this.connectionLimiter.tryAcquire(ip)) {
             this.reportExternalRejection(channel, "server_rejected");
@@ -432,7 +462,7 @@ public class CloudNetwork implements AutoCloseable {
         }
 
         try {
-            this.connections.newCloseFuture(CloudNetherNetPeer::hasPendingDisconnect)
+            this.connections.newCloseFuture(CloudBedrockPeer::hasPendingDisconnect)
                     .awaitUninterruptibly(DISCONNECT_DRAIN_SECONDS, TimeUnit.SECONDS);
 
             if (this.externalSignaling != null) {
