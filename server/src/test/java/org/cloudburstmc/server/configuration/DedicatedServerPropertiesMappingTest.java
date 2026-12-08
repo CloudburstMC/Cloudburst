@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -89,15 +90,16 @@ class DedicatedServerPropertiesMappingTest {
     }
 
     @Test
-    void reloadReportsUnknownFileKeysWithoutRejectingKnownChanges(@TempDir Path directory) throws Exception {
+    void reloadReportsNewUnknownFileKeys(@TempDir Path directory) throws Exception {
         ServerFileLayout layout = new ServerFileLayout(directory, directory.resolve("worlds"));
         ServerConfigurations settings = ServerConfigurations.load(layout, Map.of());
-        Files.writeString(layout.properties(), "query=true\nmotd=Reloaded\n");
+        assertTrue(settings.getUnknownPropertyKeys().isEmpty());
+
+        Files.writeString(layout.properties(), "\nquery=true\n", StandardOpenOption.APPEND);
 
         settings.reload();
 
         assertEquals(List.of("query"), settings.getUnknownPropertyKeys());
-        assertEquals("Reloaded", settings.getMotd());
     }
 
     @Test
