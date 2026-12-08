@@ -4,11 +4,13 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Scopes;
 import lombok.RequiredArgsConstructor;
 import org.cloudburstmc.api.configuration.ConfigurationLoader;
+import org.cloudburstmc.api.network.ForwardedPlayerConnections;
 import org.cloudburstmc.api.plugin.PluginConfiguration;
 import org.cloudburstmc.api.plugin.PluginDescription;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.configuration.codec.ConfigurationResolvers;
 import org.cloudburstmc.server.configuration.file.YamlConfigurationLoader;
+import org.cloudburstmc.server.network.forwarding.CloudForwardedPlayerConnections;
 import org.cloudburstmc.server.plugin.CloudPluginConfiguration;
 import org.slf4j.Logger;
 
@@ -26,6 +28,7 @@ public class PluginModule extends AbstractModule {
     protected void configure() {
         this.bind(this.pluginClass).in(Scopes.SINGLETON);
 
+        this.bind(ForwardedPlayerConnections.class).toInstance(new CloudForwardedPlayerConnections(CloudServer.getInstance()));
         this.bind(PluginDescription.class).toInstance(this.description);
         this.bind(Logger.class).toInstance(this.logger);
         this.bind(Path.class).toInstance(this.dataDirectory);

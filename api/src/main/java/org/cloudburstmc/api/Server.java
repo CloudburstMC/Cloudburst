@@ -11,7 +11,6 @@ import org.cloudburstmc.api.event.EventManager;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.LevelBuilder;
 import org.cloudburstmc.api.map.Maps;
-import org.cloudburstmc.api.network.ForwardedPlayerConnection;
 import org.cloudburstmc.api.permission.PermissionManager;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.api.player.OfflinePlayer;
@@ -23,12 +22,9 @@ import org.cloudburstmc.api.scheduler.GlobalScheduler;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletionStage;
-import java.util.function.Consumer;
 
 /**
  * Access to connected players, loaded levels, registries, and server services.
@@ -395,19 +391,6 @@ public interface Server {
      * Returns the configured bind address, or an empty string to bind to all interfaces.
      */
     String getIp();
-
-    /**
-     * Opens a connection for a forwarded player. Authenticate the proxy link before calling.
-     * The server still validates the player's original login.
-     * Packet and completion callbacks may run on a network thread and must not block.
-     *
-     * @param clientAddress   the resolved client address supplied by the proxy
-     * @param protocolVersion the protocol negotiated with the client
-     * @param sendPacket      callback receiving unbatched server packets in order, with their headers
-     * @return a stage that completes when the connection can accept the login packet,
-     * or fails if the connection is rejected
-     */
-    CompletionStage<ForwardedPlayerConnection> openForwardedPlayer(InetSocketAddress clientAddress, int protocolVersion, Consumer<byte[]> sendPacket);
 
     /**
      * Finds the online player with the shortest case-insensitive name prefix match.
