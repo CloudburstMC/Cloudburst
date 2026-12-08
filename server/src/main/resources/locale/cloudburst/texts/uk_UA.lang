@@ -10,6 +10,7 @@ cloudburst.command.plugins.success=Плагіни (%1$2s): %2$2s
 cloudburst.command.version.description=Отримати версію цього сервера, включно з усіма використовуваними плагінами
 cloudburst.command.version.noSuchPlugin=На цьому сервері не запущено жодного плагіна з такою назвою. Використовуйте /plugins, щоб отримати список плагінів.
 cloudburst.command.version.plugin=%1$2s працює на версії %1$2s
+cloudburst.config.unknownServerProperties=Невідомі налаштування у файлі %1$2s ігноруються: %2$2s
 cloudburst.data.playerNotFound=Дані гравця «%1$2s» не знайдено, створюється новий профіль
 cloudburst.language.selected=Вибрано мову (%1$2s) як за замовчуванням.
 cloudburst.level.defaultError=No default level has been loaded
