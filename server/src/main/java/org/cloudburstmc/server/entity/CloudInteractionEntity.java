@@ -20,6 +20,12 @@ public class CloudInteractionEntity extends CloudEntity implements InteractionEn
     }
 
     @Override
+    public void setCustomNameVisible(boolean visible) {
+        super.setCustomNameVisible(visible);
+        this.setCustomNameAlwaysVisible(visible);
+    }
+
+    @Override
     public float getWidth() {
         return this.definition.width();
     }
@@ -32,11 +38,6 @@ public class CloudInteractionEntity extends CloudEntity implements InteractionEn
     @Override
     public float getHeight() {
         return this.definition.height();
-    }
-
-    @Override
-    public boolean shouldSave() {
-        return this.definition.persistent();
     }
 
     @Override
@@ -56,6 +57,11 @@ public class CloudInteractionEntity extends CloudEntity implements InteractionEn
     @Override
     public CloudDamageResult damageWithResult(float amount, DamageSource source) {
         return CloudDamageResult.REJECTED;
+    }
+
+    @Override
+    public boolean shouldSave() {
+        return this.definition.persistent();
     }
 
     @Override
