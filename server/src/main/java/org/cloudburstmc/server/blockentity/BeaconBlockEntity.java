@@ -24,6 +24,7 @@ import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.Map;
+import java.util.Set;
 
 public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
 
@@ -166,9 +167,8 @@ public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
 
     @Override
     protected void loadCustom(NbtMap tag) {
-
-        this.data().setPrimary(decodeStoredEffect(tag.getInt("Primary", tag.getInt("primary", 0))));
-        this.data().setSecondary(decodeStoredEffect(tag.getInt("Secondary", tag.getInt("secondary", 0))));
+        this.data().setPrimary(decodeStoredEffect(tag.getInt("primary")));
+        this.data().setSecondary(decodeStoredEffect(tag.getInt("secondary")));
 
         double range = tag.get("EffectRange") instanceof Double value ? value : -1;
         this.effectRange = Double.isFinite(range) && range >= 0 ? range : -1;
@@ -176,15 +176,11 @@ public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
 
     @Override
     protected void saveCustom(NbtMapBuilder tag) {
-        tag.remove("primary");
-        tag.remove("secondary");
-        tag.putInt("Primary", encodeEffect(this.data().getPrimary()));
-        tag.putInt("Secondary", encodeEffect(this.data().getSecondary()));
+        tag.putInt("primary", encodeEffect(this.data().getPrimary()));
+        tag.putInt("secondary", encodeEffect(this.data().getSecondary()));
 
         if (this.effectRange >= 0) {
             tag.putDouble("EffectRange", this.effectRange);
-        } else {
-            tag.remove("EffectRange");
         }
     }
 
@@ -193,6 +189,11 @@ public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
         tag.putInt("Levels", this.tier);
         tag.putInt("Primary", encodeEffect(this.data().getPrimary()));
         tag.putInt("Secondary", encodeEffect(this.data().getSecondary()));
+    }
+
+    @Override
+    protected Set<String> customKeys() {
+        return Set.of("Primary", "Secondary", "primary", "secondary", "EffectRange");
     }
 
     private void setActive(boolean active) {
@@ -292,14 +293,14 @@ public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
     }
 
     private static @Nullable EffectType decodeStoredEffect(int id) {
-        if (id <= 0 || id > 255) {
+        if (id == 0) {
             return null;
         }
 
-        try {
-            return NetworkUtils.effectFromNetwork((byte) id);
-        } catch (IllegalArgumentException ignored) {
-            return null;
+        if (id < 0 || id > 255) {
+            throw new IllegalArgumentException("Invalid stored beacon effect ID: " + id);
         }
+
+        return NetworkUtils.effectFromNetwork((byte) id);
     }
 }

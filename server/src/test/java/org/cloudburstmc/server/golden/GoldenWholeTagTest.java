@@ -155,11 +155,9 @@ class GoldenWholeTagTest {
                 }
             }
             case "Beacon" -> {
-                expected.remove("primary");
-                expected.remove("secondary");
-                expected.putInt("Primary", input.getInt("primary"));
-                expected.putInt("Secondary", input.getInt("secondary"));
                 if (client) {
+                    expected.putInt("Primary", input.getInt("primary"));
+                    expected.putInt("Secondary", input.getInt("secondary"));
                     expected.putInt("Levels", 0);
                 }
             }

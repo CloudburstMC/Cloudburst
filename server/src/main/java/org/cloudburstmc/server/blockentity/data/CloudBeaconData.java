@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.blockentity.data;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -13,9 +13,9 @@ import org.cloudburstmc.api.potion.EffectType;
 @NoArgsConstructor
 public class CloudBeaconData extends CloudBlockEntityData {
 
-    @JsonProperty("primary")
+    @JsonIgnore
     private EffectType primary;
 
-    @JsonProperty("secondary")
+    @JsonIgnore
     private EffectType secondary;
 }

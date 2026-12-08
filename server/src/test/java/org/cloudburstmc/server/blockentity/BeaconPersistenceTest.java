@@ -4,8 +4,7 @@ import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.potion.EffectTypes;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
-import org.cloudburstmc.nbt.NbtType;
-import org.cloudburstmc.server.blockentity.data.CloudBeaconData;
+import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.junit.jupiter.api.Test;
@@ -36,7 +35,6 @@ class BeaconPersistenceTest {
 
     @Test
     void roundTripPreservesKeysAndTypes() {
-
         BeaconBlockEntity entity = (BeaconBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.BEACON, POSITION);
         NbtMap input = beaconTag();
         entity.loadAdditionalData(input);
@@ -44,27 +42,15 @@ class BeaconPersistenceTest {
         assertEquals(EffectTypes.SPEED, entity.getPrimaryEffect());
         assertEquals(EffectTypes.REGENERATION, entity.getSecondaryEffect());
 
-        NbtMap saved = entity.getServerTag();
-        Set<String> expectedKeys = new HashSet<>(input.keySet());
-        expectedKeys.removeAll(Set.of("primary", "secondary"));
-        expectedKeys.addAll(Set.of("id", "x", "y", "z", "Primary", "Secondary"));
-        assertEquals(expectedKeys, saved.keySet());
-        for (String key : input.keySet()) {
-            if (key.equals("primary") || key.equals("secondary")) {
-                String canonical = Character.toUpperCase(key.charAt(0)) + key.substring(1);
-                assertEquals(input.getInt(key), saved.getInt(canonical));
-                continue;
-            }
-            assertEquals(input.get(key), saved.get(key), "value of " + key);
-            assertEquals(NbtType.byClass(input.get(key).getClass()),
-                    NbtType.byClass(saved.get(key).getClass()), "type of " + key);
-        }
-
-        assertEquals(Set.of("id", "Levels", "Primary", "Secondary"), entity.getClientTag().keySet());
+        assertEquals(input, entity.getServerTag());
+        NbtMap client = entity.getClientTag();
+        assertEquals(Set.of("id", "Levels", "Primary", "Secondary"), client.keySet());
+        assertEquals(input.getInt("primary"), client.getInt("Primary"));
+        assertEquals(input.getInt("secondary"), client.getInt("Secondary"));
     }
 
     @Test
-    void effectlessBeaconOmitsEffectKeys() {
+    void effectlessBeaconWritesEmptyEffectSlots() {
         BeaconBlockEntity entity = (BeaconBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.BEACON, POSITION);
         entity.loadAdditionalData(NbtMap.builder()
                 .putString("id", "Beacon")
@@ -76,28 +62,49 @@ class BeaconPersistenceTest {
         assertNull(entity.getPrimaryEffect());
         assertNull(entity.getSecondaryEffect());
 
-        assertEquals(Set.of("id", "x", "y", "z", "isMovable", "Primary", "Secondary"), entity.getServerTag().keySet());
+        assertEquals(Set.of("id", "x", "y", "z", "isMovable", "primary", "secondary"), entity.getServerTag().keySet());
         assertEquals(Set.of("id", "Levels", "Primary", "Secondary"), entity.getClientTag().keySet());
     }
 
     @Test
-    void beaconClearedEffectIsNotWritten() throws Exception {
+    void importedZeroEffectIdsClearBothSlots() {
         BeaconBlockEntity entity = (BeaconBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.BEACON, POSITION);
         entity.loadAdditionalData(beaconTag());
-
-        ((CloudBeaconData) entity.data()).setPrimary(null);
-        ((CloudBeaconData) entity.data()).setSecondary(null);
+        NbtMapBuilder imported = beaconTag().toBuilder();
+        imported.putInt("primary", 0);
+        imported.putInt("secondary", 0);
+        entity.loadAdditionalData(imported.build());
 
         assertNull(entity.getPrimaryEffect());
         assertNull(entity.getSecondaryEffect());
 
         NbtMap saved = entity.getServerTag();
-        assertFalse(saved.containsKey("primary"), "server tag still has primary");
-        assertFalse(saved.containsKey("secondary"), "server tag still has secondary");
+        assertEquals(0, saved.getInt("primary", -1));
+        assertEquals(0, saved.getInt("secondary", -1));
+        assertFalse(saved.containsKey("Primary"));
+        assertFalse(saved.containsKey("Secondary"));
 
         NbtMap client = entity.getClientTag();
-        assertFalse(client.containsKey("primary"), "client tag still has primary");
-        assertFalse(client.containsKey("secondary"), "client tag still has secondary");
+        assertEquals(0, client.getInt("Primary", -1));
+        assertEquals(0, client.getInt("Secondary", -1));
+    }
+
+    @Test
+    void oldUppercaseEffectsAreNotLoadedOrSaved() {
+        BeaconBlockEntity entity = (BeaconBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.BEACON, POSITION);
+        entity.loadAdditionalData(NbtMap.builder()
+                .putInt("Primary", NetworkUtils.effectToNetwork(EffectTypes.SPEED))
+                .putInt("Secondary", NetworkUtils.effectToNetwork(EffectTypes.REGENERATION))
+                .build());
+
+        assertNull(entity.getPrimaryEffect());
+        assertNull(entity.getSecondaryEffect());
+
+        NbtMap saved = entity.getServerTag();
+        assertFalse(saved.containsKey("Primary"));
+        assertFalse(saved.containsKey("Secondary"));
+        assertEquals(0, saved.getInt("primary", -1));
+        assertEquals(0, saved.getInt("secondary", -1));
     }
 
     @Test
@@ -114,25 +121,6 @@ class BeaconPersistenceTest {
     }
 
     @Test
-    void beaconEffectRoundTrip() {
-        BeaconBlockEntity entity = (BeaconBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.BEACON, POSITION);
-        entity.loadAdditionalData(beaconTag());
-
-        assertEquals(EffectTypes.SPEED, entity.getPrimaryEffect());
-        assertEquals(EffectTypes.REGENERATION, entity.getSecondaryEffect());
-
-        NbtMap saved = entity.getServerTag();
-        assertEquals((int) NetworkUtils.effectToNetwork(EffectTypes.SPEED), saved.getInt("Primary"));
-        assertEquals(NbtType.INT, NbtType.byClass(saved.get("Primary").getClass()));
-        assertEquals((int) NetworkUtils.effectToNetwork(EffectTypes.REGENERATION), saved.getInt("Secondary"));
-        assertEquals(NbtType.INT, NbtType.byClass(saved.get("Secondary").getClass()));
-
-        NbtMap client = entity.getClientTag();
-        assertFalse(client.containsKey("primary"), "client tag still has primary");
-        assertFalse(client.containsKey("secondary"), "client tag still has secondary");
-    }
-
-    @Test
     void beaconUnknownEffectIdLoadFails() {
         BeaconBlockEntity entity = (BeaconBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.BEACON, POSITION);
         NbtMap tag = NbtMap.builder()
@@ -143,16 +131,8 @@ class BeaconPersistenceTest {
                 .putInt("primary", 99)
                 .build();
 
-        Exception failure = assertThrows(Exception.class, () -> entity.loadAdditionalData(tag));
-        Throwable cause = failure;
-        boolean recognized = false;
-        while (cause != null) {
-            if (String.valueOf(cause.getMessage()).contains("Unknown network effect ID: 99")) {
-                recognized = true;
-                break;
-            }
-            cause = cause.getCause();
-        }
-        assertTrue(recognized, "expected an unknown effect id failure, got " + failure);
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+                () -> entity.loadAdditionalData(tag));
+        assertEquals("Unknown network effect ID: 99", failure.getMessage());
     }
 }
