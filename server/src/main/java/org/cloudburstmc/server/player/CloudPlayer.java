@@ -2948,6 +2948,21 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         return 0.5f + 0.0103365f * (random.nextFloat() - random.nextFloat());
     }
 
+    public @Nullable Runnable prepareInventoryDrop(ItemStack item) {
+        if (!this.spawned || !this.isAlive() || this.isSpectator() || item.isEmpty()) {
+            return null;
+        }
+
+        CloudLevel level = this.getLevel();
+        PlayerDropItemEvent event = new PlayerDropItemEvent(this, item);
+        this.getServer().getEventManager().fire(event);
+        if (event.cancellation().isCancelled() || !this.spawned || !this.isAlive() || this.isSpectator() || this.getLevel() != level) {
+            return null;
+        }
+
+        return () -> this.dropItem(item);
+    }
+
     public boolean dropItem(ItemStack item) {
         if (!this.spawned || !this.isAlive()) {
             return false;

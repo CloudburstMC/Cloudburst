@@ -598,7 +598,7 @@ public class InventoryRequest {
             return;
         }
 
-        if (sourceItem.isEmpty() || sourceItem.getCount() < count) {
+        if (sourceItem.isEmpty() || count <= 0 || sourceItem.getCount() < count) {
             this.rejectStale("drop", srcSlot);
             return;
         }
@@ -628,8 +628,14 @@ public class InventoryRequest {
         }
 
         setSlot(srcSlot, newSource);
+        Runnable drop = this.player.prepareInventoryDrop(dropItem);
+        if (drop == null) {
+            this.requestFailed = true;
+            return;
+        }
+
         this.effects.add(() -> {
-            this.player.dropItem(dropItem);
+            drop.run();
             this.onFurnaceResultTaken(srcSlot, dropItem);
         });
     }

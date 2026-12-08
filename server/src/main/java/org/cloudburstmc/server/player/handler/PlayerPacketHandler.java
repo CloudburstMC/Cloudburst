@@ -1664,8 +1664,14 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                         ItemStack dropItem = dropAll ? currentItem : currentItem.withCount(1);
                         ItemStack newItem = dropAll ? ItemStack.EMPTY : currentItem.withCount(currentItem.getCount() - 1);
 
+                        Runnable drop = player.prepareInventoryDrop(dropItem);
+                        if (drop == null || !currentItem.equals(player.getContainer().getItem(slot))) {
+                            player.getInventoryManager().sendAllInventories();
+                            return PacketSignal.HANDLED;
+                        }
+
                         player.getContainer().setItem(slot, newItem);
-                        player.dropItem(dropItem);
+                        drop.run();
                         return PacketSignal.HANDLED;
                     }
                 }
