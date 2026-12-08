@@ -35,6 +35,7 @@ cloudburst.command.whitelist.notAdded=%1$2s is not whitelisted
 cloudburst.command.whitelist.players=There are %1$2s whitelisted players: %2$2s
 cloudburst.command.whitelist.reloaded=Reloaded the whitelist
 cloudburst.command.whitelist.removed=Removed %1$2s from the whitelist
+cloudburst.config.unknownServerProperties=Ignoring unknown settings in %1$2s: %2$2s
 cloudburst.data.playerNotFound=Player data not found for "%1$2s", creating new profile
 cloudburst.disconnect.banExpiration=Your ban will be removed on %1$2s
 cloudburst.disconnect.banned=You are banned from this server.

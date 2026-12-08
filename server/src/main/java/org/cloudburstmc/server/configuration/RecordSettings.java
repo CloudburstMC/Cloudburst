@@ -6,6 +6,7 @@ import org.cloudburstmc.server.configuration.codec.ConfigurationNumbers;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.RecordComponent;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Reads settings sections into records, taking defaults for missing values.
@@ -46,6 +47,12 @@ public class RecordSettings {
     @SuppressWarnings("unchecked")
     public static <T extends Record> T replacing(T original, String key, Object value) {
         return decode((Class<T>) original.getClass(), Collections.singletonMap(key, value), original, false);
+    }
+
+    public static Set<String> keys(Class<? extends Record> type) {
+        return Arrays.stream(type.getRecordComponents())
+                .map(RecordSettings::key)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private static String key(RecordComponent component) {

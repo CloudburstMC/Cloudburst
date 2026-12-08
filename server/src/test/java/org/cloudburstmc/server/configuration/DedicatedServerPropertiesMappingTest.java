@@ -5,8 +5,10 @@ import org.cloudburstmc.server.configuration.validation.ConfigurationValidationE
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -61,6 +63,56 @@ class DedicatedServerPropertiesMappingTest {
     }
 
     @Test
+    void ignoresUnknownFileKeysWithoutDroppingThemOnSave(@TempDir Path directory) throws Exception {
+        ServerFileLayout layout = new ServerFileLayout(directory, directory.resolve("worlds"));
+        Files.writeString(layout.properties(), """
+                query=true
+                max-players=45
+                panel.extra=value
+                """);
+
+        ServerConfigurations settings = ServerConfigurations.load(layout, Map.of());
+
+        assertEquals(List.of("panel.extra", "query"), settings.getUnknownPropertyKeys());
+        assertEquals(45, settings.getMaxPlayers());
+        Properties saved = readProperties(layout.properties());
+        assertEquals("true", saved.getProperty("query"));
+        assertEquals("value", saved.getProperty("panel.extra"));
+
+        Files.writeString(layout.properties(), Files.readString(layout.properties()) + "panel.extra=new\\ value\n");
+        settings.setMaxPlayers(50);
+
+        Properties updated = readProperties(layout.properties());
+        assertEquals("50", updated.getProperty("max-players"));
+        assertEquals("true", updated.getProperty("query"));
+        assertEquals("new value", updated.getProperty("panel.extra"));
+    }
+
+    @Test
+    void reloadReportsUnknownFileKeysWithoutRejectingKnownChanges(@TempDir Path directory) throws Exception {
+        ServerFileLayout layout = new ServerFileLayout(directory, directory.resolve("worlds"));
+        ServerConfigurations settings = ServerConfigurations.load(layout, Map.of());
+        Files.writeString(layout.properties(), "query=true\nmotd=Reloaded\n");
+
+        settings.reload();
+
+        assertEquals(List.of("query"), settings.getUnknownPropertyKeys());
+        assertEquals("Reloaded", settings.getMotd());
+    }
+
+    @Test
+    void stillRejectsInvalidKnownValuesAndUnknownOverrides(@TempDir Path directory) throws Exception {
+        ServerFileLayout layout = new ServerFileLayout(directory, directory.resolve("worlds"));
+        Files.writeString(layout.properties(), "query=true\nmax-players=invalid\n");
+
+        assertThrows(ConfigurationValidationException.class, () -> ServerConfigurations.load(layout, Map.of()));
+
+        Files.writeString(layout.properties(), "max-players=45\n");
+        assertThrows(ConfigurationValidationException.class,
+                () -> ServerConfigurations.load(layout, Map.of("max-playerz", "50")));
+    }
+
+    @Test
     void invalidUpdatesDoNotChangeLiveSettingsOrPersistedProperties(@TempDir Path directory) throws Exception {
         ServerFileLayout layout = new ServerFileLayout(directory, directory.resolve("worlds"));
         ServerConfigurations settings = ServerConfigurations.load(layout, Map.of());
@@ -79,5 +131,13 @@ class DedicatedServerPropertiesMappingTest {
                 Files.readString(layout.properties()), DedicatedServerProperties.class);
         assertEquals(33, settings.getMaxPlayers());
         assertEquals(33, persisted.maxPlayers());
+    }
+
+    private static Properties readProperties(Path file) throws Exception {
+        Properties values = new Properties();
+        try (Reader reader = Files.newBufferedReader(file)) {
+            values.load(reader);
+        }
+        return values;
     }
 }

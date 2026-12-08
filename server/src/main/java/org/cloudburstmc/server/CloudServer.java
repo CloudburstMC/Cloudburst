@@ -307,6 +307,7 @@ public class CloudServer implements Server {
 
         this.forceLanguage = getConfig().getSettings().forceLanguage();
         this.localeManager.setLocaleOrFallback(getConfig().getSettings().language());
+        this.warnUnknownServerProperties();
         Locale locale = this.getLanguage().getLocale();
         log.info(this.getLanguage().translate("cloudburst.language.selected", "§b" + locale.getDisplayCountry(locale) + "§r", locale));
         log.info(this.getLanguage().translate("cloudburst.server.start", "§b" + this.getVersion() + "§r"));
@@ -1168,9 +1169,17 @@ public class CloudServer implements Server {
         }
 
         this.configuration.reload();
+        this.warnUnknownServerProperties();
 
         for (CloudPlayer player : this.getOnlinePlayers().values()) {
             player.getChunkManager().queueNewChunks();
+        }
+    }
+
+    private void warnUnknownServerProperties() {
+        List<String> keys = this.configuration.getUnknownPropertyKeys();
+        if (!keys.isEmpty()) {
+            log.warn(this.getLanguage().translate("cloudburst.config.unknownServerProperties", this.files.properties().toString(), String.join(", ", keys)));
         }
     }
 

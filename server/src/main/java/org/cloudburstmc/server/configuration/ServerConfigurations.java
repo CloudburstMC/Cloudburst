@@ -15,6 +15,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,6 +26,8 @@ import java.util.*;
  * Owns validated server settings and their persistence.
  */
 public class ServerConfigurations {
+
+    private static final Set<String> PROPERTY_KEYS = RecordSettings.keys(DedicatedServerProperties.class);
 
     private final ServerFileLayout layout;
     private final Path propertiesPath;
@@ -57,6 +60,10 @@ public class ServerConfigurations {
         snapshot = replacement;
     }
 
+    public List<String> getUnknownPropertyKeys() {
+        return this.snapshot.unknownPropertyKeys();
+    }
+
     public LevelConfiguration getLevelConfiguration(String name) {
         Snapshot current = snapshot;
         LevelConfiguration settings = current.runtimeSettings().get(Objects.requireNonNull(name, "name"));
@@ -80,7 +87,7 @@ public class ServerConfigurations {
             LevelConfiguration settings = LevelConfigurationFiles.level(layout.level(name), defaults);
             Map<String, LevelConfiguration> runtime = new LinkedHashMap<>(current.runtimeSettings());
             runtime.put(name, settings);
-            snapshot = new Snapshot(current.properties(), current.global(), current.defaults(), current.levels(), Map.copyOf(runtime));
+            snapshot = new Snapshot(current.properties(), current.unknownPropertyKeys(), current.global(), current.defaults(), current.levels(), Map.copyOf(runtime));
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to load settings for level " + name, e);
         }
@@ -290,12 +297,17 @@ public class ServerConfigurations {
         }
         SettingsValidation.validate(propertiesPath, replacement);
         saveProperties(replacement);
-        snapshot = new Snapshot(replacement, current.global(), current.defaults(), current.levels(), current.runtimeSettings());
+        snapshot = new Snapshot(replacement, current.unknownPropertyKeys(), current.global(), current.defaults(), current.levels(), current.runtimeSettings());
     }
 
     private void saveProperties(DedicatedServerProperties values) {
         try {
-            AtomicFiles.write(propertiesPath, ServerConfigurationMappers.PROPERTIES.writeValueAsString(values));
+            Properties persisted = readPropertyFile(this.propertiesPath);
+            persisted.putAll(ServerConfigurationMappers.PROPERTIES.writeValueAsProperties(values));
+
+            StringWriter output = new StringWriter();
+            persisted.store(output, null);
+            AtomicFiles.write(this.propertiesPath, output.toString());
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to save server properties: " + propertiesPath, e);
         }
@@ -307,7 +319,8 @@ public class ServerConfigurations {
             throw new ConfigurationValidationException(propertiesPath, List.of(new ConfigurationProblem("<document>", null, "must exist before reloading")));
         }
 
-        DedicatedServerProperties properties = readProperties(propertiesPath, propertyOverrides);
+        LoadedProperties loadedProperties = readProperties(propertiesPath, propertyOverrides);
+        DedicatedServerProperties properties = loadedProperties.values();
         SettingsValidation.validate(propertiesPath, properties);
         requireNamedValues(propertiesPath, properties);
 
@@ -335,30 +348,40 @@ public class ServerConfigurations {
                 }
             }
 
-            return new Snapshot(properties, global, resolvedDefaults, Map.copyOf(levels), Map.copyOf(runtimeSettings));
+            return new Snapshot(properties, loadedProperties.unknownKeys(), global, resolvedDefaults, Map.copyOf(levels), Map.copyOf(runtimeSettings));
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read server settings in " + layout.directory(), e);
         }
     }
 
-    private static DedicatedServerProperties readProperties(Path path, Map<String, String> overrides) {
-        Properties values = new Properties();
+    private static LoadedProperties readProperties(Path path, Map<String, String> overrides) {
         try {
-            if (Files.exists(path)) {
-                try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-                    values.load(reader);
-                }
-            }
-
+            Properties values = readPropertyFile(path);
+            List<String> unknownKeys = values.stringPropertyNames().stream()
+                    .filter(key -> !PROPERTY_KEYS.contains(key))
+                    .sorted()
+                    .toList();
+            unknownKeys.forEach(values::remove);
             values.putAll(overrides);
-            return values.isEmpty()
+            DedicatedServerProperties properties = values.isEmpty()
                     ? DedicatedServerProperties.defaults()
                     : ServerConfigurationMappers.PROPERTIES.readPropertiesAs(values, DedicatedServerProperties.class);
+            return new LoadedProperties(properties, unknownKeys);
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read server properties: " + path, e);
         } catch (RuntimeException e) {
             throw SettingsValidation.mappingFailure(path, e);
         }
+    }
+
+    private static Properties readPropertyFile(Path path) throws IOException {
+        Properties values = new Properties();
+        if (Files.exists(path)) {
+            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+                values.load(reader);
+            }
+        }
+        return values;
     }
 
     private static void requirePrimaryLevel(Path propertiesPath, DedicatedServerProperties properties, Map<String, LevelDefinition> levels) {
@@ -426,7 +449,10 @@ public class ServerConfigurations {
         }
     }
 
-    private record Snapshot(DedicatedServerProperties properties, GlobalConfiguration global,
+    private record LoadedProperties(DedicatedServerProperties values, List<String> unknownKeys) {
+    }
+
+    private record Snapshot(DedicatedServerProperties properties, List<String> unknownPropertyKeys, GlobalConfiguration global,
                             LevelConfiguration defaults, Map<String, LevelDefinition> levels,
                             Map<String, LevelConfiguration> runtimeSettings) {
     }
