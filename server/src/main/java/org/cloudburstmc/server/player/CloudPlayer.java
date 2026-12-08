@@ -46,6 +46,7 @@ import org.cloudburstmc.api.level.*;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundType;
+import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.level.weather.ClientWeather;
 import org.cloudburstmc.api.level.weather.Weather;
 import org.cloudburstmc.api.permission.EffectivePermission;
@@ -3204,17 +3205,31 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             this.addExhaustion(0.1f, ExhaustionReason.ATTACK);
             this.damageHeldItemAfterAttack(attackSlot, heldItem);
         } else if (result == CloudDamageResult.REJECTED && !piercingWeapon) {
-            this.getLevel().addLevelSoundEvent(target.getPosition(), SoundEvent.ATTACK_NODAMAGE, -1, EntityTypes.PLAYER, false, false);
+            this.playAttackMissSound(target.getPosition());
         }
 
         if (!piercingWeapon) {
-            AnimatePacket swingPacket = new AnimatePacket();
-            swingPacket.setAction(AnimatePacket.Action.SWING_ARM);
-            swingPacket.setRuntimeEntityId(this.getRuntimeId());
-            CloudServer.broadcastPacket(this.getViewers(), swingPacket);
+            this.broadcastArmSwing();
         }
 
         return result.accepted();
+    }
+
+    public void swingAtAir() {
+        this.interruptBlocking();
+        this.broadcastArmSwing();
+        this.playAttackMissSound(this.getPosition());
+    }
+
+    private void broadcastArmSwing() {
+        AnimatePacket packet = new AnimatePacket();
+        packet.setAction(AnimatePacket.Action.SWING_ARM);
+        packet.setRuntimeEntityId(this.getRuntimeId());
+        CloudServer.broadcastPacket(this.getViewers(), packet);
+    }
+
+    private void playAttackMissSound(Vector3f position) {
+        this.getLevel().playEntitySound(this, position, new SoundPlayback(SoundTypes.GAME_PLAYER_ATTACK_NODAMAGE, 1, 1));
     }
 
     private float getAttackDamageMultiplier() {
@@ -3743,7 +3758,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     @Override
     public void playSound(Vector3f position, SoundPlayback playback) {
-        this.sendPacket(SoundPacketFactory.play(playback, position));
+        SoundDispatcher.play(this.getLevel(), position, null, playback, this::sendPacket);
     }
 
     @Override

@@ -93,7 +93,7 @@ import org.cloudburstmc.server.math.MathHelper;
 import org.cloudburstmc.server.network.LevelEffectPacketFactory;
 import org.cloudburstmc.server.network.LevelTimePacketFactory;
 import org.cloudburstmc.server.network.ParticlePacketFactory;
-import org.cloudburstmc.server.network.SoundPacketFactory;
+import org.cloudburstmc.server.network.SoundDispatcher;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.*;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
@@ -308,12 +308,17 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     @Override
     public void playSound(Vector3f position, SoundPlayback playback) {
-        CloudServer.broadcastPacket(this.getPlayers().values().toArray(Player[]::new), SoundPacketFactory.play(playback, position));
+        SoundDispatcher.play(this, position, null, playback, packet -> CloudServer.broadcastPacket(this.getPlayers().values().toArray(Player[]::new), packet));
     }
 
     @Override
     public void playSound(Vector3f position, SoundPlayback playback, Player... players) {
-        CloudServer.broadcastPacket(Objects.requireNonNull(players, "players"), SoundPacketFactory.play(playback, position));
+        Objects.requireNonNull(players, "players");
+        SoundDispatcher.play(this, position, null, playback, packet -> CloudServer.broadcastPacket(players, packet));
+    }
+
+    public void playEntitySound(Entity source, Vector3f position, SoundPlayback playback) {
+        SoundDispatcher.play(this, position, source, playback, packet -> this.addChunkPacket(position, packet));
     }
 
     public void addLevelSoundEvent(Vector3f pos, SoundEvent event, int data, EntityType<?> type) {

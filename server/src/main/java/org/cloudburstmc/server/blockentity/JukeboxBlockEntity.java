@@ -26,11 +26,10 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.data.sound.StopSoundData;
 import org.cloudburstmc.protocol.bedrock.packet.ClientboundUpdateSoundDataPacket;
-import org.cloudburstmc.protocol.bedrock.packet.PlaySoundPacket;
 import org.cloudburstmc.protocol.bedrock.packet.RecordStartedPacket;
 import org.cloudburstmc.server.blockentity.data.CloudJukeboxData;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
-import org.cloudburstmc.server.network.SoundPacketFactory;
+import org.cloudburstmc.server.network.SoundDispatcher;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 
@@ -311,18 +310,26 @@ public class JukeboxBlockEntity extends BaseBlockEntity implements Jukebox, Auto
             }
         }
 
+        long handle = this.soundHandle;
         for (CloudPlayer player : this.getLevel().getPlayers().values()) {
             if (this.canHear(player, center) && this.listeners.add(player)) {
-                SoundPlayback playback = new SoundPlayback(song.sound(), 4, 1, 0, false,
-                        this.playbackTicks / (float) TICKS_PER_SECOND);
-                PlaySoundPacket play = SoundPacketFactory.play(playback, center);
-                play.setServerSoundHandle(this.soundHandle);
-                player.sendPacket(play);
+                SoundPlayback playback = new SoundPlayback(song.sound(), 4, 1, 0, false, this.playbackTicks / (float) TICKS_PER_SECOND);
+                SoundDispatcher.play(this.getLevel(), center, null, playback, packet -> {
+                    if (this.playingSong != song || this.soundHandle != handle) {
+                        return;
+                    }
 
-                RecordStartedPacket started = new RecordStartedPacket();
-                started.setBlockPos(this.getPosition());
-                started.setServerSoundHandle(this.soundHandle);
-                player.sendPacket(started);
+                    packet.setServerSoundHandle(handle);
+                    player.sendPacket(packet);
+
+                    RecordStartedPacket started = new RecordStartedPacket();
+                    started.setBlockPos(this.getPosition());
+                    started.setServerSoundHandle(handle);
+                    player.sendPacket(started);
+                });
+                if (this.playingSong != song || this.soundHandle != handle) {
+                    return;
+                }
             }
         }
     }

@@ -32,7 +32,6 @@ import org.cloudburstmc.api.player.ExhaustionReason;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.registry.GlobalRegistry;
 import org.cloudburstmc.api.util.Direction;
-import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector2f;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -1025,12 +1024,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     }
                     break;
                 case MISSED_SWING:
-                    player.interruptBlocking();
-                    AnimatePacket animatePacket = new AnimatePacket();
-                    animatePacket.setAction(AnimatePacket.Action.SWING_ARM);
-                    animatePacket.setRuntimeEntityId(player.getRuntimeId());
-                    CloudServer.broadcastPacket(player.getViewers(), animatePacket);
-                    player.getLevel().addLevelSoundEvent(player.getPosition(), SoundEvent.ATTACK_NODAMAGE, -1, Identifier.parse("minecraft:player"), false, false);
+                    player.swingAtAir();
                     break;
                 case START_FLYING:
                     if (!player.getServer().getAllowFlight() && !player.getAbilities().get(org.cloudburstmc.api.player.Ability.MAY_FLY)) {
