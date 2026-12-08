@@ -10,6 +10,7 @@ cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
 cloudburst.command.version.description=Gets the version of this server including any plugins in use
 cloudburst.command.version.noSuchPlugin=This server is not running any plugin by that name. Use /plugins to get a list of plugins.
 cloudburst.command.version.plugin=%1$2s running version %1$2s
+cloudburst.config.unknownServerProperties=正在忽略 %1$2s 中的未知设置：%2$2s
 cloudburst.data.playerNotFound=无法找到玩家 "%1$2s" 的数据，正在创建新的玩家数据
 cloudburst.language.selected=Selected %1$2s as the default locale.
 cloudburst.level.defaultError=No default level has been loaded

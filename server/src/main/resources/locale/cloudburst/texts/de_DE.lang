@@ -10,6 +10,7 @@ cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
 cloudburst.command.version.description=Zeigt die Version des Servers, inklusive aller installierten Plugins
 cloudburst.command.version.noSuchPlugin=Auf diesem Server läuft kein Plugin mit diesem Namen. Benutze /plugins um eine Liste aller Plugins zu erhalten.
 cloudburst.command.version.plugin=%1$2s läuft Version %1$2s
+cloudburst.config.unknownServerProperties=Unbekannte Einstellungen in %1$2s werden ignoriert: %2$2s
 cloudburst.data.playerNotFound=Spielerdaten für "%1$2s" wurde nicht gefunden, erstelle ein neues Profil
 cloudburst.language.selected=%1$2s wurde als Standard Sprache ausgewählt.
 cloudburst.level.defaultError=Keine Standartwelt wurde geladen
