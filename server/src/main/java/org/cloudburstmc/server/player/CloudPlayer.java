@@ -3157,9 +3157,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             CloudEnchantmentRegistry.get().applyPostAttackEffects(heldItem, this, target);
             this.applyAttackKnockback(target, heldItem, damageType);
 
-            if (criticalHit && !piercingWeapon) {
-                this.broadcastCriticalHit(target);
-            } else if (!piercingWeapon) {
+            if (!piercingWeapon && criticalHit && target instanceof CloudLivingEntity livingTarget) {
+                livingTarget.broadcastCriticalHit();
+            } else if (!piercingWeapon && !criticalHit) {
                 this.getLevel().addLevelSoundEvent(target.getPosition(), SoundEvent.ATTACK_STRONG, -1, EntityTypes.PLAYER, false, false);
             }
 
@@ -3240,22 +3240,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         Vector3f motion = this.getMotion();
         this.setMotion(Vector3f.from(motion.getX() * 0.6f, motion.getY(), motion.getZ() * 0.6f));
         this.setSprinting(false);
-    }
-
-    private void broadcastCriticalHit(Entity target) {
-        if (target instanceof CloudLivingEntity livingTarget) {
-            livingTarget.broadcastCriticalHit();
-            return;
-        }
-
-        if (target instanceof CloudEntity cloudTarget) {
-            AnimatePacket animate = new AnimatePacket();
-            animate.setAction(AnimatePacket.Action.CRITICAL_HIT);
-            animate.setRuntimeEntityId(cloudTarget.getRuntimeId());
-            this.getLevel().addChunkPacket(target.getPosition(), animate);
-        }
-
-        this.getLevel().addLevelSoundEvent(target.getPosition(), SoundEvent.ATTACK_CRITICAL);
     }
 
     private void damageHeldItemAfterAttack(int slot, ItemStack heldItem) {

@@ -31,6 +31,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -42,6 +43,7 @@ import java.util.function.Consumer;
 public class TestPlayer {
 
     private static final int CHUNK_RADIUS = 6;
+    private static final long NETWORK_TICK_MILLIS = 50;
     private static final long SPAWN_TIMEOUT_NANOS = 30_000_000_000L;
 
     private final EmbeddedChannel channel;
@@ -191,6 +193,9 @@ public class TestPlayer {
     }
 
     private void drain() {
+        this.channel.runPendingTasks();
+        this.channel.advanceTimeBy(NETWORK_TICK_MILLIS, TimeUnit.MILLISECONDS);
+        this.channel.runScheduledPendingTasks();
         this.channel.runPendingTasks();
         this.channel.releaseOutbound();
         List<BedrockPacket> answers = List.copyOf(this.replies);

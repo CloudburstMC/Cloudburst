@@ -40,7 +40,6 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
-import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDamageCause;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityEventType;
 import org.cloudburstmc.protocol.bedrock.packet.AnimatePacket;
@@ -434,8 +433,8 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
         AnimatePacket animate = new AnimatePacket();
         animate.setAction(AnimatePacket.Action.CRITICAL_HIT);
         animate.setRuntimeEntityId(this.getRuntimeId());
-        this.getLevel().addChunkPacket(this.getPosition(), animate);
-        this.getLevel().addLevelSoundEvent(this.getPosition(), SoundEvent.ATTACK_CRITICAL);
+        animate.setData(55);
+        this.broadcastToViewers(animate);
     }
 
     @Override
