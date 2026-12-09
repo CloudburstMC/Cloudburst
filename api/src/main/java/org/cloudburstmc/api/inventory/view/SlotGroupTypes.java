@@ -5,14 +5,8 @@ import org.cloudburstmc.api.blockentity.Jukebox;
 import org.cloudburstmc.api.util.Identifier;
 
 /**
- * Registry of all built-in {@link SlotGroupType} constants.
- *
- * <p>Use these as keys when calling
- * {@link org.cloudburstmc.api.inventory.InventoryScreen#getSlots(SlotGroupType)}:</p>
- *
- * <pre>{@code
- * FurnaceView f = screen.getSlots(SlotGroupTypes.FURNACE).orElseThrow();
- * }</pre>
+ * Built-in slot group types, used with
+ * {@link org.cloudburstmc.api.inventory.InventoryScreen#getSlots(SlotGroupType)}.
  */
 @UtilityClass
 public class SlotGroupTypes {
@@ -48,7 +42,5 @@ public class SlotGroupTypes {
     public static final SlotGroupType<SmithingView> SMITHING = SlotGroupType.of(Identifier.parse("cloudburstmc:slot_group_smithing"), SmithingView.class);
     public static final SlotGroupType<BlockFurnaceView> SMOKER = SlotGroupType.of(Identifier.parse("cloudburstmc:slot_group_smoker"), BlockFurnaceView.class);
     public static final SlotGroupType<StonecutterView> STONECUTTER = SlotGroupType.of(Identifier.parse("cloudburstmc:slot_group_stonecutter"), StonecutterView.class);
-    public static final SlotGroupType<StorageView> VIRTUAL_CHEST = SlotGroupType.of(Identifier.parse("cloudburstmc:slot_group_virtual_chest"), StorageView.class);
-    public static final SlotGroupType<StorageView> VIRTUAL_DOUBLE_CHEST = SlotGroupType.of(Identifier.parse("cloudburstmc:slot_group_virtual_double_chest"), StorageView.class);
-    public static final SlotGroupType<HopperView> VIRTUAL_HOPPER = SlotGroupType.of(Identifier.parse("cloudburstmc:slot_group_virtual_hopper"), HopperView.class);
+    public static final SlotGroupType<StorageView> VIRTUAL_INVENTORY = SlotGroupType.of(Identifier.parse("cloudburstmc:slot_group_virtual_inventory"), StorageView.class);
 }

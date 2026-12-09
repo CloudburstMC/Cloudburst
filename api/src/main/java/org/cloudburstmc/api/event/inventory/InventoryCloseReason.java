@@ -1,15 +1,39 @@
 package org.cloudburstmc.api.event.inventory;
 
 /**
- * The reason the inventory was closed.
+ * Why an inventory screen closed or its opening was rejected by the client.
  */
 public enum InventoryCloseReason {
     /**
-     * Reason is not known.
+     * The container is no longer usable, for example because it was removed or is out of reach.
      */
-    UNKNOWN,
+    CANT_USE,
     /**
-     * The player closed the inventory themselves.
+     * The client was busy with another screen.
+     */
+    CLIENT_BUSY,
+    /**
+     * The client could not open a screen yet.
+     */
+    CLIENT_NOT_READY,
+    /**
+     * The player died.
+     */
+    DEATH,
+    /**
+     * The player disconnected.
+     */
+    DISCONNECT,
+    /**
+     * The client rejected the initial virtual container contents.
+     */
+    INVALID_CONTENTS,
+    /**
+     * Another inventory screen replaced this one.
+     */
+    OPEN_NEW,
+    /**
+     * The player closed the screen.
      */
     PLAYER,
     /**
@@ -17,30 +41,27 @@ public enum InventoryCloseReason {
      */
     PLUGIN,
     /**
-     * The player disconnected.
+     * The viewer entered spectator mode.
      */
-    DISCONNECT,
+    SPECTATOR,
     /**
      * The player was teleported.
      */
     TELEPORT,
     /**
-     * The player died.
+     * The client cancelled UI creation.
      */
-    DEATH,
+    UI_CANCELLED,
     /**
-     * A new inventory was opened while this one was already open,
-     * causing this one to be closed first.
+     * The client failed to create the inventory UI.
      */
-    OPEN_NEW,
+    UI_CREATION_FAILED,
     /**
-     * The player can no longer use this inventory
-     * (e.g. moved too far away from the block, or the block was removed).
+     * No more specific reason is available.
      */
-    CANT_USE,
+    UNKNOWN,
     /**
-     * The chunk or world containing the inventory was unloaded while the
-     * player still had the screen open.
+     * The container's chunk or world was unloaded.
      */
     UNLOADED
 }

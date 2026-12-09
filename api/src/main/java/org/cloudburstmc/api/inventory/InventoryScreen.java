@@ -32,14 +32,10 @@ public interface InventoryScreen {
     /**
      * Returns the title displayed in the GUI title bar for this screen.
      *
-     * <p>For block container screens (chest, furnace, etc.) this returns the block entity's
-     * custom name if one is set, or {@code null} otherwise. A plugin-supplied title override
-     * set via {@link org.cloudburstmc.api.event.inventory.InventoryOpenEvent#setTitleOverride}
-     * takes precedence over the default.</p>
-     *
-     * <p>For virtual container screens the title is set at construction time and can be
-     * changed before opening via
-     * {@link org.cloudburstmc.api.inventory.VirtualContainerScreen#setTitle(Component)}.</p>
+     * <p>Uses the backing container's title unless
+     * {@link org.cloudburstmc.api.event.inventory.InventoryOpenEvent#setTitleOverride}
+     * supplies an override for this opening. For shared virtual inventories,
+     * an override affects only this viewer, not the inventory's default title.</p>
      *
      * <p>For HUD and player-inventory screens this always returns {@code null}.</p>
      *
@@ -84,10 +80,6 @@ public interface InventoryScreen {
 
     /**
      * Returns all slot groups in this screen that are an instance of the given type.
-     *
-     * <pre>{@code
-     * Set<BlockSlotGroup<?>> blockGroups = screen.getAllSlotGroups(BlockSlotGroup.class);
-     * }</pre>
      *
      * @param type the class to filter by
      * @param <T>  the slot group subtype

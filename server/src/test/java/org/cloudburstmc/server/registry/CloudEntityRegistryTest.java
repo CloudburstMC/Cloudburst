@@ -8,6 +8,7 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.server.entity.EntityFactory;
+import org.cloudburstmc.server.registry.component.CloudComponentMap;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.cloudburstmc.server.testutil.TestEntities.TestCreatureEntity;
@@ -15,6 +16,7 @@ import org.cloudburstmc.server.testutil.TestLevels;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Constructor;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,7 +28,7 @@ class CloudEntityRegistryTest {
     @BeforeEach
     void createRegistry() throws ReflectiveOperationException {
         PersistenceFixtures.ensureInitialized();
-        var constructor = CloudEntityRegistry.class.getDeclaredConstructor();
+        Constructor<CloudEntityRegistry> constructor = CloudEntityRegistry.class.getDeclaredConstructor();
         constructor.setAccessible(true);
         this.registry = constructor.newInstance();
     }
@@ -94,7 +96,7 @@ class CloudEntityRegistryTest {
 
     @Test
     void closingFreezesConfigurationAndRejectsFurtherRegistrations() {
-        var components = this.registry.configure(EntityTypes.COW);
+        CloudComponentMap components = this.registry.configure(EntityTypes.COW);
         this.registry.close();
 
         assertThrows(IllegalStateException.class, () -> this.registry.registerEntityType(type("late"), TestCreatureEntity::new));

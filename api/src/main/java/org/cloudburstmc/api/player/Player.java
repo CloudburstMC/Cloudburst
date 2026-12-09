@@ -879,36 +879,4 @@ public interface Player extends HumanEntity, CommandSender {
      */
     void openContainer(BlockEntity blockEntity);
 
-    /**
-     * Creates a new virtual single-chest (27-slot) view for this player.
-     *
-     * <p>The screen has no backing block in the level and is not opened automatically.
-     * Call {@link #openInventory(InventoryScreen)} to show it.</p>
-     *
-     * @param title the title displayed in the GUI title bar
-     * @return a new {@link VirtualChestScreen} bound to this player
-     */
-    VirtualChestScreen createVirtualChest(Component title);
-
-    /**
-     * Creates a new virtual double-chest (54-slot) screen for this player.
-     *
-     * <p>The screen has no backing block in the level and is not opened automatically.
-     * Call {@link #openInventory(InventoryScreen)} to show it.</p>
-     *
-     * @param title the title displayed in the GUI title bar
-     * @return a new {@link VirtualDoubleChestScreen} bound to this player
-     */
-    VirtualDoubleChestScreen createVirtualDoubleChest(Component title);
-
-    /**
-     * Creates a new virtual hopper (5-slot) screen for this player.
-     *
-     * <p>The screen has no backing block in the level and is not opened automatically.
-     * Call {@link #openInventory(InventoryScreen)} to show it.</p>
-     *
-     * @param title the title displayed in the GUI title bar
-     * @return a new {@link VirtualHopperScreen} bound to this player
-     */
-    VirtualHopperScreen createVirtualHopper(Component title);
 }

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,7 +35,7 @@ class LecternPersistenceTest {
                 .putCompound("book", ItemStackNbtCodec.serializeItem(book)).putInt("page", 30).build());
 
         NbtMap client = entity.getClientTag();
-        var visiblePages = client.getCompound("book").getCompound("tag").getList("pages", NbtType.COMPOUND);
+        List<NbtMap> visiblePages = client.getCompound("book").getCompound("tag").getList("pages", NbtType.COMPOUND);
 
         assertEquals(50, visiblePages.size());
         assertEquals(256, visiblePages.getFirst().getString("text").length());

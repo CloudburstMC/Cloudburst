@@ -8,6 +8,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Map;
+import java.util.function.BiFunction;
 
 import static java.util.Objects.requireNonNull;
 
@@ -20,7 +21,12 @@ public class InterfaceProxy {
 
     public static <T> T create(Class<T> type, Map<String, ?> returnValues) {
         requireNonNull(returnValues, "returnValues");
-        return create(type, (proxy, method, arguments) -> invoke(method, returnValues));
+        return create(type, (method, _) -> invoke(method, returnValues));
+    }
+
+    public static <T> T create(Class<T> type, BiFunction<Method, Object[], Object> handler) {
+        requireNonNull(handler, "handler");
+        return create(type, (_, method, arguments) -> handler.apply(method, arguments));
     }
 
     public static <T> T create(Class<T> type, InvocationHandler handler) {

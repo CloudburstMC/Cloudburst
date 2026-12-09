@@ -3,6 +3,7 @@ package org.cloudburstmc.server.network;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.protocol.bedrock.data.entity.IntEntityProperty;
+import org.cloudburstmc.protocol.bedrock.packet.SyncEntityPropertyPacket;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,7 +25,7 @@ class VanillaEntityPropertiesTest {
 
     @Test
     void loginAdvertisesTheEggPropertyDefinition() {
-        var packet = VanillaEntityProperties.createPackets().stream()
+        SyncEntityPropertyPacket packet = VanillaEntityProperties.createPackets().stream()
                 .filter(value -> value.getData().getString("type").equals("minecraft:egg")).findFirst().orElseThrow();
 
         assertEquals("minecraft:climate_variant", packet.getData().getList("properties", NbtType.COMPOUND)

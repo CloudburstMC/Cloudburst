@@ -1526,12 +1526,22 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     @Override
+    public PacketSignal handle(VirtualContainerClosePacket packet) {
+        if (this.player.isSpawned()) {
+            this.player.getInventoryManager().handleVirtualWindowClose(packet);
+        }
+
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
     public PacketSignal handle(InventoryContentPacket packet) {
         // Clients must not be allowed to overwrite server inventory state.
         // Re-sync all inventories so the client reflects the authoritative state.
         if (player.isSpawned()) {
             player.getInventoryManager().sendAllInventories();
         }
+
         return PacketSignal.HANDLED;
     }
 

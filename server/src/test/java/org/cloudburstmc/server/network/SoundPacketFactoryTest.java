@@ -8,6 +8,7 @@ import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
+import org.cloudburstmc.protocol.bedrock.packet.LevelSoundEventPacket;
 import org.cloudburstmc.protocol.bedrock.packet.PlaySoundPacket;
 import org.cloudburstmc.protocol.bedrock.packet.StopSoundPacket;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
@@ -23,7 +24,7 @@ class SoundPacketFactoryTest {
     void iceBallSoundsCarryTheEntityIdentifierAndUniqueId() {
         Entity source = InterfaceProxy.create(Entity.class, Map.of("getType", EntityTypes.ICE_BALL, "getUniqueId", 42L));
         for (SoundEvent sound : new SoundEvent[]{SoundEvent.DISAPPEARED, SoundEvent.THROW, SoundEvent.REAPPEARED, SoundEvent.LAND}) {
-            var packet = SoundPacketFactory.entityEvent(source, Vector3f.ZERO, sound);
+            LevelSoundEventPacket packet = SoundPacketFactory.entityEvent(source, Vector3f.ZERO, sound);
 
             assertSame(sound, packet.getSound());
             assertEquals("minecraft:ice_ball", packet.getIdentifier());

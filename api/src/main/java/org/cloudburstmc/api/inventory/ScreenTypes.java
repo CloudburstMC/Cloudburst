@@ -4,35 +4,10 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.util.Identifier;
 
 /**
- * Registry of all built-in {@link ScreenType} constants.
+ * Built-in screen types.
  *
- * <h2>Type checking: always use {@code ==}, never {@code instanceof}</h2>
- * <p>{@link ScreenType} uses <em>identity equality</em>. Every constant in this class is a unique
- * object. Because several screen types share the same Java interface (see below), you cannot use
- * {@code instanceof} to distinguish e.g. a barrel from a chest; both are {@code StorageScreen}.
- * Always compare the screen's type token with {@code ==}:</p>
- * <pre>{@code
- * // CORRECT: uniquely identifies the barrel screen type
- * if (event.getScreen().getType() == ScreenTypes.BARREL) { ... }
- *
- * // WRONG: also matches CHEST, DOUBLE_CHEST, and SHULKER_BOX
- * if (event.getScreen() instanceof StorageScreen) { ... }
- * }</pre>
- *
- * <h2>Type sharing</h2>
- * <p>Several screen types share the same Java interface class because the containers
- * behave identically from a slot-access perspective:</p>
- * <ul>
- *   <li>{@link #CHEST}, {@link #DOUBLE_CHEST}, {@link #BARREL}, and {@link #SHULKER_BOX} all use
- *       {@link StorageScreen}; use {@link org.cloudburstmc.api.inventory.view.BlockSlotGroup#getBlock()}
- *       or {@link org.cloudburstmc.api.inventory.view.SlotGroup#size()} (27 vs 54) to distinguish at runtime.</li>
- *   <li>{@link #FURNACE}, {@link #BLAST_FURNACE}, and {@link #SMOKER} all use {@link FurnaceScreen};
- *       use {@link org.cloudburstmc.api.inventory.view.BlockSlotGroup#getBlock()} to
- *       distinguish them at runtime.</li>
- * </ul>
- * <p>The {@link ScreenType} constants themselves remain distinct objects, so
- * {@code screen.getType() == ScreenTypes.BARREL} always uniquely identifies the screen type
- * even though the Java interface class is shared.</p>
+ * <p>Compare {@code screen.getType()} with these constants using {@code ==}.
+ * This distinguishes containers that share a screen interface, such as barrels and chests.</p>
  */
 @UtilityClass
 public class ScreenTypes {
@@ -62,7 +37,5 @@ public class ScreenTypes {
     public static final ScreenType<ChestScreen> CHEST = ScreenType.of(Identifier.parse("cloudburstmc:screen_chest"), ChestScreen.class);
     public static final ScreenType<ChestScreen> DOUBLE_CHEST = ScreenType.of(Identifier.parse("cloudburstmc:screen_double_chest"), ChestScreen.class);
     public static final ScreenType<StorageScreen> SHULKER_BOX = ScreenType.of(Identifier.parse("cloudburstmc:screen_shulker_box"), StorageScreen.class);
-    public static final ScreenType<VirtualChestScreen> VIRTUAL_CHEST = ScreenType.of(Identifier.parse("cloudburstmc:screen_virtual_chest"), VirtualChestScreen.class);
-    public static final ScreenType<VirtualDoubleChestScreen> VIRTUAL_DOUBLE_CHEST = ScreenType.of(Identifier.parse("cloudburstmc:screen_virtual_double_chest"), VirtualDoubleChestScreen.class);
-    public static final ScreenType<VirtualHopperScreen> VIRTUAL_HOPPER = ScreenType.of(Identifier.parse("cloudburstmc:screen_virtual_hopper"), VirtualHopperScreen.class);
+    public static final ScreenType<VirtualInventoryScreen> VIRTUAL_INVENTORY = ScreenType.of(Identifier.parse("cloudburstmc:screen_virtual_inventory"), VirtualInventoryScreen.class);
 }

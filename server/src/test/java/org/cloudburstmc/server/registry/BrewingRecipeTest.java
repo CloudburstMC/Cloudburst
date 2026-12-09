@@ -4,6 +4,7 @@ import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.potion.PotionType;
 import org.cloudburstmc.api.potion.PotionTypes;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.BeforeAll;
@@ -86,7 +87,7 @@ class BrewingRecipeTest {
     void freezingSurvivesBothBottleConversions() {
         CloudRecipeRegistry recipes = CloudRecipeRegistry.get();
 
-        for (var type : List.of(PotionTypes.FREEZING, PotionTypes.LONG_FREEZING)) {
+        for (PotionType type : List.of(PotionTypes.FREEZING, PotionTypes.LONG_FREEZING)) {
             ItemStack drink = ItemStack.builder(ItemTypes.POTION).setData(ItemDataComponents.POTION_TYPE, type).build();
 
             ItemStack splash = recipes.brewPotion(ItemStack.from(ItemTypes.GUNPOWDER), drink);

@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.entity.hostile;
 
 import org.cloudburstmc.api.entity.EntityComponents;
+import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -128,7 +129,7 @@ class FrostbiteTest {
 
     @Test
     void excludedZombieVariantsDoNotStartFreezingConversions() {
-        for (var type : List.of(EntityTypes.FROSTBITE, EntityTypes.ZOMBIE_VILLAGER, EntityTypes.ZOMBIFIED_PIGLIN)) {
+        for (EntityType<?> type : List.of(EntityTypes.FROSTBITE, EntityTypes.ZOMBIE_VILLAGER, EntityTypes.ZOMBIFIED_PIGLIN)) {
             EntityZombie zombie = (EntityZombie) PersistenceFixtures.entity(type);
 
             zombie.onPowderSnowExposure(true, 140);

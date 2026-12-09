@@ -2,6 +2,7 @@ package org.cloudburstmc.server.registry;
 
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.item.*;
+import org.cloudburstmc.api.item.component.SpawnEggComponent;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.server.item.ProjectileItem;
@@ -18,7 +19,7 @@ class CloudItemRegistryTest {
 
     @Test
     void frostbiteEggsSpawnTheTypedEntity() {
-        var egg = REGISTRY.getComponent(ItemTypes.FROSTBITE_SPAWN_EGG, ItemBehaviors.SPAWN_EGG);
+        SpawnEggComponent egg = REGISTRY.getComponent(ItemTypes.FROSTBITE_SPAWN_EGG, ItemBehaviors.SPAWN_EGG);
 
         assertNotNull(egg);
         assertSame(EntityTypes.FROSTBITE, egg.entityType());

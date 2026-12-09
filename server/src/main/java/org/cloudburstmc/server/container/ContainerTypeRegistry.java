@@ -17,6 +17,7 @@ public final class ContainerTypeRegistry {
     private static final Map<ScreenType<?>, ContainerType> REGISTRY = new IdentityHashMap<>();
 
     static {
+        register(ScreenTypes.VIRTUAL_INVENTORY, ContainerType.VIRTUAL_CONTAINER);
         register(ScreenTypes.ANVIL, ContainerType.ANVIL);
         register(ScreenTypes.BARREL, ContainerType.CONTAINER);
         register(ScreenTypes.BEACON, ContainerType.BEACON);
@@ -40,9 +41,6 @@ public final class ContainerTypeRegistry {
         register(ScreenTypes.SMITHING, ContainerType.SMITHING_TABLE);
         register(ScreenTypes.SMOKER, ContainerType.SMOKER);
         register(ScreenTypes.STONECUTTER, ContainerType.STONECUTTER);
-        register(ScreenTypes.VIRTUAL_CHEST, ContainerType.CONTAINER);
-        register(ScreenTypes.VIRTUAL_DOUBLE_CHEST, ContainerType.CONTAINER);
-        register(ScreenTypes.VIRTUAL_HOPPER, ContainerType.HOPPER);
     }
 
     private ContainerTypeRegistry() {

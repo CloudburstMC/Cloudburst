@@ -25,6 +25,7 @@ import org.cloudburstmc.api.event.player.KickCause;
 import org.cloudburstmc.api.event.player.PlayerGameModeChangeCause;
 import org.cloudburstmc.api.event.player.QuitReason;
 import org.cloudburstmc.api.event.server.*;
+import org.cloudburstmc.api.inventory.VirtualInventory;
 import org.cloudburstmc.api.level.Difficulty;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.permission.PermissionManager;
@@ -47,6 +48,7 @@ import org.cloudburstmc.server.configuration.ConfigurationTemplates;
 import org.cloudburstmc.server.configuration.LevelDefinition;
 import org.cloudburstmc.server.configuration.ServerConfigurations;
 import org.cloudburstmc.server.console.CloudConsole;
+import org.cloudburstmc.server.container.CloudVirtualInventory;
 import org.cloudburstmc.server.crafting.CraftingManager;
 import org.cloudburstmc.server.diagnostics.ServerExceptionHandler;
 import org.cloudburstmc.server.diagnostics.ServerTickStatistics;
@@ -1554,6 +1556,15 @@ public class CloudServer implements Server {
     @Override
     public BossBar createBossBar(Component title, BossBarColor color, BossBarStyle style) {
         return new CloudStandaloneBossBar(title, color, style);
+    }
+
+    @Override
+    public VirtualInventory createVirtualInventory(int size, Component title) {
+        if (!this.isPrimaryThread()) {
+            throw new IllegalStateException("Virtual inventories must be created on the server thread");
+        }
+
+        return new CloudVirtualInventory(this, size, title);
     }
 
     @Override

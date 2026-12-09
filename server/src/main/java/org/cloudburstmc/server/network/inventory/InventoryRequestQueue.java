@@ -28,6 +28,7 @@ public class InventoryRequestQueue {
     private final CloudPlayer player;
     private final InventoryResponses acknowledgements;
 
+    private final Queue<Runnable> afterRequests = new ArrayDeque<>();
     private final Queue<ItemStackRequest> requests = new ArrayDeque<>();
     private final Deque<ArmorUseAcknowledgement> pendingArmorUses = new ArrayDeque<>();
     private final LinkedHashSet<InventorySlotUpdate> slotsToResend = new LinkedHashSet<>();
@@ -98,6 +99,14 @@ public class InventoryRequestQueue {
         }
     }
 
+    public void afterRequests(Runnable action) {
+        if (this.processingRequests) {
+            this.afterRequests.add(action);
+        } else {
+            action.run();
+        }
+    }
+
     private void processQueue() {
         if (this.processingRequests) {
             return;
@@ -128,6 +137,11 @@ public class InventoryRequestQueue {
 
         if (this.player.getInventoryManager().getScreen() instanceof CloudEnchantingContainerScreen enchanting) {
             enchanting.sendOffers();
+        }
+
+        Runnable action;
+        while ((action = this.afterRequests.poll()) != null) {
+            action.run();
         }
     }
 

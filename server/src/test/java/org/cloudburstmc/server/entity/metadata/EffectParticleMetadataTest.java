@@ -41,7 +41,7 @@ class EffectParticleMetadataTest {
 
     @Test
     void visibleEffectsAreLimitedToEight() {
-        var effects = List.of(EffectTypes.SPEED, EffectTypes.SLOWNESS, EffectTypes.HASTE, EffectTypes.MINING_FATIGUE,
+        List<PotionEffect> effects = List.of(EffectTypes.SPEED, EffectTypes.SLOWNESS, EffectTypes.HASTE, EffectTypes.MINING_FATIGUE,
                 EffectTypes.STRENGTH, EffectTypes.JUMP_BOOST, EffectTypes.NAUSEA, EffectTypes.REGENERATION, EffectTypes.FREEZING)
                 .stream().map(type -> new PotionEffect(type, 100, 0)).toList();
 

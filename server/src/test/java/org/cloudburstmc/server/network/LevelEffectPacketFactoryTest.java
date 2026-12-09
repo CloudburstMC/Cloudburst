@@ -5,11 +5,14 @@ import org.cloudburstmc.api.level.BlockEffect;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
+import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 import org.cloudburstmc.protocol.bedrock.packet.LevelEventPacket;
 import org.cloudburstmc.protocol.bedrock.packet.LevelSoundEventPacket;
 import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,7 +23,7 @@ class LevelEffectPacketFactoryTest {
     @Test
     void theFirstIceCrackUsesSilentDestructionParticlesAndASeparateCrackSound() {
         BlockTestRegistry.ensureInitialized();
-        var packets = LevelEffectPacketFactory.blockEffect(POSITION, BlockStates.BRITTLE_ICE, BlockEffect.CRACK_WITH_PARTICLES);
+        List<BedrockPacket> packets = LevelEffectPacketFactory.blockEffect(POSITION, BlockStates.BRITTLE_ICE, BlockEffect.CRACK_WITH_PARTICLES);
 
         assertEquals(2, packets.size());
         LevelEventPacket particles = assertInstanceOf(LevelEventPacket.class, packets.getFirst());
@@ -40,7 +43,7 @@ class LevelEffectPacketFactoryTest {
     @Test
     void intermediateCracksDoNotEmitParticles() {
         BlockTestRegistry.ensureInitialized();
-        var packets = LevelEffectPacketFactory.blockEffect(POSITION, BlockStates.BRITTLE_ICE, BlockEffect.CRACK);
+        List<BedrockPacket> packets = LevelEffectPacketFactory.blockEffect(POSITION, BlockStates.BRITTLE_ICE, BlockEffect.CRACK);
 
         assertEquals(1, packets.size());
         assertSame(SoundEvent.CRACK, assertInstanceOf(LevelSoundEventPacket.class, packets.getFirst()).getSound());
@@ -49,7 +52,7 @@ class LevelEffectPacketFactoryTest {
     @Test
     void breakingUsesTheBlockSoundWithoutDoublingTheParticleSound() {
         BlockTestRegistry.ensureInitialized();
-        var packets = LevelEffectPacketFactory.blockEffect(POSITION, BlockStates.BRITTLE_ICE, BlockEffect.BREAK);
+        List<BedrockPacket> packets = LevelEffectPacketFactory.blockEffect(POSITION, BlockStates.BRITTLE_ICE, BlockEffect.BREAK);
 
         assertEquals(2, packets.size());
         assertSame(LevelEvent.PARTICLE_DESTROY_BLOCK_NO_SOUND,
@@ -60,7 +63,7 @@ class LevelEffectPacketFactoryTest {
     @Test
     void particlesCanBePlayedWithoutAnySound() {
         BlockTestRegistry.ensureInitialized();
-        var packets = LevelEffectPacketFactory.blockEffect(POSITION, BlockStates.BRITTLE_ICE, BlockEffect.BREAK_PARTICLES);
+        List<BedrockPacket> packets = LevelEffectPacketFactory.blockEffect(POSITION, BlockStates.BRITTLE_ICE, BlockEffect.BREAK_PARTICLES);
 
         assertEquals(1, packets.size());
         assertSame(LevelEvent.PARTICLE_DESTROY_BLOCK_NO_SOUND,

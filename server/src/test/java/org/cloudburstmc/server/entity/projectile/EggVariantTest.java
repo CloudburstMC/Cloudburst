@@ -8,6 +8,7 @@ import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.nbt.NbtMap;
+import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.packet.AddEntityPacket;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
@@ -37,7 +38,7 @@ class EggVariantTest {
         for (ItemType type : List.of(ItemTypes.EGG, ItemTypes.BROWN_EGG, ItemTypes.BLUE_EGG)) {
             EntityEgg original = (EntityEgg) PersistenceFixtures.entity(EntityTypes.EGG);
             original.setItemStack(ItemStack.from(type));
-            var saved = NbtMap.builder();
+            NbtMapBuilder saved = NbtMap.builder();
             original.saveAdditionalData(saved);
             EntityEgg restored = (EntityEgg) PersistenceFixtures.entity(EntityTypes.EGG);
 

@@ -35,7 +35,9 @@ import org.cloudburstmc.api.event.inventory.InventoryCloseReason;
 import org.cloudburstmc.api.event.inventory.InventoryPickupArrowEvent;
 import org.cloudburstmc.api.event.inventory.InventoryPickupItemEvent;
 import org.cloudburstmc.api.event.player.*;
-import org.cloudburstmc.api.inventory.*;
+import org.cloudburstmc.api.inventory.HudScreen;
+import org.cloudburstmc.api.inventory.InventoryScreen;
+import org.cloudburstmc.api.inventory.PlayerInventoryScreen;
 import org.cloudburstmc.api.inventory.view.*;
 import org.cloudburstmc.api.item.*;
 import org.cloudburstmc.api.item.component.*;
@@ -69,6 +71,8 @@ import org.cloudburstmc.protocol.bedrock.data.*;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityEventType;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerId;
+import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerSlotType;
+import org.cloudburstmc.protocol.bedrock.data.inventory.FullContainerName;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin;
 import org.cloudburstmc.protocol.bedrock.packet.*;
@@ -83,9 +87,7 @@ import org.cloudburstmc.server.container.CloudContainer;
 import org.cloudburstmc.server.container.Container;
 import org.cloudburstmc.server.container.ContainerListener;
 import org.cloudburstmc.server.container.screen.CloudInventoryScreen;
-import org.cloudburstmc.server.container.screen.CloudVirtualChestScreen;
-import org.cloudburstmc.server.container.screen.CloudVirtualDoubleChestScreen;
-import org.cloudburstmc.server.container.screen.CloudVirtualHopperScreen;
+import org.cloudburstmc.server.container.screen.CloudVirtualInventoryScreen;
 import org.cloudburstmc.server.container.view.CloudEnderChestView;
 import org.cloudburstmc.server.container.view.CloudHotbarView;
 import org.cloudburstmc.server.container.view.CloudPlayerInventory;
@@ -1591,10 +1593,15 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         this.messageCounter = 2;
 
         if (!this.isAlive() && this.spawned) {
+            if (this.invManager.getOpenContainer() instanceof CloudVirtualInventoryScreen) {
+                this.closeInventory(InventoryCloseReason.DEATH);
+            }
+
             ++this.deadTicks;
             if (this.deadTicks >= 10) {
                 this.despawnFromAll();
             }
+
             return true;
         }
 
@@ -2432,21 +2439,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         this.invManager.closeScreen(reason);
     }
 
-    @Override
-    public VirtualChestScreen createVirtualChest(Component title) {
-        return new CloudVirtualChestScreen(this, title);
-    }
-
-    @Override
-    public VirtualDoubleChestScreen createVirtualDoubleChest(Component title) {
-        return new CloudVirtualDoubleChestScreen(this, title);
-    }
-
-    @Override
-    public VirtualHopperScreen createVirtualHopper(Component title) {
-        return new CloudVirtualHopperScreen(this, title);
-    }
-
     public void handleClientContainerClose(ContainerClosePacket packet) {
         this.invManager.handleWindowClose(packet);
     }
@@ -2488,6 +2480,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         packet.setSlot(slot);
         packet.setItem(ItemStackPacketCodec.toNetwork(itemStack, this.itemStackNetworkIds.get(itemStack)));
         packet.setContainerId(containerId);
+        if (this.invManager.getOpenContainer() instanceof CloudVirtualInventoryScreen && containerId == this.invManager.getOpenWindowId()) {
+            packet.setContainerNameData(new FullContainerName(ContainerSlotType.VIRTUAL_CONTAINER, null));
+        }
         this.sendPacket(packet);
 
         if (inventory == this.armor.getContainer()) {
@@ -2524,6 +2519,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         InventoryContentPacket packet = new InventoryContentPacket();
         packet.setContents(contents);
         packet.setContainerId(containerId);
+        if (this.invManager.getOpenContainer() instanceof CloudVirtualInventoryScreen && containerId == this.invManager.getOpenWindowId()) {
+            packet.setContainerNameData(new FullContainerName(ContainerSlotType.VIRTUAL_CONTAINER, null));
+        }
         this.sendPacket(packet);
 
         if (inventory == this.armor.getContainer()) {

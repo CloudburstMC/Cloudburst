@@ -5,13 +5,7 @@ import org.cloudburstmc.api.inventory.view.StorageView;
 import org.cloudburstmc.server.container.CloudContainer;
 
 /**
- * A virtual {@link StorageView} backed by a {@link CloudContainer} with no block-entity counterpart.
- * Used by {@link org.cloudburstmc.server.container.screen.CloudVirtualChestScreen} and
- * {@link org.cloudburstmc.server.container.screen.CloudVirtualDoubleChestScreen}.
- *
- * <p>The {@code slotGroupType} must be passed by the caller so the correct type
- * ({@link org.cloudburstmc.api.inventory.view.SlotGroupTypes#VIRTUAL_CHEST} or
- * {@link org.cloudburstmc.api.inventory.view.SlotGroupTypes#VIRTUAL_DOUBLE_CHEST}) is reported.</p>
+ * Storage slots of an in-memory virtual container.
  */
 public class CloudVirtualStorageSection extends CloudSlotGroupBase implements StorageView {
 

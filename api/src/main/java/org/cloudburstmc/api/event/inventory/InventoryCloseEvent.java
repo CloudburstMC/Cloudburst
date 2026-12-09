@@ -3,9 +3,10 @@ package org.cloudburstmc.api.event.inventory;
 import org.cloudburstmc.api.inventory.InventoryScreen;
 
 /**
- * Called when a player closes an inventory screen.
+ * Called when an inventory screen closes or the client rejects its opening.
  *
- * <p>The screen has already closed. This event cannot be canceled.</p>
+ * <p>This event cannot be cancelled. For a virtual inventory, the player has already
+ * been removed from its viewers before listeners run.</p>
  */
 public class InventoryCloseEvent extends InventoryEvent {
 

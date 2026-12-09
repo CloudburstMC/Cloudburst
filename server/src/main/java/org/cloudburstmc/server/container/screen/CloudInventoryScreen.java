@@ -92,7 +92,7 @@ public abstract class CloudInventoryScreen implements InventoryScreen {
         }
     }
 
-    private void observeContainer(CloudContainer container) {
+    protected final void observeContainer(CloudContainer container) {
         if (!container.getListeners().contains(this.player)) {
             this.observedContainers.add(container);
             container.addContainerListener(this.player);

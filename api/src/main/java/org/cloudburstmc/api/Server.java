@@ -8,6 +8,7 @@ import org.cloudburstmc.api.boss.BossBarColor;
 import org.cloudburstmc.api.boss.BossBarStyle;
 import org.cloudburstmc.api.command.Commands;
 import org.cloudburstmc.api.event.EventManager;
+import org.cloudburstmc.api.inventory.VirtualInventory;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.LevelBuilder;
 import org.cloudburstmc.api.map.Maps;
@@ -141,6 +142,18 @@ public interface Server {
      * @return the new boss bar
      */
     BossBar createBossBar(Component title, BossBarColor color, BossBarStyle style);
+
+    /**
+     * Creates an empty virtual inventory that can be shared by multiple players.
+     * The inventory is not opened or saved automatically.
+     *
+     * @param size  the number of slots, from 1 to 54
+     * @param title the default title, at most 256 UTF-8 bytes when encoded for the client
+     * @return a new inventory with no viewers
+     * @throws IllegalArgumentException if the size or encoded title exceeds the supported limits
+     * @throws IllegalStateException    if called off the server thread
+     */
+    VirtualInventory createVirtualInventory(int size, Component title);
 
     /**
      * Returns the current server tick count.

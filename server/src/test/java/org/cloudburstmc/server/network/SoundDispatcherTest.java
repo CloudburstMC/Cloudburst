@@ -8,6 +8,7 @@ import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.protocol.bedrock.data.sound.SoundAttachOptions;
 import org.cloudburstmc.protocol.bedrock.packet.PlaySoundPacket;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.junit.jupiter.api.Test;
@@ -70,7 +71,7 @@ class SoundDispatcherTest {
         SoundDispatcher.play(level(_ -> {}), Vector3f.ZERO, source,
                 new SoundPlayback(SoundTypes.RANDOM_BREAK, 1, 1), packets::add);
 
-        var attachment = packets.getFirst().getSoundAttachOptions();
+        SoundAttachOptions attachment = packets.getFirst().getSoundAttachOptions();
         assertNotNull(attachment);
         assertEquals(42L, attachment.getEntityToAttachToRuntimeId());
     }
