@@ -308,6 +308,11 @@ public class BlockTraits {
     public static final IntegerBlockTrait HUGE_MUSHROOM_BITS = IntegerBlockTrait.of("huge_mushroom_bits", 16);
 
     /**
+     * Cracking stage of brittle ice, from {@code 0} to {@code 3}.
+     */
+    public static final IntegerBlockTrait ICE_AGE = IntegerBlockTrait.of("age", 4);
+
+    /**
      * Rotation index around a jigsaw block's facing direction, from {@code 0} to {@code 3}.
      */
     public static final IntegerBlockTrait JIGSAW_ROTATION = IntegerBlockTrait.of("rotation", 4);
@@ -534,6 +539,11 @@ public class BlockTraits {
     public static final BooleanBlockTrait IS_BLOOMING = BooleanBlockTrait.of("is_blooming");
 
     /**
+     * Whether scaffolding has no direct support and no scaffolding immediately below it.
+     */
+    public static final BooleanBlockTrait IS_BOTTOM = BooleanBlockTrait.of("is_bottom");
+
+    /**
      * Whether the first brewing stand bottle slot is occupied. This does not indicate brewing progress.
      */
     public static final BooleanBlockTrait IS_BREWING_A = BooleanBlockTrait.of("is_brewing_a");
@@ -602,6 +612,11 @@ public class BlockTraits {
      * Whether a candle, candle cake or copper bulb is lit.
      */
     public static final BooleanBlockTrait IS_LIT = BooleanBlockTrait.of("is_lit");
+
+    /**
+     * Whether side input prevents a repeater from changing its output.
+     */
+    public static final BooleanBlockTrait IS_LOCKED = BooleanBlockTrait.of("is_locked");
 
     /**
      * Whether a bed is occupied.

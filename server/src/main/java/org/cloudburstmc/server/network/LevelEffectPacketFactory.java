@@ -2,6 +2,7 @@ package org.cloudburstmc.server.network;
 
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.level.BlockEffect;
 import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.Direction;
@@ -9,10 +10,16 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.protocol.bedrock.data.LevelEventType;
+import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
+import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 import org.cloudburstmc.protocol.bedrock.packet.LevelEventPacket;
+import org.cloudburstmc.protocol.bedrock.packet.LevelSoundEventPacket;
 import org.cloudburstmc.server.block.BlockPalette;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Encodes gameplay effects that may combine particles, sounds, and animations.
@@ -33,7 +40,31 @@ public class LevelEffectPacketFactory {
             Map.entry(SoundTypes.BUCKET_EMPTY_LAVA, LevelEvent.CAULDRON_FILL_LAVA),
             Map.entry(SoundTypes.BUCKET_FILL_LAVA, LevelEvent.CAULDRON_TAKE_LAVA),
             Map.entry(SoundTypes.BUCKET_EMPTY_POWDER_SNOW, LevelEvent.CAULDRON_FILL_POWDER_SNOW),
-            Map.entry(SoundTypes.BUCKET_FILL_POWDER_SNOW, LevelEvent.CAULDRON_TAKE_POWDER_SNOW));
+            Map.entry(SoundTypes.BUCKET_FILL_POWDER_SNOW, LevelEvent.CAULDRON_TAKE_POWDER_SNOW)
+    );
+
+    public static List<BedrockPacket> blockEffect(Vector3i position, BlockState state, BlockEffect effect) {
+        Objects.requireNonNull(position, "position");
+        Objects.requireNonNull(state, "state");
+        Objects.requireNonNull(effect, "effect");
+
+        List<BedrockPacket> packets = new ArrayList<>(2);
+        if (effect != BlockEffect.CRACK) {
+            packets.add(blockDestruction(position.toFloat().add(0.5f, 0.5f, 0.5f), state, false));
+        }
+
+        if (effect != BlockEffect.BREAK_PARTICLES) {
+            LevelSoundEventPacket packet = new LevelSoundEventPacket();
+            packet.setSound(effect == BlockEffect.BREAK ? SoundEvent.BREAK : SoundEvent.CRACK);
+            packet.setPosition(position.toFloat());
+            packet.setExtraData(BlockPalette.INSTANCE.network().getDefinition(state).getRuntimeId());
+            packet.setIdentifier("");
+            packet.setEntityUniqueId(-1);
+            packets.add(packet);
+        }
+
+        return List.copyOf(packets);
+    }
 
     public static LevelEventPacket cauldronInteraction(Vector3f position, SoundType sound, int color) {
         LevelEvent type = CAULDRON_INTERACTIONS.get(sound);

@@ -81,6 +81,7 @@
       "state": {
         "name": "minecraft:unpowered_repeater",
         "states": {
+          "locked": false,
           "minecraft:cardinal_direction": "west",
           "repeater_delay": 0
         }
@@ -192,6 +193,7 @@
       "state": {
         "name": "minecraft:unpowered_repeater",
         "states": {
+          "locked": false,
           "minecraft:cardinal_direction": "north",
           "repeater_delay": 0
         }
@@ -7689,6 +7691,7 @@
         "10,1,1": {
           "name": "minecraft:unpowered_repeater",
           "states": {
+            "locked": false,
             "minecraft:cardinal_direction": "west",
             "repeater_delay": 0
           }
@@ -8078,6 +8081,7 @@
         "4,4,10": {
           "name": "minecraft:unpowered_repeater",
           "states": {
+            "locked": false,
             "minecraft:cardinal_direction": "north",
             "repeater_delay": 0
           }
@@ -8560,6 +8564,7 @@
         "10,1,1": {
           "name": "minecraft:powered_repeater",
           "states": {
+            "locked": false,
             "minecraft:cardinal_direction": "west",
             "repeater_delay": 0
           }
@@ -8682,6 +8687,7 @@
         "4,4,10": {
           "name": "minecraft:powered_repeater",
           "states": {
+            "locked": false,
             "minecraft:cardinal_direction": "north",
             "repeater_delay": 0
           }
@@ -10053,6 +10059,7 @@
         "10,1,1": {
           "name": "minecraft:unpowered_repeater",
           "states": {
+            "locked": false,
             "minecraft:cardinal_direction": "west",
             "repeater_delay": 0
           }
@@ -10169,6 +10176,7 @@
         "4,4,10": {
           "name": "minecraft:unpowered_repeater",
           "states": {
+            "locked": false,
             "minecraft:cardinal_direction": "north",
             "repeater_delay": 0
           }

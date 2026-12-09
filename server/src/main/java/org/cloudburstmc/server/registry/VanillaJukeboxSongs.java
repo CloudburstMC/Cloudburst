@@ -35,6 +35,7 @@ public class VanillaJukeboxSongs {
         register(registry, MUSIC_DISC_TEARS, RECORD_TEARS, 175, 10);
         register(registry, MUSIC_DISC_LAVA_CHICKEN, RECORD_LAVA_CHICKEN, 134, 9);
         register(registry, MUSIC_DISC_BOUNCE, RECORD_BOUNCE, 234, 8);
+        register(registry, MUSIC_DISC_FLURRY, RECORD_FLURRY, 154, 7);
     }
 
     private static void register(CloudItemRegistry registry, ItemType item, SoundType sound, int seconds, int signal) {

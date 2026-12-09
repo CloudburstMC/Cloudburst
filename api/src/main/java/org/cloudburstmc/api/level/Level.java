@@ -845,13 +845,14 @@ public interface Level extends SignalGetter, LevelHeightAccessor {
     void playSound(Vector3f position, SoundPlayback playback, Player... players);
 
     /**
-     * Plays block-break particles and sound using the supplied state for players tracking the surrounding chunk.
+     * Plays a block effect for players tracking the surrounding chunk.
      * Does not change the block or drop items.
      *
      * @param position the block position
      * @param state    the state supplying the particles and sound
+     * @param effect   the particles and sound to play
      */
-    void playBlockBreakEffect(Vector3i position, BlockState state);
+    void playBlockEffect(Vector3i position, BlockState state, BlockEffect effect);
 
     /**
      * Spawns a built-in particle at a position for players tracking the surrounding chunk.

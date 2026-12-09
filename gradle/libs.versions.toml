@@ -7,10 +7,11 @@ fastutil = "8.5.15"
 jackson = "3.2.4"
 jline = "4.4.8"
 junit = "6.1.3"
-libdatachannel = "0.24.6.0-20261127.134949-15"
+libdatachannel = "0.24.6.0-20261201.112142-16"
 log4j = "2.26.1"
-network = "2.0.0.CR6-20261127.150356-27"
-protocol = "3.0.0.Beta15-20261111.185530-5"
+network = "2.0.0.CR6-20261203.181844-28"
+protocol = "3.0.0.Beta15-20261129.211426-8"
+protocol-adventure = "3.0.0.Beta15-20261129.211426-9"
 spark = "1.10.186-20260918.205951-1"
 spark-api = "0.1-20260912.112908-2"
 
@@ -23,7 +24,7 @@ adventure-text-serializer-legacy = { group = "net.kyori", name = "adventure-text
 adventure-text-serializer-plain = { group = "net.kyori", name = "adventure-text-serializer-plain", version.ref = "adventure" }
 asm = { group = "org.ow2.asm", name = "asm", version.ref = "asm" }
 asm-commons = { group = "org.ow2.asm", name = "asm-commons", version.ref = "asm" }
-bedrock-adventure = { group = "org.cloudburstmc.protocol", name = "adventure", version.ref = "protocol" }
+bedrock-adventure = { group = "org.cloudburstmc.protocol", name = "adventure", version.ref = "protocol-adventure" }
 bedrock-codec = { group = "org.cloudburstmc.protocol", name = "bedrock-codec", version.ref = "protocol" }
 bedrock-connection = { group = "org.cloudburstmc.protocol", name = "bedrock-connection", version.ref = "protocol" }
 block-state-updater = { group = "org.cloudburstmc", name = "block-state-updater", version = "1.26.50-SNAPSHOT" }
@@ -47,7 +48,7 @@ fastutil-reference-object-maps = { group = "org.cloudburstmc.fastutil.maps", nam
 fastutil-reference-reference-maps = { group = "org.cloudburstmc.fastutil.maps", name = "reference-reference-maps", version.ref = "fastutil" }
 fastutil-short-object-maps = { group = "org.cloudburstmc.fastutil.maps", name = "short-object-maps", version.ref = "fastutil" }
 fastutil-short-sets = { group = "org.cloudburstmc.fastutil.sets", name = "short-sets", version.ref = "fastutil" }
-guava = { group = "com.google.guava", name = "guava", version = "33.7.2-jre" }
+guava = { group = "com.google.guava", name = "guava", version = "33.8.0-jre" }
 guice = { group = "com.google.inject", name = "guice", version = "7.0.0" }
 jackson-annotations = { group = "com.fasterxml.jackson.core", name = "jackson-annotations", version = "2.22" }
 jackson-core = { group = "tools.jackson.core", name = "jackson-core", version.ref = "jackson" }
@@ -65,6 +66,7 @@ jose-jwt = { group = "com.nimbusds", name = "nimbus-jose-jwt", version = "10.10"
 jsr305 = { group = "com.google.code.findbugs", name = "jsr305", version = "3.0.2" }
 junit-jupiter-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junit" }
 junit-jupiter-engine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", version.ref = "junit" }
+junit-jupiter-params = { group = "org.junit.jupiter", name = "junit-jupiter-params", version.ref = "junit" }
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit" }
 leveldb-mcpe-jni = { group = "net.daporkchop", name = "leveldb-mcpe-jni", version = "0.0.10-SNAPSHOT" }
 libdatachannel-natives = { group = "dev.opencollab", name = "libdatachannel-java-arch-detect", version.ref = "libdatachannel" }

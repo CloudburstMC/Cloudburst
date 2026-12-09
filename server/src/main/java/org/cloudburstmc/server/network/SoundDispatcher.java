@@ -7,6 +7,7 @@ import org.cloudburstmc.api.event.level.SoundPlayEvent;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.protocol.bedrock.data.sound.SoundAttachOptions;
 import org.cloudburstmc.protocol.bedrock.packet.PlaySoundPacket;
 
 import java.util.function.Consumer;
@@ -18,7 +19,11 @@ public class SoundDispatcher {
         SoundPlayEvent event = new SoundPlayEvent(level, position, source, playback);
         level.getServer().getEventManager().fire(event);
         if (!event.cancellation().isCancelled()) {
-            send.accept(SoundPacketFactory.play(event.getPlayback(), position));
+            PlaySoundPacket packet = SoundPacketFactory.play(event.getPlayback(), position);
+            if (source != null) {
+                packet.setSoundAttachOptions(new SoundAttachOptions(source.getUniqueId()));
+            }
+            send.accept(packet);
         }
     }
 }

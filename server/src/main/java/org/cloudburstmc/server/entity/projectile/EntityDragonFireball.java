@@ -56,7 +56,7 @@ public class EntityDragonFireball extends EntityProjectile implements DragonFire
         }
 
         EntityAreaEffectCloud cloud = (EntityAreaEffectCloud) CloudEntityRegistry.get()
-                .newEntity(EntityTypes.AREA_EFFECT_CLOUD, Location.from(center, this.getLevel()));
+                .create(EntityTypes.AREA_EFFECT_CLOUD, Location.from(center, this.getLevel()));
         this.configureCloud(cloud);
         cloud.spawn();
         this.remove(EntityRemoveCause.HIT);

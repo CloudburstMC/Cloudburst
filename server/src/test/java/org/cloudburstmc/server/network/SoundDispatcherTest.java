@@ -62,6 +62,29 @@ class SoundDispatcherTest {
         assertEquals(Float.valueOf(3), packet.getPlaybackPositionSeconds());
     }
 
+    @Test
+    void entitySoundsFollowTheirSource() {
+        Entity source = InterfaceProxy.create(Entity.class, Map.of("getUniqueId", 42L));
+        List<PlaySoundPacket> packets = new ArrayList<>();
+
+        SoundDispatcher.play(level(_ -> {}), Vector3f.ZERO, source,
+                new SoundPlayback(SoundTypes.RANDOM_BREAK, 1, 1), packets::add);
+
+        var attachment = packets.getFirst().getSoundAttachOptions();
+        assertNotNull(attachment);
+        assertEquals(42L, attachment.getEntityToAttachToRuntimeId());
+    }
+
+    @Test
+    void positionalSoundsHaveNoEntityAttachment() {
+        List<PlaySoundPacket> packets = new ArrayList<>();
+
+        SoundDispatcher.play(level(_ -> {}), Vector3f.ZERO, null,
+                new SoundPlayback(SoundTypes.RANDOM_BREAK, 1, 1), packets::add);
+
+        assertNull(packets.getFirst().getSoundAttachOptions());
+    }
+
     private static Level level(Consumer<SoundPlayEvent> listener) {
         EventManager events = InterfaceProxy.create(EventManager.class, (_, method, arguments) -> {
             if (method.getName().equals("fire")) {

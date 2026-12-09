@@ -5,117 +5,41 @@ package org.cloudburstmc.api.event.entity;
  */
 public enum CreatureSpawnReason {
     /**
-     * Spawned by the level's natural spawning rules.
+     * Released from a beehive or bee nest.
      */
-    NATURAL,
-    /**
-     * Spawned as the passenger or vehicle of another entity.
-     */
-    JOCKEY,
-    /**
-     * Spawned by a mob spawner.
-     */
-    SPAWNER,
-    /**
-     * Hatched from an egg.
-     */
-    EGG,
-    /**
-     * Spawned by using a spawn egg.
-     */
-    SPAWNER_EGG,
-    /**
-     * Spawned as a result of a lightning strike.
-     */
-    LIGHTNING,
-    /**
-     * Spawned from a constructed snow golem.
-     */
-    BUILD_SNOWMAN,
-    /**
-     * Spawned from a constructed iron golem.
-     */
-    BUILD_IRONGOLEM,
-    /**
-     * Spawned from a constructed wither.
-     */
-    BUILD_WITHER,
-    /**
-     * Spawned while defending a village.
-     */
-    VILLAGE_DEFENSE,
-    /**
-     * Spawned while attacking a village.
-     */
-    VILLAGE_INVASION,
+    BEEHIVE,
     /**
      * Spawned through breeding.
      */
     BREEDING,
     /**
-     * Spawned by rehydrating a dried ghast.
+     * Released from a bucket.
      */
-    REHYDRATION,
+    BUCKET,
     /**
-     * Spawned when a slime divides.
+     * Spawned from a constructed copper golem.
      */
-    SLIME_SPLIT,
+    BUILD_COPPERGOLEM,
     /**
-     * Spawned as reinforcement for another mob.
+     * Spawned from a constructed iron golem.
      */
-    REINFORCEMENTS,
+    BUILD_IRONGOLEM,
     /**
-     * Spawned by a Nether portal.
+     * Spawned from a constructed snow golem.
      */
-    NETHER_PORTAL,
+    BUILD_SNOWMAN,
     /**
-     * Spawned from a spawn egg used by a dispenser.
+     * Spawned from a constructed wither.
      */
-    DISPENSE_EGG,
+    BUILD_WITHER,
     /**
-     * Spawned by infecting another mob.
+     * Spawned by a command.
      */
-    INFECTION,
+    COMMAND,
     /**
      * Spawned by curing another mob.
      */
     CURED,
-    /**
-     * Spawned as an ocelot offspring.
-     */
-    OCELOT_BABY,
-    /**
-     * Spawned from an infested block.
-     */
-    SILVERFISH_BLOCK,
-    /**
-     * Spawned by an active potion effect.
-     */
-    POTION_EFFECT,
-    /**
-     * Spawned as a mount.
-     */
-    MOUNT,
-    /**
-     * Spawned as part of a trap.
-     */
-    TRAP,
-    /**
-     * Spawned after an ender pearl is used.
-     */
-    ENDER_PEARL,
-    /**
-     * Restored from a player's shoulder.
-     */
-    SHOULDER_ENTITY,
-    /**
-     * Spawned when a zombie converts into a drowned.
-     */
-    DROWNED,
-    /**
-     * Spawned as a result of shearing.
-     */
-    SHEARED,
     /**
      * Spawned by a plugin.
      */
@@ -123,5 +47,145 @@ public enum CreatureSpawnReason {
     /**
      * Spawned without a more specific reason.
      */
-    DEFAULT
+    DEFAULT,
+    /**
+     * Spawned from a spawn egg used by a dispenser.
+     */
+    DISPENSE_EGG,
+    /**
+     * Spawned when a mob converts after prolonged submersion.
+     */
+    DROWNED,
+    /**
+     * Spawned when an allay duplicates itself.
+     */
+    DUPLICATION,
+    /**
+     * Hatched from an egg.
+     */
+    EGG,
+    /**
+     * Spawned by an enchantment.
+     */
+    ENCHANTMENT,
+    /**
+     * Spawned after an ender pearl is used.
+     */
+    ENDER_PEARL,
+    /**
+     * Spawned as a result of an explosion.
+     */
+    EXPLOSION,
+    /**
+     * Spawned when a mob converts after exposure to powder snow.
+     */
+    FROZEN,
+    /**
+     * Spawned by infecting another mob.
+     */
+    INFECTION,
+    /**
+     * Spawned as the passenger of another entity.
+     */
+    JOCKEY,
+    /**
+     * Spawned as a result of a lightning strike.
+     */
+    LIGHTNING,
+    /**
+     * Spawned when a tadpole becomes a frog.
+     */
+    METAMORPHOSIS,
+    /**
+     * Spawned as a mount.
+     */
+    MOUNT,
+    /**
+     * Spawned by the level's natural spawning rules.
+     */
+    NATURAL,
+    /**
+     * Spawned by a Nether portal.
+     */
+    NETHER_PORTAL,
+    /**
+     * Spawned as an ocelot offspring.
+     */
+    OCELOT_BABY,
+    /**
+     * Spawned by an ominous item spawner.
+     */
+    OMINOUS_ITEM_SPAWNER,
+    /**
+     * Spawned as part of a patrol.
+     */
+    PATROL,
+    /**
+     * Spawned when a piglin converts into a zombified piglin.
+     */
+    PIGLIN_ZOMBIFIED,
+    /**
+     * Spawned by an active potion effect.
+     */
+    POTION_EFFECT,
+    /**
+     * Spawned as part of a raid.
+     */
+    RAID,
+    /**
+     * Spawned when a copper golem statue becomes a copper golem.
+     */
+    REANIMATE,
+    /**
+     * Spawned by rehydrating a dried ghast.
+     */
+    REHYDRATION,
+    /**
+     * Spawned as reinforcement for another mob.
+     */
+    REINFORCEMENTS,
+    /**
+     * Spawned as a result of shearing.
+     */
+    SHEARED,
+    /**
+     * Restored from a player's shoulder.
+     */
+    SHOULDER_ENTITY,
+    /**
+     * Spawned from an infested block.
+     */
+    SILVERFISH_BLOCK,
+    /**
+     * Spawned when a slime divides.
+     */
+    SLIME_SPLIT,
+    /**
+     * Spawned by a mob spawner.
+     */
+    SPAWNER,
+    /**
+     * Spawned by using a spawn egg.
+     */
+    SPAWNER_EGG,
+    /**
+     * Spawned by a cast spell.
+     */
+    SPELL,
+    /**
+     * Spawned as part of a trap.
+     */
+    TRAP,
+    /**
+     * Spawned by a trial spawner.
+     */
+    TRIAL_SPAWNER,
+    /**
+     * Spawned while defending a village.
+     */
+    VILLAGE_DEFENSE,
+    /**
+     * Spawned while attacking a village.
+     */
+    VILLAGE_INVASION
 }

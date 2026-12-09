@@ -46,7 +46,7 @@ public class CloudPlayerFood {
         float previous = Math.min(this.exhaustion, 5.0f);
         this.exhaustion = Float.isFinite(exhaustion) ? Math.clamp(exhaustion, 0.0f, 40.0f) : 0.0f;
         float current = Math.min(this.exhaustion, 5.0f);
-        if (this.player.spawned && current != previous) {
+        if (this.player.isSpawned() && current != previous) {
             this.player.sendAttributeUpdate(NetworkEntityAttribute.EXHAUSTION.encode(current));
         }
     }

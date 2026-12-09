@@ -2,11 +2,13 @@ package org.cloudburstmc.server.network;
 
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.particle.*;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.packet.LevelEventPacket;
 import org.cloudburstmc.protocol.bedrock.packet.SpawnParticleEffectPacket;
+import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -19,6 +21,32 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ParticlePacketFactoryTest {
+
+    @Test
+    void eggFragmentsUseTheCapturedItemSpecificParticlePayloads() {
+        BlockTestRegistry.ensureInitialized();
+
+        assertEquals(25755662, ParticlePacketFactory.itemBreak(ItemTypes.EGG, Vector3f.ZERO).getData());
+        assertEquals(47841294, ParticlePacketFactory.itemBreak(ItemTypes.BROWN_EGG, Vector3f.ZERO).getData());
+        assertEquals(47775758, ParticlePacketFactory.itemBreak(ItemTypes.BLUE_EGG, Vector3f.ZERO).getData());
+    }
+
+    @Test
+    void snowballImpactsUseTheCapturedGenericParticleId() {
+        LevelEventPacket packet = ParticlePacketFactory.builtIn(ParticleTypes.SNOWBALL_POOF, Vector3f.ZERO);
+
+        assertSame(org.cloudburstmc.protocol.bedrock.data.LevelEvent.PARTICLE_GENERIC_SPAWN, packet.getType());
+        assertEquals(15, packet.getData());
+    }
+
+    @Test
+    void iceBallImpactsUseTheCapturedGenericParticleId() {
+        LevelEventPacket packet = ParticlePacketFactory.builtIn(ParticleTypes.ICE_BALL_BREAK, Vector3f.ZERO);
+
+        assertSame(org.cloudburstmc.protocol.bedrock.data.LevelEvent.PARTICLE_GENERIC_SPAWN, packet.getType());
+        assertEquals(105, packet.getData());
+        assertEquals(Vector3f.ZERO, packet.getPosition());
+    }
 
     @Test
     void keepsNumberedEffectsSeparateFromNamedEmitters() {

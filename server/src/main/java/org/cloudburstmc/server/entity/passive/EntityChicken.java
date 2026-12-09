@@ -2,17 +2,48 @@ package org.cloudburstmc.server.entity.passive;
 
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.passive.Chicken;
+import org.cloudburstmc.api.entity.passive.ChickenVariant;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.nbt.NbtMap;
+import org.cloudburstmc.server.entity.data.CloudChickenData;
+
+import java.util.Locale;
+import java.util.Objects;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.BABY;
 
 public class EntityChicken extends Animal implements Chicken {
 
     public EntityChicken(EntityType<Chicken> type, Location location) {
-        super(type, location);
+        super(type, location, new CloudChickenData());
+    }
+
+    @Override
+    protected CloudChickenData data() {
+        return (CloudChickenData) super.data();
+    }
+
+    @Override
+    public ChickenVariant getVariant() {
+        String value = this.data().getClimateVariant();
+        return value == null ? ChickenVariant.TEMPERATE : ChickenVariant.valueOf(value.toUpperCase(Locale.ROOT));
+    }
+
+    @Override
+    public void setVariant(ChickenVariant variant) {
+        Objects.requireNonNull(variant, "variant");
+        String value = variant.name().toLowerCase(Locale.ROOT);
+        this.setEnumProperty("minecraft:climate_variant", value);
+        this.data().setClimateVariant(variant == ChickenVariant.TEMPERATE ? null : value);
+    }
+
+    @Override
+    protected void loadCustom(NbtMap tag) {
+        super.loadCustom(tag);
+        this.setVariant(this.getVariant());
     }
 
     public void setBaby(boolean baby) {
@@ -55,6 +86,8 @@ public class EntityChicken extends Animal implements Chicken {
     protected void initEntity() {
         super.initEntity();
         this.setDefaultMaxHealth(4);
+        this.setVariant(this.getVariant());
+        this.setEnumProperty("minecraft:sound_variant", "default");
     }
 
     @Override

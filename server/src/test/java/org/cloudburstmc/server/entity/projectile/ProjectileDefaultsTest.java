@@ -19,6 +19,7 @@ class ProjectileDefaultsTest {
         assertDamage(EntityTypes.THROWN_TRIDENT, 8);
         assertDamage(EntityTypes.EGG, 0);
         assertDamage(EntityTypes.SNOWBALL, 0);
+        assertDamage(EntityTypes.ICE_BALL, 1.3f);
         assertDamage(EntityTypes.SPLASH_POTION, 0);
     }
 

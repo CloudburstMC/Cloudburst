@@ -9,8 +9,10 @@ import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.event.EventManager;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.BlockEffect;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.gameevent.GameEvent;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.particle.ParticleEmission;
 import org.cloudburstmc.api.level.particle.ParticleEmitter;
@@ -54,11 +56,12 @@ public class BlockTestWorld {
     private final List<ItemStack> drops = new ArrayList<>();
     private final List<Integer> scheduledDelays = new ArrayList<>();
     private final List<Event> events = new ArrayList<>();
-    private final List<BlockBreakEffect> blockBreakEffects = new ArrayList<>();
+    private final List<BlockEffectPlayback> blockEffects = new ArrayList<>();
     private final List<ParticleType> particles = new ArrayList<>();
     private final List<ParticleEmitter> particleEmitters = new ArrayList<>();
     private final List<Vector3f> particlePositions = new ArrayList<>();
     private final List<SoundType> sounds = new ArrayList<>();
+    private final List<GameEvent> gameEvents = new ArrayList<>();
     private final List<SoundPlayback> soundPlaybacks = new ArrayList<>();
     private final List<Vector3i> neighborUpdates = new ArrayList<>();
     private final CloudGameRules gameRules = new CloudGameRules();
@@ -107,8 +110,26 @@ public class BlockTestWorld {
                     : this.block(position(arguments));
             case "hasPlacementObstruction" -> this.obstructedPositions.contains((Vector3i) arguments[1]);
             case "setBlockState" -> this.applyState(arguments);
+            case "removeLiquid" -> {
+                Vector3i position = position(arguments);
+                boolean present = !this.liquid(position).isEmpty();
+                this.liquids.remove(position);
+                if (this.state(position).getType().isLiquid()) {
+                    this.setState(position, BlockStates.AIR);
+                } else {
+                    this.secondaryStates.remove(position);
+                }
+                yield present;
+            }
             case "batchBlockUpdates" -> {
                 ((Runnable) arguments[0]).run();
+                yield null;
+            }
+            case "sendGameEvent" -> {
+                if (!(arguments[0] instanceof GameEvent event)) {
+                    yield InvocationHandler.invokeDefault(proxy, method, arguments);
+                }
+                this.gameEvents.add(event);
                 yield null;
             }
             case "playSound" -> {
@@ -142,8 +163,8 @@ public class BlockTestWorld {
                 this.drops.add((ItemStack) arguments[1]);
                 yield null;
             }
-            case "playBlockBreakEffect" -> {
-                this.blockBreakEffects.add(new BlockBreakEffect((Vector3i) arguments[0], (BlockState) arguments[1]));
+            case "playBlockEffect" -> {
+                this.blockEffects.add(new BlockEffectPlayback((Vector3i) arguments[0], (BlockState) arguments[1], (BlockEffect) arguments[2]));
                 yield null;
             }
             case "updateNeighborsAt", "updateNeighborsAtExceptFromFacing" -> {
@@ -271,6 +292,10 @@ public class BlockTestWorld {
         return List.copyOf(this.scheduledDelays);
     }
 
+    public List<GameEvent> getGameEvents() {
+        return List.copyOf(this.gameEvents);
+    }
+
     public Map<Vector3i, Integer> getScheduledUpdates() {
         return Map.copyOf(this.scheduledUpdates);
     }
@@ -279,8 +304,8 @@ public class BlockTestWorld {
         return List.copyOf(this.neighborUpdates);
     }
 
-    public List<BlockBreakEffect> getBlockBreakEffects() {
-        return List.copyOf(this.blockBreakEffects);
+    public List<BlockEffectPlayback> getBlockEffects() {
+        return List.copyOf(this.blockEffects);
     }
 
     public List<ParticleType> getParticles() {
@@ -384,6 +409,6 @@ public class BlockTestWorld {
                 : Vector3i.from((Integer) arguments[0], (Integer) arguments[1], (Integer) arguments[2]);
     }
 
-    public record BlockBreakEffect(Vector3i position, BlockState state) {
+    public record BlockEffectPlayback(Vector3i position, BlockState state, BlockEffect effect) {
     }
 }

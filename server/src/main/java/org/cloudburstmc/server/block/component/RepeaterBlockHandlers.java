@@ -30,14 +30,23 @@ public class RepeaterBlockHandlers {
         }
     };
 
-    public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, player, face, click) ->
-            BEHAVIOR.placementState(state, player);
+    public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, player, face, click) -> {
+        BlockState placed = BEHAVIOR.placementState(state, player);
+        return placed.withTrait(BlockTraits.IS_LOCKED, BEHAVIOR.isLocked(block.getLevel(), block.getPosition(), placed));
+    };
 
     public static final PlaceBlockHandler ON_PLACE = BEHAVIOR::place;
 
     public static final SurviveBlockHandler CAN_SURVIVE = BEHAVIOR::canSurvive;
 
-    public static final ShapeUpdateHandler UPDATE_SHAPE = BEHAVIOR::updateShape;
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) -> {
+        BlockState state = BEHAVIOR.updateShape(block, direction, neighbor);
+        if (state.getType() != block.getState().getType() || direction.getAxis() == DiodeBehavior.facing(state).getAxis()) {
+            return state;
+        }
+
+        return state.withTrait(BlockTraits.IS_LOCKED, BEHAVIOR.isLocked(block.getLevel(), block.getPosition(), state));
+    };
 
     public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         if (!player.getAbilities().get(Ability.BUILD)) {

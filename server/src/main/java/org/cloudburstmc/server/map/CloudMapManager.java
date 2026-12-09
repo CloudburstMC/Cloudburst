@@ -186,7 +186,7 @@ public class CloudMapManager implements Maps {
     }
 
     public void request(CloudPlayer player, long id) {
-        if (!player.spawned || !player.isOnline() || this.cannotView(player, id)) {
+        if (!player.isSpawned() || !player.isOnline() || this.cannotView(player, id)) {
             return;
         }
 
@@ -199,7 +199,7 @@ public class CloudMapManager implements Maps {
     }
 
     public void sendLockedPreview(CloudPlayer player, long originalId, long previewId) {
-        if (!player.spawned || !player.isOnline() || !player.isAlive() || player.isSpectator()
+        if (!player.isSpawned() || !player.isOnline() || !player.isAlive() || player.isSpectator()
                 || this.ids.isReserved(previewId)
                 || !(player.getInventoryManager().getScreen() instanceof CloudCartographyContainerScreen screen)) {
             return;
@@ -215,7 +215,7 @@ public class CloudMapManager implements Maps {
 
     public void tick() {
         for (CloudPlayer player : this.server.getOnlinePlayers().values()) {
-            if (!player.spawned) {
+            if (!player.isSpawned()) {
                 continue;
             }
 

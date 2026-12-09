@@ -22,12 +22,14 @@ public class ScaffoldingBlockHandlers {
     private static final int UNSUPPORTED = 7;
 
     private static final VoxelShape TOP = CloudVoxelShapes.box(0, 0.875f, 0, 1, 1, 1);
+    private static final VoxelShape BOTTOM = CloudVoxelShapes.box(0, 0, 0, 1, 0.125f, 1);
+    private static final VoxelShape BELOW = CloudVoxelShapes.box(0, -1, 0, 1, 0, 1);
 
     private static final ComplexBlockHandler START_FALLING = FallingBlockHandlers.startFalling(
             SoundTypes.BLOCK_SCAFFOLDING_FALL, SoundTypes.BLOCK_SCAFFOLDING_BREAK, 0, 0);
 
     public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE =
-            (state, block, player, face, click) -> withDistance(state, distance(block));
+            (state, block, player, face, click) -> withDistance(state, block, distance(block));
 
     public static final SurviveBlockHandler CAN_SURVIVE = block -> distance(block) < UNSUPPORTED;
 
@@ -44,7 +46,12 @@ public class ScaffoldingBlockHandlers {
 
             Vector3i position = context.position();
             boolean descending = entity.getEntity() instanceof CloudPlayer player && player.isDescendingScaffolding();
-            return !descending && entity.isAbove(CloudVoxelShapes.block(), position, false) ? TOP : CloudVoxelShapes.empty();
+            if (!descending && entity.isAbove(CloudVoxelShapes.block(), position, false)) {
+                return TOP;
+            }
+
+            return state.ensureTrait(BlockTraits.STABILITY) != 0 && state.ensureTrait(BlockTraits.IS_BOTTOM)
+                    && entity.isAbove(BELOW, position, false) ? BOTTOM : CloudVoxelShapes.empty();
         }
 
         @Override
@@ -58,7 +65,7 @@ public class ScaffoldingBlockHandlers {
         int distance = distance(block);
 
         if (distance < UNSUPPORTED) {
-            BlockState updated = withDistance(state, distance);
+            BlockState updated = withDistance(state, block, distance);
             if (updated != state) {
                 block.set(updated);
             }
@@ -160,8 +167,9 @@ public class ScaffoldingBlockHandlers {
         return distance;
     }
 
-    private static BlockState withDistance(BlockState state, int distance) {
+    private static BlockState withDistance(BlockState state, Block block, int distance) {
         return state.withTrait(BlockTraits.STABILITY, distance)
+                .withTrait(BlockTraits.IS_BOTTOM, distance > 0 && !isScaffolding(block.getSide(Direction.DOWN)))
                 .withTrait(BlockTraits.HAS_STABILITY_CHECK, distance == UNSUPPORTED);
     }
 }

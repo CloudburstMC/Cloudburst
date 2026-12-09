@@ -1,9 +1,8 @@
 package org.cloudburstmc.server.network;
 
-import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
-import org.cloudburstmc.protocol.bedrock.codec.v2225.Bedrock_v2225;
+import org.cloudburstmc.protocol.bedrock.codec.v2259.Bedrock_v2259;
 
 import javax.annotation.Nonnegative;
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -13,7 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 
-@Log4j2
 @ParametersAreNonnullByDefault
 public final class ProtocolInfo {
     private static final Set<BedrockCodec> PACKET_CODECS = ConcurrentHashMap.newKeySet();
@@ -22,7 +20,7 @@ public final class ProtocolInfo {
     private static BedrockCodec DEFAULT_PACKET_CODEC;
 
     static {
-        setDefaultPacketCodec(Bedrock_v2225.CODEC);
+        setDefaultPacketCodec(Bedrock_v2259.CODEC);
     }
 
     public static BedrockCodec getDefaultPacketCodec() {

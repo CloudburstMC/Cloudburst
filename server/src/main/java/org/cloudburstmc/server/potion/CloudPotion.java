@@ -14,6 +14,7 @@ import org.cloudburstmc.server.player.CloudPlayer;
 import static java.util.Objects.requireNonNull;
 
 public class CloudPotion {
+
     private final PotionType type;
 
     public CloudPotion(PotionType type) {
@@ -38,12 +39,7 @@ public class CloudPotion {
         }
     }
 
-    private void applyEffect(CloudLivingEntity entity, PotionEffect effect, double intensity, float durationScale,
-                             DamageSource damageSource, @Nullable Entity source, PotionEffectCause cause) {
-        if (entity instanceof CloudPlayer player && !player.isSurvival() && !player.isAdventure() && effect.isHarmful()) {
-            return;
-        }
-
+    private void applyEffect(CloudLivingEntity entity, PotionEffect effect, double intensity, float durationScale, DamageSource damageSource, @Nullable Entity source, PotionEffectCause cause) {
         if (effect.getType() == EffectTypes.INSTANT_HEALTH || effect.getType() == EffectTypes.INSTANT_DAMAGE) {
             this.applyInstantEffect(entity, effect, intensity, damageSource);
         } else if (effect.getType() == EffectTypes.SATURATION) {

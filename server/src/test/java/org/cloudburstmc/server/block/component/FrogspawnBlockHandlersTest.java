@@ -5,6 +5,7 @@ import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.misc.FallingBlock;
 import org.cloudburstmc.api.event.block.BlockFadeEvent;
 import org.cloudburstmc.api.event.entity.EntityInsideBlockEvent;
+import org.cloudburstmc.api.level.BlockEffect;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.entity.EntityInsideBlockScanner;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
@@ -56,7 +57,7 @@ class FrogspawnBlockHandlersTest {
         FrogspawnBlockHandlers.ON_STATE_CHANGED.execute(world.block(POSITION));
         assertSame(BlockStates.WATER, world.state(POSITION));
         assertTrue(world.getScheduledDelays().isEmpty());
-        assertEquals(List.of(new BlockTestWorld.BlockBreakEffect(POSITION, FROGSPAWN)), world.getBlockBreakEffects());
+        assertEquals(List.of(new BlockTestWorld.BlockEffectPlayback(POSITION, FROGSPAWN, BlockEffect.BREAK)), world.getBlockEffects());
         assertTrue(world.getDrops().isEmpty());
     }
 
@@ -82,7 +83,7 @@ class FrogspawnBlockHandlersTest {
 
             assertSame(BlockStates.AIR, world.state(POSITION));
             assertTrue(world.getDrops().isEmpty());
-            assertEquals(List.of(new BlockTestWorld.BlockBreakEffect(POSITION, FROGSPAWN)), world.getBlockBreakEffects());
+            assertEquals(List.of(new BlockTestWorld.BlockEffectPlayback(POSITION, FROGSPAWN, BlockEffect.BREAK)), world.getBlockEffects());
         }
     }
 
@@ -94,7 +95,7 @@ class FrogspawnBlockHandlersTest {
         FrogspawnBlockHandlers.ON_TICK.execute(world.block(POSITION), new Random(1));
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertTrue(world.getEvents(BlockFadeEvent.class).isEmpty());
-        assertEquals(List.of(new BlockTestWorld.BlockBreakEffect(POSITION, FROGSPAWN)), world.getBlockBreakEffects());
+        assertEquals(List.of(new BlockTestWorld.BlockEffectPlayback(POSITION, FROGSPAWN, BlockEffect.BREAK)), world.getBlockEffects());
         assertTrue(world.getDrops().isEmpty());
     }
 
@@ -106,7 +107,7 @@ class FrogspawnBlockHandlersTest {
         FrogspawnBlockHandlers.ON_TICK.execute(world.block(POSITION), new Random(1));
         assertSame(FROGSPAWN, world.state(POSITION));
         assertEquals(1, world.getEvents(BlockFadeEvent.class).size());
-        assertTrue(world.getBlockBreakEffects().isEmpty());
+        assertTrue(world.getBlockEffects().isEmpty());
         assertTrue(world.getDrops().isEmpty());
     }
 
@@ -117,7 +118,7 @@ class FrogspawnBlockHandlersTest {
 
         FrogspawnBlockHandlers.ON_TICK.execute(world.block(POSITION), new Random(1));
         assertSame(BlockStates.STONE, world.state(POSITION));
-        assertTrue(world.getBlockBreakEffects().isEmpty());
+        assertTrue(world.getBlockEffects().isEmpty());
     }
 
     @Test
@@ -127,7 +128,7 @@ class FrogspawnBlockHandlersTest {
 
         FrogspawnBlockHandlers.ON_TICK.execute(world.block(POSITION), new Random(1));
         assertSame(BlockStates.STONE, world.state(POSITION));
-        assertTrue(world.getBlockBreakEffects().isEmpty());
+        assertTrue(world.getBlockEffects().isEmpty());
     }
 
     @Test
@@ -142,12 +143,12 @@ class FrogspawnBlockHandlersTest {
         world.onEvent(EntityInsideBlockEvent.class, event -> event.cancellation().cancel());
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), falling, true);
         assertSame(FROGSPAWN, world.state(POSITION));
-        assertTrue(world.getBlockBreakEffects().isEmpty());
+        assertTrue(world.getBlockEffects().isEmpty());
 
         world.onEvent(EntityInsideBlockEvent.class, event -> event.cancellation().allow());
         EntityInsideBlockScanner.applyEffects(world.block(POSITION), falling, true);
         assertSame(BlockStates.AIR, world.state(POSITION));
-        assertEquals(List.of(new BlockTestWorld.BlockBreakEffect(POSITION, FROGSPAWN)), world.getBlockBreakEffects());
+        assertEquals(List.of(new BlockTestWorld.BlockEffectPlayback(POSITION, FROGSPAWN, BlockEffect.BREAK)), world.getBlockEffects());
         assertTrue(world.getDrops().isEmpty());
     }
 

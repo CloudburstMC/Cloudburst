@@ -2,8 +2,11 @@ package org.cloudburstmc.server.network;
 
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.level.particle.*;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.packet.LevelEventPacket;
 import org.cloudburstmc.protocol.bedrock.packet.SpawnParticleEffectPacket;
@@ -21,7 +24,22 @@ import java.util.Optional;
  */
 @UtilityClass
 public class ParticlePacketFactory {
+
     private static final ObjectMapper JSON = new ObjectMapper();
+
+    private static final Map<org.cloudburstmc.protocol.bedrock.data.ParticleType, Integer> GENERIC_PARTICLES = Map.of(
+            org.cloudburstmc.protocol.bedrock.data.ParticleType.ICE_BALL_BREAK, 105,
+            org.cloudburstmc.protocol.bedrock.data.ParticleType.SNOWBALL_POOF, 15);
+
+    public static LevelEventPacket itemBreak(ItemType item, Vector3f position) {
+        validatePosition(position);
+        int runtimeId = ItemStackPacketCodec.toNetwork(ItemStack.from(item)).getDefinition().getRuntimeId();
+        LevelEventPacket packet = new LevelEventPacket();
+        packet.setType(LevelEvent.PARTICLE_GENERIC_SPAWN);
+        packet.setPosition(position);
+        packet.setData(runtimeId << 16 | 14);
+        return packet;
+    }
 
     public static LevelEventPacket builtIn(ParticleOptions options, Vector3f position) {
         Objects.requireNonNull(options, "options");
@@ -55,9 +73,10 @@ public class ParticlePacketFactory {
         };
 
         LevelEventPacket packet = new LevelEventPacket();
-        packet.setType(type);
+        Integer genericId = GENERIC_PARTICLES.get(type);
+        packet.setType(genericId == null ? type : LevelEvent.PARTICLE_GENERIC_SPAWN);
         packet.setPosition(position);
-        packet.setData(data);
+        packet.setData(genericId == null ? data : genericId);
         return packet;
     }
 

@@ -11,6 +11,16 @@ import org.cloudburstmc.api.entity.component.*;
 public class EntityComponents {
 
     /**
+     * Whether stepping on brittle ice can crack it.
+     */
+    public static final ComponentType<BooleanEntityHandler> CAN_BREAK_BRITTLE_ICE = ComponentType.of("entity_can_break_brittle_ice", BooleanEntityHandler.class);
+
+    /**
+     * Whether powder snow slows this entity's movement.
+     */
+    public static final ComponentType<BooleanEntityHandler> CAN_BE_SLOWED_BY_POWDER_SNOW = ComponentType.of("entity_can_be_slowed_by_powder_snow", BooleanEntityHandler.class);
+
+    /**
      * Defines the liquids an entity floats in and its flotation settings.
      * Absent on entity types without buoyancy.
      */
@@ -22,9 +32,14 @@ public class EntityComponents {
     public static final ComponentType<BooleanEntityHandler> CAN_BE_NAMED = ComponentType.of("entity_can_be_named", BooleanEntityHandler.class);
 
     /**
-     * Whether entities of this type can freeze in powder snow or receive the freezing effect.
+     * Whether this entity type is susceptible to freezing.
      */
     public static final ComponentType<BooleanEntityHandler> CAN_FREEZE = ComponentType.of("entity_can_freeze", BooleanEntityHandler.class);
+
+    /**
+     * Whether entities of this type can receive the freezing status effect.
+     */
+    public static final ComponentType<BooleanEntityHandler> CAN_RECEIVE_FREEZING_EFFECT = ComponentType.of("entity_can_receive_freezing_effect", BooleanEntityHandler.class);
 
     /**
      * Whether entities of this type can stand on powder snow without leather boots.
@@ -52,7 +67,7 @@ public class EntityComponents {
     public static final ComponentType<DamageTypeEntityHandler> GET_PROJECTILE_DAMAGE_TYPE = ComponentType.of("entity_get_projectile_damage_type", DamageTypeEntityHandler.class);
 
     /**
-     * Base damage assigned when a projectile initializes, before saved damage is loaded.
+     * Default base damage for newly created projectiles.
      */
     public static final ComponentType<FloatEntityHandler> GET_PROJECTILE_BASE_DAMAGE = ComponentType.of("entity_get_projectile_base_damage", FloatEntityHandler.class);
 

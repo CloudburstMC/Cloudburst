@@ -319,6 +319,10 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
         boolean canFreeze = this.canFreeze();
         boolean hasFreezingEffect = this.hasPotionEffect(EffectTypes.FREEZING);
         boolean inPowderSnow = this.consumeInPowderSnow();
+        this.onPowderSnowExposure(inPowderSnow, tickDiff);
+        if (!this.canContinueLivingTick()) {
+            return;
+        }
         if (!this.isFreezeTickingLocked()) {
             if (inPowderSnow && canFreeze) {
                 this.setFreezeTicks(this.getFreezeTicks() + tickDiff);
@@ -341,7 +345,7 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
     }
 
     protected boolean canFreeze() {
-        if (this instanceof CloudPlayer player && player.isSpectator()) {
+        if (this.isOnFire() || this instanceof CloudPlayer player && player.isSpectator()) {
             return false;
         }
 
@@ -349,15 +353,22 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
             return false;
         }
 
+        return !this.isWearingFreezeImmuneWearables();
+    }
+
+    protected boolean isWearingFreezeImmuneWearables() {
         if (!(this instanceof CloudEquippedLivingEntity equipped)) {
-            return true;
+            return false;
         }
 
         ArmorView armor = equipped.getArmor();
-        return armor.getHelmet().getType() != ItemTypes.LEATHER_HELMET
-                && armor.getChestplate().getType() != ItemTypes.LEATHER_CHESTPLATE
-                && armor.getLeggings().getType() != ItemTypes.LEATHER_LEGGINGS
-                && armor.getBoots().getType() != ItemTypes.LEATHER_BOOTS;
+        return armor.getHelmet().getType() == ItemTypes.LEATHER_HELMET
+                || armor.getChestplate().getType() == ItemTypes.LEATHER_CHESTPLATE
+                || armor.getLeggings().getType() == ItemTypes.LEATHER_LEGGINGS
+                || armor.getBoots().getType() == ItemTypes.LEATHER_BOOTS;
+    }
+
+    protected void onPowderSnowExposure(boolean exposed, int elapsedTicks) {
     }
 
     private boolean consumeInPowderSnow() {
@@ -391,7 +402,7 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
     public <T extends Projectile> @Nullable T launchProjectile(EntityType<T> projectileType, @Nullable Vector3f velocity, @Nullable Consumer<? super T> configure) {
         Objects.requireNonNull(projectileType, "projectileType");
         Location location = Location.from(this.getPosition().add(0, this.getEyeHeight() - 0.1f, 0), this.getYaw(), this.getPitch(), this.level);
-        T projectile = CloudEntityRegistry.get().newEntity(projectileType, location);
+        T projectile = CloudEntityRegistry.get().create(projectileType, location);
         projectile.setShooter(this);
         projectile.setMotion(velocity == null ? this.getDirectionVector() : velocity);
         if (configure != null) {

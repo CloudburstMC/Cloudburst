@@ -9,6 +9,8 @@ import org.cloudburstmc.api.block.component.ComplexBlockHandler;
 import org.cloudburstmc.api.block.component.PickBlockHandler;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.server.level.CloudLevel;
 
@@ -84,7 +86,9 @@ public class FrostedIceBlockHandlers {
     private static boolean slightlyMelt(Block block, boolean waterEvaporates) {
         int age = block.getState().ensureTrait(BlockTraits.AGE);
         if (age < MAX_AGE) {
-            IceBlockHandlers.fade(block, block.getState().withTrait(BlockTraits.AGE, age + 1));
+            if (IceBlockHandlers.fade(block, block.getState().withTrait(BlockTraits.AGE, age + 1))) {
+                block.getLevel().sendGameEvent(GameEvents.BLOCK_CHANGE, block.getPosition(), GameEventContext.of(block.getState()));
+            }
             return false;
         }
 

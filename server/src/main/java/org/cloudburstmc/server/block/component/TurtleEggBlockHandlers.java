@@ -11,10 +11,7 @@ import org.cloudburstmc.api.event.block.BlockFadeEvent;
 import org.cloudburstmc.api.event.block.BlockGrowEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnReason;
-import org.cloudburstmc.api.level.BlockUpdateFlags;
-import org.cloudburstmc.api.level.Level;
-import org.cloudburstmc.api.level.Location;
-import org.cloudburstmc.api.level.WorldClock;
+import org.cloudburstmc.api.level.*;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.particle.ParticleTypes;
 import org.cloudburstmc.api.level.sound.SoundType;
@@ -166,7 +163,7 @@ public class TurtleEggBlockHandlers {
 
         playSound(block, SoundTypes.BLOCK_TURTLE_EGG_BREAK, ThreadLocalRandom.current());
         if (particles) {
-            level.playBlockBreakEffect(block.getPosition(), state);
+            level.playBlockEffect(block.getPosition(), state, BlockEffect.BREAK);
         }
     }
 
@@ -211,10 +208,10 @@ public class TurtleEggBlockHandlers {
         playSound(block, SoundTypes.MOB_TURTLE_BABY_BORN, random);
         int count = block.getState().ensureTrait(BlockTraits.TURTLE_EGG_COUNT).ordinal() + 1;
         for (int i = 0; i < count; i++) {
-            level.playBlockBreakEffect(block.getPosition(), block.getState());
+            level.playBlockEffect(block.getPosition(), block.getState(), BlockEffect.BREAK);
             Location location = Location.from(block.getPosition().getX() + 0.3f + i * 0.2f,
                     block.getPosition().getY(), block.getPosition().getZ() + 0.3f, 0, 0, level);
-            Turtle turtle = CloudEntityRegistry.get().newEntity(EntityTypes.TURTLE, location);
+            Turtle turtle = CloudEntityRegistry.get().create(EntityTypes.TURTLE, location);
             turtle.setAge(-24000);
             turtle.setHome(Location.from(block.getPosition().toFloat(), 0, 0, level));
             ((CloudEntity) turtle).spawn(new CreatureSpawnEvent(turtle, CreatureSpawnReason.EGG));

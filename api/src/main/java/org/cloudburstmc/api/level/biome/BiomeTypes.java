@@ -55,6 +55,7 @@ public class BiomeTypes {
     public static final BiomeType FROZEN_RIVER = type("frozen_river");
     public static final BiomeType GROVE = type("grove");
     public static final BiomeType HELL = type("hell");
+    public static final BiomeType ICE_CAVES = type("ice_caves");
     public static final BiomeType ICE_MOUNTAINS = type("ice_mountains");
     public static final BiomeType ICE_PLAINS = type("ice_plains");
     public static final BiomeType ICE_PLAINS_SPIKES = type("ice_plains_spikes");

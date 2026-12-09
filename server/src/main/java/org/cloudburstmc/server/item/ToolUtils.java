@@ -73,12 +73,7 @@ public final class ToolUtils {
 
         PotionEffect miningFatigue = player.getPotionEffect(EffectTypes.MINING_FATIGUE);
         if (miningFatigue != null) {
-            speed *= switch (miningFatigue.getAmplifier()) {
-                case 0 -> 0.3f;
-                case 1 -> 0.09f;
-                case 2 -> 0.0027f;
-                default -> 0.00081f;
-            };
+            speed *= (float) Math.pow(0.3, miningFatigue.getAmplifier() + 1L);
         }
 
         if (player.isInsideOfWater()) {

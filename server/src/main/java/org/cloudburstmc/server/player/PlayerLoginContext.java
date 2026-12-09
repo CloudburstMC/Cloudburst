@@ -144,9 +144,8 @@ public class PlayerLoginContext {
         }
 
         try {
-            player.initializeForLogin();
             player.setClientCacheEnabled(this.clientCacheEnabled);
-            player.completeLoginSequence();
+            player.startGame();
         } catch (RuntimeException exception) {
             this.failInitialization(player, exception);
         }

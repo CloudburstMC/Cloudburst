@@ -1,5 +1,8 @@
 package org.cloudburstmc.server.potion;
 
+import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.entity.EntityComponents;
+import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
@@ -7,8 +10,12 @@ import org.cloudburstmc.api.potion.EffectTypes;
 import org.cloudburstmc.api.potion.PotionEffect;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.server.entity.CloudLivingEntity;
+import org.cloudburstmc.server.registry.CloudEntityRegistry;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
+import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -71,6 +78,46 @@ class FreezingEffectTest {
         ActivePotionEffect.from(new PotionEffect(EffectTypes.FREEZING, 900, 0)).applyTick(target);
 
         assertEquals(20, target.getFreezeTicks());
+    }
+
+    @Test
+    void undeadRejectBothFreezeAccumulationAndTheFreezingEffect() {
+        CloudLivingEntity zombie = (CloudLivingEntity) PersistenceFixtures.entity(EntityTypes.ZOMBIE);
+
+        zombie.freezeForTicks(1);
+
+        assertEquals(0, zombie.getFreezeTicks());
+        assertFalse(zombie.addPotionEffect(new PotionEffect(EffectTypes.FREEZING, 900, 0)));
+    }
+
+    @Test
+    void burningPreventsFreezingWithoutRemovingThePotionEffect() {
+        CloudLivingEntity cow = (CloudLivingEntity) PersistenceFixtures.entity(EntityTypes.COW);
+        try {
+            assertTrue(cow.addPotionEffect(new PotionEffect(EffectTypes.FREEZING, 900, 0)));
+            cow.setOnFire(2);
+
+            cow.freezeForTicks(20);
+
+            assertEquals(0, cow.getFreezeTicks());
+            assertTrue(cow.hasPotionEffect(EffectTypes.FREEZING));
+        } finally {
+            cow.close();
+        }
+    }
+
+    @Test
+    void everyRegisteredUndeadTypeRejectsTheFreezingEffect() {
+        PersistenceFixtures.ensureInitialized();
+        CloudEntityRegistry registry = CloudEntityRegistry.get();
+
+        for (EntityType<?> type : registry.values()) {
+            Entity entity = InterfaceProxy.create(Entity.class, Map.of("getType", type));
+            if (registry.requireComponent(type, EntityComponents.IS_UNDEAD).execute(entity)) {
+                assertFalse(registry.requireComponent(type, EntityComponents.CAN_FREEZE).execute(entity), type.toString());
+                assertFalse(registry.requireComponent(type, EntityComponents.CAN_RECEIVE_FREEZING_EFFECT).execute(entity), type.toString());
+            }
+        }
     }
 
     private static class FreezingTarget extends CloudLivingEntity {

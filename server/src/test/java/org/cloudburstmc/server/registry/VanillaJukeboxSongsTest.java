@@ -24,7 +24,9 @@ class VanillaJukeboxSongsTest {
             }
         }
 
-        assertEquals(22, discs);
+        assertEquals(23, discs);
+        assertEquals(new JukeboxSong(SoundTypes.RECORD_FLURRY, 154 * 20, 7),
+                JukeboxBlockEntity.songFor(ItemStack.from(ItemTypes.MUSIC_DISC_FLURRY)));
         assertEquals(new JukeboxSong(SoundTypes.RECORD_5, 178 * 20, 15),
                 JukeboxBlockEntity.songFor(ItemStack.from(ItemTypes.MUSIC_DISC_5)));
         assertNull(JukeboxBlockEntity.songFor(ItemStack.from(ItemTypes.DISC_FRAGMENT_5)));

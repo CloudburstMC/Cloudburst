@@ -5,17 +5,16 @@ import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
-import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
 /**
- * Builds real persistent objects backed by stub worlds, so round-trip tests
- * exercise the production save and load paths.
+ * Creates unspawned entities and detached block entities for persistence tests.
  */
 @UtilityClass
 public class PersistenceFixtures {
@@ -38,66 +37,17 @@ public class PersistenceFixtures {
     }
 
     /**
-     * Creates an entity of the given type through its registered factory,
-     * backed by a stub level. The entity is constructed but not initialized,
-     * so persistence tests exercise the production save and load paths
-     * without needing a live world.
+     * Creates an initialized entity in the shared test level without spawning it.
      *
      * @param type the entity type
-     * @param <T>  the entity class
-     * @return a real instance, constructed through the registered factory's constructor
+     * @param <T>  the entity API type
+     * @return the initialized, unspawned entity
      */
-    @SuppressWarnings("unchecked")
     public static <T extends Entity> T entity(EntityType<T> type) {
-        ensureInitialized();
-        Location location = Location.from(Vector3f.ZERO, InterfaceProxy.create(Level.class));
-        try {
-            // Build through the registry's factory (EntityX::new), but without initialize(),
-            // which needs a live world. The factory constructs the runtime class directly;
-            // type.getEntityClass() is the api interface, so it cannot be instantiated.
-            CloudEntityRegistry registry = CloudEntityRegistry.get();
-            java.lang.reflect.Field dataMapField = CloudEntityRegistry.class.getDeclaredField("dataMap");
-            dataMapField.setAccessible(true);
-            java.util.Map<EntityType<?>, ?> dataMap =
-                    (java.util.Map<EntityType<?>, ?>) dataMapField.get(registry);
-            Object entityData = dataMap.get(type);
-            if (entityData == null) {
-                throw new IllegalStateException("No factory registered for " + type.getId());
-            }
-            java.lang.reflect.Method serviceProviderMethod =
-                    entityData.getClass().getDeclaredMethod("serviceProvider");
-            serviceProviderMethod.setAccessible(true);
-            Object serviceProvider = serviceProviderMethod.invoke(entityData);
-            java.lang.reflect.Method getProviderMethod =
-                    serviceProvider.getClass().getDeclaredMethod("getProvider");
-            getProviderMethod.setAccessible(true);
-            Object provider = getProviderMethod.invoke(serviceProvider);
-            java.lang.reflect.Method getValueMethod = provider.getClass().getDeclaredMethod("getValue");
-            getValueMethod.setAccessible(true);
-            org.cloudburstmc.server.entity.EntityFactory<T> factory =
-                    (org.cloudburstmc.server.entity.EntityFactory<T>) getValueMethod.invoke(provider);
-            T entity = factory.create(type, location);
-            // Initialize synced metadata (e.g. Sheep COLOR) without needing a live world.
-            // initialize() itself requires chunk/level/server, but initEntity() only
-            // touches data and registries.
-            Class<?> current = entity.getClass();
-            java.lang.reflect.Method initMethod = null;
-            while (current != null) {
-                try {
-                    initMethod = current.getDeclaredMethod("initEntity");
-                    break;
-                } catch (NoSuchMethodException ignored) {
-                    current = current.getSuperclass();
-                }
-            }
-            if (initMethod != null) {
-                initMethod.setAccessible(true);
-                initMethod.invoke(entity);
-            }
-            return entity;
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Cannot create entity of type " + type.getId(), e);
-        }
+        CloudLevel level = HeadlessServer.level();
+        level.getChunk(0, 0);
+
+        return CloudEntityRegistry.get().create(type, Location.from(Vector3f.ZERO, level));
     }
 
     /**
@@ -108,22 +58,17 @@ public class PersistenceFixtures {
         if (initialized) {
             return;
         }
-        // The block palette is identity-keyed: air and every other state only
-        // resolve once a block registry has registered them, so persistence tests
-        // run on the production codec path.
-        BlockTestRegistry.get();
-        CloudBlockEntityRegistry registry = CloudBlockEntityRegistry.get();
-        // Test ids stay in the singleton for the JVM's lifetime; registering them in
-        // exactly this one place keeps every test order safe.
-        TestBlockEntities.registerAll(registry);
-        registry.close();
-        // The entity registry is a singleton too: vanilla types register on class load,
-        // and creation plus data-class lookups need it closed.
-        try {
-            TestEntities.registerAll(CloudEntityRegistry.get());
-            CloudEntityRegistry.get().close();
-        } catch (IllegalStateException | org.cloudburstmc.api.registry.RegistryException ignored) {
-        }
+
+        BlockTestRegistry.ensureInitialized();
+
+        CloudBlockEntityRegistry blockEntities = CloudBlockEntityRegistry.get();
+        TestBlockEntities.registerAll(blockEntities);
+        blockEntities.close();
+
+        CloudEntityRegistry entities = CloudEntityRegistry.get();
+        TestEntities.registerAll(entities);
+        entities.close();
+
         initialized = true;
     }
 }

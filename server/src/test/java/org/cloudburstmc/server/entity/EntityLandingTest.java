@@ -1,10 +1,16 @@
 package org.cloudburstmc.server.entity;
 
+import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.entity.EntityTypes;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.level.CloudLevel;
+import org.cloudburstmc.server.registry.CloudEntityRegistry;
+import org.cloudburstmc.server.testutil.HeadlessServer;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +33,51 @@ class EntityLandingTest {
         CloudEntity entity = entity(Vector3f.from(0.05f, 64.9375f, 0.5f));
         entity.setSupportingBlockPosition(Vector3i.from(-1, 64, 0));
         assertEquals(Vector3i.from(-1, 64, 0), entity.getLandingBlockPosition());
+    }
+
+    @Test
+    void thinCoveringUsesTheBlockBelowForFootstepEffects() {
+        CloudLevel level = HeadlessServer.level();
+        Vector3i carpet = Vector3i.from(0, 65, 0);
+        Vector3i floor = carpet.add(0, -1, 0);
+        level.getChunk(carpet);
+        BlockState previousCarpet = level.getBlockState(carpet);
+        BlockState previousFloor = level.getBlockState(floor);
+        CloudEntity entity = (CloudEntity) CloudEntityRegistry.get().create(EntityTypes.PIG,
+                Location.from(Vector3f.from(0.5f, 65.0625f, 0.5f), level));
+        try {
+            level.setBlockState(floor, BlockStates.BRITTLE_ICE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(carpet, BlockStates.WHITE_CARPET, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            entity.setSupportingBlockPosition(carpet);
+
+            assertEquals(floor, entity.getLandingBlockPosition());
+        } finally {
+            entity.close();
+            level.setBlockState(carpet, previousCarpet, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, previousFloor, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+        }
+    }
+
+    @Test
+    void tallFencesWallsAndGatesKeepTheirSupportingPosition() {
+        CloudLevel level = HeadlessServer.level();
+        Vector3i support = Vector3i.from(0, 64, 0);
+        level.getChunk(support);
+        BlockState previous = level.getBlockState(support);
+        CloudEntity entity = (CloudEntity) CloudEntityRegistry.get().create(EntityTypes.PIG,
+                Location.from(Vector3f.from(0.5f, 65.5f, 0.5f), level));
+        try {
+            entity.setSupportingBlockPosition(support);
+
+            for (BlockState state : new BlockState[]{BlockStates.OAK_FENCE, BlockStates.COBBLESTONE_WALL, BlockStates.OAK_FENCE_GATE}) {
+                level.setBlockState(support, state, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+
+                assertEquals(support, entity.getLandingBlockPosition(), state.toString());
+            }
+        } finally {
+            entity.close();
+            level.setBlockState(support, previous, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+        }
     }
 
     @Test

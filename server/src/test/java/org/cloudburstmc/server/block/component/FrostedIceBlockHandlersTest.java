@@ -2,6 +2,7 @@ package org.cloudburstmc.server.block.component;
 
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.event.block.BlockFadeEvent;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
@@ -58,6 +59,8 @@ class FrostedIceBlockHandlersTest {
         FrostedIceBlockHandlers.tick(world.block(POSITION), new Random(0), 15, false);
         assertSame(BlockStates.WATER, world.state(POSITION));
         assertEquals(4, world.getEvents(BlockFadeEvent.class).size());
+        assertEquals(List.of(GameEvents.BLOCK_CHANGE, GameEvents.BLOCK_CHANGE, GameEvents.BLOCK_CHANGE,
+                GameEvents.BLOCK_DESTROY), world.getGameEvents());
     }
 
     @Test
@@ -97,6 +100,7 @@ class FrostedIceBlockHandlersTest {
             assertSame(state, world.state(POSITION));
             assertSame(FROST, world.state(neighbor));
             assertEquals(1, world.getScheduledDelays().size());
+            assertTrue(world.getGameEvents().isEmpty());
         }
     }
 

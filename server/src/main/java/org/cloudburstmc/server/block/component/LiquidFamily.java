@@ -1,10 +1,13 @@
 package org.cloudburstmc.server.block.component;
 
 import org.cloudburstmc.api.block.*;
+import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.level.CloudLevel;
+
+import java.util.Map;
 
 /**
  * Simulation rules shared by the source and flowing block types of a liquid.
@@ -12,6 +15,8 @@ import org.cloudburstmc.server.level.CloudLevel;
 public enum LiquidFamily {
     WATER(BlockTypes.WATER, BlockTypes.FLOWING_WATER, 1, 4, 5, true, true),
     LAVA(BlockTypes.LAVA, BlockTypes.FLOWING_LAVA, 2, 2, 30, false, false);
+
+    private static final Map<BlockType, BlockState> WATER_CONTACT_PRODUCTS = Map.of(BlockTypes.BLUE_ICE, BlockStates.BRITTLE_ICE);
 
     private final BlockType sourceType;
     private final BlockType flowingType;
@@ -100,8 +105,22 @@ public enum LiquidFamily {
         return delay;
     }
 
-    boolean harden(CloudLevel level, Vector3i position) {
-        if (this != LAVA) {
+    public boolean harden(Block block) {
+        Level level = block.getLevel();
+        Vector3i position = block.getPosition();
+        if (this == WATER) {
+            if (block.getState().getType() != this.sourceType && block.getState().getType() != this.flowingType) {
+                return false;
+            }
+
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                Block adjacent = LiquidBlockHandlers.loadedBlock(level, direction.relative(position));
+                BlockState product = adjacent == null ? null : WATER_CONTACT_PRODUCTS.get(adjacent.getState().getType());
+                if (product != null) {
+                    return LiquidBlockHandlers.form(level, position, product);
+                }
+            }
+
             return false;
         }
 
@@ -146,7 +165,7 @@ public enum LiquidFamily {
         return false;
     }
 
-    private static boolean formWithSound(CloudLevel level, Vector3i position, BlockState state) {
+    private static boolean formWithSound(Level level, Vector3i position, BlockState state) {
         if (!LiquidBlockHandlers.form(level, position, state)) {
             return false;
         }

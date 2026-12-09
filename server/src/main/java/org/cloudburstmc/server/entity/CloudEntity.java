@@ -53,10 +53,12 @@ import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.protocol.adventure.BedrockLegacyTextSerializer;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataMap;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityLinkData;
+import org.cloudburstmc.protocol.bedrock.data.entity.IntEntityProperty;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.entity.data.CloudEntityData;
 import org.cloudburstmc.server.entity.metadata.BuoyancyMetadata;
+import org.cloudburstmc.server.entity.metadata.EffectParticleMetadata;
 import org.cloudburstmc.server.entity.metadata.SyncedEntityData;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.level.*;
@@ -65,6 +67,7 @@ import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 import org.cloudburstmc.server.math.MathHelper;
 import org.cloudburstmc.server.network.NetworkUtils;
+import org.cloudburstmc.server.network.VanillaEntityProperties;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.potion.ActivePotionEffect;
 import org.cloudburstmc.server.registry.CloudBiomeRegistry;
@@ -189,6 +192,8 @@ public abstract class CloudEntity implements Entity {
     public int fireTicks;
     public boolean fireProof;
     protected final Reference2ObjectOpenHashMap<EffectType, ActivePotionEffect> effects = new Reference2ObjectOpenHashMap<>();
+    private final Map<Integer, IntEntityProperty> networkProperties = new TreeMap<>();
+    private boolean networkPropertiesDirty;
 
     public CloudEntity(EntityType<?> type, Location location) {
         this(type, location, new CloudEntityData());
@@ -206,6 +211,7 @@ public abstract class CloudEntity implements Entity {
         this.data.set(LEASH_HOLDER, -1L);
         this.data.set(SCALE, 1f);
         this.data.set(FREEZING_EFFECT_STRENGTH, 0f);
+        this.data.set(VISIBLE_MOB_EFFECTS, 0L);
         this.data.set(SEAT_OFFSET, Vector3f.ZERO);
 
         this.persistence = new EntityPersistence(Objects.requireNonNull(state, "state"), this::markChunkDirty);
@@ -1718,7 +1724,19 @@ public abstract class CloudEntity implements Entity {
 
     protected Vector3i getLandingBlockPosition() {
         Vector3i support = this.supportingBlockPosition;
-        return support != null ? support : this.position.sub(0, 0.2f, 0).toInt();
+        Vector3i below = this.position.sub(0, 0.2f, 0).toInt();
+        if (support == null) {
+            return below;
+        }
+
+        if (support.getY() != below.getY()) {
+            BlockState state = this.level.getBlockState(support);
+            if (!state.is(BlockTags.FENCE) && !state.is(BlockTags.WALLS) && !state.is(BlockTags.FENCE_GATE)) {
+                return Vector3i.from(support.getX(), below.getY(), support.getZ());
+            }
+        }
+
+        return support;
     }
 
     public void applyFallDamage(float fallDistance) {
@@ -2781,7 +2799,7 @@ public abstract class CloudEntity implements Entity {
         checkState(this instanceof LivingEntity, "Potion effects can only be applied to living entities");
 
         if (effect.getType() == EffectTypes.FREEZING && !CloudEntityRegistry.get()
-                .requireComponent(this.getType(), EntityComponents.CAN_FREEZE).execute(this)) {
+                .requireComponent(this.getType(), EntityComponents.CAN_RECEIVE_FREEZING_EFFECT).execute(this)) {
             return false;
         }
 
@@ -2801,7 +2819,7 @@ public abstract class CloudEntity implements Entity {
         this.effects.put(newEffect.getType(), newEffect);
         this.onPotionEffectChanged(newEffect.getType());
 
-        this.recalculateEffectColor();
+        this.refreshEffectParticles();
 
         if (newEffect.getType() == EffectTypes.HEALTH_BOOST) {
             this.setHealth(Math.min(this.getHealth(), this.getMaxHealth()));
@@ -2844,7 +2862,7 @@ public abstract class CloudEntity implements Entity {
             this.setHealth(Math.min(this.getHealth(), this.getMaxHealth()));
         }
 
-        this.recalculateEffectColor();
+        this.refreshEffectParticles();
         return true;
     }
 
@@ -2868,31 +2886,12 @@ public abstract class CloudEntity implements Entity {
         ActivePotionEffect activeEffect = ActivePotionEffect.from(effect);
         activeEffect.onApplied(this, this.effects.get(effect.getType()));
         this.effects.put(effect.getType(), activeEffect);
-        this.recalculateEffectColor();
+        this.refreshEffectParticles();
     }
 
-    protected void recalculateEffectColor() {
-        int[] color = new int[3];
-        int count = 0;
-        for (ActivePotionEffect effect : this.effects.values()) {
-            if (effect.hasParticles()) {
-                Vector3i c = effect.getType().getColor();
-                color[0] += c.getX() * (effect.getAmplifier() + 1);
-                color[1] += c.getY() * (effect.getAmplifier() + 1);
-                color[2] += c.getZ() * (effect.getAmplifier() + 1);
-                count += effect.getAmplifier() + 1;
-            }
-        }
-
-        if (count > 0) {
-            int r = (color[0] / count) & 0xff;
-            int g = (color[1] / count) & 0xff;
-            int b = (color[2] / count) & 0xff;
-
-            this.data.set(EFFECT_COLOR, (r << 16) + (g << 8) + b);
-        } else {
-            this.data.set(EFFECT_COLOR, 0);
-        }
+    protected void refreshEffectParticles() {
+        this.data.set(VISIBLE_MOB_EFFECTS, EffectParticleMetadata.encode(
+                this.effects.values().stream().map(ActivePotionEffect::snapshot).toList()));
     }
 
     public void sendPotionEffects(CloudPlayer player) {
@@ -3038,6 +3037,7 @@ public abstract class CloudEntity implements Entity {
         addEntity.setMotion(this.getMotion());
         addEntity.setBodyRotation(this.getYaw());
         addEntity.getMetadata().putAll(this.data.snapshot());
+        addEntity.getProperties().getIntProperties().addAll(this.networkProperties.values());
 
         List<Entity> passengers = this.passengers;
         for (int i = 0; i < passengers.size(); i++) {
@@ -3051,6 +3051,13 @@ public abstract class CloudEntity implements Entity {
     }
 
     protected void addAdditionalSpawnData(AddEntityPacket packet) {
+    }
+
+    protected final void setEnumProperty(String name, String value) {
+        IntEntityProperty property = VanillaEntityProperties.enumValue(this.type, name, value);
+        if (!property.equals(this.networkProperties.put(property.getIndex(), property))) {
+            this.networkPropertiesDirty = true;
+        }
     }
 
     public void despawnFrom(CloudPlayer player) {
@@ -3158,9 +3165,10 @@ public abstract class CloudEntity implements Entity {
      */
     public void flushEntityData() {
         EntityDataMap changeSet = this.data.drainChanges();
-        if (changeSet.isEmpty()) {
+        if (changeSet.isEmpty() && !this.networkPropertiesDirty) {
             return;
         }
+        this.networkPropertiesDirty = false;
 
         EntityDataMap metadata = this.withPlayerPoseMetadata(changeSet);
         this.sendDataToViewers(metadata);
@@ -3169,6 +3177,7 @@ public abstract class CloudEntity implements Entity {
             SetEntityDataPacket packet = new SetEntityDataPacket();
             packet.setRuntimeEntityId(this.getRuntimeId());
             packet.getMetadata().putAll(metadata);
+            packet.getProperties().getIntProperties().addAll(this.networkProperties.values());
             ((CloudPlayer) this).sendPacket(packet);
         }
     }
@@ -3192,6 +3201,7 @@ public abstract class CloudEntity implements Entity {
         SetEntityDataPacket packet = new SetEntityDataPacket();
         packet.setRuntimeEntityId(this.getRuntimeId());
         packet.getMetadata().putAll(this.data.snapshot());
+        packet.getProperties().getIntProperties().addAll(this.networkProperties.values());
         player.sendPacket(packet);
     }
 
@@ -3210,6 +3220,7 @@ public abstract class CloudEntity implements Entity {
         SetEntityDataPacket packet = new SetEntityDataPacket();
         packet.setRuntimeEntityId(this.getRuntimeId());
         packet.getMetadata().putAll(map);
+        packet.getProperties().getIntProperties().addAll(this.networkProperties.values());
 
         this.broadcastToViewers(packet);
     }

@@ -349,7 +349,7 @@ class DripleafBlockHandlersTest {
         SmallDripleafBlockHandlers.ON_DESTROY.execute(world.block(POSITION), null);
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertSame(BlockStates.AIR, world.state(POSITION.add(0, 1, 0)));
-        assertEquals(1, world.getBlockBreakEffects().size());
+        assertEquals(1, world.getBlockEffects().size());
     }
 
     private static Player standingPlayer() {

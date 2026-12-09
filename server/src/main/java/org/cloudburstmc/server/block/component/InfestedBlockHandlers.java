@@ -105,7 +105,7 @@ public class InfestedBlockHandlers {
 
         Vector3i position = block.getPosition();
         Location location = Location.from(position.toFloat().add(0.5f, 0f, 0.5f), level);
-        Silverfish silverfish = CloudEntityRegistry.get().newEntity(EntityTypes.SILVERFISH, location);
+        Silverfish silverfish = CloudEntityRegistry.get().create(EntityTypes.SILVERFISH, location);
         ((CloudEntity) silverfish).spawn(new CreatureSpawnEvent(silverfish, CreatureSpawnReason.SILVERFISH_BLOCK));
     }
 }

@@ -5,7 +5,6 @@ import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.projectile.EnderPearl;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.item.component.UseHandler;
-import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 @UtilityClass
@@ -24,7 +23,6 @@ public class EnderPearlItemHandlers {
         }
 
         player.setItemCooldown(ItemTypes.ENDER_PEARL, COOLDOWN_TICKS);
-        ThrowableItemHandlers.playThrowSound(player, SoundEvent.THROW);
         return player.isCreative() ? item : item.decreaseCount();
     };
 }

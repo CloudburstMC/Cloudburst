@@ -9,6 +9,7 @@ import org.cloudburstmc.api.entity.passive.Tadpole;
 import org.cloudburstmc.api.event.block.BlockFadeEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnReason;
+import org.cloudburstmc.api.level.BlockEffect;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.sound.SoundTypes;
@@ -82,7 +83,7 @@ public class FrogspawnBlockHandlers {
             return;
         }
 
-        level.playBlockBreakEffect(block.getPosition(), block.getState());
+        level.playBlockEffect(block.getPosition(), block.getState(), BlockEffect.BREAK);
         level.playSound(block.getPosition(), SoundTypes.HATCH_FROG_SPAWN);
         spawnTadpoles(level, block.getPosition(), random);
     }
@@ -93,14 +94,14 @@ public class FrogspawnBlockHandlers {
             float x = position.getX() + (float) Math.clamp(random.nextDouble(), 0.2, 0.8);
             float z = position.getZ() + (float) Math.clamp(random.nextDouble(), 0.2, 0.8);
             Location location = Location.from(x, position.getY() - 0.5f, z, random.nextInt(1, 361), 0, level);
-            Tadpole tadpole = CloudEntityRegistry.get().newEntity(EntityTypes.TADPOLE, location);
+            Tadpole tadpole = CloudEntityRegistry.get().create(EntityTypes.TADPOLE, location);
             ((CloudEntity) tadpole).spawn(new CreatureSpawnEvent(tadpole, CreatureSpawnReason.EGG));
         }
     }
 
     private static void destroy(Block block) {
         if (block.getLevel().setBlockState(block.getPosition(), BlockStates.AIR)) {
-            block.getLevel().playBlockBreakEffect(block.getPosition(), block.getState());
+            block.getLevel().playBlockEffect(block.getPosition(), block.getState(), BlockEffect.BREAK);
         }
     }
 }

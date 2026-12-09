@@ -26,6 +26,11 @@ public class VanillaBlockLoot {
     private static final float[] NETHER_VINE_CHANCES = {0.33f, 0.55f, 0.77f, 1.0f};
     private static final float[] APPLE_CHANCES = {0.005f, 0.0055555557f, 0.00625f, 0.008333334f, 0.025f};
 
+    public static BlockLootHandler doubleSlab(BlockType single) {
+        requireNonNull(single, "single");
+        return (block, context) -> List.of(blockItem(single, 2));
+    }
+
     public static BlockLootHandler silkTouchAlternative(BlockType silkTouchDrop, BlockType normalDrop) {
         requireNonNull(silkTouchDrop, "silkTouchDrop");
         requireNonNull(normalDrop, "normalDrop");

@@ -10,7 +10,6 @@ import org.cloudburstmc.server.entity.CloudMob;
 import org.cloudburstmc.server.entity.projectile.EntityArrow;
 import org.cloudburstmc.server.entity.projectile.EntityLingeringPotion;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
-import org.cloudburstmc.server.registry.component.CloudComponentMap;
 
 @UtilityClass
 public class TestEntities {
@@ -33,8 +32,8 @@ public class TestEntities {
         registry.registerEntityType(COUNTING_MOB_TYPE, CountingMob::new);
         registry.registerEntityType(LINGERING_TYPE, EntityLingeringPotion::new);
         registry.registerEntityType(CONFIGURED_ARROW_TYPE, EntityArrow::new);
-        ((CloudComponentMap) registry.getComponents(CONFIGURED_ARROW_TYPE))
-                .set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 6f);
+        registry.configure(CONFIGURED_ARROW_TYPE)
+                .set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 6f);
     }
 
     public static class TestCreatureEntity extends CloudMob {

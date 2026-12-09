@@ -272,6 +272,7 @@ public class VanillaItemStackSizes {
             ItemTypes.GRAY_CUSHION,
             ItemTypes.GREEN_CUSHION,
             ItemTypes.HONEY_BOTTLE,
+            ItemTypes.ICE_BALL,
             ItemTypes.JUNGLE_HANGING_SIGN,
             ItemTypes.JUNGLE_SIGN,
             ItemTypes.LIGHT_BLUE_CUSHION,

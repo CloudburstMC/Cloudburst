@@ -348,7 +348,7 @@ public class BucketItemHandlers {
     }
 
     private static <T extends Entity> void spawnBucketEntity(CloudLevel level, Vector3i position, EntityType<T> type, ItemStack bucket) {
-        T spawned = CloudEntityRegistry.get().newEntity(type, Location.from(position.toFloat().add(0.5f, 0.5f, 0.5f), level));
+        T spawned = CloudEntityRegistry.get().create(type, Location.from(position.toFloat().add(0.5f, 0.5f, 0.5f), level));
         if (spawned instanceof Bucketable bucketable) {
             bucketable.setFromBucket(true);
         }

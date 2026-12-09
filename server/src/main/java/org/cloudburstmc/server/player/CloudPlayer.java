@@ -72,7 +72,6 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerId;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin;
 import org.cloudburstmc.protocol.bedrock.packet.*;
-import org.cloudburstmc.protocol.common.util.OptionalBoolean;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.block.component.BedBlockHandlers;
@@ -163,8 +162,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     @Getter
     protected boolean connected = true;
-    public boolean loggedIn;
-    public boolean spawned;
+    private boolean loggedIn;
+    private boolean spawned;
     public long creationTime;
 
     @Getter
@@ -176,7 +175,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     private ClientWeather clientWeather = ClientWeather.INHERIT;
 
     @Getter
-    private boolean initialized;
+    private boolean clientInitialized;
 
     @Getter
     @Setter
@@ -348,92 +347,30 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         }
     }
 
-    public void initializeForLogin() {
+    public void startGame() {
+        if (!this.isConnected()) {
+            return;
+        }
+
+        if (this.loggedIn) {
+            throw new IllegalStateException("The player has already started the game");
+        }
+
         super.initialize(this.getLocation());
+        if (!this.isConnected()) {
+            return;
+        }
+
         this.noPhysics = this.isSpectator();
         this.teleportPosition = this.getPosition();
-    }
-
-    public void completeLoginSequence() {
         Vector3f pos = this.getPosition();
 
-        StartGamePacket startGamePacket = new StartGamePacket();
-        startGamePacket.setUniqueEntityId(this.getUniqueId());
-        startGamePacket.setRuntimeEntityId(this.getRuntimeId());
-        startGamePacket.setPlayerGameType(GameModeNetworkMapping.forStartGame(this.getGameMode()));
-        startGamePacket.setPlayerPosition(pos);
-        startGamePacket.setRotation(Vector2f.from(this.getYaw(), this.getPitch()));
-        startGamePacket.setSeed(-1L);
-        startGamePacket.setDimensionId(this.getLevel().getDimension());
-        startGamePacket.setTrustingPlayers(false);
-        startGamePacket.setLevelGameType(GameModeNetworkMapping.forStartGame(this.server.getDefaultGameMode()));
-        startGamePacket.setDifficulty(this.server.getDifficulty().getValue());
-        startGamePacket.setDefaultSpawn(this.getLevel().getSpawnLocation().toInt());
-        startGamePacket.setAchievementsDisabled(true);
-        startGamePacket.setDayCycleStopTime(LevelTimePacketFactory.networkTime(this.getPlayerTime()));
-        startGamePacket.setCurrentTick(this.getLevel().getGameTime());
-        Weather weather = this.getDisplayedWeather();
-        startGamePacket.setRainLevel(weather != Weather.CLEAR ? 1.0f : 0.0f);
-        startGamePacket.setLightningLevel(weather == Weather.THUNDER ? 1.0f : 0.0f);
-        startGamePacket.setCommandsEnabled(true);
-        startGamePacket.setMultiplayerGame(true);
-        startGamePacket.setBroadcastingToLan(true);
-        LevelTimePacketFactory.writeGameRules(this, startGamePacket.getGamerules());
-        startGamePacket.setLevelId("");
-        startGamePacket.setLevelName(this.getLevel().getName());
-        startGamePacket.setGeneratorId(1);
-        startGamePacket.setXblBroadcastMode(GamePublishSetting.PUBLIC);
-        startGamePacket.setPlatformBroadcastMode(GamePublishSetting.PUBLIC);
-        startGamePacket.setDefaultPlayerPermission(this.abilities.playerPermission());
-        startGamePacket.setServerChunkTickRange(4);
-        startGamePacket.setBehaviorPackLocked(false);
-        startGamePacket.setResourcePackLocked(false);
-        startGamePacket.setFromLockedWorldTemplate(false);
-        startGamePacket.setUsingMsaGamertagsOnly(false);
-        startGamePacket.setFromWorldTemplate(false);
-        startGamePacket.setWorldTemplateOptionLocked(false);
-        startGamePacket.setVanillaVersion("*");
-        startGamePacket.getExperiments().addAll(VanillaExperiments.getEnabled());
-        startGamePacket.setPremiumWorldTemplateId("00000000-0000-0000-0000-000000000000");
-        startGamePacket.setMultiplayerCorrelationId("");
-        startGamePacket.setInventoriesServerAuthoritative(true);
-        startGamePacket.setRewindHistorySize(this.server.getConfig().getMovement().getRewindHistorySize());
-        startGamePacket.setServerAuthoritativeBlockBreaking(true);
-        startGamePacket.setServerEngine("");
-        startGamePacket.setPlayerPropertyData(NbtMap.EMPTY);
-        startGamePacket.setWorldTemplateId(UUID.randomUUID());
-        startGamePacket.setChatRestrictionLevel(ChatRestrictionLevel.NONE);
-        startGamePacket.setSpawnBiomeType(SpawnBiomeType.DEFAULT);
-        startGamePacket.setCustomBiomeName("");
-        startGamePacket.setEducationProductionId("");
-        startGamePacket.setForceExperimentalGameplay(OptionalBoolean.empty());
-        startGamePacket.setServerId("");
-        startGamePacket.setWorldId("");
-        startGamePacket.setScenarioId("");
-        startGamePacket.setOwnerId("");
-        session.getPeer().getCodecHelper().setItemDefinitions(CloudItemRegistry.get().getPalette());
-        session.getPeer().getCodecHelper().setBlockDefinitions(BlockPalette.INSTANCE.network());
-        VanillaBlockNetworkData.addBlockProperties(startGamePacket);
-        startGamePacket.getBlockProperties().addAll(BlockPalette.INSTANCE.network().customBlockProperties());
-        startGamePacket.setBlockNetworkIdsHashed(true);
-        this.sendPacket(VanillaJigsawStructureNetworkData.createPacket());
-        this.sendPacket(VanillaBlockNetworkData.createVoxelShapesPacket());
-        this.sendPacket(startGamePacket);
-
-        ItemComponentPacket componentPacket = new ItemComponentPacket();
-        componentPacket.getItems().addAll(CloudItemRegistry.get().getPalette().getDefinitions());
-        this.sendPacket(componentPacket);
-
-        this.sendPacket(VanillaBiomeNetworkData.createPacket());
-
-        AvailableEntityIdentifiersPacket availableEntityIdentifiersPacket = new AvailableEntityIdentifiersPacket();
-        availableEntityIdentifiersPacket.setIdentifiers(CloudEntityRegistry.get().getEntityIdentifiersPalette());
-        this.sendPacket(availableEntityIdentifiersPacket);
-
-        if (this.isSpectator()) {
-            SetPlayerGameTypePacket gameTypePacket = new SetPlayerGameTypePacket();
-            gameTypePacket.setGamemode(GameModeNetworkMapping.playerTypeId(this.getGameMode()));
-            this.sendPacket(gameTypePacket);
+        List<BedrockPacket> packets = CloudPlayerInitializationPackets.create(this);
+        this.session.getPeer().getCodecHelper().setItemDefinitions(CloudItemRegistry.get().getPalette());
+        this.session.getPeer().getCodecHelper().setBlockDefinitions(BlockPalette.INSTANCE.network());
+        packets.forEach(this::sendPacket);
+        if (!this.isConnected()) {
+            return;
         }
 
         this.loggedIn = true;
@@ -460,16 +397,16 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         }
 
         this.server.addOnlinePlayer(this);
-        this.server.onPlayerCompleteLoginSequence(this);
+        this.server.sendFullPlayerListData(this);
     }
 
     @SuppressWarnings("resource")
     public void completeClientInitialization() {
-        if (this.initialized || !this.spawned || !this.isConnected()) {
+        if (this.clientInitialized || !this.spawned || !this.isConnected()) {
             return;
         }
 
-        this.initialized = true;
+        this.clientInitialized = true;
         this.session.getPeer().getChannel().eventLoop().execute(() -> {
             ChannelPipeline pipeline = this.session.getPeer().getChannel().pipeline();
             if (pipeline.get(CloudLoginTimeoutHandler.class) != null) {
@@ -958,7 +895,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     private void syncClientCommandData(boolean commandStateChanged, boolean forceCommandData) {
-        if (this.spawned && this.initialized && (forceCommandData || commandStateChanged || !this.clientCommandDataSent)) {
+        if (this.spawned && this.clientInitialized && (forceCommandData || commandStateChanged || !this.clientCommandDataSent)) {
             this.sendCommandData();
             this.clientCommandDataSent = true;
         }
@@ -1131,7 +1068,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
             PlayerQuitEvent ev = null;
             if (this.getName() != null && !this.getName().isEmpty()) {
-                if (this.initialized) {
+                if (this.clientInitialized) {
                     this.server.getEventManager().fire(ev = new PlayerQuitEvent(this, quitMessage, quitReason));
                 }
 
@@ -1162,12 +1099,12 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
             this.loggedIn = false;
 
-            if (ev != null && !Objects.equals(this.username, "") && this.initialized && ev.quitMessage() != null) {
+            if (ev != null && !Objects.equals(this.username, "") && this.clientInitialized && ev.quitMessage() != null) {
                 this.server.broadcast(ev.quitMessage());
             }
 
             this.spawned = false;
-            this.initialized = false;
+            this.clientInitialized = false;
             log.info(this.getServer().getLanguage().translate("cloudburst.player.logOut",
                     "§b" + (this.getName() == null ? "" : this.getName()) + "§r",
                     this.getLoggableAddress(),
@@ -1953,7 +1890,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     @Override
     public float getMovementSpeed() {
-        return effectiveMovementSpeed(this.getBaseMovementSpeed(), this.isSprinting(),
+        float frozenPenalty = 0.05f * this.getFreezeTicks() / this.getMaxFreezeTicks();
+        return effectiveMovementSpeed(Math.max(0, this.getBaseMovementSpeed() - frozenPenalty), this.isSprinting(),
                 this.getPotionAmplifier(EffectTypes.SPEED), this.getPotionAmplifier(EffectTypes.SLOWNESS));
     }
 
@@ -1980,6 +1918,15 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     @Override
     protected void onPotionEffectChanged(EffectType type) {
         if (type == EffectTypes.SPEED || type == EffectTypes.SLOWNESS) {
+            this.syncMovementSpeed();
+        }
+    }
+
+    @Override
+    public void setFreezeTicks(int ticks) {
+        int previous = this.getFreezeTicks();
+        super.setFreezeTicks(ticks);
+        if (this.getFreezeTicks() != previous) {
             this.syncMovementSpeed();
         }
     }
@@ -2923,7 +2870,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         Vector3f castPosition = fishingHookCastPosition();
         Location location = Location.from(castPosition, this.getYaw(), this.getPitch(), this.getLevel());
 
-        EntityFishingHook fishingHook = (EntityFishingHook) CloudEntityRegistry.get().newEntity(EntityTypes.FISHING_HOOK, location);
+        EntityFishingHook fishingHook = (EntityFishingHook) CloudEntityRegistry.get().create(EntityTypes.FISHING_HOOK, location);
         fishingHook.setPosition(location.getPosition());
         fishingHook.setOwner(this);
         fishingHook.setMotion(fishingHookCastMotion());
@@ -3346,7 +3293,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     @Override
     protected boolean isDamageImmune(DamageSource source) {
-        boolean awaitingClient = !this.initialized || this.packetHandler.isAwaitingRespawnCompletion();
+        boolean awaitingClient = !this.clientInitialized || this.packetHandler.isAwaitingRespawnCompletion();
         return super.isDamageImmune(source) || (awaitingClient && !source.getDamageType().is(DamageTypeTags.BYPASSES_INVULNERABILITY));
     }
 

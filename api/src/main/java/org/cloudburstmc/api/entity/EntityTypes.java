@@ -71,6 +71,7 @@ public class EntityTypes {
     public static final EntityType<FishingHook> FISHING_HOOK = type("fishing_hook", FishingHook.class);
     public static final EntityType<Fox> FOX = type("fox", Fox.class);
     public static final EntityType<Frog> FROG = type("frog", Frog.class);
+    public static final EntityType<Frostbite> FROSTBITE = type("frostbite", Frostbite.class);
     public static final EntityType<Ghast> GHAST = type("ghast", Ghast.class);
     public static final EntityType<GlowSquid> GLOW_SQUID = type("glow_squid", GlowSquid.class);
     public static final EntityType<Goat> GOAT = type("goat", Goat.class);
@@ -81,6 +82,7 @@ public class EntityTypes {
     public static final EntityType<Horse> HORSE = type("horse", Horse.class);
     public static final EntityType<HumanEntity> PLAYER = type("player", HumanEntity.class);
     public static final EntityType<Husk> HUSK = type("husk", Husk.class);
+    public static final EntityType<IceBall> ICE_BALL = type("ice_ball", IceBall.class);
     public static final EntityType<IceBomb> ICE_BOMB = type("ice_bomb", IceBomb.class);
     public static final EntityType<IronGolem> IRON_GOLEM = type("iron_golem", IronGolem.class);
     public static final EntityType<LargeFireball> LARGE_FIREBALL = type("fireball", LargeFireball.class);

@@ -132,7 +132,7 @@ class SpongeBlockHandlersTest {
         assertEquals(1, world.getDrops().size());
         assertSame(ItemTypes.KELP, world.getDrops().getFirst().getType());
         assertEquals(0, world.getBreakCount());
-        assertTrue(world.getBlockBreakEffects().isEmpty());
+        assertTrue(world.getBlockEffects().isEmpty());
     }
 
     @Test

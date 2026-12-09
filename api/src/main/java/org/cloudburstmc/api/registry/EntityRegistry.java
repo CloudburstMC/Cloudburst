@@ -1,5 +1,6 @@
 package org.cloudburstmc.api.registry;
 
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.level.Location;
@@ -31,14 +32,15 @@ public interface EntityRegistry extends ComponentRegistry<EntityType<?>>, KeyedR
      * @return resolved component map, or {@code null} when the type is unknown
      */
     @Override
-    ComponentMap getComponents(EntityType<?> type);
+    @Nullable ComponentMap getComponents(EntityType<?> type);
 
     /**
      * Returns a builder for configuring a registered entity type during initialization.
      *
      * @param type registered entity type
      * @return component builder for the type
-     * @throws RegistryException if the type is unknown or registration has closed
+     * @throws RegistryException     if the type is unknown
+     * @throws IllegalStateException if entity registration has closed
      */
     ComponentBuilder configure(EntityType<?> type) throws RegistryException;
 

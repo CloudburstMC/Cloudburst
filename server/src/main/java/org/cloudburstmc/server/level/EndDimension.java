@@ -39,7 +39,7 @@ public class EndDimension {
 
     public static EntityEnderCrystal spawnSpikeCrystal(CloudLevel level, EndSpikeLayout.Spike spike) {
         Location location = Location.from(Vector3f.from(spike.x() + 0.5f, spike.height() + 1, spike.z() + 0.5f), level);
-        EntityEnderCrystal crystal = (EntityEnderCrystal) CloudEntityRegistry.get().newEntity(EntityTypes.ENDER_CRYSTAL, location);
+        EntityEnderCrystal crystal = (EntityEnderCrystal) CloudEntityRegistry.get().create(EntityTypes.ENDER_CRYSTAL, location);
         crystal.setShowingBase(true);
         crystal.spawn();
         return crystal;

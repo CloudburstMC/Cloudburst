@@ -99,7 +99,7 @@ public class DriedGhastBlockHandlers {
 
         float yaw = block.getState().ensureTrait(BlockTraits.CARDINAL_DIRECTION).ordinal() * 22.5f;
         Location location = Location.from(block.getPosition().toFloat().add(0.5f, 0, 0.5f), yaw, 0, level);
-        HappyGhast ghastling = CloudEntityRegistry.get().newEntity(EntityTypes.HAPPY_GHAST, location);
+        HappyGhast ghastling = CloudEntityRegistry.get().create(EntityTypes.HAPPY_GHAST, location);
         ghastling.setAge(GHASTLING_AGE);
 
         if (((CloudEntity) ghastling).spawn(new CreatureSpawnEvent(ghastling, CreatureSpawnReason.REHYDRATION))) {

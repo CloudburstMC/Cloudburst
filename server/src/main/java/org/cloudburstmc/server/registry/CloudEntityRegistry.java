@@ -2,14 +2,12 @@ package org.cloudburstmc.server.registry;
 
 import com.google.common.base.CaseFormat;
 import com.google.common.collect.BiMap;
-import com.google.common.collect.HashBiMap;
 import com.google.common.collect.ImmutableBiMap;
 import com.google.common.collect.ImmutableSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 import org.cloudburstmc.api.block.LiquidTypes;
 import org.cloudburstmc.api.entity.*;
@@ -22,7 +20,6 @@ import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.registry.EntityRegistry;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
-import org.cloudburstmc.api.util.component.ComponentMap;
 import org.cloudburstmc.nbt.NBTInputStream;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
@@ -52,19 +49,18 @@ import static org.cloudburstmc.api.entity.EntityTypes.*;
 
 @Log4j2
 public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> implements EntityRegistry {
+
     private static final CloudEntityRegistry INSTANCE;
 
     private static final BiMap<String, Identifier> LEGACY_NAMES;
     private static final Map<String, Identifier> CANONICAL_NAMES;
     private static final List<NbtMap> VANILLA_ENTITIES;
 
-    private static final EntityRegistration<UnknownEntity> UNKNOWN_ENTITY_DATA =
-            new EntityRegistration<>(false, new RegistryProvider<EntityFactory<UnknownEntity>>(
-                    UnknownEntity::new, null, 0));
+    private static final EntityFactory<UnknownEntity> UNKNOWN_ENTITY_FACTORY = UnknownEntity::new;
 
     static {
         try (InputStream stream = RegistryUtils.getOrAssertResource("legacy/entity_names.json")) {
-            Map<String, String> legacyNames = ServerJson.MAPPER.readValue(stream, new TypeReference<Map<String, String>>() {
+            Map<String, String> legacyNames = ServerJson.MAPPER.readValue(stream, new TypeReference<>() {
             });
 
             ImmutableBiMap.Builder<String, Identifier> mapBuilder = ImmutableBiMap.builder();
@@ -75,12 +71,12 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
             throw new AssertionError("Unable to load legacy entity names", e);
         }
 
-        try (InputStream stream = RegistryUtils.getOrAssertResource("data/entity_identifiers.dat");
-             NBTInputStream nbtInputStream = NbtUtils.createNetworkReader(stream)) {
+        try (InputStream stream = RegistryUtils.getOrAssertResource("data/entity_identifiers.nbt");
+             NBTInputStream nbtInputStream = NbtUtils.createGZIPReader(stream)) {
             NbtMap tag = (NbtMap) nbtInputStream.readTag();
             VANILLA_ENTITIES = tag.getList("idlist", NbtType.COMPOUND);
         } catch (IOException e) {
-            throw new AssertionError("Unable to close resource stream", e);
+            throw new AssertionError("Unable to load entity identifiers", e);
         }
 
         Map<String, Identifier> canonicalNames = new HashMap<>();
@@ -97,21 +93,21 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         INSTANCE = new CloudEntityRegistry();
     }
 
-    private final BiMap<Identifier, EntityType<?>> identifierTypeMap = HashBiMap.create();
+    private final Map<Identifier, EntityType<?>> identifierTypeMap = new LinkedHashMap<>();
     private final Map<Identifier, EntityType<UnknownEntity>> unknownTypes = new ConcurrentHashMap<>();
     private final AtomicLong entityIdAllocator = new AtomicLong();
-    private final Map<EntityType<?>, EntityRegistration<?>> dataMap = new IdentityHashMap<>();
+    private final Map<EntityType<?>, EntityFactory<?>> factories = new IdentityHashMap<>();
     private final Int2ObjectMap<EntityType<?>> runtimeTypeMap = new Int2ObjectOpenHashMap<>();
     private final Object2IntMap<EntityType<?>> typeToRuntimeMap = new Object2IntLinkedOpenHashMap<>();
     private final int customEntityStart;
     private int runtimeTypeAllocator;
     private volatile boolean closed;
-    @Getter
-    private NbtMap entityIdentifiersPalette;
+    private NbtMap entityIdentifiersPalette = NbtMap.EMPTY;
 
     private CloudEntityRegistry() {
         this.registerVanillaEntityComponents();
         this.registerVanillaEntities();
+        this.registerAttackDamageComponents();
         this.registerBuoyancyComponents();
         this.registerPickItemComponents();
         this.registerProjectileDamageComponents();
@@ -132,76 +128,47 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         return INSTANCE;
     }
 
-    @Override
-    public ComponentMap getComponents(EntityType<?> type) {
-        return super.getComponents(type);
+    public synchronized <T extends Entity> void registerEntityType(EntityType<T> type, EntityFactory<T> factory) {
+        this.registerInternal(type, factory, this.runtimeTypeAllocator);
     }
 
     public synchronized EntityType<InteractionEntity> registerInteraction(InteractionEntityDefinition definition) {
-        checkClosed();
+        this.requireOpen();
         Objects.requireNonNull(definition, "definition");
-        if (this.identifierTypeMap.containsKey(definition.id())) {
-            throw new RegistryException(definition.id() + " is already registered");
-        }
 
         EntityType<InteractionEntity> type = EntityType.from(definition.id(), InteractionEntity.class);
         EntityFactory<InteractionEntity> factory = (registered, location) -> new CloudInteractionEntity(registered, location, definition);
         this.registerEntityType(type, factory);
+
         return type;
     }
 
-    public synchronized <T extends Entity> void registerEntityType(EntityType<T> type, EntityFactory<T> factory) {
-        this.registerInternal(null, type, factory, this.runtimeTypeAllocator, 1000, false);
-    }
-
-    private <T extends Entity> void registerVanilla(EntityType<T> type, EntityFactory<T> factory, int legacyId) {
-        this.registerInternal(null, type, factory, legacyId, 1000, false);
-    }
-
-    private synchronized <T extends Entity> void registerInternal(Object plugin, EntityType<T> type, EntityFactory<T> factory,
-                                                                  int runtimeType, int priority, boolean hasSpawnEgg)
-            throws RegistryException {
-        checkClosed();
+    @Override
+    public CloudComponentMap configure(EntityType<?> type) throws RegistryException {
+        this.requireOpen();
         checkNotNull(type, "type");
-        checkNotNull(factory, "factory");
-        EntityType<?> existingType = this.identifierTypeMap.get(type.getId());
 
-        if (existingType == null) { // new entity
-            if (runtimeType >= this.runtimeTypeAllocator) {
-                this.runtimeTypeAllocator = runtimeType + 1;
-            }
-
-            this.runtimeTypeMap.put(runtimeType, type);
-            this.typeToRuntimeMap.put(type, runtimeType);
-            this.identifierTypeMap.put(type.getId(), type);
-
-            EntityRegistration<T> entityData = new EntityRegistration<>(hasSpawnEgg,
-                    new RegistryProvider<>(factory, plugin, priority));
-            this.dataMap.put(type, entityData);
-
-            CloudComponentMap map = new CloudComponentMap(this);
-            putComponents(type, map);
-        } else if (existingType == type) { // existing - add plugin's factory if one does not exist
-            RegistryProvider<EntityFactory<T>> provider =
-                    new RegistryProvider<>(factory, plugin, priority);
-            getServiceProvider(type).add(provider);
-        } else { // invalid - registering EntityType with used identifier.
-            throw new RegistryException(type.getId() + " is already registered");
+        CloudComponentMap components = this.getComponentMap(type);
+        if (components == null) {
+            throw new RegistryException(type.getId() + " is not a registered entity");
         }
-    }
 
-    public int getRuntimeType(EntityType<?> type) {
-        return typeToRuntimeMap.getOrDefault(type, -1);
-    }
-
-    public EntityType<?> getEntityType(int runtimeId) {
-        return runtimeTypeMap.get(runtimeId);
+        return components;
     }
 
     @Override
     public Optional<EntityType<?>> get(Identifier identifier) {
         checkNotNull(identifier, "identifier");
         return Optional.ofNullable(this.identifierTypeMap.get(identifier));
+    }
+
+    @Override
+    public ImmutableSet<EntityType<?>> values() {
+        return ImmutableSet.copyOf(this.identifierTypeMap.values());
+    }
+
+    public int getRuntimeType(EntityType<?> type) {
+        return typeToRuntimeMap.getOrDefault(type, -1);
     }
 
     public EntityType<?> resolveSavedType(Identifier identifier) {
@@ -218,17 +185,27 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         });
     }
 
-    @Override
-    public <T extends Entity> T create(EntityType<T> type, Location location) {
-        checkState(closed, "Cannot create entity till registry is closed");
-        checkNotNull(type, "type");
-        checkNotNull(location, "location");
-        EntityFactory<T> factory = getServiceProvider(type).getProvider().getValue();
-        return this.create(factory, type, location);
+    public Identifier getIdentifier(String legacyName) {
+        Identifier historical = LEGACY_NAMES.get(legacyName);
+        if (historical != null) {
+            return historical;
+        }
+
+        return CANONICAL_NAMES.get(legacyName);
     }
 
-    public <T extends Entity> T newEntity(EntityType<T> type, Location location) {
-        return this.create(type, location);
+    public String getLegacyName(Identifier identifier) {
+        return LEGACY_NAMES.inverse().get(identifier);
+    }
+
+    @Override
+    public <T extends Entity> T create(EntityType<T> type, Location location) {
+        checkState(this.closed, "Entity registration must be closed before creating entities");
+        checkNotNull(type, "type");
+        checkNotNull(location, "location");
+
+        EntityFactory<T> factory = this.getFactory(type);
+        return this.create(factory, type, location);
     }
 
     public CloudEntity createFromItem(ItemStack item, EntityType<?> type, Location location) {
@@ -244,72 +221,13 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         return stored.createEntity(location);
     }
 
-    private <T extends Entity> T create(EntityFactory<T> factory, EntityType<T> type, Location location) {
-        T entity = factory.create(type, location);
-        if (!(entity instanceof CloudEntity cloudEntity)) {
-            throw new RegistryException("Entity factory must create a CloudEntity for " + type.getId());
-        }
-
-        cloudEntity.initialize(location);
-        return entity;
-    }
-
-    /**
-     * Allocate new entity ID
-     *
-     * @return entity ID
-     */
     public long newEntityId() {
         return this.entityIdAllocator.incrementAndGet();
     }
 
-    /**
-     * Resolves unnamespaced saved entity names, preferring historical aliases.
-     * Otherwise matches the UpperCamelCase form of a built-in entity's identifier name.
-     * Both lookups are case-sensitive and do not include plugin registrations.
-     * Returns {@code null} for unrecognized names.
-     */
-    public Identifier getIdentifier(String legacyName) {
-        Identifier historical = LEGACY_NAMES.get(legacyName);
-        if (historical != null) {
-            return historical;
-        }
-
-        return CANONICAL_NAMES.get(legacyName);
-    }
-
-    /**
-     * Returns a historical save name, or {@code null} when no historical alias exists.
-     */
-    public String getLegacyName(Identifier identifier) {
-        return LEGACY_NAMES.inverse().get(identifier);
-    }
-
-    @Override
-    public ImmutableSet<EntityType<?>> values() {
-        return ImmutableSet.copyOf(this.identifierTypeMap.values());
-    }
-
-    @Override
-    public CloudComponentMap configure(EntityType<?> type) throws RegistryException {
-        this.checkClosed();
-        checkNotNull(type, "type");
-        if (!this.dataMap.containsKey(type)) {
-            throw new RegistryException(type.getId() + " is not a registered entity");
-        }
-        return this.getComponentMap(type);
-    }
-
-    @SuppressWarnings("unchecked")
-    private <T extends Entity> RegistryServiceProvider<EntityFactory<T>> getServiceProvider(EntityType<T> type) {
-        EntityRegistration<T> entityData = (EntityRegistration<T>) this.dataMap.get(type);
-        if (entityData == null) {
-            if (type.getEntityClass() != UnknownEntity.class) {
-                throw new RegistryException(type.getId() + " is not a registered entity");
-            }
-            entityData = (EntityRegistration<T>) UNKNOWN_ENTITY_DATA;
-        }
-        return entityData.serviceProvider();
+    public NbtMap getEntityIdentifiersPalette() {
+        checkState(this.closed, "Entity registration must be closed before reading the network palette");
+        return this.entityIdentifiersPalette;
     }
 
     @Override
@@ -318,85 +236,110 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
             return;
         }
 
-        // Bake registry providers
-        this.dataMap.values().forEach(entityData -> entityData.serviceProvider().bake());
-        this.freezeComponentMaps();
-
-        // generate cache
-
         List<NbtMap> entityIdentifiers = new ArrayList<>(VANILLA_ENTITIES);
+        List<Int2ObjectMap.Entry<EntityType<?>>> customEntities = this.runtimeTypeMap.int2ObjectEntrySet().stream()
+                .filter(entry -> entry.getIntKey() >= this.customEntityStart)
+                .sorted(Comparator.comparingInt(Int2ObjectMap.Entry::getIntKey))
+                .toList();
 
-        for (int id = customEntityStart; id < runtimeTypeAllocator; id++) {
-            EntityType<?> type = this.runtimeTypeMap.get(id);
-            EntityRegistration<?> data = this.dataMap.get(type);
-
+        for (Int2ObjectMap.Entry<EntityType<?>> entry : customEntities) {
             entityIdentifiers.add(NbtMap.builder()
                     .putBoolean("summonable", true)
-                    .putBoolean("hasSpawnEgg", data.hasSpawnEgg())
+                    .putBoolean("hasSpawnEgg", false)
                     .putBoolean("experimental", false)
-                    .putString("id", type.getId().toString())
-                    .putString("bid", "") // ???
-                    .putInt("rid", id)
-                    .build()
-            );
+                    .putString("id", entry.getValue().getId().toString())
+                    .putString("bid", "")
+                    .putInt("rid", entry.getIntKey())
+                    .build());
         }
 
-        this.entityIdentifiersPalette = NbtMap.builder()
+        NbtMap palette = NbtMap.builder()
                 .putList("idlist", NbtType.COMPOUND, entityIdentifiers)
                 .build();
+
+        this.freezeComponentMaps();
+        this.entityIdentifiersPalette = palette;
         this.closed = true;
     }
 
-    private void checkClosed() {
-        checkState(!closed, "Registration is already closed");
+    private void requireOpen() {
+        checkState(!this.closed, "Entity registration is closed");
+    }
+
+    private <T extends Entity> void registerVanilla(EntityType<T> type, EntityFactory<T> factory, int legacyId) {
+        this.registerInternal(type, factory, legacyId);
+    }
+
+    private synchronized <T extends Entity> void registerInternal(EntityType<T> type, EntityFactory<T> factory, int runtimeType) throws RegistryException {
+        this.requireOpen();
+        checkNotNull(type, "type");
+        checkNotNull(factory, "factory");
+
+        if (this.identifierTypeMap.containsKey(type.getId())) {
+            throw new RegistryException(type.getId() + " is already registered");
+        }
+
+        if (runtimeType < 0 || runtimeType == Integer.MAX_VALUE) {
+            throw new RegistryException("Invalid entity runtime ID: " + runtimeType);
+        }
+
+        EntityType<?> existingType = this.runtimeTypeMap.get(runtimeType);
+        if (existingType != null) {
+            throw new RegistryException("Entity runtime ID " + runtimeType + " is already registered for " + existingType.getId());
+        }
+
+        this.putComponents(type, new CloudComponentMap(this));
+        this.factories.put(type, factory);
+        this.runtimeTypeMap.put(runtimeType, type);
+        this.typeToRuntimeMap.put(type, runtimeType);
+        this.identifierTypeMap.put(type.getId(), type);
+        this.runtimeTypeAllocator = Math.max(this.runtimeTypeAllocator, runtimeType + 1);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T extends Entity> EntityFactory<T> getFactory(EntityType<T> type) {
+        EntityFactory<?> factory = this.factories.get(type);
+        if (factory != null) {
+            return (EntityFactory<T>) factory;
+        }
+
+        if (type.getEntityClass() == UnknownEntity.class) {
+            return (EntityFactory<T>) UNKNOWN_ENTITY_FACTORY;
+        }
+
+        throw new RegistryException(type.getId() + " is not a registered entity");
+    }
+
+    private <T extends Entity> T create(EntityFactory<T> factory, EntityType<T> type, Location location) {
+        T entity = factory.create(type, location);
+        if (!(entity instanceof CloudEntity cloudEntity) || !type.getEntityClass().isInstance(entity)) {
+            throw new RegistryException("Entity factory returned an incompatible entity for " + type.getId());
+        }
+
+        cloudEntity.initialize(location);
+        return entity;
     }
 
     private void registerVanillaEntityComponents() {
         this.registerComponent(EntityComponents.BUOYANCY);
-        this.registerComponent(EntityComponents.GET_ATTACK_DAMAGE, entity -> 2f);
-        this.registerComponent(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.MOB_PROJECTILE);
-        this.registerComponent(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 0f);
-        this.registerComponent(EntityComponents.GET_PICK_ITEM, (entity, includeData) -> ItemStack.EMPTY);
-        this.registerComponent(EntityComponents.ON_INTERACT, (entity, player, item, clickedPos) -> false);
+
+        this.registerComponent(EntityComponents.CAN_BE_NAMED, _ -> true);
+        this.registerComponent(EntityComponents.CAN_BE_SLOWED_BY_POWDER_SNOW, _ -> true);
+        this.registerComponent(EntityComponents.CAN_BREAK_BRITTLE_ICE, entity -> entity instanceof LivingEntity);
+        this.registerComponent(EntityComponents.CAN_FREEZE, _ -> true);
+        this.registerComponent(EntityComponents.CAN_RECEIVE_FREEZING_EFFECT, _ -> true);
+        this.registerComponent(EntityComponents.CAN_WALK_ON_POWDER_SNOW, _ -> false);
+
+        this.registerComponent(EntityComponents.GET_ATTACK_DAMAGE, _ -> 2f);
+        this.registerComponent(EntityComponents.GET_FREEZING_DAMAGE_MULTIPLIER, _ -> 1f);
+        this.registerComponent(EntityComponents.GET_PICK_ITEM, (_, _) -> ItemStack.EMPTY);
+        this.registerComponent(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 0f);
+        this.registerComponent(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.MOB_PROJECTILE);
+
+        this.registerComponent(EntityComponents.IS_UNDEAD, _ -> false);
+        this.registerComponent(EntityComponents.ON_INTERACT, (_, _, _, _) -> false);
         this.registerComponent(EntityComponents.ON_TICK);
-        this.registerComponent(EntityComponents.CAN_BE_NAMED, entity -> true);
-        this.registerComponent(EntityComponents.CAN_FREEZE, entity -> true);
-        this.registerComponent(EntityComponents.IS_UNDEAD, entity -> false);
-        this.registerComponent(EntityComponents.SENSITIVE_TO_BANE_OF_ARTHROPODS, entity -> false);
-        this.registerComponent(EntityComponents.CAN_WALK_ON_POWDER_SNOW, entity -> false);
-        this.registerComponent(EntityComponents.GET_FREEZING_DAMAGE_MULTIPLIER, entity -> 1f);
-    }
-
-    private void registerBuoyancyComponents() {
-        Buoyancy boat = new Buoyancy(true, 1, 0.03f, 10, 0, true, false, List.of(LiquidTypes.WATER, LiquidTypes.FLOWING_WATER));
-        this.configure(BOAT).set(EntityComponents.BUOYANCY, boat);
-        this.configure(CHEST_BOAT).set(EntityComponents.BUOYANCY, boat);
-    }
-
-    private void registerPickItemComponents() {
-        CloudItemRegistry items = CloudItemRegistry.get();
-        for (ItemType item : items.values()) {
-            SpawnEggComponent egg = items.getComponent(item, ItemBehaviors.SPAWN_EGG);
-            if (egg != null && this.dataMap.containsKey(egg.entityType())) {
-                this.registerPickItem(egg.entityType(), item);
-            }
-        }
-
-        this.registerPickItem(ARMOR_STAND, ItemTypes.ARMOR_STAND);
-        this.registerPickItem(PAINTING, ItemTypes.PAINTING);
-        this.registerPickItem(LEASH_KNOT, ItemTypes.LEAD);
-        this.registerPickItem(ENDER_CRYSTAL, ItemTypes.END_CRYSTAL);
-        this.registerPickItem(MINECART, ItemTypes.MINECART);
-        this.registerPickItem(CHEST_MINECART, ItemTypes.CHEST_MINECART);
-        this.registerPickItem(HOPPER_MINECART, ItemTypes.HOPPER_MINECART);
-        this.registerPickItem(TNT_MINECART, ItemTypes.TNT_MINECART);
-        this.registerPickItem(COMMAND_BLOCK_MINECART, ItemTypes.COMMAND_BLOCK_MINECART);
-        this.configure(BOAT).set(EntityComponents.GET_PICK_ITEM, PickItemEntityHandlers.BOAT);
-        this.configure(CHEST_BOAT).set(EntityComponents.GET_PICK_ITEM, PickItemEntityHandlers.BOAT);
-    }
-
-    private void registerPickItem(EntityType<?> type, ItemType item) {
-        this.configure(type).set(EntityComponents.GET_PICK_ITEM, (entity, includeData) -> ItemStack.from(item));
+        this.registerComponent(EntityComponents.SENSITIVE_TO_BANE_OF_ARTHROPODS, _ -> false);
     }
 
     private void registerVanillaEntities() {
@@ -533,79 +476,124 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         registerVanilla(PARCHED, EntityParched::new, 151);
         registerVanilla(CAMEL_HUSK, EntityCamelHusk::new, 152);
         registerVanilla(SULFUR_CUBE, EntitySulfurCube::new, 153);
+        registerVanilla(FROSTBITE, EntityFrostbite::new, 155);
+        registerVanilla(ICE_BALL, EntityIceBall::new, 156);
         registerVanilla(TRADER_LLAMA, EntityTraderLlama::new, 157);
         registerVanilla(CHEST_BOAT, EntityChestBoat::new, 218);
         registerVanilla(PLAYER, CloudHumanEntity::new, 257);
     }
 
+    private void registerAttackDamageComponents() {
+        this.configure(GUARDIAN).set(EntityComponents.GET_ATTACK_DAMAGE, _ -> 6f);
+        this.configure(ELDER_GUARDIAN).set(EntityComponents.GET_ATTACK_DAMAGE, _ -> 8f);
+        this.configure(FROSTBITE).set(EntityComponents.GET_ATTACK_DAMAGE, _ -> 3f);
+    }
+
+    private void registerBuoyancyComponents() {
+        Buoyancy boat = new Buoyancy(true, 1, 0.03f, 10, 0, true, false, List.of(LiquidTypes.WATER, LiquidTypes.FLOWING_WATER));
+        this.configure(BOAT).set(EntityComponents.BUOYANCY, boat);
+        this.configure(CHEST_BOAT).set(EntityComponents.BUOYANCY, boat);
+    }
+
+    private void registerPickItemComponents() {
+        CloudItemRegistry items = CloudItemRegistry.get();
+        for (ItemType item : items.values()) {
+            SpawnEggComponent egg = items.getComponent(item, ItemBehaviors.SPAWN_EGG);
+            if (egg != null && this.factories.containsKey(egg.entityType())) {
+                this.registerPickItem(egg.entityType(), item);
+            }
+        }
+
+        this.registerPickItem(ARMOR_STAND, ItemTypes.ARMOR_STAND);
+        this.registerPickItem(PAINTING, ItemTypes.PAINTING);
+        this.registerPickItem(LEASH_KNOT, ItemTypes.LEAD);
+        this.registerPickItem(ENDER_CRYSTAL, ItemTypes.END_CRYSTAL);
+        this.registerPickItem(MINECART, ItemTypes.MINECART);
+        this.registerPickItem(CHEST_MINECART, ItemTypes.CHEST_MINECART);
+        this.registerPickItem(HOPPER_MINECART, ItemTypes.HOPPER_MINECART);
+        this.registerPickItem(TNT_MINECART, ItemTypes.TNT_MINECART);
+        this.registerPickItem(COMMAND_BLOCK_MINECART, ItemTypes.COMMAND_BLOCK_MINECART);
+        this.configure(BOAT).set(EntityComponents.GET_PICK_ITEM, PickItemEntityHandlers.BOAT);
+        this.configure(CHEST_BOAT).set(EntityComponents.GET_PICK_ITEM, PickItemEntityHandlers.BOAT);
+    }
+
+    private void registerPickItem(EntityType<?> type, ItemType item) {
+        this.configure(type).set(EntityComponents.GET_PICK_ITEM, (_, _) -> ItemStack.from(item));
+    }
+
     private void registerProjectileDamageComponents() {
-        getComponentMap(ARROW).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 2f);
-        getComponentMap(LLAMA_SPIT).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 1f);
-        getComponentMap(SHULKER_BULLET).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 4f);
-        getComponentMap(THROWN_TRIDENT).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, entity -> 8f);
-        getComponentMap(ARROW).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.ARROW);
-        getComponentMap(BREEZE_WIND_CHARGE).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.WIND_CHARGE);
-        getComponentMap(DRAGON_FIREBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.DRAGON_BREATH);
-        getComponentMap(EGG).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.THROWN);
-        getComponentMap(LARGE_FIREBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> entity.getOwner() == null ? DamageTypes.UNATTRIBUTED_FIREBALL : DamageTypes.FIREBALL);
-        getComponentMap(LINGERING_POTION).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.INDIRECT_MAGIC);
-        getComponentMap(LLAMA_SPIT).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.SPIT);
-        getComponentMap(SMALL_FIREBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> entity.getOwner() == null ? DamageTypes.UNATTRIBUTED_FIREBALL : DamageTypes.FIREBALL);
-        getComponentMap(SNOWBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.THROWN);
-        getComponentMap(SPLASH_POTION).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.INDIRECT_MAGIC);
-        getComponentMap(THROWN_TRIDENT).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.TRIDENT);
-        getComponentMap(WIND_CHARGE).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.WIND_CHARGE);
-        getComponentMap(WITHER_SKULL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.WITHER_SKULL);
-        getComponentMap(WITHER_SKULL_DANGEROUS).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> DamageTypes.WITHER_SKULL);
+        this.configure(ARROW).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 2f);
+        this.configure(ICE_BALL).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 1.3f);
+        this.configure(LLAMA_SPIT).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 1f);
+        this.configure(SHULKER_BULLET).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 4f);
+        this.configure(THROWN_TRIDENT).set(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 8f);
+
+        this.configure(ARROW).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.ARROW);
+        this.configure(BREEZE_WIND_CHARGE).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.WIND_CHARGE);
+        this.configure(DRAGON_FIREBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.DRAGON_BREATH);
+        this.configure(EGG).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.THROWN);
+        this.configure(ICE_BALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.THROWN);
+        this.configure(LARGE_FIREBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> entity.getOwner() == null ? DamageTypes.UNATTRIBUTED_FIREBALL : DamageTypes.FIREBALL);
+        this.configure(LINGERING_POTION).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.INDIRECT_MAGIC);
+        this.configure(LLAMA_SPIT).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.SPIT);
+        this.configure(SMALL_FIREBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, entity -> entity.getOwner() == null ? DamageTypes.UNATTRIBUTED_FIREBALL : DamageTypes.FIREBALL);
+        this.configure(SNOWBALL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.THROWN);
+        this.configure(SPLASH_POTION).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.INDIRECT_MAGIC);
+        this.configure(THROWN_TRIDENT).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.TRIDENT);
+        this.configure(WIND_CHARGE).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.WIND_CHARGE);
+        this.configure(WITHER_SKULL).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.WITHER_SKULL);
+        this.configure(WITHER_SKULL_DANGEROUS).set(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.WITHER_SKULL);
     }
 
     private void registerBucketableEntities() {
         InteractEntityHandler waterBucket = BucketableEntityHandlers.capture(ItemTypes.WATER_BUCKET);
-        getComponentMap(AXOLOTL).set(EntityComponents.ON_INTERACT, waterBucket);
-        getComponentMap(COD).set(EntityComponents.ON_INTERACT, waterBucket);
-        getComponentMap(PUFFERFISH).set(EntityComponents.ON_INTERACT, waterBucket);
-        getComponentMap(SALMON).set(EntityComponents.ON_INTERACT, waterBucket);
-        getComponentMap(TADPOLE).set(EntityComponents.ON_INTERACT, waterBucket);
-        getComponentMap(TROPICAL_FISH).set(EntityComponents.ON_INTERACT, waterBucket);
-        getComponentMap(SULFUR_CUBE).set(EntityComponents.ON_INTERACT,
-                BucketableEntityHandlers.capture(ItemTypes.BUCKET));
+        this.configure(AXOLOTL).set(EntityComponents.ON_INTERACT, waterBucket);
+        this.configure(COD).set(EntityComponents.ON_INTERACT, waterBucket);
+        this.configure(PUFFERFISH).set(EntityComponents.ON_INTERACT, waterBucket);
+        this.configure(SALMON).set(EntityComponents.ON_INTERACT, waterBucket);
+        this.configure(TADPOLE).set(EntityComponents.ON_INTERACT, waterBucket);
+        this.configure(TROPICAL_FISH).set(EntityComponents.ON_INTERACT, waterBucket);
+        this.configure(SULFUR_CUBE).set(EntityComponents.ON_INTERACT, BucketableEntityHandlers.capture(ItemTypes.BUCKET));
     }
 
     private void registerPowderSnowProperties() {
-        for (EntityType<?> type : List.of(RABBIT, ENDERMITE, SILVERFISH, FOX)) {
-            getComponentMap(type).set(EntityComponents.CAN_WALK_ON_POWDER_SNOW, entity -> true);
+        this.configure(FROSTBITE).set(EntityComponents.CAN_BE_SLOWED_BY_POWDER_SNOW, _ -> false);
+
+        for (EntityType<?> type : List.of(STRAY, FROSTBITE)) {
+            this.configure(type).set(EntityComponents.CAN_BREAK_BRITTLE_ICE, _ -> false);
         }
 
-        for (EntityType<?> type : List.of(STRAY, POLAR_BEAR, SNOW_GOLEM, WITHER)) {
-            getComponentMap(type).set(EntityComponents.CAN_FREEZE, entity -> false);
+        for (EntityType<?> type : List.of(RABBIT, ENDERMITE, SILVERFISH, FOX, FROSTBITE)) {
+            this.configure(type).set(EntityComponents.CAN_WALK_ON_POWDER_SNOW, _ -> true);
+        }
+
+        for (EntityType<?> type : List.of(STRAY, POLAR_BEAR, SNOW_GOLEM, WITHER, FROSTBITE)) {
+            this.configure(type).set(EntityComponents.CAN_FREEZE, _ -> false);
+            this.configure(type).set(EntityComponents.CAN_RECEIVE_FREEZING_EFFECT, _ -> false);
         }
 
         for (EntityType<?> type : List.of(STRIDER, BLAZE, MAGMA_CUBE)) {
-            getComponentMap(type).set(EntityComponents.GET_FREEZING_DAMAGE_MULTIPLIER, entity -> 5f);
+            this.configure(type).set(EntityComponents.GET_FREEZING_DAMAGE_MULTIPLIER, _ -> 5f);
         }
     }
 
     private void registerUndeadTypes() {
-        for (EntityType<?> type : List.of(BOGGED, CAMEL_HUSK, DEPRECATED_ZOMBIE_VILLAGER, DROWNED,
+        for (EntityType<?> type : List.of(BOGGED, CAMEL_HUSK, DEPRECATED_ZOMBIE_VILLAGER, DROWNED, FROSTBITE,
                 HUSK, PARCHED, PHANTOM, SKELETON, SKELETON_HORSE, STRAY, WITHER, WITHER_SKELETON,
                 ZOGLIN, ZOMBIE, ZOMBIE_HORSE, ZOMBIE_NAUTILUS, ZOMBIE_VILLAGER, ZOMBIFIED_PIGLIN)) {
-            getComponentMap(type).set(EntityComponents.IS_UNDEAD, entity -> true);
+            this.configure(type).set(EntityComponents.IS_UNDEAD, _ -> true);
+            this.configure(type).set(EntityComponents.CAN_FREEZE, _ -> false);
+            this.configure(type).set(EntityComponents.CAN_RECEIVE_FREEZING_EFFECT, _ -> false);
         }
     }
 
     private void registerArthropodSensitivity() {
         for (EntityType<?> type : List.of(BEE, CAVE_SPIDER, ENDERMITE, SILVERFISH, SPIDER)) {
-            getComponentMap(type).set(EntityComponents.SENSITIVE_TO_BANE_OF_ARTHROPODS, entity -> true);
+            this.configure(type).set(EntityComponents.SENSITIVE_TO_BANE_OF_ARTHROPODS, _ -> true);
         }
     }
 
     private void registerSnowGolemComponents() {
-        getComponentMap(SNOW_GOLEM).set(EntityComponents.ON_TICK, SnowGolemEntityHandlers.ON_TICK);
-    }
-
-    private record EntityRegistration<T extends Entity>(boolean hasSpawnEgg, RegistryServiceProvider<EntityFactory<T>> serviceProvider) {
-        private EntityRegistration(boolean hasSpawnEgg, RegistryProvider<EntityFactory<T>> provider) {
-            this(hasSpawnEgg, new RegistryServiceProvider<>(provider));
-        }
+        this.configure(SNOW_GOLEM).set(EntityComponents.ON_TICK, SnowGolemEntityHandlers.ON_TICK);
     }
 }

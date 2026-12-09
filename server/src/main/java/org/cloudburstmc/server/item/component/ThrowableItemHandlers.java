@@ -1,8 +1,11 @@
 package org.cloudburstmc.server.item.component;
 
 import lombok.experimental.UtilityClass;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.EntityType;
+import org.cloudburstmc.api.entity.projectile.Egg;
 import org.cloudburstmc.api.entity.projectile.Projectile;
+import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.component.UseHandler;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3f;
@@ -20,14 +23,33 @@ public class ThrowableItemHandlers {
                 return item;
             }
 
-            T projectile = player.launchProjectile(type, launchMotion(player, speed, pitchOffset));
+            T projectile = launch(type, item, player, speed, pitchOffset);
+            return projectile == null || player.isCreative() ? item : item.decreaseCount();
+        };
+    }
+
+    public static <T extends Projectile> UseHandler throwProjectile(EntityType<T> type, float speed, float pitchOffset, SoundEvent sound) {
+        return (item, entity) -> {
+            if (!(entity instanceof CloudPlayer player)) {
+                return item;
+            }
+
+            T projectile = launch(type, item, player, speed, pitchOffset);
             if (projectile == null) {
                 return item;
             }
 
-            playThrowSound(player, SoundEvent.THROW);
+            playThrowSound(player, sound);
             return player.isCreative() ? item : item.decreaseCount();
         };
+    }
+
+    private static <T extends Projectile> @Nullable T launch(EntityType<T> type, ItemStack item, CloudPlayer player, float speed, float pitchOffset) {
+        return player.launchProjectile(type, launchMotion(player, speed, pitchOffset), projectile -> {
+            if (projectile instanceof Egg egg) {
+                egg.setItemStack(item);
+            }
+        });
     }
 
     public static void playThrowSound(CloudPlayer player, SoundEvent sound) {

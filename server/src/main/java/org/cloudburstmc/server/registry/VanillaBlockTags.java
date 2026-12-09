@@ -264,6 +264,9 @@ class VanillaBlockTags {
     }
 
     private static void initSolid() {
+        tag(SOLID, BRITTLE_ICE, CALCITE_PILLAR, CALCITE_WALL, CHISELED_PACKED_ICE, CHISELED_SOULSHALE,
+                PACKED_ICE_BRICKS, PACKED_ICE_BRICK_WALL, POLISHED_CALCITE, POLISHED_CALCITE_BRICKS,
+                POLISHED_CALCITE_BRICK_WALL, POLISHED_CALCITE_WALL, SNOW_BRICKS, SNOW_BRICK_WALL);
         tag(SOLID,
                 ACACIA_BUTTON,
                 ACACIA_DOOR,
@@ -1046,13 +1049,17 @@ class VanillaBlockTags {
     }
 
     private static void initBlockFamilies() {
-        for (VanillaSlabAndStairFamily family : VanillaBlockFamilies.COLORED_BUILDING_BLOCKS) {
+        for (VanillaSlabAndStairFamily family : VanillaBlockFamilies.BUILDING_BLOCKS) {
             tag(SLAB, family.slab());
             tag(DOUBLE_SLAB, family.doubleSlab());
             tag(SOLID, family.slab(), family.doubleSlab(), family.stairs());
 
             if (values(MINEABLE_WITH_PICKAXE).contains(family.base())) {
                 tag(MINEABLE_WITH_PICKAXE, family.slab(), family.doubleSlab(), family.stairs());
+            }
+
+            if (values(MINEABLE_WITH_SHOVEL).contains(family.base())) {
+                tag(MINEABLE_WITH_SHOVEL, family.slab(), family.doubleSlab(), family.stairs());
             }
 
             if (values(WOOL).contains(family.base())) {
@@ -1298,6 +1305,8 @@ class VanillaBlockTags {
     }
 
     private static void initWalls() {
+        tag(WALLS, CALCITE_WALL, PACKED_ICE_BRICK_WALL, POLISHED_CALCITE_WALL,
+                POLISHED_CALCITE_BRICK_WALL, SNOW_BRICK_WALL);
         tag(WALLS,
                 ANDESITE_WALL,
                 BLACKSTONE_WALL,
@@ -1733,6 +1742,7 @@ class VanillaBlockTags {
     }
 
     private static void initMineableWithShovel() {
+        tag(MINEABLE_WITH_SHOVEL, SNOW_BRICKS, SNOW_BRICK_WALL);
         tag(MINEABLE_WITH_SHOVEL,
                 CLAY, DIRT, COARSE_DIRT, PODZOL, FARMLAND, GRASS_BLOCK, GRAVEL, MYCELIUM,
                 BlockTypes.SAND, RED_SAND, SNOW, SNOW_LAYER, SOUL_SAND, GRASS_PATH, SOUL_SOIL,
@@ -1747,6 +1757,8 @@ class VanillaBlockTags {
     }
 
     private static void initMineableWithPickaxe() {
+        tag(MINEABLE_WITH_PICKAXE, BRITTLE_ICE, CALCITE_PILLAR, CHISELED_PACKED_ICE, CHISELED_SOULSHALE,
+                PACKED_ICE_BRICKS, POLISHED_CALCITE, POLISHED_CALCITE_BRICKS);
         tag(MINEABLE_WITH_PICKAXE,
                 ANCIENT_DEBRIS,
                 ANDESITE,
@@ -1836,7 +1848,9 @@ class VanillaBlockTags {
                 STONE_PRESSURE_PLATE,
                 TUFF
         );
-        inherit(MINEABLE_WITH_PICKAXE, WALLS);
+        tag(MINEABLE_WITH_PICKAXE, values(WALLS).stream()
+                .filter(type -> type != SNOW_BRICK_WALL)
+                .toArray(BlockType[]::new));
         for (BlockType chest : VanillaCopperBlocks.family(COPPER_CHEST)) {
             tag(MINEABLE_WITH_PICKAXE, chest);
         }

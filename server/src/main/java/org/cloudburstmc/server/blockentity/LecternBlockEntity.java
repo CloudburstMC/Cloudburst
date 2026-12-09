@@ -17,6 +17,7 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.block.component.LecternBlockHandlers;
 import org.cloudburstmc.server.blockentity.data.CloudLecternData;
 import org.cloudburstmc.server.container.screen.CloudLecternContainerScreen;
+import org.cloudburstmc.server.item.BookNetworkProjection;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.player.CloudPlayer;
 
@@ -141,10 +142,13 @@ public class LecternBlockEntity extends BaseBlockEntity implements Lectern {
     private void writeBookData(NbtMapBuilder tag) {
         tag.putBoolean("hasBook", this.hasBook());
         if (this.hasBook()) {
-            tag.putCompound("book", ItemStackNbtCodec.serializeItem(this.getBook()).toBuilder()
+            ItemStack clientBook = BookNetworkProjection.project(this.getBook());
+            WrittenBook content = clientBook.get(ItemDataComponents.BOOK_DATA);
+            int totalPages = content == null ? 0 : content.getPages().size();
+            tag.putCompound("book", ItemStackNbtCodec.serializeItem(clientBook).toBuilder()
                     .putBoolean("WasPickedUp", false).build());
-            tag.putInt("page", this.getPage());
-            tag.putInt("totalPages", this.getTotalPages());
+            tag.putInt("page", Math.clamp(this.getPage(), 0, Math.max(0, (totalPages - 1) / 2)));
+            tag.putInt("totalPages", totalPages);
         }
     }
 

@@ -51,7 +51,7 @@ public class ItemStackPacketCodec {
                 .map(Identifier::toString)
                 .toArray(String[]::new);
 
-        NbtMap tag = ItemStackNbtCodec.getSerializedTag(item);
+        NbtMap tag = ItemStackNbtCodec.getSerializedTag(BookNetworkProjection.project(item));
         return ItemData.builder()
                 .definition(definition)
                 .damage(damage)

@@ -449,11 +449,4 @@ public interface Server {
      */
     void addOnlinePlayer(Player who);
 
-    /**
-     * Sends the initial player list after login has completed.
-     * This is a server lifecycle hook and should not be called by plugins.
-     *
-     * @param who the player completing login
-     */
-    void onPlayerCompleteLoginSequence(Player who);
 }

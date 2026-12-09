@@ -260,7 +260,7 @@ class RedstoneReplayTest {
             return;
         }
 
-        Entity entity = CloudEntityRegistry.get().newEntity(type, Location.from(position, level));
+        Entity entity = CloudEntityRegistry.get().create(type, Location.from(position, level));
         entity.setMotion(motion);
         if (action.has("item")) {
             if (!(entity instanceof ContainerMinecart minecart)) {

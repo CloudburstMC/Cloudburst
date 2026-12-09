@@ -40,9 +40,10 @@ import java.util.UUID;
 public interface Player extends HumanEntity, CommandSender {
 
     /**
-     * Checks if this player is currently online.
+     * Returns whether this player has completed server login and is still connected.
+     * Initial world loading may still be in progress.
      *
-     * @return true if they are online
+     * @return true if the player is online
      */
     boolean isOnline();
 
@@ -99,7 +100,8 @@ public interface Player extends HumanEntity, CommandSender {
     boolean isConnected();
 
     /**
-     * Returns whether the player has completed their initial spawn.
+     * Returns whether the server has completed this player's initial spawn.
+     * This does not indicate that the client has finished loading the world.
      */
     boolean isSpawned();
 
@@ -269,7 +271,7 @@ public interface Player extends HumanEntity, CommandSender {
     FishingHook getFishingHook();
 
     /**
-     * Returns the player's effective movement speed, including sprint and potion effects.
+     * Returns the player's movement speed after sprinting, potion effects and freezing.
      */
     float getMovementSpeed();
 

@@ -5,6 +5,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockStates;
+import org.cloudburstmc.api.level.BlockEffect;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 
@@ -27,7 +28,7 @@ public class BlockDestruction {
         partner.set(BlockStates.AIR, BlockUpdateFlags.KNOWN_SHAPE);
 
         Level level = block.getLevel();
-        level.playBlockBreakEffect(partner.getPosition(), partnerState);
+        level.playBlockEffect(partner.getPosition(), partnerState, BlockEffect.BREAK);
         level.updateNeighborsAt(block.getPosition(), blockState.getType());
         level.updateNeighborsAt(partner.getPosition(), partnerState.getType());
     }

@@ -90,6 +90,8 @@ public class ParticleEmitterTypes {
     public static final ParticleEmitterType FIREFLY_PARTICLE = type("firefly_particle");
     public static final ParticleEmitterType FISH_HOOK_PARTICLE = type("fish_hook_particle");
     public static final ParticleEmitterType FISH_POS_PARTICLE = type("fish_pos_particle");
+    public static final ParticleEmitterType FREEZING_AMBIENT = type("freezing_ambient");
+    public static final ParticleEmitterType FREEZING_EMITTER = type("freezing_emitter");
     public static final ParticleEmitterType GEYSER_BASE = type("geyser_base");
     public static final ParticleEmitterType GEYSER_PLUME = type("geyser_plume");
     public static final ParticleEmitterType GEYSER_POOF = type("geyser_poof");

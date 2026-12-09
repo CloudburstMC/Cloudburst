@@ -4,7 +4,6 @@ import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.item.ItemStack;
-import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.vector.Vector3f;
@@ -12,11 +11,15 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.*;
 import org.cloudburstmc.server.blockentity.BaseBlockEntity;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.entity.hostile.EntityEnderDragon;
+import org.cloudburstmc.server.entity.misc.EntityLightningBolt;
+import org.cloudburstmc.server.entity.vehicle.EntityBoat;
+import org.cloudburstmc.server.entity.vehicle.EntityChestBoat;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.level.provider.migration.ImportedEntityData;
 import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
-import org.cloudburstmc.server.testutil.InterfaceProxy;
+import org.cloudburstmc.server.testutil.HeadlessServer;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.cloudburstmc.server.testutil.TestEntities;
 import org.junit.jupiter.api.Test;
@@ -264,44 +267,26 @@ class GoldenWholeTagTest {
     }
 
     private static CloudEntity buildEntity(EntityType<?> type) {
-        if (Set.of(EntityTypes.BOAT, EntityTypes.CHEST_BOAT, EntityTypes.ENDER_DRAGON,
-                EntityTypes.LIGHTNING_BOLT).contains(type)) {
-            // initEntity needs a live world for these, exactly as in the capture.
-            return (CloudEntity) buildWithoutInit(type);
-        }
-        return (CloudEntity) PersistenceFixtures.entity(type);
-    }
+        Location location = Location.from(Vector3f.ZERO, HeadlessServer.level());
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static <T extends org.cloudburstmc.api.entity.Entity> T buildWithoutInit(EntityType<T> type) {
-        PersistenceFixtures.ensureInitialized();
-        Location location = Location.from(Vector3f.ZERO, InterfaceProxy.create(Level.class));
-        try {
-            CloudEntityRegistry registry = CloudEntityRegistry.get();
-            java.lang.reflect.Field dataMapField = CloudEntityRegistry.class.getDeclaredField("dataMap");
-            dataMapField.setAccessible(true);
-            java.util.Map<EntityType<?>, ?> dataMap =
-                    (java.util.Map<EntityType<?>, ?>) dataMapField.get(registry);
-            Object entityData = dataMap.get(type);
-            if (entityData == null) {
-                throw new IllegalStateException("No factory registered for " + type.getId());
-            }
-            java.lang.reflect.Method serviceProviderMethod =
-                    entityData.getClass().getDeclaredMethod("serviceProvider");
-            serviceProviderMethod.setAccessible(true);
-            Object serviceProvider = serviceProviderMethod.invoke(entityData);
-            java.lang.reflect.Method getProviderMethod =
-                    serviceProvider.getClass().getDeclaredMethod("getProvider");
-            getProviderMethod.setAccessible(true);
-            Object provider = getProviderMethod.invoke(serviceProvider);
-            java.lang.reflect.Method getValueMethod = provider.getClass().getDeclaredMethod("getValue");
-            getValueMethod.setAccessible(true);
-            org.cloudburstmc.server.entity.EntityFactory factory =
-                    (org.cloudburstmc.server.entity.EntityFactory) getValueMethod.invoke(provider);
-            return (T) factory.create(type, location);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Cannot create entity of type " + type.getId(), e);
+        // These goldens capture constructor defaults before world initialization.
+        if (type == EntityTypes.BOAT) {
+            return new EntityBoat(EntityTypes.BOAT, location);
         }
+
+        if (type == EntityTypes.CHEST_BOAT) {
+            return new EntityChestBoat(EntityTypes.CHEST_BOAT, location);
+        }
+
+        if (type == EntityTypes.ENDER_DRAGON) {
+            return new EntityEnderDragon(EntityTypes.ENDER_DRAGON, location);
+        }
+
+        if (type == EntityTypes.LIGHTNING_BOLT) {
+            return new EntityLightningBolt(EntityTypes.LIGHTNING_BOLT, location);
+        }
+
+        return (CloudEntity) PersistenceFixtures.entity(type);
     }
 
     private void compare(String what, NbtMap golden, NbtMap saved, String allowlistKey) {

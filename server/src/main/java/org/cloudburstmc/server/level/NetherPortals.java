@@ -642,7 +642,7 @@ public class NetherPortals {
 
         Vector3f spawnPos = Vector3f.from(bx + 0.5f, by, bz + 0.5f);
         Location loc = Location.from(spawnPos, level);
-        ZombifiedPiglin piglin = level.entityRegistry.newEntity(EntityTypes.ZOMBIFIED_PIGLIN, loc);
+        ZombifiedPiglin piglin = level.entityRegistry.create(EntityTypes.ZOMBIFIED_PIGLIN, loc);
         if (piglin instanceof CloudEntity cloudEntity) {
             cloudEntity.resetPortalCooldown();
         }

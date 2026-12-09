@@ -6,7 +6,6 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.protocol.bedrock.data.BlockPropertyData;
 import org.cloudburstmc.protocol.bedrock.data.SerializableVoxelShape;
-import org.cloudburstmc.protocol.bedrock.packet.StartGamePacket;
 import org.cloudburstmc.protocol.bedrock.packet.VoxelShapesPacket;
 import org.cloudburstmc.server.registry.RegistryUtils;
 import tools.jackson.databind.ObjectMapper;
@@ -33,8 +32,8 @@ public class VanillaBlockNetworkData {
         return packet;
     }
 
-    public static void addBlockProperties(StartGamePacket packet) {
-        packet.getBlockProperties().addAll(BLOCK_PROPERTIES);
+    public static List<BlockPropertyData> getBlockProperties() {
+        return BLOCK_PROPERTIES;
     }
 
     private static List<BlockPropertyData> loadBlockProperties() {

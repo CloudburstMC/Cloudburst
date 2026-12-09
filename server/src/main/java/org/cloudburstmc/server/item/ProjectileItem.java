@@ -32,6 +32,15 @@ public interface ProjectileItem {
     };
 
     /**
+     * Shoots an egg carrying the dispensed item's climate variant.
+     */
+    ProjectileItem EGG = (level, position, item) -> {
+        Egg egg = create(EntityTypes.EGG, level, position);
+        egg.setItemStack(item);
+        return egg;
+    };
+
+    /**
      * Shoots a rocket that flies along its motion.
      */
     ProjectileItem FIREWORK_ROCKET = (level, position, item) -> {
@@ -76,6 +85,6 @@ public interface ProjectileItem {
     }
 
     private static <T extends Projectile> T create(EntityType<T> type, CloudLevel level, Vector3f position) {
-        return CloudEntityRegistry.get().newEntity(type, Location.from(position, level));
+        return CloudEntityRegistry.get().create(type, Location.from(position, level));
     }
 }

@@ -169,7 +169,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(PlayerAuthInputPacket packet) {
-        if (!player.spawned || !player.isAlive()) {
+        if (!player.isSpawned() || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
 
@@ -285,8 +285,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return;
         }
 
-        if (!player.isAlive() || !player.spawned) {
-            log.debug("[{}] movement packet dropped: player not alive or not spawned (alive={} spawned={})", player.getName(), player.isAlive(), player.spawned);
+        if (!player.isAlive() || !player.isSpawned()) {
+            log.debug("[{}] movement packet dropped: player not alive or not spawned (alive={} spawned={})", player.getName(), player.isAlive(), player.isSpawned());
             player.sendMovementCorrection(currentPos, player.getClientTick());
             return;
         }
@@ -1108,7 +1108,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(MobEquipmentPacket packet) {
-        if (!player.spawned || !player.isAlive()) {
+        if (!player.isSpawned() || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1143,7 +1143,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     private @Nullable Location performRespawn() {
-        if (!player.spawned || player.isAlive() || !player.isOnline()) {
+        if (!player.isSpawned() || player.isAlive() || !player.isOnline()) {
             return null;
         }
 
@@ -1239,7 +1239,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(PlayerActionPacket packet) {
-        if (!player.spawned || (!player.isAlive() && packet.getAction() != PlayerActionType.RESPAWN)) {
+        if (!player.isSpawned() || (!player.isAlive() && packet.getAction() != PlayerActionType.RESPAWN)) {
             return PacketSignal.HANDLED;
         }
 
@@ -1274,7 +1274,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(InteractPacket packet) {
-        if (!player.spawned || !player.isAlive()) {
+        if (!player.isSpawned() || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1400,7 +1400,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(AnimatePacket packet) {
-        if (!player.spawned || !player.isAlive()) {
+        if (!player.isSpawned() || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1452,7 +1452,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(EntityEventPacket packet) {
-        if (!player.spawned || !player.isAlive()) {
+        if (!player.isSpawned() || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1473,7 +1473,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(CommandRequestPacket packet) {
-        if (!player.spawned || !player.isAlive()) {
+        if (!player.isSpawned() || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1502,7 +1502,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(TextPacket packet) {
-        if (!player.spawned || !player.isAlive()) {
+        if (!player.isSpawned() || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1517,7 +1517,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(ContainerClosePacket packet) {
-        if (!player.spawned) {
+        if (!player.isSpawned()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1529,7 +1529,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     public PacketSignal handle(InventoryContentPacket packet) {
         // Clients must not be allowed to overwrite server inventory state.
         // Re-sync all inventories so the client reflects the authoritative state.
-        if (player.spawned) {
+        if (player.isSpawned()) {
             player.getInventoryManager().sendAllInventories();
         }
         return PacketSignal.HANDLED;
@@ -1537,7 +1537,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(BlockEntityDataPacket packet) {
-        if (!player.spawned || !player.isAlive()) {
+        if (!player.isSpawned() || !player.isAlive()) {
             return PacketSignal.HANDLED;
         }
 
@@ -1594,7 +1594,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(InventoryTransactionPacket packet) {
-        if (player.isSpectator() || !player.spawned || !player.isAlive()) {
+        if (player.isSpectator() || !player.isSpawned() || !player.isAlive()) {
             player.getInventoryManager().sendAllInventories();
             return PacketSignal.HANDLED;
         }
@@ -1824,7 +1824,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(SetLocalPlayerAsInitializedPacket packet) {
-        if (player.isInitialized() || !player.isSpawned() || packet.getRuntimeEntityId() != player.getRuntimeId()) {
+        if (player.isClientInitialized() || !player.isSpawned() || packet.getRuntimeEntityId() != player.getRuntimeId()) {
             return PacketSignal.HANDLED;
         }
         player.completeClientInitialization();

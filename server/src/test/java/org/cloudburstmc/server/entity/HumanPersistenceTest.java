@@ -22,6 +22,7 @@ import org.cloudburstmc.server.entity.data.CloudHumanData;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.nbt.serializer.SkinNbt;
+import org.cloudburstmc.server.testutil.HeadlessServer;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,11 @@ class HumanPersistenceTest {
 
     private static CloudHumanEntity human() {
         return (CloudHumanEntity) PersistenceFixtures.entity(EntityTypes.PLAYER);
+    }
+
+    private static CloudHumanEntity uninitializedHuman() {
+        Location location = Location.from(Vector3f.ZERO, HeadlessServer.level());
+        return new CloudHumanEntity(EntityTypes.PLAYER, location);
     }
 
     private static NbtMap save(CloudEntity entity) {
@@ -273,19 +279,23 @@ class HumanPersistenceTest {
 
     @Test
     void uninitializedHumanCanSetLocomotionRequests() {
-        HumanEntity human = human();
+        HumanEntity human = uninitializedHuman();
+
         human.setSneaking(true);
         assertEquals(Pose.CROUCHING, human.getPose());
+
         human.setSwimming(true);
         assertTrue(human.isSneaking());
         assertEquals(Pose.SWIMMING, human.getPose());
+
         human.setSwimming(false);
         assertEquals(Pose.CROUCHING, human.getPose());
     }
 
     @Test
     void glideRequestDoesNotCountAsFlightWhileSwimming() {
-        HumanEntity human = human();
+        HumanEntity human = uninitializedHuman();
+
         human.setSwimming(true);
         human.setGliding(true);
         assertEquals(Pose.SWIMMING, human.getPose());

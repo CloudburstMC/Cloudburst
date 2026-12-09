@@ -141,8 +141,6 @@ public final class VanillaItemBehaviors {
         configureSpawnEgg(registry, ItemTypes.DOLPHIN_SPAWN_EGG, EntityTypes.DOLPHIN);
         configureSpawnEgg(registry, ItemTypes.DONKEY_SPAWN_EGG, EntityTypes.DONKEY);
         configureSpawnEgg(registry, ItemTypes.DROWNED_SPAWN_EGG, EntityTypes.DROWNED);
-        registry.configure(ItemTypes.EGG).set(ItemBehaviors.USE,
-                ThrowableItemHandlers.throwProjectile(EntityTypes.EGG, 1.5f, 0));
         configureSpawnEgg(registry, ItemTypes.ELDER_GUARDIAN_SPAWN_EGG, EntityTypes.ELDER_GUARDIAN);
         configureElytra(registry, repairWith(PHANTOM_MEMBRANE.getId()));
         registry.configure(ItemTypes.ENCHANTED_BOOK).set(ItemBehaviors.CAN_ENCHANT_WITH, (item, enchantment) -> true);
@@ -156,7 +154,7 @@ public final class VanillaItemBehaviors {
         configureSpawnEgg(registry, ItemTypes.ENDERMITE_SPAWN_EGG, EntityTypes.ENDERMITE);
         configureSpawnEgg(registry, ItemTypes.EVOKER_SPAWN_EGG, EntityTypes.EVOKER);
         registry.configure(ItemTypes.EXPERIENCE_BOTTLE).set(ItemBehaviors.USE,
-                ThrowableItemHandlers.throwProjectile(EntityTypes.THROWN_EXPERIENCE_BOTTLE, 0.7f, -20));
+                ThrowableItemHandlers.throwProjectile(EntityTypes.THROWN_EXPERIENCE_BOTTLE, 0.7f, -20, SoundEvent.THROW));
         registry.configure(ItemTypes.FILLED_MAP, new FilledMapItemSerializer());
         registry.configure(ItemTypes.FIRE_CHARGE).set(ItemBehaviors.USE_ON, IgnitionItemHandlers.FIRE_CHARGE_USE_ON);
         registry.configure(ItemTypes.FIREWORK_ROCKET, new FireworkRocketSerializer())
@@ -179,6 +177,7 @@ public final class VanillaItemBehaviors {
                 .set(ItemBehaviors.USE, PlaceOnWaterItemHandlers.USE)
                 .set(ItemBehaviors.USE_ON, PlaceOnWaterItemHandlers.USE_ON);
         configureSpawnEgg(registry, ItemTypes.FROG_SPAWN_EGG, EntityTypes.FROG);
+        configureSpawnEgg(registry, ItemTypes.FROSTBITE_SPAWN_EGG, EntityTypes.FROSTBITE);
         configureSpawnEgg(registry, ItemTypes.GHAST_SPAWN_EGG, EntityTypes.GHAST);
         configureSpawnEgg(registry, ItemTypes.GLOW_SQUID_SPAWN_EGG, EntityTypes.GLOW_SQUID);
         configureSpawnEgg(registry, ItemTypes.GOAT_SPAWN_EGG, EntityTypes.GOAT);
@@ -433,10 +432,15 @@ public final class VanillaItemBehaviors {
     }
 
     private static void configureProjectiles(CloudItemRegistry registry) {
+        registry.configure(ItemTypes.ICE_BALL)
+                .set(ItemBehaviors.USE, ThrowableItemHandlers.throwProjectile(EntityTypes.ICE_BALL, 1.5f, 0))
+                .set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.ICE_BALL));
         registry.configure(ItemTypes.ARROW).set(ProjectileItem.COMPONENT, ProjectileItem.ARROW);
         registry.configure(ItemTypes.SNOWBALL).set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.SNOWBALL));
         for (ItemType egg : List.of(ItemTypes.EGG, ItemTypes.BLUE_EGG, ItemTypes.BROWN_EGG)) {
-            registry.configure(egg).set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.EGG));
+            registry.configure(egg)
+                    .set(ItemBehaviors.USE, ThrowableItemHandlers.throwProjectile(EntityTypes.EGG, 1.5f, 0))
+                    .set(ProjectileItem.COMPONENT, ProjectileItem.EGG);
         }
         registry.configure(ItemTypes.SPLASH_POTION).set(ProjectileItem.COMPONENT, ProjectileItem.potion(EntityTypes.SPLASH_POTION));
         registry.configure(ItemTypes.LINGERING_POTION).set(ProjectileItem.COMPONENT, ProjectileItem.potion(EntityTypes.LINGERING_POTION));

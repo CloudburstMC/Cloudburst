@@ -160,7 +160,7 @@ public class CrossbowItemHandlers {
     private static boolean shoot(CloudPlayer player, ItemStack ammunition, float yawOffset, boolean sideShot, int piercing) {
         Vector3f direction = shotDirection(player, yawOffset);
         if (ammunition.getType() == ItemTypes.FIREWORK_ROCKET) {
-            FireworkRocket rocket = CloudEntityRegistry.get().newEntity(EntityTypes.FIREWORK_ROCKET,
+            FireworkRocket rocket = CloudEntityRegistry.get().create(EntityTypes.FIREWORK_ROCKET,
                     Location.from(player.getPosition().add(0, player.getEyeHeight() - 0.15f, 0), player.getLevel()));
             rocket.setFireworkData(ammunition.get(ItemDataComponents.FIREWORK_DATA));
             rocket.setOwner(player);

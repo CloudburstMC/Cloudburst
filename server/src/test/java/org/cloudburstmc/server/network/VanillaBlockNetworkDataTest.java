@@ -2,9 +2,10 @@ package org.cloudburstmc.server.network;
 
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.protocol.bedrock.data.BlockPropertyData;
-import org.cloudburstmc.protocol.bedrock.packet.StartGamePacket;
 import org.cloudburstmc.protocol.bedrock.packet.VoxelShapesPacket;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,12 +24,11 @@ class VanillaBlockNetworkDataTest {
 
     @Test
     void loadsVanillaDataDrivenBlockProperties() {
-        StartGamePacket packet = new StartGamePacket();
-        VanillaBlockNetworkData.addBlockProperties(packet);
+        List<BlockPropertyData> properties = VanillaBlockNetworkData.getBlockProperties();
 
-        assertEquals(98, packet.getBlockProperties().size());
+        assertEquals(125, properties.size());
 
-        BlockPropertyData stairs = packet.getBlockProperties().stream()
+        BlockPropertyData stairs = properties.stream()
                 .filter(property -> property.getName().equals("minecraft:light_gray_concrete_stairs"))
                 .findFirst()
                 .orElseThrow();

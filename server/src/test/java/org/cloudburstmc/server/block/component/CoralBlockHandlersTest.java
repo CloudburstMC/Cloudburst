@@ -7,6 +7,7 @@ import org.cloudburstmc.api.event.block.BlockFadeEvent;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.level.BlockEffect;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.data.SeaGrassType;
@@ -327,7 +328,7 @@ class CoralBlockHandlersTest {
             assertSame(BlockStates.AIR, world.state(POSITION));
             assertSame(BlockStates.AIR, world.state(top));
             assertEquals(0, world.getBreakCount());
-            assertEquals(List.of(new BlockTestWorld.BlockBreakEffect(partnerPosition, partnerState)), world.getBlockBreakEffects());
+            assertEquals(List.of(new BlockTestWorld.BlockEffectPlayback(partnerPosition, partnerState, BlockEffect.BREAK)), world.getBlockEffects());
             assertEquals(List.of(broken.getPosition(), partnerPosition), world.getNeighborUpdates());
         }
     }
@@ -343,7 +344,7 @@ class CoralBlockHandlersTest {
 
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertSame(BlockTypes.STONE.getDefaultState(), world.state(top));
-        assertEquals(List.of(), world.getBlockBreakEffects());
+        assertEquals(List.of(), world.getBlockEffects());
     }
 
     @Test
@@ -362,7 +363,7 @@ class CoralBlockHandlersTest {
 
             assertSame(BlockStates.AIR, world.state(POSITION));
             assertSame(BlockStates.AIR, world.state(top));
-            assertEquals(List.of(new BlockTestWorld.BlockBreakEffect(partnerPosition, partnerState)), world.getBlockBreakEffects());
+            assertEquals(List.of(new BlockTestWorld.BlockEffectPlayback(partnerPosition, partnerState, BlockEffect.BREAK)), world.getBlockEffects());
             assertEquals(List.of(brokenPosition, partnerPosition), world.getNeighborUpdates());
             assertEquals(0, world.getBreakCount());
         }

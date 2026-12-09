@@ -37,7 +37,7 @@ public class SpawnTntDispenseBehavior implements DispenseBehavior {
 
         Vector3f position = fired.event().getVelocity();
         Vector3i target = position.floor().toInt();
-        PrimedTnt tnt = CloudEntityRegistry.get().newEntity(EntityTypes.TNT, Location.from(position, level));
+        PrimedTnt tnt = CloudEntityRegistry.get().create(EntityTypes.TNT, Location.from(position, level));
         double angle = level.getRandom().nextDouble() * Math.PI * 2;
         tnt.setMotion(Vector3f.from(-Math.sin(angle) * 0.02, 0.2, -Math.cos(angle) * 0.02));
         tnt.spawn();

@@ -131,7 +131,7 @@ public class EntitySerializer {
                     EntityType<?> type = registry.resolveSavedType(identifier);
 
                     try {
-                        CloudEntity entity = (CloudEntity) registry.newEntity(type, location);
+                        CloudEntity entity = (CloudEntity) registry.create(type, location);
                         if (entity != null && entity.shouldSave()) {
                             entity.loadAdditionalData(entityTag);
                             entity.restoreFromStorage();

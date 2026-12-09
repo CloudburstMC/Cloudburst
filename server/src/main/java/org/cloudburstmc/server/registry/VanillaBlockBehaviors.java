@@ -67,7 +67,7 @@ public class VanillaBlockBehaviors {
      * Full blocks that do not pass strong signals on to their neighbors.
      */
     private static final List<BlockType> NON_CONDUCTORS = List.of(
-            BAMBOO, BEACON, CHORUS_FLOWER, FROSTED_ICE, GLASS, GLOWSTONE, HARD_GLASS, ICE, ICE_CRYSTAL, ICICLE,
+            BAMBOO, BEACON, BRITTLE_ICE, CHORUS_FLOWER, FROSTED_ICE, GLASS, GLOWSTONE, HARD_GLASS, ICE, ICE_CRYSTAL, ICICLE,
             MOVING_BLOCK, OBSERVER, PISTON, POINTED_DRIPSTONE, POWDER_SNOW, REDSTONE_BLOCK, SCAFFOLDING,
             SEA_LANTERN, STICKY_PISTON, SULFUR_SPIKE, TINTED_GLASS, TNT, UNDERWATER_TNT,
             BLACK_STAINED_GLASS, BLUE_STAINED_GLASS, BROWN_STAINED_GLASS, CYAN_STAINED_GLASS, GRAY_STAINED_GLASS,
@@ -239,7 +239,7 @@ public class VanillaBlockBehaviors {
         configureFences(registry);
         configureBars(registry);
         configureClimbingBlocks(registry);
-        configureColoredBuildingBlockSlabs(registry);
+        configureBuildingBlockSlabs(registry);
         configureAquaticBlocks(registry);
         configureBanners(registry);
         configureLanterns(registry);
@@ -299,6 +299,9 @@ public class VanillaBlockBehaviors {
         configureUsable(registry, BREWING_STAND, ContainerBlockHandlers.BREWING_STAND);
         registry.configure(BREWING_STAND).set(BlockComponents.GET_LOOT, BrewingStandBlockHandlers.GET_LOOT);
         configureSlab(registry, BRICK_SLAB, BRICK_DOUBLE_SLAB);
+        registry.configure(BRITTLE_ICE)
+                .set(BlockComponents.ON_STEP_ON, BrittleIceBlockHandlers.ON_STEP_ON)
+                .set(BlockComponents.GET_LOOT, VanillaBlockLoot.silkTouchOnly(BRITTLE_ICE));
         configureConcretePowder(registry, BROWN_CONCRETE_POWDER, BROWN_CONCRETE);
         configureShulkerBox(registry, BROWN_SHULKER_BOX);
 
@@ -1261,8 +1264,8 @@ public class VanillaBlockBehaviors {
         });
     }
 
-    private void configureColoredBuildingBlockSlabs(CloudBlockRegistry registry) {
-        for (VanillaSlabAndStairFamily family : VanillaBlockFamilies.COLORED_BUILDING_BLOCKS) {
+    private void configureBuildingBlockSlabs(CloudBlockRegistry registry) {
+        for (VanillaSlabAndStairFamily family : VanillaBlockFamilies.BUILDING_BLOCKS) {
             configureSlab(registry, family.slab(), family.doubleSlab());
         }
     }
@@ -1755,6 +1758,8 @@ public class VanillaBlockBehaviors {
         CloudBlockType.require(slabType).bindSlabFamily(family);
         CloudBlockType.require(doubleSlabType).bindSlabFamily(family);
         registry.configure(slabType).set(BlockComponents.ON_PLACE, new SlabPlaceHandler());
+        registry.configure(doubleSlabType).set(BlockComponents.GET_LOOT,
+                VanillaBlockLoot.doubleSlab(family.single()));
     }
 
     private static ComponentBuilder configureSpeleothem(CloudBlockRegistry registry, BlockType type) {

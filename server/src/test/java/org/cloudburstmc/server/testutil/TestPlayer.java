@@ -33,6 +33,7 @@ import java.security.KeyPair;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * A player logged in to the headless server over an in-memory connection. It goes through the
@@ -45,14 +46,17 @@ public class TestPlayer {
 
     private final EmbeddedChannel channel;
     private final BedrockServerSession session;
+    private final Consumer<BedrockPacket> packetObserver;
     @Getter
     private final CloudPlayer player;
     private final List<BedrockPacket> replies = new ArrayList<>();
 
-    private TestPlayer(EmbeddedChannel channel, BedrockServerSession session, CloudPlayer player) {
+    private TestPlayer(EmbeddedChannel channel, BedrockServerSession session, CloudPlayer player,
+                       Consumer<BedrockPacket> packetObserver) {
         this.channel = channel;
         this.session = session;
         this.player = player;
+        this.packetObserver = packetObserver;
         channel.pipeline().addLast(new ClientReplies());
     }
 
@@ -65,6 +69,11 @@ public class TestPlayer {
      * @return the player
      */
     public static TestPlayer join(String name, CloudLevel level, Vector3f position) {
+        return join(name, level, position, packet -> {});
+    }
+
+    public static TestPlayer join(String name, CloudLevel level, Vector3f position,
+                                  Consumer<BedrockPacket> packetObserver) {
         CloudServer server = HeadlessServer.get();
         AtomicReference<BedrockServerSession> created = new AtomicReference<>();
         EmbeddedChannel channel = new EmbeddedChannel(new CloudNetherNetServerInitializer(created::set));
@@ -72,13 +81,12 @@ public class TestPlayer {
         session.setCodec(ProtocolInfo.getDefaultPacketCodec());
 
         CloudPlayer player = new CloudPlayer(session, AuthenticatedPlayerData.read(login(name)));
-        TestPlayer test = new TestPlayer(channel, session, player);
+        TestPlayer test = new TestPlayer(channel, session, player, packetObserver);
         try {
             channel.runPendingTasks();
             server.addPlayer(new InetSocketAddress("127.0.0.1", 19132), player);
             player.loadLoginData();
-            player.initializeForLogin();
-            player.completeLoginSequence();
+            player.startGame();
             player.teleportWithoutEvent(Location.from(position, 0, 0, level));
 
             RequestChunkRadiusPacket radius = new RequestChunkRadiusPacket();
@@ -103,7 +111,7 @@ public class TestPlayer {
             SetLocalPlayerAsInitializedPacket initialized = new SetLocalPlayerAsInitializedPacket();
             initialized.setRuntimeEntityId(player.getRuntimeId());
             test.receive(initialized);
-            test.awaitJoinProgress(level, player::isInitialized, "acknowledge client initialization");
+            test.awaitJoinProgress(level, player::isClientInitialized, "acknowledge client initialization");
             test.drain();
         } catch (RuntimeException failure) {
             test.leave();
@@ -254,6 +262,7 @@ public class TestPlayer {
         @Override
         public void write(ChannelHandlerContext context, Object message, ChannelPromise promise) throws Exception {
             if (message instanceof BedrockPacketWrapper wrapper) {
+                TestPlayer.this.packetObserver.accept(wrapper.getPacket());
                 if (wrapper.getPacket() instanceof ContainerClosePacket close && close.isServerInitiated()) {
                     ContainerClosePacket reply = new ContainerClosePacket();
                     reply.setId(close.getId());

@@ -2,6 +2,7 @@ package org.cloudburstmc.server.block.component;
 
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.BlockShapeContext;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.block.data.Scaffolding;
 import org.cloudburstmc.api.event.block.BlockFadeEvent;
 import org.cloudburstmc.api.event.block.BlockSpreadEvent;
@@ -13,7 +14,6 @@ import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
-import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.BlockPlacementTarget;
@@ -174,6 +174,30 @@ class ClimbingBlockHandlersTest {
 
         assertScaffoldTarget(world, Direction.DOWN, Direction.UP.relative(above));
         assertScaffoldTarget(world, Direction.EAST, Direction.UP.relative(east));
+    }
+
+    @Test
+    void scaffoldingPlacementMarksTheExposedBottomOfAnExtension() {
+        BlockTestWorld world = new BlockTestWorld(BlockTestRegistry.get());
+        world.setState(Direction.WEST.relative(POSITION), BlockStates.SCAFFOLDING);
+
+        BlockState placed = ScaffoldingBlockHandlers.RESOLVE_PLACEMENT_STATE.execute(
+                BlockStates.SCAFFOLDING, world.block(POSITION), null, Direction.UP, Vector3f.ZERO);
+
+        assertNotNull(placed);
+        assertTrue(placed.ensureTrait(BlockTraits.IS_BOTTOM));
+    }
+
+    @Test
+    void scaffoldingPlacementDoesNotMarkTheBottomAboveAnotherScaffold() {
+        BlockTestWorld world = new BlockTestWorld(BlockTestRegistry.get());
+        world.setState(Direction.DOWN.relative(POSITION), BlockStates.SCAFFOLDING);
+
+        BlockState placed = ScaffoldingBlockHandlers.RESOLVE_PLACEMENT_STATE.execute(
+                BlockStates.SCAFFOLDING, world.block(POSITION), null, Direction.UP, Vector3f.ZERO);
+
+        assertNotNull(placed);
+        assertFalse(placed.ensureTrait(BlockTraits.IS_BOTTOM));
     }
 
     @Test

@@ -82,7 +82,7 @@ public class FireworkRocketItemHandlers {
 
         CloudLevel level = player.getLevel();
         Location location = Location.from(position, level);
-        FireworkRocket rocket = CloudEntityRegistry.get().newEntity(EntityTypes.FIREWORK_ROCKET, location);
+        FireworkRocket rocket = CloudEntityRegistry.get().create(EntityTypes.FIREWORK_ROCKET, location);
         rocket.setFireworkData(item.get(ItemDataComponents.FIREWORK_DATA));
         rocket.setOwner(player);
         if (boostPlayer) {

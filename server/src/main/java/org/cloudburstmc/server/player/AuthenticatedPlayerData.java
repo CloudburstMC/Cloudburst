@@ -10,6 +10,7 @@ import org.cloudburstmc.protocol.bedrock.packet.LoginPacket;
 import org.cloudburstmc.protocol.bedrock.util.ChainValidationResult;
 import org.cloudburstmc.protocol.bedrock.util.EncryptionUtils;
 import org.cloudburstmc.server.ServerJson;
+import org.cloudburstmc.server.network.InputModeNetworkMapping;
 import org.cloudburstmc.server.utils.SkinUtils;
 import tools.jackson.databind.JsonNode;
 
@@ -178,8 +179,8 @@ public class AuthenticatedPlayerData implements PlayerProfile, PlayerClientInfo 
                     stringValue(token, "GameVersion"),
                     intValue(token, "GuiScale", 0),
                     parseLocale(stringValue(token, "LanguageCode")),
-                    enumValue(InputMode.values(), intValue(token, "CurrentInputMode", -1), InputMode.UNKNOWN),
-                    enumValue(InputMode.values(), intValue(token, "DefaultInputMode", -1), InputMode.UNKNOWN),
+                    InputModeNetworkMapping.fromId(intValue(token, "CurrentInputMode", -1)),
+                    InputModeNetworkMapping.fromId(intValue(token, "DefaultInputMode", -1)),
                     switch (intValue(token, "UIProfile", -1)) {
                         case 0 -> UiProfile.CLASSIC;
                         case 1 -> UiProfile.POCKET;

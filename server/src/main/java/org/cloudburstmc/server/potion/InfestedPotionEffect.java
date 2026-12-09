@@ -36,7 +36,7 @@ public class InfestedPotionEffect {
         int count = random.nextInt(1, 3);
         for (int i = 0; i < count && !entity.isClosed() && entity.getLevel() == level; i++) {
             Location location = Location.from(position, random.nextFloat() * 360f, 0f, level);
-            Silverfish silverfish = CloudEntityRegistry.get().newEntity(EntityTypes.SILVERFISH, location);
+            Silverfish silverfish = CloudEntityRegistry.get().create(EntityTypes.SILVERFISH, location);
             CloudEntity spawned = (CloudEntity) silverfish;
             spawned.setMotion(rotateLaunch(launch, random.nextDouble(-Math.PI / 2, Math.PI / 2)));
             if (spawned.spawn(new CreatureSpawnEvent(silverfish, CreatureSpawnReason.POTION_EFFECT))) {

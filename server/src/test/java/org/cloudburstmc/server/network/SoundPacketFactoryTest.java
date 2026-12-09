@@ -1,17 +1,38 @@
 package org.cloudburstmc.server.network;
 
+import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.protocol.bedrock.packet.PlaySoundPacket;
 import org.cloudburstmc.protocol.bedrock.packet.StopSoundPacket;
+import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SoundPacketFactoryTest {
+
+    @Test
+    void iceBallSoundsCarryTheEntityIdentifierAndUniqueId() {
+        Entity source = InterfaceProxy.create(Entity.class, Map.of("getType", EntityTypes.ICE_BALL, "getUniqueId", 42L));
+        for (SoundEvent sound : new SoundEvent[]{SoundEvent.DISAPPEARED, SoundEvent.THROW, SoundEvent.REAPPEARED, SoundEvent.LAND}) {
+            var packet = SoundPacketFactory.entityEvent(source, Vector3f.ZERO, sound);
+
+            assertSame(sound, packet.getSound());
+            assertEquals("minecraft:ice_ball", packet.getIdentifier());
+            assertEquals(42, packet.getEntityUniqueId());
+            assertEquals(-1, packet.getExtraData());
+            assertFalse(packet.isBabySound());
+            assertFalse(packet.isRelativeVolumeDisabled());
+        }
+    }
 
     @Test
     void usesResourcePackSoundNamesWithoutRenamingCustomNamespaces() {

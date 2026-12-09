@@ -412,8 +412,8 @@ class BlockRegistryTest {
     }
 
     @Test
-    void coloredBuildingBlockFamiliesInheritStructuralAndMiningTags() {
-        for (VanillaSlabAndStairFamily family : VanillaBlockFamilies.COLORED_BUILDING_BLOCKS) {
+    void buildingBlockFamiliesInheritStructuralAndMiningTags() {
+        for (VanillaSlabAndStairFamily family : VanillaBlockFamilies.BUILDING_BLOCKS) {
             assertAll(family.base().toString(),
                     () -> assertTrue(family.slab().is(BlockTags.SLAB)),
                     () -> assertTrue(family.doubleSlab().is(BlockTags.DOUBLE_SLAB)),
@@ -421,6 +421,9 @@ class BlockRegistryTest {
                     () -> assertEquals(family.base().is(BlockTags.MINEABLE_WITH_PICKAXE), family.slab().is(BlockTags.MINEABLE_WITH_PICKAXE)),
                     () -> assertEquals(family.base().is(BlockTags.MINEABLE_WITH_PICKAXE), family.doubleSlab().is(BlockTags.MINEABLE_WITH_PICKAXE)),
                     () -> assertEquals(family.base().is(BlockTags.MINEABLE_WITH_PICKAXE), family.stairs().is(BlockTags.MINEABLE_WITH_PICKAXE)),
+                    () -> assertEquals(family.base().is(BlockTags.MINEABLE_WITH_SHOVEL), family.slab().is(BlockTags.MINEABLE_WITH_SHOVEL)),
+                    () -> assertEquals(family.base().is(BlockTags.MINEABLE_WITH_SHOVEL), family.doubleSlab().is(BlockTags.MINEABLE_WITH_SHOVEL)),
+                    () -> assertEquals(family.base().is(BlockTags.MINEABLE_WITH_SHOVEL), family.stairs().is(BlockTags.MINEABLE_WITH_SHOVEL)),
                     () -> assertEquals(family.base().is(BlockTags.WOOL), family.slab().is(BlockTags.WOOL)),
                     () -> assertEquals(family.base().is(BlockTags.WOOL), family.doubleSlab().is(BlockTags.WOOL)),
                     () -> assertEquals(family.base().is(BlockTags.WOOL), family.stairs().is(BlockTags.WOOL))

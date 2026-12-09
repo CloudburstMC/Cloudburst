@@ -1,8 +1,11 @@
 package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.blockentity.BlockEntityTypes;
+import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.item.data.BookPage;
+import org.cloudburstmc.api.item.data.WrittenBook;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
@@ -11,6 +14,7 @@ import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -19,6 +23,28 @@ import static org.junit.jupiter.api.Assertions.*;
 class LecternPersistenceTest {
 
     private static final Vector3i POSITION = Vector3i.from(10, 64, -5);
+
+    @Test
+    void clientBookAndPageIndexAreBoundedWithoutChangingStoredLecternContent() {
+        LecternBlockEntity entity = (LecternBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.LECTERN, POSITION);
+        ItemStack book = ItemStack.builder(ItemTypes.WRITTEN_BOOK).setData(ItemDataComponents.BOOK_DATA,
+                WrittenBook.of(0, "Title", "Author", "", 0, true,
+                        Collections.nCopies(75, new BookPage("p".repeat(500), "")))).build();
+        entity.loadAdditionalData(NbtMap.builder().putBoolean("hasBook", true)
+                .putCompound("book", ItemStackNbtCodec.serializeItem(book)).putInt("page", 30).build());
+
+        NbtMap client = entity.getClientTag();
+        var visiblePages = client.getCompound("book").getCompound("tag").getList("pages", NbtType.COMPOUND);
+
+        assertEquals(50, visiblePages.size());
+        assertEquals(256, visiblePages.getFirst().getString("text").length());
+        assertEquals(50, client.getInt("totalPages"));
+        assertEquals(24, client.getInt("page"));
+        assertEquals(75, entity.getTotalPages());
+        assertEquals(30, entity.getPage());
+        assertEquals(75, entity.getServerTag().getCompound("book").getCompound("tag")
+                .getList("pages", NbtType.COMPOUND).size());
+    }
 
     private static NbtMap lecternTag() {
         return NbtMap.builder()

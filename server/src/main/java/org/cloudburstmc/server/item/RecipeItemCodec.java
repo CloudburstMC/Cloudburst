@@ -120,7 +120,7 @@ public class RecipeItemCodec {
                 log.warn("Unknown item '{}' in recipe descriptor", id);
                 return ItemDescriptorWithCount.EMPTY;
             }
-            return new ItemDescriptorWithCount(new DefaultDescriptor(definition, auxValue), count);
+            return new ItemDescriptorWithCount(new DefaultDescriptor(definition, auxValue, definition.getIdentifier()), count);
         }
 
         int auxValue = Utils.toInt(data.getOrDefault("auxValue", 0));
@@ -133,7 +133,7 @@ public class RecipeItemCodec {
         }
 
         ItemDefinition definition = CloudItemRegistry.get().getDefinition(id);
-        return new ItemDescriptorWithCount(new DefaultDescriptor(definition, auxValue), count);
+        return new ItemDescriptorWithCount(new DefaultDescriptor(definition, auxValue, definition.getIdentifier()), count);
     }
 
     public static ItemData toNetworkRecipe(ItemStack item) {
@@ -169,7 +169,7 @@ public class RecipeItemCodec {
             if (desc.getDescriptor() instanceof DefaultDescriptor dd && !(dd.getItemId() instanceof SimpleItemDefinition)) {
                 ItemDefinition raw = dd.getItemId();
                 ItemDefinition plain = new SimpleItemDefinition(raw.getIdentifier(), raw.getRuntimeId(), false);
-                result.add(new ItemDescriptorWithCount(new DefaultDescriptor(plain, dd.getAuxValue()), desc.getCount()));
+                result.add(new ItemDescriptorWithCount(new DefaultDescriptor(plain, dd.getAuxValue(), dd.getIdentifier()), desc.getCount()));
             } else {
                 result.add(desc);
             }

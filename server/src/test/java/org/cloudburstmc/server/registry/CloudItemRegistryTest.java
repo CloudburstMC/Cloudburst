@@ -1,10 +1,10 @@
 package org.cloudburstmc.server.registry;
 
-import org.cloudburstmc.api.item.ItemDataComponents;
-import org.cloudburstmc.api.item.ItemType;
-import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.entity.EntityTypes;
+import org.cloudburstmc.api.item.*;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
+import org.cloudburstmc.server.item.ProjectileItem;
 import org.cloudburstmc.server.item.serializer.DefaultItemSerializer;
 import org.junit.jupiter.api.Test;
 
@@ -15,6 +15,27 @@ import static org.junit.jupiter.api.Assertions.*;
 class CloudItemRegistryTest {
 
     private static final CloudItemRegistry REGISTRY = CloudItemRegistry.get();
+
+    @Test
+    void frostbiteEggsSpawnTheTypedEntity() {
+        var egg = REGISTRY.getComponent(ItemTypes.FROSTBITE_SPAWN_EGG, ItemBehaviors.SPAWN_EGG);
+
+        assertNotNull(egg);
+        assertSame(EntityTypes.FROSTBITE, egg.entityType());
+    }
+
+    @Test
+    void iceBallsStackToSixteen() {
+        int limit = REGISTRY.requireComponent(ItemTypes.ICE_BALL, ItemBehaviors.GET_MAX_STACK_SIZE)
+                .execute(ItemStack.from(ItemTypes.ICE_BALL));
+
+        assertEquals(16, limit);
+    }
+
+    @Test
+    void iceBallsCanBeLaunchedByDispensers() {
+        assertNotNull(REGISTRY.getComponent(ItemTypes.ICE_BALL, ProjectileItem.COMPONENT));
+    }
 
     @Test
     void enumeratesCanonicalTypesWithoutAliasesOrDuplicates() {

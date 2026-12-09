@@ -36,7 +36,7 @@ public class CarvedPumpkinPlaceHandler extends DefaultBlockPlaceHandler {
         }
 
         Location location = Location.from(bottom.toFloat().add(0.5f, 0, 0.5f), level);
-        EntitySnowGolem golem = (EntitySnowGolem) CloudEntityRegistry.get().newEntity(EntityTypes.SNOW_GOLEM, location);
+        EntitySnowGolem golem = (EntitySnowGolem) CloudEntityRegistry.get().create(EntityTypes.SNOW_GOLEM, location);
         CreatureSpawnEvent event = new CreatureSpawnEvent(golem, CreatureSpawnReason.BUILD_SNOWMAN);
 
         level.setBlockState(position, BlockStates.AIR, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);

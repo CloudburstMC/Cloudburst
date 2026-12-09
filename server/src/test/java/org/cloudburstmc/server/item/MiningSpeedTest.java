@@ -10,14 +10,24 @@ import org.cloudburstmc.api.potion.PotionEffect;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class ConduitMiningTest {
+class MiningSpeedTest {
 
     private static final BlockState STONE = BlockTestRegistry.get().getBlock(BlockTypes.STONE);
+
+    @ParameterizedTest
+    @CsvSource({"0, 0.3", "1, 0.09", "2, 0.027", "3, 0.0081", "4, 0.00243", "5, 0.000729"})
+    void miningFatigueReducesSpeedExponentiallyAtEveryLevel(int amplifier, float expected) {
+        PotionEffect fatigue = new PotionEffect(EffectTypes.MINING_FATIGUE, 260, amplifier);
+
+        assertEquals(expected, speed(Map.of(EffectTypes.MINING_FATIGUE, fatigue), false), 0.000001f);
+    }
 
     @Test
     void conduitPowerUsesTheStrongerHasteAmplifierWithoutStacking() {

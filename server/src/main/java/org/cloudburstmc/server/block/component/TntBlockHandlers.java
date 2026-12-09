@@ -124,7 +124,7 @@ public class TntBlockHandlers {
             return false;
         }
 
-        PrimedTnt tnt = CloudEntityRegistry.get().newEntity(EntityTypes.TNT, Location.from(position, level));
+        PrimedTnt tnt = CloudEntityRegistry.get().create(EntityTypes.TNT, Location.from(position, level));
         if (owner != null) {
             tnt.setSource(owner);
         }

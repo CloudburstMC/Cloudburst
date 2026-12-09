@@ -20,11 +20,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static org.cloudburstmc.server.item.BookNetworkProjection.*;
+
 @UtilityClass
 public class BookEditor {
 
-    private static final int MAX_PAGES = 50;
-    private static final int MAX_PAGE_LENGTH = 256;
     private static final int MAX_SIGNATURE_LENGTH = 16;
 
     public static boolean isInventoryPrediction(List<InventoryActionData> actions) {
@@ -87,6 +87,10 @@ public class BookEditor {
 
     private static @Nullable ItemStack propose(CloudPlayer player, BookEditPacket packet, ItemStack original) {
         WrittenBook book = original.get(ItemDataComponents.BOOK_DATA);
+        if (book != null && !BookNetworkProjection.isComplete(book)) {
+            return null;
+        }
+
         List<BookPage> pages = new ArrayList<>(book == null ? List.of() : book.getPages());
         if (packet.getAction() == BookEditPacket.Action.SIGN_BOOK) {
             String title = packet.getTitle();
@@ -107,11 +111,12 @@ public class BookEditor {
         switch (packet.getAction()) {
             case ADD_PAGE, REPLACE_PAGE -> {
                 String text = packet.getText();
-                if (text == null || text.length() > MAX_PAGE_LENGTH) {
+                String photoName = packet.getPhotoName();
+                if (text == null || text.length() > MAX_PAGE_LENGTH || photoName != null && photoName.length() > MAX_PHOTO_NAME_LENGTH) {
                     return null;
                 }
 
-                BookPage page = new BookPage(text, packet.getPhotoName() == null ? "" : packet.getPhotoName());
+                BookPage page = new BookPage(text, photoName == null ? "" : photoName);
                 boolean insert = packet.getAction() == BookEditPacket.Action.ADD_PAGE;
                 if (insert && pages.size() >= MAX_PAGES) {
                     return null;

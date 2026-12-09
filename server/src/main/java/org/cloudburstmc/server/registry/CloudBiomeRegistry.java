@@ -196,5 +196,6 @@ public class CloudBiomeRegistry implements BiomeRegistry {
         this.registerVanilla(PALE_GARDEN, 193);
         this.registerVanilla(SULFUR_CAVES, 194);
         this.registerVanilla(DAPPLED_FOREST, 195);
+        this.registerVanilla(ICE_CAVES, 196);
     }
 }

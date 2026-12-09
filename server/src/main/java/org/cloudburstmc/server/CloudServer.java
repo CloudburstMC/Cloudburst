@@ -624,10 +624,6 @@ public class CloudServer implements Server {
         return this.tickLoop.unresponsiveNanos();
     }
 
-    public void onPlayerCompleteLoginSequence(Player player) {
-        this.sendFullPlayerListData((CloudPlayer) player);
-    }
-
     public void reportExternalPlayerJoin(Channel channel) {
         CloudNetwork network = this.network;
         if (network != null) {

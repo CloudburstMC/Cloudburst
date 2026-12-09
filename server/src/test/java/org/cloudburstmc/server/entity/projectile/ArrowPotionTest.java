@@ -92,6 +92,22 @@ class ArrowPotionTest {
         assertTrue(target.receivedEffects.isEmpty());
     }
 
+    @Test
+    void freezingArrowsApplyOneEighthOfThePotionDuration() {
+        for (PotionType potion : List.of(PotionTypes.FREEZING, PotionTypes.LONG_FREEZING)) {
+            EntityArrow arrow = newArrow();
+            arrow.setItemStack(ItemStack.builder(ItemTypes.ARROW)
+                    .setData(ItemDataComponents.POTION_TYPE, potion).build());
+            RecordingLiving target = new RecordingLiving();
+
+            assertTrue(arrow.damageEntity(target));
+
+            PotionEffect effect = potion.getEffects().getFirst();
+            assertEquals(List.of(effect.withDuration(effect.getDuration() / 8)), target.receivedEffects);
+            assertEquals(PotionEffectCause.ARROW, target.effectCause);
+        }
+    }
+
     private static EntityArrow newArrow() {
         return new EntityArrow(EntityTypes.ARROW, Location.from(Vector3f.ZERO, InterfaceProxy.create(Level.class)));
     }

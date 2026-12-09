@@ -31,6 +31,19 @@ public class WrittenBookSerializer implements ItemDataComponentSerializer<Writte
             tag.putInt(TAG_GENERATION, value.getGeneration());
             tag.putString(TAG_TITLE, value.getTitle());
             tag.putString(TAG_AUTHOR, value.getAuthor());
+
+            if (!value.getXuid().isEmpty()) {
+                tag.putString(TAG_XUID, value.getXuid());
+            }
+
+            if (value.getId() != 0) {
+                tag.putLong(TAG_ID, value.getId());
+            }
+
+            if (value.isResolved()) {
+                tag.putBoolean(TAG_RESOLVED, true);
+            }
+
             tag.putString(TAG_XUID, value.getXuid());
         }
 

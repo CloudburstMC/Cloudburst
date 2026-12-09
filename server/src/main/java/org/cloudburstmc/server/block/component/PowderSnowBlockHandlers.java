@@ -68,7 +68,7 @@ public class PowderSnowBlockHandlers {
     };
 
     public static final EntityInsideBlockHandler ENTITY_INSIDE = (block, entity, precise) -> {
-        if (entity instanceof CloudEntity target) {
+        if (entity instanceof CloudEntity target && CloudEntityRegistry.get().requireComponent(entity.getType(), EntityComponents.CAN_BE_SLOWED_BY_POWDER_SNOW).execute(entity)) {
             target.makeStuckInBlock(Vector3f.from(0.9f, 1.5f, 0.9f));
         }
 

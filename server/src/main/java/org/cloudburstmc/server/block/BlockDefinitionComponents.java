@@ -35,6 +35,7 @@ public class BlockDefinitionComponents {
     public static final BlockDefinitionComponentType GEOMETRY = type("geometry");
     public static final BlockDefinitionComponentType INSTRUMENT_SOUND = type("instrument_sound");
     public static final BlockDefinitionComponentType ITEM_VISUAL = type("item_visual");
+    public static final BlockDefinitionComponentType JUKEBOX_PLAYLIST_SOURCE = type("jukebox_playlist_source");
     public static final BlockDefinitionComponentType LEASHABLE = type("leashable");
     public static final BlockDefinitionComponentType LIGHT_DAMPENING = type("light_dampening");
     public static final BlockDefinitionComponentType LIGHT_EMISSION = type("light_emission");

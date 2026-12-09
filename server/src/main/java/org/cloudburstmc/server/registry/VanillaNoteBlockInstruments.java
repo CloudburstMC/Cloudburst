@@ -12,7 +12,8 @@ public class VanillaNoteBlockInstruments {
         assign(registry, NoteBlockInstrument.BANJO, HAY_BLOCK);
         assign(registry, NoteBlockInstrument.BASEDRUM, ANDESITE, ANDESITE_WALL, BASALT, BEDROCK, BLACKSTONE,
                 BLAST_FURNACE, BRAIN_CORAL_BLOCK, BRICK_BLOCK, BRICK_DOUBLE_SLAB, BRICK_SLAB, BRICK_WALL,
-                BUBBLE_CORAL_BLOCK, CALCITE, CHISELED_CINNABAR, CHISELED_DEEPSLATE, CHISELED_NETHER_BRICKS,
+                BUBBLE_CORAL_BLOCK, CALCITE, CALCITE_PILLAR, CALCITE_WALL, CHISELED_CINNABAR, CHISELED_DEEPSLATE,
+                CHISELED_NETHER_BRICKS,
                 CHISELED_POLISHED_BLACKSTONE, CHISELED_QUARTZ_BLOCK, CHISELED_RED_SANDSTONE, CHISELED_RESIN_BRICKS,
                 CHISELED_SANDSTONE, CHISELED_STONE_BRICKS, CHISELED_SULFUR, CHISELED_TUFF, CHISELED_TUFF_BRICKS,
                 CINNABAR, CINNABAR_BRICKS, COAL_BLOCK, COAL_ORE, COBBLED_DEEPSLATE, COBBLESTONE,
@@ -35,7 +36,8 @@ public class VanillaNoteBlockInstruments {
                 NETHER_BRICK_SLAB, NETHER_BRICK_WALL, NETHER_GOLD_ORE, OBSERVER, OBSIDIAN,
                 PETRIFIED_OAK_DOUBLE_SLAB, PETRIFIED_OAK_SLAB, POINTED_DRIPSTONE, POLISHED_ANDESITE,
                 POLISHED_BASALT, POLISHED_BLACKSTONE, POLISHED_BLACKSTONE_BRICKS,
-                POLISHED_BLACKSTONE_PRESSURE_PLATE, POLISHED_CINNABAR, POLISHED_DEEPSLATE, POLISHED_DIORITE,
+                POLISHED_BLACKSTONE_PRESSURE_PLATE, POLISHED_CALCITE, POLISHED_CALCITE_BRICKS,
+                POLISHED_CALCITE_BRICK_WALL, POLISHED_CALCITE_WALL, POLISHED_CINNABAR, POLISHED_DEEPSLATE, POLISHED_DIORITE,
                 POLISHED_GRANITE, POLISHED_SULFUR, POLISHED_TUFF, POTENT_SULFUR, PRISMARINE, PRISMARINE_BRICKS,
                 PRISMARINE_WALL, PURPUR_BLOCK, PURPUR_PILLAR, QUARTZ_BLOCK, QUARTZ_BRICKS, QUARTZ_DOUBLE_SLAB,
                 QUARTZ_PILLAR, QUARTZ_SLAB, RAW_COPPER_BLOCK, RAW_GOLD_BLOCK, RAW_IRON_BLOCK, REDSTONE_ORE,
@@ -93,7 +95,8 @@ public class VanillaNoteBlockInstruments {
         );
         assign(registry, NoteBlockInstrument.BELL, GOLD_BLOCK);
         assign(registry, NoteBlockInstrument.BIT, EMERALD_BLOCK);
-        assign(registry, NoteBlockInstrument.CHIME, PACKED_ICE);
+        assign(registry, NoteBlockInstrument.CHIME, BRITTLE_ICE, CHISELED_PACKED_ICE, PACKED_ICE,
+                PACKED_ICE_BRICKS, PACKED_ICE_BRICK_WALL);
         assign(registry, NoteBlockInstrument.COW_BELL, SOUL_SAND);
         assign(registry, NoteBlockInstrument.CREEPER, CREEPER_HEAD);
         assign(registry, NoteBlockInstrument.CUSTOM_HEAD, PLAYER_HEAD);
@@ -166,6 +169,11 @@ public class VanillaNoteBlockInstruments {
             if (type.is(BlockTags.WOOL)) {
                 assign(registry, NoteBlockInstrument.GUITAR, type);
             }
+        }
+
+        for (VanillaSlabAndStairFamily family : VanillaBlockFamilies.BUILDING_BLOCKS) {
+            NoteBlockInstrument instrument = registry.requireComponent(family.base(), BlockComponents.NOTE_BLOCK_INSTRUMENT);
+            assign(registry, instrument, family.slab(), family.doubleSlab(), family.stairs());
         }
     }
 

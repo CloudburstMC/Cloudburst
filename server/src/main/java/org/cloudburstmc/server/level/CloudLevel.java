@@ -534,7 +534,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             }
 
             for (CloudPlayer viewer : viewers) {
-                if (viewer.spawned) {
+                if (viewer.isSpawned()) {
                     this.sendBlockEntityUpdate(entity, viewer);
                 }
             }
@@ -1492,7 +1492,7 @@ public class CloudLevel implements Level, BlockStateRegion {
 
         @Override
         public void destroyed(Block block, boolean drops) {
-            CloudLevel.this.playBlockBreakEffect(block.getPosition(), block.getState());
+            CloudLevel.this.playBlockEffect(block.getPosition(), block.getState(), BlockEffect.BREAK);
             if (drops) {
                 CloudLevel.this.dropResources(block);
             }
@@ -1632,7 +1632,12 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     public boolean scheduleLiquidUpdate(Vector3i position) {
-        LiquidState liquid = this.getBlock(position).getLiquid();
+        Block block = this.getBlock(position);
+        if (LiquidBlockHandlers.react(block)) {
+            return false;
+        }
+
+        LiquidState liquid = block.getLiquid();
         if (liquid.isEmpty() || this.isLiquidUpdateScheduled(position, liquid)) {
             return false;
         }
@@ -1733,7 +1738,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
 
-        DroppedItem droppedItem = this.entityRegistry.newEntity(EntityTypes.ITEM, Location.from(source, this));
+        DroppedItem droppedItem = this.entityRegistry.create(EntityTypes.ITEM, Location.from(source, this));
         droppedItem.setPosition(source);
         droppedItem.setMotion(motion);
         droppedItem.setItem(item);
@@ -2004,9 +2009,10 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     @Override
-    public void playBlockBreakEffect(Vector3i position, BlockState state) {
-        Vector3f center = position.toFloat().add(0.5f, 0.5f, 0.5f);
-        this.addChunkPacket(center, LevelEffectPacketFactory.blockDestruction(center, state, true));
+    public void playBlockEffect(Vector3i position, BlockState state, BlockEffect effect) {
+        for (BedrockPacket packet : LevelEffectPacketFactory.blockEffect(position, state, effect)) {
+            this.addChunkPacket(position.toFloat(), packet);
+        }
     }
 
     private void addBlockDestroyParticle(Block target, @Nullable Player player) {
@@ -2044,7 +2050,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         Preconditions.checkArgument(pickupDelay >= 0, "Pickup delay cannot be negative");
 
         RandomGenerator random = this.random;
-        ExperienceOrb orb = this.entityRegistry.newEntity(EntityTypes.XP_ORB, Location.from(source, this));
+        ExperienceOrb orb = this.entityRegistry.create(EntityTypes.XP_ORB, Location.from(source, this));
         orb.setPickupDelay(pickupDelay);
         orb.setExperience(experience);
         orb.setRotation(random.nextFloat() * 360, 0);
@@ -2908,7 +2914,7 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     @Override
     public boolean strikeLightning(Vector3f position) {
-        LightningBolt bolt = this.entityRegistry.newEntity(EntityTypes.LIGHTNING_BOLT, Location.from(position, this));
+        LightningBolt bolt = this.entityRegistry.create(EntityTypes.LIGHTNING_BOLT, Location.from(position, this));
         LightningStrikeEvent event = new LightningStrikeEvent(this, bolt);
         this.getServer().getEventManager().fire(event);
         return !event.cancellation().isCancelled() && ((CloudEntity) bolt).spawn();

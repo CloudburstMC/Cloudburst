@@ -239,7 +239,7 @@ public class CloudMapView implements MapView {
     }
 
     public void send(CloudPlayer player, boolean force) {
-        if (!player.isOnline() || !player.spawned) {
+        if (!player.isOnline() || !player.isSpawned()) {
             return;
         }
 

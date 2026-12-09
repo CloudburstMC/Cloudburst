@@ -72,7 +72,7 @@ public class FallingBlockHandlers {
 
     public static ComplexBlockHandler startFalling(@Nullable SoundType landingSound, @Nullable SoundType breakSound, float damagePerBlock, int maximumDamage) {
         return block -> {
-            EntityFallingBlock fallingBlock = (EntityFallingBlock) CloudEntityRegistry.get().newEntity(
+            EntityFallingBlock fallingBlock = (EntityFallingBlock) CloudEntityRegistry.get().create(
                     EntityTypes.FALLING_BLOCK,
                     Location.from(block.getPosition().toFloat().add(0.5f, 0, 0.5f), block.getLevel())
             );

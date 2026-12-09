@@ -11,6 +11,7 @@ import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.gamerule.GameRules;
+import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.api.player.Player;
@@ -24,11 +25,17 @@ import org.cloudburstmc.server.entity.projectile.EntityThrownTrident;
 import org.cloudburstmc.server.level.CloudLevel;
 
 import java.util.List;
+import java.util.Map;
 
 @UtilityClass
 public class SpeleothemBlockHandlers {
 
     private static final float GROWTH_CHANCE = 0.011377778f;
+    private static final Map<BlockType, SoundType> LANDING_SOUNDS = Map.of(
+            BlockTypes.ICICLE, SoundTypes.BLOCK_ICICLE_LAND,
+            BlockTypes.POINTED_DRIPSTONE, SoundTypes.LAND_POINTED_DRIPSTONE,
+            BlockTypes.SULFUR_SPIKE, SoundTypes.BLOCK_SULFUR_SPIKE_LAND
+    );
 
     public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, player, face, click) -> {
         boolean hanging = player == null ? face == Direction.DOWN : player.getPitch() < 0;
@@ -282,13 +289,8 @@ public class SpeleothemBlockHandlers {
             boolean tip = isTip(current.getState(), true);
             float damage = tip ? Math.max(1 + length, 6) : 0;
 
-            if (current.getState().getType() == BlockTypes.POINTED_DRIPSTONE) {
-                FallingBlockHandlers.startFalling(SoundTypes.LAND_POINTED_DRIPSTONE, SoundTypes.LAND_POINTED_DRIPSTONE, damage, 40).execute(current);
-            } else if (current.getState().getType() == BlockTypes.SULFUR_SPIKE) {
-                FallingBlockHandlers.startFalling(SoundTypes.BLOCK_SULFUR_SPIKE_LAND, SoundTypes.BLOCK_SULFUR_SPIKE_LAND, damage, 40).execute(current);
-            } else {
-                FallingBlockHandlers.startFalling(null, null, damage, 40).execute(current);
-            }
+            SoundType sound = LANDING_SOUNDS.get(current.getState().getType());
+            FallingBlockHandlers.startFalling(sound, sound, damage, 40).execute(current);
 
             if (tip) {
                 return;

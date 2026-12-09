@@ -307,7 +307,7 @@ public class EndFightManager implements DragonBattle {
     }
 
     private EnderDragon spawnDragon() {
-        EnderDragon dragon = CloudEntityRegistry.get().newEntity(EntityTypes.ENDER_DRAGON, Location.from(Vector3f.from(0, 128, 0), this.level));
+        EnderDragon dragon = CloudEntityRegistry.get().create(EntityTypes.ENDER_DRAGON, Location.from(Vector3f.from(0, 128, 0), this.level));
         dragon.spawn();
         return dragon;
     }

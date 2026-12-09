@@ -64,4 +64,38 @@ class BrewingRecipeTest {
         assertSame(water, recipes.brewPotion(ItemStack.from(ItemTypes.DIAMOND), water));
         assertSame(ItemStack.EMPTY, recipes.brewPotion(ItemStack.from(ItemTypes.NETHER_WART), ItemStack.EMPTY));
     }
+
+    @Test
+    void iceBallsBrewFreezingAndRedstoneExtendsItInEveryBottleType() {
+        CloudRecipeRegistry recipes = CloudRecipeRegistry.get();
+
+        for (ItemType type : List.of(ItemTypes.POTION, ItemTypes.SPLASH_POTION, ItemTypes.LINGERING_POTION)) {
+            ItemStack awkward = ItemStack.builder(type).setData(ItemDataComponents.POTION_TYPE, PotionTypes.AWKWARD).build();
+
+            ItemStack freezing = recipes.brewPotion(ItemStack.from(ItemTypes.ICE_BALL, 16), awkward);
+            ItemStack extended = recipes.brewPotion(ItemStack.from(ItemTypes.REDSTONE), freezing);
+
+            assertSame(type, freezing.getType());
+            assertSame(PotionTypes.FREEZING, freezing.get(ItemDataComponents.POTION_TYPE));
+            assertSame(type, extended.getType());
+            assertSame(PotionTypes.LONG_FREEZING, extended.get(ItemDataComponents.POTION_TYPE));
+        }
+    }
+
+    @Test
+    void freezingSurvivesBothBottleConversions() {
+        CloudRecipeRegistry recipes = CloudRecipeRegistry.get();
+
+        for (var type : List.of(PotionTypes.FREEZING, PotionTypes.LONG_FREEZING)) {
+            ItemStack drink = ItemStack.builder(ItemTypes.POTION).setData(ItemDataComponents.POTION_TYPE, type).build();
+
+            ItemStack splash = recipes.brewPotion(ItemStack.from(ItemTypes.GUNPOWDER), drink);
+            ItemStack lingering = recipes.brewPotion(ItemStack.from(ItemTypes.DRAGON_BREATH), splash);
+
+            assertSame(ItemTypes.SPLASH_POTION, splash.getType());
+            assertSame(type, splash.get(ItemDataComponents.POTION_TYPE));
+            assertSame(ItemTypes.LINGERING_POTION, lingering.getType());
+            assertSame(type, lingering.get(ItemDataComponents.POTION_TYPE));
+        }
+    }
 }

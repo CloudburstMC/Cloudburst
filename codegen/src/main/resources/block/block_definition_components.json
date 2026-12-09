@@ -19,6 +19,7 @@
     "minecraft:geometry",
     "minecraft:instrument_sound",
     "minecraft:item_visual",
+    "minecraft:jukebox_playlist_source",
     "minecraft:leashable",
     "minecraft:light_dampening",
     "minecraft:light_emission",

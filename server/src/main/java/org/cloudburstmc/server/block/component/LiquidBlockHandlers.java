@@ -5,6 +5,7 @@ import lombok.NoArgsConstructor;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.event.block.*;
+import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.util.BoundingBox;
@@ -37,7 +38,7 @@ public class LiquidBlockHandlers {
         LiquidFamily family = LiquidFamily.of(liquid);
         CloudLevel level = (CloudLevel) block.getLevel();
         Vector3i pos = block.getPosition();
-        if (family.harden(level, pos)) {
+        if (family.harden(block)) {
             return;
         }
 
@@ -99,11 +100,20 @@ public class LiquidBlockHandlers {
     }
 
     public static void schedule(Block block) {
+        if (react(block)) {
+            return;
+        }
+
         LiquidState liquid = block.getLiquid();
         if (!liquid.isEmpty()) {
             CloudLevel level = (CloudLevel) block.getLevel();
             level.scheduleLiquidUpdate(block.getPosition(), liquid, tickDelay(level, block.getPosition(), liquid));
         }
+    }
+
+    public static boolean react(Block block) {
+        LiquidState liquid = block.getLiquid();
+        return !liquid.isEmpty() && LiquidFamily.of(liquid).harden(block);
     }
 
     public static int tickDelay(CloudLevel level, Vector3i position, LiquidState liquid) {
@@ -182,16 +192,16 @@ public class LiquidBlockHandlers {
         }
     }
 
-    static boolean form(CloudLevel level, Vector3i pos, BlockState state) {
-        BlockFormEvent event = new BlockFormEvent(level.getBlock(pos), state);
+    static boolean form(Level level, Vector3i pos, BlockState state) {
+        Block block = level.getBlock(pos);
+        BlockFormEvent event = new BlockFormEvent(block, state);
         level.getServer().getEventManager().fire(event);
-        if (event.cancellation().isCancelled()) {
+        if (event.cancellation().isCancelled() || level.getBlockState(pos) != block.getState()) {
             return false;
         }
 
         level.removeLiquid(pos);
-        level.setBlockState(pos, event.getNewState());
-        return true;
+        return level.setBlockState(pos, event.getNewState());
     }
 
     public static Vector3f flow(CloudLevel level, Vector3i pos, LiquidState liquid) {
@@ -438,7 +448,7 @@ public class LiquidBlockHandlers {
         throw new IllegalArgumentException("Positions are not adjacent");
     }
 
-    static @Nullable Block loadedBlock(CloudLevel level, Vector3i pos) {
+    static @Nullable Block loadedBlock(Level level, Vector3i pos) {
         return level.getLoadedBlock(pos.getX(), pos.getY(), pos.getZ());
     }
 

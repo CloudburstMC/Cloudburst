@@ -2,6 +2,7 @@ package org.cloudburstmc.server.item.serializer;
 
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.item.data.BookPage;
 import org.cloudburstmc.api.item.data.WrittenBook;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
@@ -14,6 +15,22 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WrittenBookSerializerTest {
+
+    @Test
+    void signaturesAndResolutionStateSurviveSerialization() {
+        WrittenBookSerializer serializer = new WrittenBookSerializer();
+        WrittenBook original = WrittenBook.of(1, "Title", "Author", "123456", 42, true,
+                List.of(new BookPage("Page", "")));
+        NbtMapBuilder tag = NbtMap.builder();
+
+        serializer.serialize(ItemStack.from(ItemTypes.WRITTEN_BOOK), tag, original);
+        WrittenBook restored = serializer.deserialize(ItemTypes.WRITTEN_BOOK.getId(), tag.build());
+
+        assertNotNull(restored);
+        assertEquals(original.getXuid(), restored.getXuid());
+        assertEquals(original.getId(), restored.getId());
+        assertTrue(restored.isResolved());
+    }
 
     @Test
     void readsBedrockDraftPagesWithoutSignatureFields() {

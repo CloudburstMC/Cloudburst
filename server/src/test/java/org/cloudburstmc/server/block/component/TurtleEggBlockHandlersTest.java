@@ -221,12 +221,12 @@ class TurtleEggBlockHandlersTest {
         tick(world);
         assertSame(cracked, world.state(POSITION));
         assertEquals(1, world.getEvents(BlockFadeEvent.class).size());
-        assertTrue(world.getBlockBreakEffects().isEmpty());
+        assertTrue(world.getBlockEffects().isEmpty());
 
         world.onEvent(BlockFadeEvent.class, event -> event.setNewState(BlockStates.STONE));
         tick(world);
         assertSame(BlockStates.STONE, world.state(POSITION));
-        assertTrue(world.getBlockBreakEffects().isEmpty());
+        assertTrue(world.getBlockEffects().isEmpty());
     }
 
     @Test
@@ -264,7 +264,7 @@ class TurtleEggBlockHandlersTest {
         }
 
         assertSame(EGG, world.state(POSITION));
-        assertTrue(world.getBlockBreakEffects().isEmpty());
+        assertTrue(world.getBlockEffects().isEmpty());
     }
 
     private static void tick(BlockTestWorld world) {

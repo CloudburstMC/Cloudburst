@@ -9,6 +9,8 @@ import org.cloudburstmc.api.block.component.BlockAfterBreakHandler;
 import org.cloudburstmc.api.block.component.TickBlockHandler;
 import org.cloudburstmc.api.enchantment.EnchantmentTypes;
 import org.cloudburstmc.api.event.block.BlockFadeEvent;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.server.block.util.BlockSupport;
 import org.cloudburstmc.server.level.CloudLevel;
@@ -44,7 +46,12 @@ public class IceBlockHandlers {
     }
 
     public static boolean melt(Block block, boolean waterEvaporates) {
-        return fade(block, waterEvaporates ? BlockStates.AIR : BlockStates.WATER);
+        if (!fade(block, waterEvaporates ? BlockStates.AIR : BlockStates.WATER)) {
+            return false;
+        }
+
+        block.getLevel().sendGameEvent(GameEvents.BLOCK_DESTROY, block.getPosition(), GameEventContext.of(block.getState()));
+        return true;
     }
 
     public static boolean fade(Block block, BlockState replacement) {

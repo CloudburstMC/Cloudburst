@@ -9,6 +9,8 @@ import java.util.Objects;
 
 /**
  * The pages and signature data of a writable or written book.
+ * Books exceeding client display limits are truncated for display but retain their full stored content.
+ * Such books cannot be edited in-game.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
@@ -62,6 +64,7 @@ public class WrittenBook {
      * @return the book data
      */
     public static WrittenBook of(int generation, String title, String author, String xuid, long id, boolean resolved, List<BookPage> pages) {
-        return new WrittenBook(generation, Objects.requireNonNull(title, "title"), author, xuid, id, resolved, List.copyOf(pages));
+        return new WrittenBook(generation, Objects.requireNonNull(title, "title"),
+                Objects.requireNonNull(author, "author"), Objects.requireNonNull(xuid, "xuid"), id, resolved, List.copyOf(pages));
     }
 }

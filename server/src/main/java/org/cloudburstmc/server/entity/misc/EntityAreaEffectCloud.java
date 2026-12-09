@@ -53,7 +53,7 @@ public class EntityAreaEffectCloud extends CloudEntity implements AreaEffectClou
 
     public static EntityAreaEffectCloud lingeringPotionCloud(Location location, PotionType potion, Entity owner) {
         EntityAreaEffectCloud cloud = (EntityAreaEffectCloud) CloudEntityRegistry.get()
-                .newEntity(EntityTypes.AREA_EFFECT_CLOUD, location);
+                .create(EntityTypes.AREA_EFFECT_CLOUD, location);
         cloud.setOwner(owner);
         cloud.setPotionType(potion);
         lingeringPotionSettings(cloud);
