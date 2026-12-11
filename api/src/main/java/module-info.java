@@ -50,11 +50,13 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.event;
     exports org.cloudburstmc.api.event.block;
     exports org.cloudburstmc.api.event.entity;
+    exports org.cloudburstmc.api.event.form;
     exports org.cloudburstmc.api.event.inventory;
     exports org.cloudburstmc.api.event.level;
     exports org.cloudburstmc.api.event.player;
     exports org.cloudburstmc.api.event.server;
     exports org.cloudburstmc.api.event.vehicle;
+    exports org.cloudburstmc.api.form;
     exports org.cloudburstmc.api.inventory;
     exports org.cloudburstmc.api.inventory.view;
     exports org.cloudburstmc.api.item;

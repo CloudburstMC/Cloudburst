@@ -13,6 +13,9 @@ import org.cloudburstmc.api.entity.projectile.FishingHook;
 import org.cloudburstmc.api.event.player.KickCause;
 import org.cloudburstmc.api.event.player.PlayerSetSpawnCause;
 import org.cloudburstmc.api.event.player.PlayerSetSpawnEvent;
+import org.cloudburstmc.api.form.Form;
+import org.cloudburstmc.api.form.FormCloseReason;
+import org.cloudburstmc.api.form.FormResult;
 import org.cloudburstmc.api.inventory.*;
 import org.cloudburstmc.api.inventory.view.*;
 import org.cloudburstmc.api.item.ItemType;
@@ -33,6 +36,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.concurrent.CompletionStage;
 
 /**
  * A player connected to the server.
@@ -781,6 +785,36 @@ public interface Player extends HumanEntity, CommandSender {
      * @param newSkin the replacement skin
      */
     void setSkin(Skin newSkin);
+
+    /**
+     * Returns the outstanding form, including one waiting for an inventory to close, or null if none.
+     * Call on the server thread.
+     */
+    @Nullable
+    Form<?> getOpenForm();
+
+    /**
+     * Queues a form and replaces any outstanding form. Open containers close before the form is shown.
+     * The player's own inventory stays open until they close it.
+     * Call on the server thread. The result completes on that thread.
+     * The request completes with {@link FormCloseReason#USER_BUSY} if the client is busy, without retrying,
+     * or {@link FormCloseReason#NOT_READY} if the player has not finished joining.
+     * Requests rejected because the player is not ready or disconnected do not fire form events.
+     *
+     * @param <R>  the submitted response type
+     * @param form an immutable form that may also be shown to other players
+     * @return the submitted response or the reason it closed
+     * @throws IllegalArgumentException if the encoded form exceeds 1 MiB
+     */
+    <R> CompletionStage<FormResult<R>> showForm(Form<R> form);
+
+    /**
+     * Closes or cancels the outstanding form with {@link FormCloseReason#SERVER_CLOSED}.
+     * Call on the server thread.
+     *
+     * @return whether a form was closed or canceled
+     */
+    boolean closeForm();
 
     /**
      * Returns the player's HUD screen (the always-visible hotbar and offhand slots).

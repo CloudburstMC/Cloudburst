@@ -3,6 +3,7 @@ package org.cloudburstmc.server.inject;
 import com.google.inject.PrivateModule;
 import com.google.inject.binder.AnnotatedBindingBuilder;
 import lombok.RequiredArgsConstructor;
+import org.cloudburstmc.api.Server;
 import org.cloudburstmc.api.event.EventManager;
 import org.cloudburstmc.api.permission.PermissionManager;
 import org.cloudburstmc.api.plugin.PluginManager;
@@ -59,6 +60,7 @@ public class CloudburstPrivateModule extends PrivateModule {
         this.bindAndExpose(PluginManager.class).to(CloudPluginManager.class);
         this.bindAndExpose(RecipeRegistry.class).toInstance(CloudRecipeRegistry.get());
         this.bindAndExpose(ResourcePackRegistry.class).to(CloudPackManager.class);
+        this.bindAndExpose(Server.class).toInstance(this.server);
         this.bindAndExpose(StorageRegistry.class).toInstance(StorageRegistry.get());
     }
 

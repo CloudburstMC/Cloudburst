@@ -1516,6 +1516,18 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     @Override
+    public PacketSignal handle(ModalFormResponsePacket packet) {
+        this.player.getFormManager().handleResponse(packet);
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
+    public PacketSignal handle(ServerSettingsRequestPacket packet) {
+        this.player.getFormManager().handleSettingsRequest();
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
     public PacketSignal handle(ContainerClosePacket packet) {
         if (!player.isSpawned()) {
             return PacketSignal.HANDLED;

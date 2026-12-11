@@ -35,6 +35,9 @@ import org.cloudburstmc.api.event.inventory.InventoryCloseReason;
 import org.cloudburstmc.api.event.inventory.InventoryPickupArrowEvent;
 import org.cloudburstmc.api.event.inventory.InventoryPickupItemEvent;
 import org.cloudburstmc.api.event.player.*;
+import org.cloudburstmc.api.form.Form;
+import org.cloudburstmc.api.form.FormCloseReason;
+import org.cloudburstmc.api.form.FormResult;
 import org.cloudburstmc.api.inventory.HudScreen;
 import org.cloudburstmc.api.inventory.InventoryScreen;
 import org.cloudburstmc.api.inventory.PlayerInventoryScreen;
@@ -113,6 +116,7 @@ import org.cloudburstmc.server.network.inventory.ItemStackNetworkIds;
 import org.cloudburstmc.server.permission.CloudPermissible;
 import org.cloudburstmc.server.player.handler.PlayerPacketHandler;
 import org.cloudburstmc.server.player.manager.PlayerChunkManager;
+import org.cloudburstmc.server.player.manager.PlayerFormManager;
 import org.cloudburstmc.server.player.manager.PlayerInventoryManager;
 import org.cloudburstmc.server.registry.CloudEnchantmentRegistry;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
@@ -123,6 +127,7 @@ import java.net.SocketAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -218,6 +223,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     private final CloudContainer enderChestContainer = new CloudContainer(27);
     private final CloudEnderChestView enderChest = new CloudEnderChestView(this);
     private final PlayerInventoryManager invManager = new PlayerInventoryManager(this);
+    @Getter
+    private final PlayerFormManager formManager = new PlayerFormManager(this);
 
     private final LongOpenHashSet attachedFireworkRockets = new LongOpenHashSet();
     private float baseMovementSpeed = DEFAULT_MOVEMENT_SPEED;
@@ -959,6 +966,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             return;
         }
 
+        this.formManager.tick();
+
         int idleTimeout = this.server.getConfig().getPlayerIdleTimeout();
         if (idleTimeout > 0 && System.nanoTime() - this.lastActionTime > TimeUnit.MINUTES.toNanos(idleTimeout)) {
             this.kick(Component.translatable("disconnectionScreen.body.idleTooLong"), KickCause.IDLING);
@@ -1063,6 +1072,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             List.copyOf(this.bossBars).forEach(bossBar -> bossBar.removePlayer(this));
             this.connected = false;
             this.inboundQueue.close();
+            this.formManager.disconnect();
 
             if (this.session.getPeer().isConnected()) {
                 ((CloudBedrockPeer) this.session.getPeer()).disconnectSession(this.session, failReason, reason, this.getLocale());
@@ -2352,6 +2362,21 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         if (!this.changingDimension) {
             this.bossBars.forEach(bossBar -> bossBar.refresh(this));
         }
+    }
+
+    @Override
+    public @Nullable Form<?> getOpenForm() {
+        return this.formManager.getOpenForm();
+    }
+
+    @Override
+    public <R> CompletionStage<FormResult<R>> showForm(Form<R> form) {
+        return this.formManager.show(form);
+    }
+
+    @Override
+    public boolean closeForm() {
+        return this.formManager.close(FormCloseReason.SERVER_CLOSED);
     }
 
     @Override

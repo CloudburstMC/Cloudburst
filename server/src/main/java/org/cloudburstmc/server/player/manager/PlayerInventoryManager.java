@@ -8,6 +8,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.event.inventory.InventoryCloseEvent;
 import org.cloudburstmc.api.event.inventory.InventoryCloseReason;
 import org.cloudburstmc.api.event.inventory.InventoryOpenEvent;
+import org.cloudburstmc.api.form.FormCloseReason;
 import org.cloudburstmc.api.inventory.VirtualInventoryScreen;
 import org.cloudburstmc.api.inventory.view.SlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
@@ -72,6 +73,10 @@ public class PlayerInventoryManager {
         return this.pendingScreen == screen;
     }
 
+    public boolean isClosingWindow() {
+        return this.closingWindowId != null || this.closingVirtualSessionId != 0;
+    }
+
     /**
      * Returns the id of the open window, as the client knows it.
      *
@@ -116,8 +121,15 @@ public class PlayerInventoryManager {
 
         this.openingScreen = true;
         try {
+            this.player.getFormManager().close(FormCloseReason.SERVER_CLOSED);
+
+            // A close handler may have requested another form.
+            if (this.player.getOpenForm() != null) {
+                return;
+            }
+
             this.closeScreen(InventoryCloseReason.OPEN_NEW);
-            if (this.closingWindowId != null || this.closingVirtualSessionId != 0) {
+            if (this.isClosingWindow()) {
                 this.pendingScreen = screen;
                 return;
             }
@@ -167,6 +179,7 @@ public class PlayerInventoryManager {
 
         this.pendingScreen = null;
         if (reason == InventoryCloseReason.DISCONNECT) {
+            this.closingWindowId = null;
             this.closingVirtualSessionId = 0;
             this.fireDeferredVirtualClose();
         }
@@ -355,6 +368,10 @@ public class PlayerInventoryManager {
 
         boolean serverInitiated = request == null;
         if (serverInitiated) {
+            if (reason == InventoryCloseReason.DISCONNECT || !this.player.isConnected()) {
+                return;
+            }
+
             this.closingWindowId = active.id();
         }
 
