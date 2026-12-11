@@ -4,7 +4,7 @@ import lombok.Getter;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.event.entity.*;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.gamerule.GameRules;
@@ -60,7 +60,7 @@ public class AnimalBreeding {
             return false;
         }
 
-        PlayerInventoryView inventory = player.getInventory();
+        PlayerInventorySlotGroup inventory = player.getInventory();
         int slot = inventory.getSelectedSlot();
         if (!item.equals(inventory.getItem(slot))) {
             return false;

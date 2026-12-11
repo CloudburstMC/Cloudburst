@@ -1,33 +1,43 @@
 package org.cloudburstmc.api.inventory.view;
 
+import org.cloudburstmc.api.inventory.ContainerView;
+import org.cloudburstmc.api.inventory.slot.BlockCrafterSlotGroup;
+import org.cloudburstmc.api.inventory.slot.CreatedOutputSlotGroup;
+import org.cloudburstmc.api.item.ItemStack;
+
 /**
- * Represents the 3x3 crafting grid of a crafter block container.
- * Items craft automatically via redstone signal.
+ * Represents an open crafter block view.
+ * The crafter holds a 3x3 crafting grid that fires automatically via redstone.
  */
-public interface CrafterView extends GridView {
+public interface CrafterView extends ContainerView {
 
     /**
-     * Returns whether the given slot (0–8) is disabled (blocked from receiving items).
+     * Returns the crafter block's 3x3 crafting grid section.
      *
-     * @param slot the grid slot index, 0–8 (row-major: slot 0 = top-left, slot 8 = bottom-right)
-     * @return {@code true} if the slot is disabled
-     * @throws IndexOutOfBoundsException if {@code slot} is not 0–8
+     * @return the crafter slot group
      */
-    boolean isSlotDisabled(int slot);
+    BlockCrafterSlotGroup getCrafter();
 
     /**
-     * Enables or disables the given slot (0–8).
+     * Returns the output slot group for the crafted result.
      *
-     * @param slot     the grid slot index, 0–8
-     * @param disabled {@code true} to disable the slot, {@code false} to enable it
-     * @throws IndexOutOfBoundsException if {@code slot} is not 0–8
+     * <p>The output slot is transient and holds the item the crafter would produce
+     * from the current grid contents. It is only meaningful while this view is
+     * open. The crafter block entity has no persistent output slot.</p>
+     *
+     * @return the created-output slot group, never {@code null}
      */
-    void setSlotDisabled(int slot, boolean disabled);
+    CreatedOutputSlotGroup getOutputSlot();
 
     /**
-     * Returns whether the crafter is currently powered by a redstone signal.
+     * Returns the item currently shown in the crafting result slot, or
+     * {@link ItemStack#EMPTY} if the current grid contents do not match any recipe.
      *
-     * @return {@code true} if powered
+     * <p>Equivalent to {@code getOutputSlot().getItem(0)}.</p>
+     *
+     * @return the crafting result item, never {@code null}
      */
-    boolean isPowered();
+    default ItemStack getResult() {
+        return getOutputSlot().getItem(0);
+    }
 }

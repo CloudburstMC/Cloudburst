@@ -4,7 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.cloudburstmc.api.enchantment.Enchantment;
 import org.cloudburstmc.api.enchantment.EnchantmentType;
 import org.cloudburstmc.api.enchantment.EnchantmentTypes;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -153,7 +153,7 @@ class EnchantmentApplicationTest {
         ItemStack original = ItemStack.from(ItemTypes.DIAMOND_SWORD);
         AtomicReference<ItemStack> selected = new AtomicReference<>(original);
         List<String> order = new ArrayList<>();
-        PlayerInventoryView inventory = InterfaceProxy.create(PlayerInventoryView.class, (_, method, values) -> switch (method.getName()) {
+        PlayerInventorySlotGroup inventory = InterfaceProxy.create(PlayerInventorySlotGroup.class, (_, method, values) -> switch (method.getName()) {
             case "getSelectedItem" -> {
                 order.add("read");
                 yield selected.get();

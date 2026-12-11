@@ -1,40 +1,37 @@
 package org.cloudburstmc.api.event.inventory;
 
 import org.cloudburstmc.api.event.Event;
-import org.cloudburstmc.api.inventory.InventoryScreen;
+import org.cloudburstmc.api.inventory.InventoryView;
 import org.cloudburstmc.api.player.Player;
 
 /**
- * Base event for actions on an open inventory screen.
+ * Base event for actions on an open inventory view.
  *
- * <p>An {@link InventoryScreen} represents the full open window shown to a player (e.g. a chest
- * screen, crafting table screen, or the player's own inventory screen). Events that relate to
- * block-level container operations that do not involve an open screen (e.g. hoppers moving items,
- * players picking up dropped items) extend {@link Event} directly rather than this class.</p>
+ * <p>Transfers and pickups that do not involve an open window have their own events.</p>
  */
 public abstract class InventoryEvent extends Event {
 
-    protected final InventoryScreen screen;
+    protected final InventoryView view;
 
-    public InventoryEvent(InventoryScreen screen) {
-        this.screen = screen;
+    public InventoryEvent(InventoryView view) {
+        this.view = view;
     }
 
     /**
-     * Returns the inventory screen (open window) that this event is about.
+     * Returns the inventory view (open window) that this event is about.
      *
-     * @return the inventory screen
+     * @return the inventory view
      */
-    public InventoryScreen getScreen() {
-        return screen;
+    public InventoryView getView() {
+        return view;
     }
 
     /**
-     * Returns the player who has this inventory screen open.
+     * Returns the player who has this inventory view open.
      *
      * @return the player
      */
     public Player getPlayer() {
-        return screen.getPlayer();
+        return view.getPlayer();
     }
 }

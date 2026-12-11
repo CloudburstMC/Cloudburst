@@ -14,8 +14,8 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.response.ItemS
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.response.ItemStackResponseSlot;
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.response.ItemStackResponseStatus;
 import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.LegacySetItemSlotData;
-import org.cloudburstmc.server.container.screen.CloudInventoryScreen;
-import org.cloudburstmc.server.container.screen.ResultContainerScreen;
+import org.cloudburstmc.server.inventory.view.CloudInventoryView;
+import org.cloudburstmc.server.inventory.view.ResultInventoryView;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.ArrayList;
@@ -42,11 +42,11 @@ public class InventoryResponses {
         this.player = player;
     }
 
-    public ItemStackResponse acknowledgeCurrentState(ItemStackRequest request, CloudInventoryScreen screen) {
+    public ItemStackResponse acknowledgeCurrentState(ItemStackRequest request, CloudInventoryView view) {
         Map<ContainerSlotType, Map<Integer, ItemStack>> slots = new LinkedHashMap<>();
 
         for (ItemStackRequestAction action : request.getActions()) {
-            trackCurrentStateSlots(slots, screen, action);
+            trackCurrentStateSlots(slots, view, action);
         }
 
         slots.computeIfAbsent(ContainerSlotType.CURSOR, key -> new LinkedHashMap<>()).put(0, ItemStack.EMPTY);
@@ -111,27 +111,27 @@ public class InventoryResponses {
         slots.computeIfAbsent(containerType, key -> new LinkedHashMap<>()).put(slot, item);
     }
 
-    private void trackCurrentStateSlots(Map<ContainerSlotType, Map<Integer, ItemStack>> slots, CloudInventoryScreen screen, ItemStackRequestAction action) {
+    private void trackCurrentStateSlots(Map<ContainerSlotType, Map<Integer, ItemStack>> slots, CloudInventoryView view, ItemStackRequestAction action) {
         switch (action) {
             case TransferItemStackRequestAction transfer -> {
-                trackCurrentStateSlot(slots, screen, transfer.getSource());
-                trackCurrentStateSlot(slots, screen, transfer.getDestination());
+                trackCurrentStateSlot(slots, view, transfer.getSource());
+                trackCurrentStateSlot(slots, view, transfer.getDestination());
             }
             case SwapAction swap -> {
-                trackCurrentStateSlot(slots, screen, swap.getSource());
-                trackCurrentStateSlot(slots, screen, swap.getDestination());
+                trackCurrentStateSlot(slots, view, swap.getSource());
+                trackCurrentStateSlot(slots, view, swap.getDestination());
             }
-            case DropAction drop -> trackCurrentStateSlot(slots, screen, drop.getSource());
-            case DestroyAction destroy -> trackCurrentStateSlot(slots, screen, destroy.getSource());
-            case ConsumeAction consume -> trackCurrentStateSlot(slots, screen, consume.getSource());
-            case CraftRecipeOptionalAction ignored when screen instanceof ResultContainerScreen resultScreen ->
-                    resultScreen.trackResultSlots((type, slot) -> putCurrentStateSlot(slots, type, slot, screen.getSlot(type, slot)));
+            case DropAction drop -> trackCurrentStateSlot(slots, view, drop.getSource());
+            case DestroyAction destroy -> trackCurrentStateSlot(slots, view, destroy.getSource());
+            case ConsumeAction consume -> trackCurrentStateSlot(slots, view, consume.getSource());
+            case CraftRecipeOptionalAction ignored when view instanceof ResultInventoryView resultView ->
+                    resultView.trackResultSlots((type, slot) -> putCurrentStateSlot(slots, type, slot, view.getSlot(type, slot)));
             default -> {
             }
         }
     }
 
-    private void trackCurrentStateSlot(Map<ContainerSlotType, Map<Integer, ItemStack>> slots, CloudInventoryScreen screen, ItemStackRequestSlotData slotData) {
+    private void trackCurrentStateSlot(Map<ContainerSlotType, Map<Integer, ItemStack>> slots, CloudInventoryView view, ItemStackRequestSlotData slotData) {
         ContainerSlotType containerType = container(slotData);
         int slot = slotData.getSlot();
 
@@ -157,7 +157,7 @@ public class InventoryResponses {
             return;
         }
 
-        putCurrentStateSlot(slots, containerType, slot, screen.getSlot(containerType, slot));
+        putCurrentStateSlot(slots, containerType, slot, view.getSlot(containerType, slot));
     }
 
     private void trackLegacyCurrentStateSlot(Map<ContainerSlotType, Map<Integer, ItemStack>> slots, int containerId, int slot) {

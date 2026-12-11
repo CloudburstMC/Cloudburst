@@ -3,7 +3,7 @@ package org.cloudburstmc.api.item;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.component.BooleanTypeHandler;
 import org.cloudburstmc.api.block.component.IntTypeHandler;
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.api.entity.damage.DamageType;
 import org.cloudburstmc.api.item.component.*;
 import org.cloudburstmc.api.item.data.JukeboxSong;

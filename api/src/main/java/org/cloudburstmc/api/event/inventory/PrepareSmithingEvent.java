@@ -1,7 +1,7 @@
 package org.cloudburstmc.api.event.inventory;
 
 import org.cloudburstmc.api.crafting.SmithingRecipe;
-import org.cloudburstmc.api.inventory.SmithingScreen;
+import org.cloudburstmc.api.inventory.view.SmithingView;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.Objects;
@@ -15,18 +15,18 @@ public class PrepareSmithingEvent extends PrepareResultEvent {
     private final SmithingRecipe recipe;
 
     /**
-     * @param screen the smithing table screen
+     * @param view the smithing table view
      * @param result the recipe output
      * @param recipe the matched recipe
      */
-    public PrepareSmithingEvent(SmithingScreen screen, ItemStack result, SmithingRecipe recipe) {
-        super(screen, result);
+    public PrepareSmithingEvent(SmithingView view, ItemStack result, SmithingRecipe recipe) {
+        super(view, result);
         this.recipe = Objects.requireNonNull(recipe, "recipe");
     }
 
     @Override
-    public SmithingScreen getScreen() {
-        return (SmithingScreen) super.getScreen();
+    public SmithingView getView() {
+        return (SmithingView) super.getView();
     }
 
     /**

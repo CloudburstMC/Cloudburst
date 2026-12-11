@@ -8,7 +8,7 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
-import org.cloudburstmc.server.container.CloudContainer;
+import org.cloudburstmc.server.inventory.CloudInventory;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.nbt.serializer.SkinNbt;
 
@@ -114,23 +114,23 @@ public class PlayerSaveData {
         }
     }
 
-    public static void loadInventories(NbtMap tag, CloudContainer inventory, CloudContainer enderChest) {
+    public static void loadInventories(NbtMap tag, CloudInventory inventory, CloudInventory enderChest) {
         readInventory(tag, INVENTORY, inventory);
         readInventory(tag, ENDER_CHEST, enderChest);
     }
 
-    public static void saveInventories(NbtMapBuilder tag, CloudContainer inventory, CloudContainer enderChest) {
+    public static void saveInventories(NbtMapBuilder tag, CloudInventory inventory, CloudInventory enderChest) {
         tag.putList(INVENTORY, NbtType.COMPOUND, inventory.toNbt());
         tag.putList(ENDER_CHEST, NbtType.COMPOUND, enderChest.toNbt());
     }
 
-    private static void readInventory(NbtMap tag, String key, CloudContainer container) {
+    private static void readInventory(NbtMap tag, String key, CloudInventory inventory) {
         List<NbtMap> entries = tag.getList(key, NbtType.COMPOUND);
         if (entries.isEmpty()) {
             return;
         }
 
-        ItemStack[] items = new ItemStack[container.size()];
+        ItemStack[] items = new ItemStack[inventory.size()];
         for (NbtMap entry : entries) {
             int slot = entry.getByte("Slot");
             if (slot < 0 || slot >= items.length) {
@@ -141,7 +141,7 @@ public class PlayerSaveData {
 
         for (int slot = 0; slot < items.length; slot++) {
             if (items[slot] != null) {
-                container.setItem(slot, items[slot]);
+                inventory.setItem(slot, items[slot]);
             }
         }
     }

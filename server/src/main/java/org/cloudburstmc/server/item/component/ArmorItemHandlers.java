@@ -2,7 +2,7 @@ package org.cloudburstmc.server.item.component;
 
 import lombok.experimental.UtilityClass;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.inventory.view.ArmorView;
+import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
@@ -56,7 +56,7 @@ public class ArmorItemHandlers {
                 return itemStack;
             }
 
-            ArmorView armor = player.getArmor();
+            ArmorSlotGroup armor = player.getArmor();
             ItemStack equipped = armor.getItem(armorSlot);
             if (itemStack.hasSameDataComponents(equipped)) {
                 return itemStack;
@@ -72,7 +72,7 @@ public class ArmorItemHandlers {
             }
 
             if (!equipped.isEmpty()) {
-                ItemStack[] leftovers = player.getContainer().addItem(equipped);
+                ItemStack[] leftovers = player.getInventoryStorage().addItem(equipped);
                 for (ItemStack leftover : leftovers) {
                     player.dropItem(leftover);
                 }

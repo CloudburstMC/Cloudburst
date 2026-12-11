@@ -1,9 +1,9 @@
 package org.cloudburstmc.server.player;
 
 import org.cloudburstmc.api.enchantment.EnchantmentTypes;
-import org.cloudburstmc.api.inventory.view.ArmorView;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
@@ -106,11 +106,11 @@ public class PlayerExperience {
 
     private static List<MendingSlot> collectMendingSlots(CloudPlayer player) {
         List<MendingSlot> slots = new ArrayList<>();
-        PlayerInventoryView inventory = player.getInventory();
+        PlayerInventorySlotGroup inventory = player.getInventory();
         addMendingSlot(slots, inventory, inventory.getSelectedSlot());
         addMendingSlot(slots, player.getOffhand(), 0);
 
-        ArmorView armor = player.getArmor();
+        ArmorSlotGroup armor = player.getArmor();
         for (int index = 0; index < armor.size(); index++) {
             addMendingSlot(slots, armor, index);
         }

@@ -3,9 +3,9 @@ package org.cloudburstmc.server.blockentity;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Lectern;
 import org.cloudburstmc.api.event.inventory.InventoryCloseReason;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -16,7 +16,7 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.block.component.LecternBlockHandlers;
 import org.cloudburstmc.server.blockentity.data.CloudLecternData;
-import org.cloudburstmc.server.container.screen.CloudLecternContainerScreen;
+import org.cloudburstmc.server.inventory.view.CloudLecternView;
 import org.cloudburstmc.server.item.BookNetworkProjection;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.player.CloudPlayer;
@@ -177,8 +177,8 @@ public class LecternBlockEntity extends BaseBlockEntity implements Lectern {
 
     private void closeReaders() {
         for (CloudPlayer viewer : this.getChunk().getViewers()) {
-            if (viewer.getInventoryManager().getScreen() instanceof CloudLecternContainerScreen screen && screen.lecternEntity() == this) {
-                viewer.getInventoryManager().closeScreen(InventoryCloseReason.CANT_USE);
+            if (viewer.getInventoryManager().getView() instanceof CloudLecternView view && view.lecternEntity() == this) {
+                viewer.getInventoryManager().closeView(InventoryCloseReason.CANT_USE);
             }
         }
     }

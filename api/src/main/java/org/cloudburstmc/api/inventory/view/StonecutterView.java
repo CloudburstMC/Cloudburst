@@ -1,41 +1,15 @@
 package org.cloudburstmc.api.inventory.view;
 
-import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.crafting.StonecuttingRecipe;
-import org.cloudburstmc.api.item.ItemStack;
-
-import java.util.List;
+import org.cloudburstmc.api.inventory.ContainerView;
+import org.cloudburstmc.api.inventory.slot.BlockStonecutterSlotGroup;
 
 /**
- * The input and prepared result of a stonecutter.
+ * Represents the stonecutter container view.
  */
-public interface StonecutterView extends SlotGroup {
+public interface StonecutterView extends ContainerView {
 
     /**
-     * Returns the item in the input slot, or an empty stack.
+     * Returns the input and result slots of this stonecutter.
      */
-    ItemStack getInput();
-
-    /**
-     * Sets the input item and clears the selection if the input changes.
-     *
-     * @param item the new input
-     */
-    void setInput(ItemStack item);
-
-    /**
-     * Returns the prepared output for one cut, or an empty stack.
-     */
-    ItemStack getResult();
-
-    /**
-     * Returns the recipes available for the current input.
-     */
-    List<StonecuttingRecipe> getRecipes();
-
-    /**
-     * Returns the accepted recipe selection, or null if no recipe is selected.
-     */
-    @Nullable
-    StonecuttingRecipe getSelectedRecipe();
+    BlockStonecutterSlotGroup getStonecutter();
 }

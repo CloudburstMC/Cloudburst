@@ -11,19 +11,19 @@ import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.event.block.CompostItemEvent;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
 import org.cloudburstmc.api.event.entity.EntityCompostItemEvent;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.ComposterView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.ComposterSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
-import org.cloudburstmc.server.container.ItemTransfer;
-import org.cloudburstmc.server.container.TransferContainer;
+import org.cloudburstmc.server.inventory.ItemTransfer;
+import org.cloudburstmc.server.inventory.TransferInventory;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
@@ -142,7 +142,7 @@ public class ComposterBlockHandlers {
         return current == null || current.getState() != expected;
     }
 
-    private static class ComposterContainer implements TransferContainer {
+    private static class ComposterContainer implements TransferInventory {
 
         private static final int[] ONE_SLOT = {0};
         private static final int[] NO_SLOTS = {};
@@ -159,7 +159,7 @@ public class ComposterBlockHandlers {
         }
 
         @Override
-        public ItemContainer transferSlots() {
+        public Inventory transferSlots() {
             return this.slot;
         }
 
@@ -176,12 +176,12 @@ public class ComposterBlockHandlers {
         }
 
         @Override
-        public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+        public boolean canTakeItem(Inventory into, int slot, ItemStack item, Direction face) {
             return !this.changed && this.fill == READY && face == Direction.DOWN && item.getType() == ItemTypes.BONE_MEAL;
         }
 
         @Override
-        public SlotGroup transferView() {
+        public SlotGroup transferSlotGroup() {
             return this.slot;
         }
 
@@ -212,7 +212,7 @@ public class ComposterBlockHandlers {
     }
 
     @AllArgsConstructor
-    private static class ComposterSlot implements ComposterView {
+    private static class ComposterSlot implements ComposterSlotGroup {
 
         private final Block block;
         private ItemStack item;
@@ -223,7 +223,7 @@ public class ComposterBlockHandlers {
         }
 
         @Override
-        public SlotGroupType<ComposterView> getSlotGroupType() {
+        public SlotGroupType<ComposterSlotGroup> getSlotGroupType() {
             return SlotGroupTypes.COMPOSTER;
         }
 

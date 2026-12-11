@@ -141,7 +141,7 @@ public interface DispenseBehavior {
                 continue;
             }
 
-            int maxStackSize = Math.min(itemMaxStackSize, container.getContainer().getMaxStackSize(slot));
+            int maxStackSize = Math.min(itemMaxStackSize, container.getInventoryStorage().getMaxStackSize(slot));
             int moved = Math.min(item.getCount(), maxStackSize - target.getCount());
             if (moved > 0) {
                 container.setItem(slot, target.isEmpty() ? item.withCount(moved) : target.withCount(target.getCount() + moved));

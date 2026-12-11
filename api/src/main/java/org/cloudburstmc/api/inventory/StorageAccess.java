@@ -1,14 +1,14 @@
 package org.cloudburstmc.api.inventory;
 
-import org.cloudburstmc.api.inventory.view.StorageView;
+import org.cloudburstmc.api.inventory.slot.StorageSlotGroup;
 
 /**
- * Provides access to storage slots without requiring a particular screen or backing block.
+ * Provides access to storage slots without requiring a particular view or backing block.
  */
 public interface StorageAccess {
 
     /**
      * Returns the storage slots.
      */
-    StorageView getStorage();
+    StorageSlotGroup getStorage();
 }

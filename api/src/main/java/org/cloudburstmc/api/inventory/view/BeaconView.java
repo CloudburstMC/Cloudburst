@@ -1,21 +1,15 @@
 package org.cloudburstmc.api.inventory.view;
 
-import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.inventory.ContainerView;
+import org.cloudburstmc.api.inventory.slot.BlockBeaconSlotGroup;
 
 /**
- * The payment slot in a beacon screen.
+ * An open beacon inventory.
  */
-public interface BeaconView extends SlotGroup {
+public interface BeaconView extends ContainerView {
 
     /**
-     * Returns the payment item, or an empty stack.
+     * Returns the beacon's payment slot.
      */
-    ItemStack getPayment();
-
-    /**
-     * Sets the payment item.
-     *
-     * @param item the payment item, or an empty stack to clear the slot
-     */
-    void setPayment(ItemStack item);
+    BlockBeaconSlotGroup getBeacon();
 }

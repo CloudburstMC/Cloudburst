@@ -37,7 +37,7 @@ public class MapItemHandlers {
             return filled;
         }
 
-        for (ItemStack overflow : player.getContainer().addItem(filled)) {
+        for (ItemStack overflow : player.getInventoryStorage().addItem(filled)) {
             player.getLevel().dropItem(player.getPosition(), overflow);
         }
 

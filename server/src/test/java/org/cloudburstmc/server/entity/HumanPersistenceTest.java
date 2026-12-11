@@ -4,7 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.HumanEntity;
 import org.cloudburstmc.api.entity.Pose;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Level;
@@ -235,7 +235,7 @@ class HumanPersistenceTest {
 
         restored.loadAdditionalData(NbtMap.EMPTY);
         assertEquals(0, restored.getSelectedHotbarSlot());
-        ItemContainer inventory = restored.getInventory();
+        Inventory inventory = restored.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             assertTrue(inventory.getItem(slot).isEmpty(), "Expected empty inventory slot " + slot);
         }
@@ -312,17 +312,17 @@ class HumanPersistenceTest {
     @Test
     void closeDetachesStandaloneInventoryListeners() {
         CloudHumanEntity human = human();
-        assertFalse(human.container.getListeners().isEmpty());
-        assertFalse(human.armor.getContainer().getListeners().isEmpty());
-        assertFalse(human.offhand.getContainer().getListeners().isEmpty());
+        assertFalse(human.inventoryStorage.getListeners().isEmpty());
+        assertFalse(human.armor.getInventoryStorage().getListeners().isEmpty());
+        assertFalse(human.offhand.getInventoryStorage().getListeners().isEmpty());
 
         human.close();
         human.close();
 
         assertTrue(human.isClosed());
-        assertTrue(human.container.getListeners().isEmpty());
-        assertTrue(human.armor.getContainer().getListeners().isEmpty());
-        assertTrue(human.offhand.getContainer().getListeners().isEmpty());
+        assertTrue(human.inventoryStorage.getListeners().isEmpty());
+        assertTrue(human.armor.getInventoryStorage().getListeners().isEmpty());
+        assertTrue(human.offhand.getInventoryStorage().getListeners().isEmpty());
     }
 
     @Test
@@ -355,9 +355,9 @@ class HumanPersistenceTest {
         DtoStateChecks.assertEntityKeepsNoDuplicateState(
                 CloudHumanEntity.class, CloudHumanData.class,
                 Map.of(
-                        "armor", "an armor view over the live container in data().getArmor()",
-                        "offhand", "an offhand view over the live container in data().getOffhand()",
-                        "container", "the live main inventory: the standalone human writes it through its own save hook"));
+                        "armor", "armor slots backed by data().getArmor()",
+                        "offhand", "offhand slots backed by data().getOffhand()",
+                        "inventoryStorage", "the live main inventory: the standalone human writes it through its own save hook"));
         Set<String> fields = new HashSet<>();
         for (Field field : CloudHumanEntity.class.getDeclaredFields()) {
             fields.add(field.getName());

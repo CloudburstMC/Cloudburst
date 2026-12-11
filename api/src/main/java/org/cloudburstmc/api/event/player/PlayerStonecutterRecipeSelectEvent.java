@@ -1,7 +1,7 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.crafting.StonecuttingRecipe;
-import org.cloudburstmc.api.inventory.StonecutterScreen;
+import org.cloudburstmc.api.inventory.view.StonecutterView;
 import org.cloudburstmc.api.player.Player;
 
 import java.util.Objects;
@@ -11,20 +11,20 @@ import java.util.Objects;
  */
 public class PlayerStonecutterRecipeSelectEvent extends CancellablePlayerEvent {
 
-    private final StonecutterScreen screen;
+    private final StonecutterView view;
     private StonecuttingRecipe recipe;
 
-    public PlayerStonecutterRecipeSelectEvent(Player player, StonecutterScreen screen, StonecuttingRecipe recipe) {
+    public PlayerStonecutterRecipeSelectEvent(Player player, StonecutterView view, StonecuttingRecipe recipe) {
         super(player);
-        this.screen = Objects.requireNonNull(screen, "screen");
+        this.view = Objects.requireNonNull(view, "view");
         this.recipe = Objects.requireNonNull(recipe, "recipe");
     }
 
     /**
-     * Returns the screen where the recipe was selected.
+     * Returns the view where the recipe was selected.
      */
-    public StonecutterScreen getScreen() {
-        return this.screen;
+    public StonecutterView getView() {
+        return this.view;
     }
 
     /**

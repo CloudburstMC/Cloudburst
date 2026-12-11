@@ -6,9 +6,9 @@ import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Jukebox;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.data.JukeboxSong;
@@ -137,7 +137,7 @@ public class JukeboxBlockEntity extends BaseBlockEntity implements Jukebox, Auto
     }
 
     @Override
-    public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+    public boolean canTakeItem(Inventory into, int slot, ItemStack item, Direction face) {
         for (int index = 0; index < into.size(); index++) {
             if (into.getItem(index).isEmpty()) {
                 return true;

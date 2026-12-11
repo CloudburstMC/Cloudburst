@@ -5,8 +5,8 @@ import lombok.NoArgsConstructor;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.server.blockentity.ContainerBlockEntity;
-import org.cloudburstmc.server.container.ItemTransfer;
-import org.cloudburstmc.server.container.TransferContainer;
+import org.cloudburstmc.server.inventory.ItemTransfer;
+import org.cloudburstmc.server.inventory.TransferInventory;
 
 import java.util.List;
 
@@ -33,13 +33,13 @@ public class InsertIntoContainerDispenseBehavior implements DispenseBehavior {
 
     @Override
     public DispenseResult execute(DispenseSource source, ItemStack dispensed) {
-        TransferContainer target = ItemTransfer.containerAt(source.level(), source.target());
+        TransferInventory target = ItemTransfer.containerAt(source.level(), source.target());
         if (target == null) {
             return DispenseResult.failure();
         }
 
         ContainerBlockEntity from = source.blockEntity();
-        ItemStack left = ItemTransfer.moveIn(source.level(), from, target, dispensed.withCount(1), source.facing().getOpposite(), from.transferView());
+        ItemStack left = ItemTransfer.moveIn(source.level(), from, target, dispensed.withCount(1), source.facing().getOpposite(), from.transferSlotGroup());
         return left.isEmpty() ? DispenseResult.success(dispensed.decreaseCount()) : DispenseResult.stoppingFailure();
     }
 

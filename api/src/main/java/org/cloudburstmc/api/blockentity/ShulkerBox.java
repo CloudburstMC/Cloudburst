@@ -1,12 +1,12 @@
 package org.cloudburstmc.api.blockentity;
 
-import org.cloudburstmc.api.inventory.view.BlockStorageView;
+import org.cloudburstmc.api.inventory.slot.BlockStorageSlotGroup;
 import org.cloudburstmc.api.util.Direction;
 
 /**
  * A shulker box block entity with 27 storage slots that retains its inventory when broken.
  */
-public interface ShulkerBox extends BlockEntity, BlockStorageView {
+public interface ShulkerBox extends BlockEntity, BlockStorageSlotGroup {
 
     /**
      * @return the direction in which the lid opens

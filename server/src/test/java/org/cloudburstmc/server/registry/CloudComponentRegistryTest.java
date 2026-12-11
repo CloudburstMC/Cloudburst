@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.registry;
 
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.server.registry.component.CloudComponentMap;
 import org.junit.jupiter.api.Test;

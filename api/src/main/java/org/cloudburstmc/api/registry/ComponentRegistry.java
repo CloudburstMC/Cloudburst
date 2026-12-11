@@ -1,8 +1,8 @@
 package org.cloudburstmc.api.registry;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.data.ComponentType;
-import org.cloudburstmc.api.util.component.ComponentMap;
+import org.cloudburstmc.api.component.ComponentMap;
+import org.cloudburstmc.api.component.ComponentType;
 
 /**
  * Provides behavioral components for registered types.

@@ -4,7 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.enchantment.Enchantment;
 import org.cloudburstmc.api.enchantment.EnchantmentType;
-import org.cloudburstmc.api.inventory.view.EnchantmentOffer;
+import org.cloudburstmc.api.inventory.slot.EnchantmentOffer;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;

@@ -20,10 +20,10 @@ import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.block.util.PlacementSupport;
 import org.cloudburstmc.server.blockentity.CrafterBlockEntity;
-import org.cloudburstmc.server.container.ItemTransfer;
-import org.cloudburstmc.server.container.TransferContainer;
 import org.cloudburstmc.server.crafting.CraftingAssembly;
 import org.cloudburstmc.server.dispenser.DropItemDispenseBehavior;
+import org.cloudburstmc.server.inventory.ItemTransfer;
+import org.cloudburstmc.server.inventory.TransferInventory;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.registry.CloudRecipeRegistry;
 import org.cloudburstmc.server.registry.CloudRecipeRegistry.CraftingMatch;
@@ -161,7 +161,7 @@ public class CrafterBlockHandlers {
     private static void dispenseItem(CloudLevel level, Vector3i position, CrafterBlockEntity crafter, ItemStack result, BlockState state, RandomGenerator random) {
         Direction direction = state.ensureTrait(BlockTraits.CRAFTER_ORIENTATION).front();
         ItemStack remaining = result;
-        TransferContainer target = ItemTransfer.containerAt(level, direction.relative(position));
+        TransferInventory target = ItemTransfer.containerAt(level, direction.relative(position));
         if (target != null) {
             while (!remaining.isEmpty() && ItemTransfer.moveIn(level, crafter, target, remaining.withCount(1), direction.getOpposite(), crafter).isEmpty()) {
                 remaining = remaining.decreaseCount();

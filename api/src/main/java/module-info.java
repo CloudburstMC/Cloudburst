@@ -35,9 +35,10 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.command;
     exports org.cloudburstmc.api.command.argument;
     exports org.cloudburstmc.api.command.argument.resolver;
+    exports org.cloudburstmc.api.component;
     exports org.cloudburstmc.api.configuration;
     exports org.cloudburstmc.api.crafting;
-    exports org.cloudburstmc.api.data;
+    exports org.cloudburstmc.api.dialog;
     exports org.cloudburstmc.api.enchantment;
     exports org.cloudburstmc.api.entity;
     exports org.cloudburstmc.api.entity.component;
@@ -49,6 +50,8 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.entity.vehicle;
     exports org.cloudburstmc.api.event;
     exports org.cloudburstmc.api.event.block;
+    exports org.cloudburstmc.api.event.dialog;
+    exports org.cloudburstmc.api.event.enchantment;
     exports org.cloudburstmc.api.event.entity;
     exports org.cloudburstmc.api.event.form;
     exports org.cloudburstmc.api.event.inventory;
@@ -58,6 +61,7 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.event.vehicle;
     exports org.cloudburstmc.api.form;
     exports org.cloudburstmc.api.inventory;
+    exports org.cloudburstmc.api.inventory.slot;
     exports org.cloudburstmc.api.inventory.view;
     exports org.cloudburstmc.api.item;
     exports org.cloudburstmc.api.item.component;
@@ -65,6 +69,7 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.level;
     exports org.cloudburstmc.api.level.biome;
     exports org.cloudburstmc.api.level.chunk;
+    exports org.cloudburstmc.api.level.gameevent;
     exports org.cloudburstmc.api.level.gamerule;
     exports org.cloudburstmc.api.level.particle;
     exports org.cloudburstmc.api.level.sound;
@@ -75,12 +80,13 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.permission;
     exports org.cloudburstmc.api.persistence;
     exports org.cloudburstmc.api.player;
+    exports org.cloudburstmc.api.player.persistence;
     exports org.cloudburstmc.api.player.skin;
     exports org.cloudburstmc.api.player.skin.data;
     exports org.cloudburstmc.api.plugin;
     exports org.cloudburstmc.api.potion;
     exports org.cloudburstmc.api.registry;
+    exports org.cloudburstmc.api.scheduler;
     exports org.cloudburstmc.api.util;
-    exports org.cloudburstmc.api.util.component;
     exports org.cloudburstmc.api.util.data;
 }

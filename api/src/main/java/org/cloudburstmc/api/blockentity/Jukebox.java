@@ -1,6 +1,6 @@
 package org.cloudburstmc.api.blockentity;
 
-import org.cloudburstmc.api.inventory.view.BlockSlotGroup;
+import org.cloudburstmc.api.inventory.slot.BlockSlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 
 /**

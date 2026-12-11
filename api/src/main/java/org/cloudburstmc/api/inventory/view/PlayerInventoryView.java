@@ -1,23 +1,47 @@
 package org.cloudburstmc.api.inventory.view;
 
+import org.cloudburstmc.api.inventory.ContainerView;
+import org.cloudburstmc.api.inventory.CursorAccess;
+import org.cloudburstmc.api.inventory.InventoryView;
+import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
+import org.cloudburstmc.api.inventory.slot.CraftingSlotGroup;
+import org.cloudburstmc.api.inventory.slot.OffhandSlotGroup;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
+
 /**
- * Represents the player's full 36-slot main inventory (slots 0–35), where slots
- * 0–8 are also the hotbar (mirrored by {@link HotbarView}).
+ * The player's own inventory window, including the main inventory, 2×2 crafting grid,
+ * armor, offhand, and cursor slots.
  *
- * <p>Convenience methods for hotbar selection are provided via {@link SelectedSlotAccess}
- * so callers do not need to fetch the separate {@link HotbarView} for common operations.
- * Use {@link org.cloudburstmc.api.player.Player#getHotbar()} when you specifically
- * need the 9-slot hotbar section.</p>
+ * @see ContainerView
+ * @see CursorAccess
  */
-public interface PlayerInventoryView extends PlayerSlotGroup, SelectedSlotAccess {
+public interface PlayerInventoryView extends InventoryView, CursorAccess {
 
     /**
-     * {@inheritDoc}
+     * Returns the player's main 36-slot inventory.
      *
-     * <p>Always returns 9 for the player inventory.</p>
+     * @return the main inventory slot group
      */
-    @Override
-    default int getHotbarSize() {
-        return 9;
-    }
+    PlayerInventorySlotGroup getInventory();
+
+    /**
+     * Returns the player's 2×2 crafting grid.
+     *
+     * @return the crafting slot group
+     */
+    CraftingSlotGroup getCraftingGrid();
+
+    /**
+     * Returns the player's armor slots.
+     *
+     * @return the armor slot group
+     */
+    ArmorSlotGroup getArmor();
+
+    /**
+     * Returns the player's offhand slot.
+     *
+     * @return the offhand slot group
+     */
+    OffhandSlotGroup getOffhand();
 }

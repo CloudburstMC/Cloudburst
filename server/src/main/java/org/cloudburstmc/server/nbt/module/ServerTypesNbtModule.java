@@ -1,7 +1,7 @@
 package org.cloudburstmc.server.nbt.module;
 
 import org.cloudburstmc.api.entity.vehicle.BoatType;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.skin.Skin;
 import org.cloudburstmc.api.potion.EffectType;
@@ -23,8 +23,8 @@ public class ServerTypesNbtModule extends SimpleModule {
         addDeserializer(ItemStack.class, new ItemStackDeserializer());
         addSerializer(Skin.class, new SkinSerializer());
         addDeserializer(Skin.class, new SkinDeserializer());
-        addSerializer(ItemContainer.class, new ItemContainerSerializer());
-        addDeserializer(ItemContainer.class, new ItemContainerDeserializer());
+        addSerializer(Inventory.class, new InventorySerializer());
+        addDeserializer(Inventory.class, new InventoryDeserializer());
         addSerializer(EffectType.class, new EffectTypeSerializer());
         addDeserializer(EffectType.class, new EffectTypeDeserializer());
         addSerializer(BoatType.class, new BoatTypeSerializer());

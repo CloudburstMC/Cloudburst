@@ -1,6 +1,6 @@
 package org.cloudburstmc.api.event.inventory;
 
-import org.cloudburstmc.api.inventory.InventoryScreen;
+import org.cloudburstmc.api.inventory.InventoryView;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.Objects;
@@ -16,11 +16,11 @@ public class PrepareResultEvent extends InventoryEvent {
     private ItemStack result;
 
     /**
-     * @param screen the screen containing the result slot
+     * @param view the view containing the result slot
      * @param result the calculated result, or an empty stack
      */
-    public PrepareResultEvent(InventoryScreen screen, ItemStack result) {
-        super(Objects.requireNonNull(screen, "screen"));
+    public PrepareResultEvent(InventoryView view, ItemStack result) {
+        super(Objects.requireNonNull(view, "view"));
         this.result = Objects.requireNonNull(result, "result");
     }
 

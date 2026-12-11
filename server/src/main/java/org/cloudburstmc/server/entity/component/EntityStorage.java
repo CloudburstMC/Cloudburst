@@ -6,10 +6,10 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerType;
-import org.cloudburstmc.server.container.CloudContainer;
-import org.cloudburstmc.server.container.screen.CloudEntityStorageScreen;
-import org.cloudburstmc.server.container.view.CloudEntityStorageView;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.inventory.CloudInventory;
+import org.cloudburstmc.server.inventory.slot.CloudEntityStorageSlotGroup;
+import org.cloudburstmc.server.inventory.view.CloudEntityStorageView;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 
@@ -28,14 +28,14 @@ public class EntityStorage {
     private final ContainerType windowType;
     private final boolean chestSounds;
     @Getter
-    private final CloudEntityStorageView inventory;
+    private final CloudEntityStorageSlotGroup inventory;
     private final Set<CloudPlayer> viewers = new HashSet<>();
 
     public EntityStorage(CloudEntity entity, ContainerType windowType, int size, boolean chestSounds) {
         this.entity = entity;
         this.windowType = windowType;
         this.chestSounds = chestSounds;
-        this.inventory = new CloudEntityStorageView(new CloudContainer(size) {
+        this.inventory = new CloudEntityStorageSlotGroup(new CloudInventory(size) {
             @Override
             protected void onSlotChange(int slot, ItemStack previousItem) {
                 EntityStorage.this.markDirty();
@@ -64,8 +64,8 @@ public class EntityStorage {
             return false;
         }
 
-        if (!(player.getOpenInventory() instanceof CloudEntityStorageScreen screen) || screen.getEntity() != this.entity) {
-            player.openInventory(new CloudEntityStorageScreen(player, this));
+        if (!(player.getOpenInventory() instanceof CloudEntityStorageView view) || view.getEntity() != this.entity) {
+            player.openInventory(new CloudEntityStorageView(player, this));
         }
 
         return true;
@@ -73,7 +73,7 @@ public class EntityStorage {
 
     public void addViewer(CloudPlayer player) {
         if (this.viewers.add(player)) {
-            this.inventory.getContainer().addContainerListener(player);
+            this.inventory.getInventoryStorage().addInventoryListener(player);
             if (this.chestSounds && this.viewers.size() == 1) {
                 this.entity.getLevel().playSound(this.entity.getPosition(), CHEST_OPEN);
             }
@@ -82,7 +82,7 @@ public class EntityStorage {
 
     public void removeViewer(CloudPlayer player) {
         if (this.viewers.remove(player)) {
-            this.inventory.getContainer().removeContainerListener(player);
+            this.inventory.getInventoryStorage().removeInventoryListener(player);
             if (this.chestSounds && this.viewers.isEmpty() && !this.entity.isClosed()) {
                 this.entity.getLevel().playSound(this.entity.getPosition(), CHEST_CLOSE);
             }
@@ -98,9 +98,9 @@ public class EntityStorage {
     }
 
     public void dropContents() {
-        CloudContainer container = this.inventory.getContainer();
-        ItemStack[] items = container.getContents();
-        container.clear();
+        CloudInventory inventory = this.inventory.getInventoryStorage();
+        ItemStack[] items = inventory.getContents();
+        inventory.clear();
         for (ItemStack item : items) {
             if (!item.isEmpty()) {
                 this.entity.getLevel().dropItem(this.entity.getPosition(), item);
@@ -112,7 +112,7 @@ public class EntityStorage {
         for (CloudPlayer player : Set.copyOf(this.viewers)) {
             player.closeInventory(InventoryCloseReason.CANT_USE);
         }
-        this.inventory.getContainer().close();
+        this.inventory.getInventoryStorage().close();
     }
 
     private void markDirty() {

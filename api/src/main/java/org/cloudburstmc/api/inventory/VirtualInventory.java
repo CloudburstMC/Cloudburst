@@ -8,7 +8,7 @@ import java.util.Set;
 /**
  * Shared storage that can be opened without a block or entity.
  *
- * <p>Each viewer has a separate screen and cursor, but edits the same contents.
+ * <p>Each viewer has a separate view and cursor, but edits the same contents.
  * Contents are not saved automatically and remain available after viewers close.
  * All access, including changes through {@link #getStorage()}, must be on the server thread.</p>
  */
@@ -30,7 +30,7 @@ public interface VirtualInventory extends StorageAccess {
      * Opens this inventory for a player on the same server.
      *
      * <p>Does nothing if the player is already viewing or opening it, or cannot currently open a container.
-     * The opening may wait for a previous screen to close, and can be canceled through
+     * The opening may wait for a previous view to close, and can be canceled through
      * {@link org.cloudburstmc.api.event.inventory.InventoryOpenEvent}.</p>
      *
      * @param player the player to show the inventory to

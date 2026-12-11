@@ -1,7 +1,7 @@
 package org.cloudburstmc.api.entity;
 
 import lombok.experimental.UtilityClass;
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.api.entity.component.*;
 
 /**

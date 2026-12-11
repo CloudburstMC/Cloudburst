@@ -102,7 +102,7 @@ public class GiveCommand extends AdvertisedCommand {
         while (remaining > 0) {
             int count = Math.min(remaining, maxStackSize);
             ItemStack stack = prototype.withCount(count);
-            for (ItemStack leftover : player.getContainer().addItem(stack)) {
+            for (ItemStack leftover : player.getInventoryStorage().addItem(stack)) {
                 player.dropItem(leftover);
             }
 

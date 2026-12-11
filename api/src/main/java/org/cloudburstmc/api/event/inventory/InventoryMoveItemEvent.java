@@ -4,9 +4,9 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.event.CancellableEvent;
-import org.cloudburstmc.api.inventory.view.BlockSlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.BlockSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.Objects;

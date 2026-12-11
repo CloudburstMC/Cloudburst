@@ -95,7 +95,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
     private final Map<Identifier, List<CloudStonecuttingRecipe>> stonecuttingByInput = new HashMap<>();
     private final List<CloudStonecuttingRecipe> taggedStonecutting = new ArrayList<>();
     private final Map<Identifier, List<CloudBrewingRecipe>> brewingByBase = new HashMap<>();
-    private final Map<Identifier, List<CloudContainerRecipe>> containerByBase = new HashMap<>();
+    private final Map<Identifier, List<CloudInventoryRecipe>> containerByBase = new HashMap<>();
     private final Set<Recipe> fireworkSamples = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<Recipe> tippedArrowRecipes = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -174,7 +174,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
 
         if (recipe instanceof CloudBrewingRecipe brewing) {
             removeMix(this.brewingByBase, brewing);
-        } else if (recipe instanceof CloudContainerRecipe container) {
+        } else if (recipe instanceof CloudInventoryRecipe container) {
             removeMix(this.containerByBase, container);
         }
 
@@ -252,7 +252,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
                 brewingByBase.computeIfAbsent(brewing.getInput().getType().getId(), _ -> new ArrayList<>()).add(brewing);
             }
             case POTION_CONTAINER -> {
-                CloudContainerRecipe container = (CloudContainerRecipe) recipe;
+                CloudInventoryRecipe container = (CloudInventoryRecipe) recipe;
                 containerByBase.computeIfAbsent(container.getInput().getType().getId(), _ -> new ArrayList<>()).add(container);
             }
             case SMITHING_TRANSFORM, SMITHING_TRIM -> smithingRecipes.add((SmithingRecipe) recipe);
@@ -315,7 +315,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
             ItemStack input = ItemStackNbtCodec.deserializeItem(Identifier.parse(entry.get("inputId").asString()), (short) 0, 1, NbtMap.EMPTY);
             ItemStack reagent = ItemStackNbtCodec.deserializeItem(Identifier.parse(entry.get("reagentId").asString()), (short) 0, 1, NbtMap.EMPTY);
             ItemStack output = ItemStackNbtCodec.deserializeItem(Identifier.parse(entry.get("outputId").asString()), (short) 0, 1, NbtMap.EMPTY);
-            this.register(new CloudContainerRecipe(id, input, reagent, output));
+            this.register(new CloudInventoryRecipe(id, input, reagent, output));
         }
     }
 
@@ -897,7 +897,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
 
         Identifier baseId = basePotion.getType().getId();
 
-        for (CloudContainerRecipe mix : this.containerByBase.getOrDefault(baseId, List.of())) {
+        for (CloudInventoryRecipe mix : this.containerByBase.getOrDefault(baseId, List.of())) {
             if (this.matchesBrewingIngredient(mix, ingredient)) {
                 return mix;
             }
@@ -1131,7 +1131,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
                     case SMITHING_TRIM ->
                             addSmithingTrimToPacket(packet, (CloudSmithingTrimRecipe) recipe, blockTag, netId);
                     case POTION -> addBrewingToPacket(packet, (CloudBrewingRecipe) recipe);
-                    case POTION_CONTAINER -> addContainerToPacket(packet, (CloudContainerRecipe) recipe);
+                    case POTION_CONTAINER -> addContainerToPacket(packet, (CloudInventoryRecipe) recipe);
                     default -> {
                     }
                 }
@@ -1270,7 +1270,7 @@ public class CloudRecipeRegistry implements RecipeRegistry {
                 outputData.getDamage()));
     }
 
-    private void addContainerToPacket(CraftingDataPacket packet, CloudContainerRecipe recipe) {
+    private void addContainerToPacket(CraftingDataPacket packet, CloudInventoryRecipe recipe) {
         ItemData reagentData = RecipeItemCodec.toNetworkRecipe(recipe.getIngredient());
         ItemData inputData = RecipeItemCodec.toNetworkRecipe(recipe.getInput());
         ItemData outputData = RecipeItemCodec.toNetworkRecipe(recipe.getResult());

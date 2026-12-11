@@ -2,7 +2,7 @@ package org.cloudburstmc.server.player.manager;
 
 import net.kyori.adventure.text.Component;
 import org.cloudburstmc.api.inventory.VirtualInventory;
-import org.cloudburstmc.api.inventory.VirtualInventoryScreen;
+import org.cloudburstmc.api.inventory.view.VirtualInventoryView;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 import org.cloudburstmc.protocol.bedrock.packet.VirtualContainerClosePacket;
@@ -49,7 +49,7 @@ class VirtualWindowCloseTest {
         this.receive(closePacket(opening.getSessionId(), VirtualContainerClosePacket.Kind.CLOSED,
                 VirtualContainerClosePacket.Cause.USER_CLOSED));
 
-        assertNull(this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        assertNull(this.connection.getPlayer().getInventoryManager().getOpenView());
         assertTrue(this.inventory.getViewers().isEmpty());
         this.assertConfirmed(opening.getSessionId());
     }
@@ -61,7 +61,7 @@ class VirtualWindowCloseTest {
         assertTrue(this.inventory.close(this.connection.getPlayer()));
         this.flush();
 
-        assertNull(this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        assertNull(this.connection.getPlayer().getInventoryManager().getOpenView());
         assertTrue(this.inventory.getViewers().contains(this.connection.getPlayer()));
         VirtualContainerClosePacket request = this.closePackets().getFirst();
         assertEquals(VirtualContainerClosePacket.Kind.REQUEST, request.getKind());
@@ -77,17 +77,17 @@ class VirtualWindowCloseTest {
     }
 
     @Test
-    void staleAndUnassignedIdsCannotCloseTheActiveScreen() {
+    void staleAndUnassignedIdsCannotCloseTheActiveView() {
         VirtualContainerOpenPacket opening = this.open();
-        VirtualInventoryScreen screen = assertInstanceOf(VirtualInventoryScreen.class,
-                this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        VirtualInventoryView view = assertInstanceOf(VirtualInventoryView.class,
+                this.connection.getPlayer().getInventoryManager().getOpenView());
 
         this.receive(closePacket(opening.getSessionId() + 1, VirtualContainerClosePacket.Kind.CLOSED,
                 VirtualContainerClosePacket.Cause.USER_CLOSED));
         this.receive(closePacket(0, VirtualContainerClosePacket.Kind.CLOSED,
                 VirtualContainerClosePacket.Cause.USER_CLOSED));
 
-        assertSame(screen, this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        assertSame(view, this.connection.getPlayer().getInventoryManager().getOpenView());
         assertTrue(this.inventory.getViewers().contains(this.connection.getPlayer()));
         assertTrue(this.closePackets().isEmpty());
     }
@@ -99,29 +99,29 @@ class VirtualWindowCloseTest {
                 VirtualContainerClosePacket.Cause.USER_CLOSED));
         VirtualContainerOpenPacket replacement = this.open();
         assertNotEquals(previous.getSessionId(), replacement.getSessionId());
-        VirtualInventoryScreen screen = assertInstanceOf(VirtualInventoryScreen.class,
-                this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        VirtualInventoryView view = assertInstanceOf(VirtualInventoryView.class,
+                this.connection.getPlayer().getInventoryManager().getOpenView());
 
         this.receive(closePacket(previous.getSessionId(), VirtualContainerClosePacket.Kind.CLOSED,
                 VirtualContainerClosePacket.Cause.USER_CLOSED));
 
-        assertSame(screen, this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        assertSame(view, this.connection.getPlayer().getInventoryManager().getOpenView());
         assertTrue(this.inventory.getViewers().contains(this.connection.getPlayer()));
         assertTrue(this.closePackets().isEmpty());
     }
 
     @Test
-    void serverOnlyKindsFromClientsCannotCloseTheScreen() {
+    void serverOnlyKindsFromClientsCannotCloseTheView() {
         VirtualContainerOpenPacket opening = this.open();
-        VirtualInventoryScreen screen = assertInstanceOf(VirtualInventoryScreen.class,
-                this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        VirtualInventoryView view = assertInstanceOf(VirtualInventoryView.class,
+                this.connection.getPlayer().getInventoryManager().getOpenView());
 
         for (VirtualContainerClosePacket.Kind kind : List.of(
                 VirtualContainerClosePacket.Kind.REQUEST, VirtualContainerClosePacket.Kind.CONFIRMED)) {
             this.receive(closePacket(opening.getSessionId(), kind, VirtualContainerClosePacket.Cause.UNKNOWN));
         }
 
-        assertSame(screen, this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        assertSame(view, this.connection.getPlayer().getInventoryManager().getOpenView());
         assertTrue(this.inventory.getViewers().contains(this.connection.getPlayer()));
         assertTrue(this.closePackets().isEmpty());
     }

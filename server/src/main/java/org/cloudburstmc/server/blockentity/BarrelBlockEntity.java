@@ -2,23 +2,23 @@ package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.blockentity.Barrel;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.BlockStorageView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.BlockStorageSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.blockentity.data.CloudBarrelData;
-import org.cloudburstmc.server.container.ContainerListener;
+import org.cloudburstmc.server.inventory.InventoryListener;
 
 import java.util.HashSet;
 
 /**
  * Block entity implementation for a barrel: a 27-slot storage container.
  */
-public class BarrelBlockEntity extends ContainerBlockEntity implements Barrel, BlockStorageView {
+public class BarrelBlockEntity extends ContainerBlockEntity implements Barrel, BlockStorageSlotGroup {
 
     private final CloudBarrelData persistenceState;
 
@@ -40,7 +40,7 @@ public class BarrelBlockEntity extends ContainerBlockEntity implements Barrel, B
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return data().getItems();
     }
 
@@ -55,8 +55,8 @@ public class BarrelBlockEntity extends ContainerBlockEntity implements Barrel, B
     @Override
     public void close() {
         if (!this.isClosed()) {
-            for (ContainerListener listener : new HashSet<>(this.getContainer().getListeners())) {
-                listener.onInventoryRemoved(this.getContainer());
+            for (InventoryListener listener : new HashSet<>(this.getInventoryStorage().getListeners())) {
+                listener.onInventoryRemoved(this.getInventoryStorage());
             }
             super.close();
         }
@@ -64,10 +64,10 @@ public class BarrelBlockEntity extends ContainerBlockEntity implements Barrel, B
 
     @Override
     public void onBreak() {
-        for (ItemStack content : this.getContainer().getContents()) {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
             this.dropItemOnBreak(content);
         }
-        this.getContainer().clear(); // Stop items from being moved around by another player in the inventory
+        this.getInventoryStorage().clear(); // Stop items from being moved around by another player in the inventory
     }
 
     @Override

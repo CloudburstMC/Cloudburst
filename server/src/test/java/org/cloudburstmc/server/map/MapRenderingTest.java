@@ -1,8 +1,8 @@
 package org.cloudburstmc.server.map;
 
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.inventory.view.OffhandView;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.OffhandSlotGroup;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -227,7 +227,7 @@ class MapRenderingTest {
 
     private static Player holder(ItemStack[] contents, ItemStack offhand) {
         return InterfaceProxy.create(Player.class, Map.of(
-                "getInventory", InterfaceProxy.create(PlayerInventoryView.class, Map.of("getContents", contents)),
-                "getOffhand", InterfaceProxy.create(OffhandView.class, Map.of("getOffhandItem", offhand))));
+                "getInventory", InterfaceProxy.create(PlayerInventorySlotGroup.class, Map.of("getContents", contents)),
+                "getOffhand", InterfaceProxy.create(OffhandSlotGroup.class, Map.of("getOffhandItem", offhand))));
     }
 }

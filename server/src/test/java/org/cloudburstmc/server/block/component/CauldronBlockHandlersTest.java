@@ -1,17 +1,19 @@
 package org.cloudburstmc.server.block.component;
 
 import org.cloudburstmc.api.block.*;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.Cauldron;
 import org.cloudburstmc.api.blockentity.CauldronContents;
 import org.cloudburstmc.api.event.block.CauldronChangeReason;
 import org.cloudburstmc.api.event.block.CauldronLevelChangeEvent;
 import org.cloudburstmc.api.event.player.PlayerBucketFillEvent;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.item.data.BannerData;
+import org.cloudburstmc.api.item.data.Bucket;
 import org.cloudburstmc.api.level.particle.ParticleEmitter;
 import org.cloudburstmc.api.level.particle.ParticleEmitterTypes;
 import org.cloudburstmc.api.level.particle.ParticleNumber;
@@ -23,9 +25,7 @@ import org.cloudburstmc.api.potion.PotionForm;
 import org.cloudburstmc.api.potion.PotionTypes;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.BannerPattern;
-import org.cloudburstmc.api.util.data.Bucket;
 import org.cloudburstmc.api.util.data.DyeColor;
-import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.potion.CloudPotionColor;
@@ -482,7 +482,7 @@ class CauldronBlockHandlersTest {
     }
 
     private static Player player(BlockTestWorld world, ItemStack[] held, List<ItemStack> given, boolean creative) {
-        PlayerInventoryView inventory = InterfaceProxy.create(PlayerInventoryView.class, (proxy, method, arguments) -> switch (method.getName()) {
+        PlayerInventorySlotGroup inventory = InterfaceProxy.create(PlayerInventorySlotGroup.class, (proxy, method, arguments) -> switch (method.getName()) {
             case "getSelectedItem" -> held[0];
             case "setSelectedItem" -> {
                 held[0] = (ItemStack) arguments[0];

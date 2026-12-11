@@ -7,6 +7,8 @@ import org.cloudburstmc.api.ban.BanEntry;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.command.CommandSender;
+import org.cloudburstmc.api.dialog.Dialog;
+import org.cloudburstmc.api.dialog.DialogSession;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.HumanEntity;
 import org.cloudburstmc.api.entity.projectile.FishingHook;
@@ -16,8 +18,12 @@ import org.cloudburstmc.api.event.player.PlayerSetSpawnEvent;
 import org.cloudburstmc.api.form.Form;
 import org.cloudburstmc.api.form.FormCloseReason;
 import org.cloudburstmc.api.form.FormResult;
-import org.cloudburstmc.api.inventory.*;
-import org.cloudburstmc.api.inventory.view.*;
+import org.cloudburstmc.api.inventory.ContainerView;
+import org.cloudburstmc.api.inventory.InventoryType;
+import org.cloudburstmc.api.inventory.InventoryView;
+import org.cloudburstmc.api.inventory.slot.*;
+import org.cloudburstmc.api.inventory.view.HudView;
+import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
@@ -202,11 +208,11 @@ public interface Player extends HumanEntity, CommandSender {
      * Returns the player's main 36-slot inventory.
      *
      * <p>Armor, offhand, and crafting slots are separate. The same inventory is available
-     * regardless of the open screen and through {@link ContainerScreen#getPlayerInventory()}.</p>
+     * regardless of the open view and through {@link ContainerView#getPlayerInventory()}.</p>
      *
      * @return the player's 36-slot main inventory
      */
-    PlayerInventoryView getInventory();
+    PlayerInventorySlotGroup getInventory();
 
     /**
      * Returns the player's hotbar, a 9-slot section view (slots 0-8) that mirrors the
@@ -217,28 +223,28 @@ public interface Player extends HumanEntity, CommandSender {
      *
      * @return the hotbar section
      */
-    HotbarView getHotbar();
+    HotbarSlotGroup getHotbar();
 
     /**
      * Returns the player's armor equipment slots (helmet, chestplate, leggings, boots).
      *
      * @return the armor slot group
      */
-    ArmorView getArmor();
+    ArmorSlotGroup getArmor();
 
     /**
      * Returns the player's offhand slot.
      *
      * @return the offhand slot group
      */
-    OffhandView getOffhand();
+    OffhandSlotGroup getOffhand();
 
     /**
      * Returns the player's ender chest storage (27 slots).
      *
      * @return the ender chest slot group
      */
-    EnderChestView getEnderChest();
+    EnderChestSlotGroup getEnderChest();
 
     /**
      * Returns the remaining cooldown for an item type.
@@ -817,78 +823,98 @@ public interface Player extends HumanEntity, CommandSender {
     boolean closeForm();
 
     /**
-     * Returns the player's HUD screen (the always-visible hotbar and offhand slots).
-     *
-     * <p>This screen is open at all times, even when a container is also open.
-     * Use it to access the hotbar and offhand slot groups without holding a reference
-     * to an open container screen.</p>
-     *
-     * @return the player's HUD screen
-     */
-    HudScreen getHudScreen();
-
-    /**
-     * Returns the explicitly open inventory screen, including the player's own inventory,
-     * or {@code null} when only the HUD is visible.
-     * Use {@link #getCurrentScreen()} to include the HUD.
-     *
-     * @return the currently open {@link InventoryScreen}, or {@code null}
+     * Returns the outstanding DDUI session, or {@code null} if none is open.
+     * Call on the server thread.
      */
     @Nullable
-    InventoryScreen getOpenInventory();
+    DialogSession getOpenDialog();
 
     /**
-     * Returns the screen the player is currently viewing, never {@code null}.
+     * Opens an independent session for an immutable DDUI definition. Call on the server thread.
+     * Another managed UI causes an immediate {@link org.cloudburstmc.api.dialog.DialogCloseReason#USER_BUSY}
+     * result without closing that UI or retrying.
+     * Requests made before joining finishes or after disconnecting also return completed sessions.
+     * These rejected requests do not fire dialog events.
+     *
+     * @param dialog the dialog to show
+     * @return the session, including a completed session if the request was rejected
+     * @throws IllegalArgumentException if the encoded dialog data exceeds 1 MiB
+     */
+    DialogSession showDialog(Dialog dialog);
+
+    /**
+     * Returns the player's HUD view (the always-visible hotbar and offhand slots).
+     *
+     * <p>This view is open at all times, even when a container is also open.
+     * Use it to access the hotbar and offhand slot groups without holding a reference
+     * to an open container view.</p>
+     *
+     * @return the player's HUD view
+     */
+    HudView getHudView();
+
+    /**
+     * Returns the explicitly open inventory view, including the player's own inventory,
+     * or {@code null} when only the HUD is visible.
+     * Use {@link #getInventoryView()} to include the HUD.
+     *
+     * @return the currently open {@link InventoryView}, or {@code null}
+     */
+    @Nullable
+    InventoryView getOpenInventory();
+
+    /**
+     * Returns the view the player is currently viewing, never {@code null}.
      *
      * <p>Specifically:</p>
      * <ul>
-     *   <li>If a container screen is open (chest, furnace, etc.), returns that {@link ContainerScreen}.</li>
+     *   <li>If a container view is open (chest, furnace, etc.), returns that {@link ContainerView}.</li>
      *   <li>If the player's own inventory is open (2×2 crafting grid / armor / offhand), returns
-     *       the {@link PlayerInventoryScreen}.</li>
+     *       the {@link PlayerInventoryView}.</li>
      *   <li>Otherwise (normal game view, only the hotbar is visible), returns the
-     *       {@link HudScreen}.</li>
+     *       {@link HudView}.</li>
      * </ul>
      *
-     * @return the current screen, never {@code null}
+     * @return the current view, never {@code null}
      */
-    InventoryScreen getCurrentScreen();
+    InventoryView getInventoryView();
 
     /**
-     * Returns the player's own inventory screen if the player currently has it open, or {@code null} otherwise.
+     * Returns the player's own inventory view if the player currently has it open, or {@code null} otherwise.
      *
-     * @return the {@link PlayerInventoryScreen} if the player's own inventory is open, or {@code null}
+     * @return the {@link PlayerInventoryView} if the player's own inventory is open, or {@code null}
      */
     @Nullable
-    PlayerInventoryScreen getInventoryScreen();
+    PlayerInventoryView getPlayerInventoryView();
 
     /**
-     * Returns the currently open inventory screen if it matches the given type, or {@code null} otherwise.
+     * Returns the currently open inventory view if it matches the given type, or {@code null} otherwise.
      *
-     * @param type the screen type token to match
-     * @param <T>  the screen interface type
-     * @return the open screen cast to {@code T}, or {@code null} if no screen is open or it is a different type
+     * @param type the view type token to match
+     * @param <T>  the view interface type
+     * @return the open view cast to {@code T}, or {@code null} if no view is open or it is a different type
      */
     @Nullable
     @SuppressWarnings("unchecked")
-    default <T extends InventoryScreen> T getOpenInventory(ScreenType<T> type) {
-        InventoryScreen screen = getOpenInventory();
-        if (screen != null && screen.getType() == type) {
-            return (T) screen;
+    default <T extends InventoryView> T getOpenInventory(InventoryType<T> type) {
+        InventoryView view = getOpenInventory();
+        if (view != null && view.getType() == type) {
+            return (T) view;
         }
         return null;
     }
 
     /**
-     * Opens the given inventory screen for this player. If the player already
-     * has a screen open it will be closed first.
+     * Opens the given inventory view for this player. If the player already
+     * has a view open it will be closed first.
      *
-     * @param view the screen to open
+     * @param view the view to open
      */
-    void openInventory(InventoryScreen view);
+    void openInventory(InventoryView view);
 
     /**
-     * Closes the player's currently open inventory/container screen.
-     * If the player has no screen open, this method does nothing.
+     * Closes the player's currently open inventory/container view.
+     * If the player has no view open, this method does nothing.
      * This method is server-initiated and will notify the player's game to close the UI.
      */
     void closeInventory();
@@ -896,7 +922,7 @@ public interface Player extends HumanEntity, CommandSender {
     /**
      * Opens the container associated with the given block for this player.
      * The block must be a container block (e.g. a chest, furnace, or hopper).
-     * Does nothing when the player already has an inventory screen open.
+     * Does nothing when the player already has an inventory view open.
      *
      * @param block the container block to open
      * @throws IllegalArgumentException if the block is not a container
@@ -906,11 +932,10 @@ public interface Player extends HumanEntity, CommandSender {
     /**
      * Opens the container associated with the given block entity for this player.
      * The block entity must be a container (e.g. a chest, furnace, or hopper block entity).
-     * Does nothing when the player already has an inventory screen open.
+     * Does nothing when the player already has an inventory view open.
      *
      * @param blockEntity the container block entity to open
      * @throws IllegalArgumentException if the block entity is not a container
      */
     void openContainer(BlockEntity blockEntity);
-
 }

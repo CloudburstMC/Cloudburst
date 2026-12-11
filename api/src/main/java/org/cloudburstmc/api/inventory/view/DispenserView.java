@@ -1,15 +1,17 @@
 package org.cloudburstmc.api.inventory.view;
 
+import org.cloudburstmc.api.inventory.ContainerView;
+import org.cloudburstmc.api.inventory.slot.BlockDispenserSlotGroup;
+
 /**
- * Represents the 3×3 item grid of a dispenser container (9 slots, indices 0–8).
- *
- * <p>Use {@link SlotGroup#getItem(int)} and {@link SlotGroup#setItem(int, org.cloudburstmc.api.item.ItemStack)}
- * with a slot index of 0–8 to access individual cells of the 3×3 grid
- * (row-major order: slot 0 = top-left, slot 8 = bottom-right).</p>
- *
- * <p>Block-entity-backed dispensers implement {@link BlockDispenserView}.
- * Droppers use the separate {@link DropperView} interface; they do <em>not</em> extend
- * {@code DispenserView}.</p>
+ * Represents an open dispenser view.
  */
-public interface DispenserView extends GridView {
+public interface DispenserView extends ContainerView {
+
+    /**
+     * Returns the 3×3 item grid section of this container.
+     *
+     * @return the dispenser slot group
+     */
+    BlockDispenserSlotGroup getDispenser();
 }

@@ -10,7 +10,7 @@ import org.cloudburstmc.api.plugin.PluginDescription;
 import org.cloudburstmc.api.plugin.PluginLoader;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.packet.*;
-import org.cloudburstmc.server.container.screen.CloudPlayerInventoryScreen;
+import org.cloudburstmc.server.inventory.view.CloudPlayerInventoryView;
 import org.cloudburstmc.server.plugin.CloudPluginManager;
 import org.cloudburstmc.server.testutil.HeadlessServer;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
@@ -93,15 +93,15 @@ class ServerSettingsFormTest {
 
     @Test
     void settingsDoNotCloseOrWaitForThePlayerInventory() throws InterruptedException {
-        CloudPlayerInventoryScreen inventory = new CloudPlayerInventoryScreen(this.connection.getPlayer());
-        this.connection.getPlayer().getInventoryManager().openScreen(inventory);
+        CloudPlayerInventoryView inventory = new CloudPlayerInventoryView(this.connection.getPlayer());
+        this.connection.getPlayer().getInventoryManager().openView(inventory);
         this.flush();
         this.packets.clear();
         this.receive(new ServerSettingsRequestPacket());
         this.awaitSettingsResponse();
 
         assertEquals(1, this.settingsPackets().size());
-        assertSame(inventory, this.connection.getPlayer().getInventoryManager().getOpenContainer());
+        assertSame(inventory, this.connection.getPlayer().getInventoryManager().getOpenView());
         assertFalse(this.packets.stream().anyMatch(ContainerClosePacket.class::isInstance));
     }
 

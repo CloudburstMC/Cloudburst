@@ -4,11 +4,11 @@ import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Hopper;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.BlockHopperView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.BlockHopperSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
@@ -17,9 +17,9 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.component.HopperBlockHandlers;
 import org.cloudburstmc.server.blockentity.data.CloudHopperData;
-import org.cloudburstmc.server.container.ContainerListener;
-import org.cloudburstmc.server.container.ItemTransfer;
-import org.cloudburstmc.server.container.TransferContainer;
+import org.cloudburstmc.server.inventory.InventoryListener;
+import org.cloudburstmc.server.inventory.ItemTransfer;
+import org.cloudburstmc.server.inventory.TransferInventory;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 import org.jspecify.annotations.Nullable;
@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.HashSet;
 import java.util.function.BooleanSupplier;
 
-public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, BlockHopperView {
+public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, BlockHopperSlotGroup {
 
     public static final int MOVE_ITEM_SPEED = 8;
 
@@ -62,7 +62,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return data().getItems();
     }
 
@@ -116,7 +116,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
     }
 
     @Override
-    public void filledFromEmpty(@Nullable TransferContainer from) {
+    public void filledFromEmpty(@Nullable TransferInventory from) {
         if (this.getTransferCooldown() > MOVE_ITEM_SPEED) {
             return;
         }
@@ -133,7 +133,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
     @Override
     public void close() {
         if (!this.isClosed()) {
-            for (ContainerListener listener : new HashSet<>(this.getContainer().getListeners())) {
+            for (InventoryListener listener : new HashSet<>(this.getInventoryStorage().getListeners())) {
                 if (listener instanceof CloudPlayer player) {
                     player.closeInventory();
                 }
@@ -145,7 +145,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
 
     @Override
     public void onBreak() {
-        for (ItemStack content : this.getContainer().getContents()) {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
             this.dropItemOnBreak(content);
         }
     }
@@ -161,7 +161,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
         }
 
         boolean changed = false;
-        if (!this.getContainer().isEmpty()) {
+        if (!this.getInventoryStorage().isEmpty()) {
             changed = this.ejectItems();
         }
 
@@ -177,7 +177,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
 
     private boolean ejectItems() {
         Direction facing = this.getBlockState().ensureTrait(BlockTraits.FACING_DIRECTION);
-        TransferContainer target = ItemTransfer.containerAt(this.getLevel(), facing.relative(this.getPosition()));
+        TransferInventory target = ItemTransfer.containerAt(this.getLevel(), facing.relative(this.getPosition()));
         return target != null && ItemTransfer.push(this.getLevel(), this, target, facing.getOpposite());
     }
 
@@ -186,7 +186,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper, B
     }
 
     private boolean inventoryFull() {
-        ItemContainer slots = this.getContainer();
+        Inventory slots = this.getInventoryStorage();
         for (int slot = 0; slot < slots.size(); slot++) {
             ItemStack item = slots.getItem(slot);
             if (item.isEmpty() || item.getCount() != CloudItemRegistry.get().requireComponent(item.getType(), ItemBehaviors.GET_MAX_STACK_SIZE).execute(item)) {

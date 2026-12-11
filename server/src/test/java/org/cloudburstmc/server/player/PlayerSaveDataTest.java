@@ -7,7 +7,7 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
-import org.cloudburstmc.server.container.CloudContainer;
+import org.cloudburstmc.server.inventory.CloudInventory;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.junit.jupiter.api.Test;
@@ -325,11 +325,11 @@ class PlayerSaveDataTest {
         stringBuilder.putString("Slot", "2");
         List<NbtMap> entries = List.of(shortBuilder.build(), intBuilder.build(), stringBuilder.build());
         for (NbtMap entry : entries) {
-            CloudContainer inventory = new CloudContainer(36);
+            CloudInventory inventory = new CloudInventory(36);
             NbtMap tag = NbtMap.builder()
                     .putList("Inventory", NbtType.COMPOUND, List.of(entry))
                     .build();
-            PlayerSaveData.loadInventories(tag, inventory, new CloudContainer(27));
+            PlayerSaveData.loadInventories(tag, inventory, new CloudInventory(27));
 
             assertEquals(diamond, inventory.getItem(0),
                     "a " + entry.get("Slot").getClass().getSimpleName() + " Slot must bind slot 0");
@@ -342,8 +342,8 @@ class PlayerSaveDataTest {
         PersistenceFixtures.ensureInitialized();
         ItemStack diamond = ItemStack.from(ItemTypes.DIAMOND, 2);
         ItemStack ingot = ItemStack.from(ItemTypes.GOLD_INGOT, 3);
-        CloudContainer inventory = new CloudContainer(36);
-        CloudContainer enderChest = new CloudContainer(27);
+        CloudInventory inventory = new CloudInventory(36);
+        CloudInventory enderChest = new CloudInventory(27);
         inventory.setItem(1, ingot);
         enderChest.setItem(4, ingot);
 
@@ -367,8 +367,8 @@ class PlayerSaveDataTest {
     void invalidInventorySlotDoesNotPartiallyApplyTheList() {
         PersistenceFixtures.ensureInitialized();
         ItemStack diamond = ItemStack.from(ItemTypes.DIAMOND, 2);
-        CloudContainer inventory = new CloudContainer(36);
-        CloudContainer enderChest = new CloudContainer(27);
+        CloudInventory inventory = new CloudInventory(36);
+        CloudInventory enderChest = new CloudInventory(27);
         NbtMap tag = NbtMap.builder()
                 .putList("Inventory", NbtType.COMPOUND, List.of(
                         ItemStackNbtCodec.serializeItem(diamond, 0),

@@ -1,10 +1,10 @@
 package org.cloudburstmc.api.registry;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
+import org.cloudburstmc.api.component.ComponentBuilder;
+import org.cloudburstmc.api.component.ComponentMap;
 import org.cloudburstmc.api.item.*;
 import org.cloudburstmc.api.util.Identifier;
-import org.cloudburstmc.api.util.component.ComponentBuilder;
-import org.cloudburstmc.api.util.component.ComponentMap;
 
 import java.util.Collection;
 

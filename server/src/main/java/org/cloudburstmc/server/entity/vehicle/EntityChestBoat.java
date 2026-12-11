@@ -3,7 +3,7 @@ package org.cloudburstmc.server.entity.vehicle;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.vehicle.ChestBoat;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
-import org.cloudburstmc.api.inventory.view.StorageView;
+import org.cloudburstmc.api.inventory.slot.StorageSlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.level.Location;
@@ -29,7 +29,7 @@ public class EntityChestBoat extends EntityBoat implements ChestBoat {
         super(type, location, state);
         this.persistenceState = state;
         this.storage = new EntityStorage(this, ContainerType.CONTAINER, INVENTORY_SIZE, true);
-        state.setItems(this.storage.getInventory().getContainer());
+        state.setItems(this.storage.getInventory().getInventoryStorage());
         this.data.set(CONTAINER_TYPE, (byte) ContainerType.CHEST_BOAT.getId());
         this.data.set(CONTAINER_SIZE, INVENTORY_SIZE);
         this.data.set(CONTAINER_STRENGTH_MODIFIER, 0);
@@ -64,7 +64,7 @@ public class EntityChestBoat extends EntityBoat implements ChestBoat {
     }
 
     @Override
-    public StorageView getInventory() {
+    public StorageSlotGroup getInventory() {
         return this.storage.getInventory();
     }
 

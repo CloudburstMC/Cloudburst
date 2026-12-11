@@ -10,10 +10,10 @@ import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
 import org.cloudburstmc.api.command.argument.CommandArguments;
-import org.cloudburstmc.api.inventory.InventoryScreen;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.PlayerInventoryScreen;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.InventoryView;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.server.command.AdvertisedCommand;
@@ -93,22 +93,22 @@ public class ClearCommand extends AdvertisedCommand {
     }
 
     private static int clearOrCount(CloudPlayer player, Predicate<ItemStack> filter, int maxCount) {
-        List<ItemContainer> containers = new ArrayList<>(5);
-        containers.add(player.getInventory());
-        containers.add(player.getArmor());
-        containers.add(player.getOffhand());
+        List<Inventory> inventories = new ArrayList<>(5);
+        inventories.add(player.getInventory());
+        inventories.add(player.getArmor());
+        inventories.add(player.getOffhand());
 
-        InventoryScreen screen = player.getOpenInventory();
-        if (screen != null) {
-            screen.getSlots(SlotGroupTypes.CURSOR).ifPresent(containers::add);
-            if (screen instanceof PlayerInventoryScreen inventoryScreen) {
-                containers.add(inventoryScreen.getCraftingGrid());
+        InventoryView view = player.getOpenInventory();
+        if (view != null) {
+            view.getSlots(SlotGroupTypes.CURSOR).ifPresent(inventories::add);
+            if (view instanceof PlayerInventoryView inventoryView) {
+                inventories.add(inventoryView.getCraftingGrid());
             }
         }
 
         int count = 0;
-        for (ItemContainer container : containers) {
-            count += clearOrCount(container, filter, maxCount == 0 ? 0 : maxCount - count);
+        for (Inventory inventory : inventories) {
+            count += clearOrCount(inventory, filter, maxCount == 0 ? 0 : maxCount - count);
             if (maxCount > 0 && count >= maxCount) {
                 break;
             }
@@ -117,10 +117,10 @@ public class ClearCommand extends AdvertisedCommand {
         return count;
     }
 
-    private static int clearOrCount(ItemContainer container, Predicate<ItemStack> filter, int maxCount) {
+    private static int clearOrCount(Inventory inventory, Predicate<ItemStack> filter, int maxCount) {
         int count = 0;
-        for (int slot = 0; slot < container.size(); slot++) {
-            ItemStack stack = container.getItem(slot);
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
             if (stack.isEmpty() || !filter.test(stack)) {
                 continue;
             }
@@ -131,7 +131,7 @@ public class ClearCommand extends AdvertisedCommand {
             }
 
             int remove = Math.min(stack.getCount(), maxCount - count);
-            container.setItem(slot, remove == stack.getCount() ? ItemStack.EMPTY : stack.withCount(stack.getCount() - remove));
+            inventory.setItem(slot, remove == stack.getCount() ? ItemStack.EMPTY : stack.withCount(stack.getCount() - remove));
             count += remove;
             if (count >= maxCount) {
                 break;

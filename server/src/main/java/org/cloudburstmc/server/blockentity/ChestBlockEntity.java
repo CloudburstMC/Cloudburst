@@ -7,7 +7,7 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Chest;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
@@ -17,7 +17,7 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.block.component.ChestBlockHandlers;
 import org.cloudburstmc.server.blockentity.data.CloudChestData;
-import org.cloudburstmc.server.container.CloudContainer;
+import org.cloudburstmc.server.inventory.CloudInventory;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.VanillaChestBlocks;
@@ -49,17 +49,17 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
     }
 
     @Override
-    public CloudContainer getBlockInventory() {
+    public CloudInventory getBlockInventory() {
         return this.storage();
     }
 
     @Override
-    public ItemContainer getInventory() {
-        return this.getContainer();
+    public Inventory getInventory() {
+        return this.getInventoryStorage();
     }
 
     @Override
-    public CloudContainer getContainer() {
+    public CloudInventory getInventoryStorage() {
         ChestBlockEntity pair = this.getPair();
         if (pair == null) {
             this.discardInvalidPair();
@@ -74,7 +74,7 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return this.data().getItems();
     }
 
@@ -276,7 +276,7 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
     public void onBreak() {
         this.unpair();
         this.lid.closeViewers();
-        CloudContainer inventory = this.getBlockInventory();
+        CloudInventory inventory = this.getBlockInventory();
         for (ItemStack item : inventory.getContents()) {
             this.dropItemOnBreak(item);
         }
@@ -357,7 +357,7 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
         }
     }
 
-    private static class ChestStorage extends CloudContainer {
+    private static class ChestStorage extends CloudInventory {
 
         private final ChestBlockEntity owner;
 
@@ -382,7 +382,7 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
         }
     }
 
-    private static class PairedChestStorage extends CloudContainer {
+    private static class PairedChestStorage extends CloudInventory {
 
         private final ChestStorage first;
         private final ChestStorage second;

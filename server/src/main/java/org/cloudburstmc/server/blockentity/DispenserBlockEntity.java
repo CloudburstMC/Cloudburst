@@ -2,16 +2,16 @@ package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Dispenser;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.BlockDispenserView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.BlockDispenserSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.blockentity.data.CloudDispenserData;
-import org.cloudburstmc.server.container.ContainerListener;
+import org.cloudburstmc.server.inventory.InventoryListener;
 
 import java.util.HashSet;
 
@@ -19,7 +19,7 @@ import java.util.HashSet;
  * Block entity implementation for a dispenser: a 9-slot container that fires or uses items
  * based on item type when triggered by redstone.
  */
-public class DispenserBlockEntity extends ContainerBlockEntity implements Dispenser, BlockDispenserView {
+public class DispenserBlockEntity extends ContainerBlockEntity implements Dispenser, BlockDispenserSlotGroup {
 
     private final CloudDispenserData persistenceState;
 
@@ -46,7 +46,7 @@ public class DispenserBlockEntity extends ContainerBlockEntity implements Dispen
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return data().getItems();
     }
 
@@ -61,8 +61,8 @@ public class DispenserBlockEntity extends ContainerBlockEntity implements Dispen
     @Override
     public void close() {
         if (!this.isClosed()) {
-            for (ContainerListener listener : new HashSet<>(this.getContainer().getListeners())) {
-                listener.onInventoryRemoved(this.getContainer());
+            for (InventoryListener listener : new HashSet<>(this.getInventoryStorage().getListeners())) {
+                listener.onInventoryRemoved(this.getInventoryStorage());
             }
             super.close();
         }
@@ -70,10 +70,10 @@ public class DispenserBlockEntity extends ContainerBlockEntity implements Dispen
 
     @Override
     public void onBreak() {
-        for (ItemStack content : this.getContainer().getContents()) {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
             this.dropItemOnBreak(content);
         }
-        this.getContainer().clear();
+        this.getInventoryStorage().clear();
     }
 
     @Override

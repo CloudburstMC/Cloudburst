@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.dispenser;
 
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentType;
 
 import java.util.List;
 

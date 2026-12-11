@@ -6,9 +6,9 @@ import lombok.Singular;
 import lombok.Value;
 import lombok.experimental.NonFinal;
 import org.cloudburstmc.api.block.trait.BlockTrait;
+import org.cloudburstmc.api.component.ComponentBuilder;
 import org.cloudburstmc.api.registry.BlockRegistrar;
 import org.cloudburstmc.api.util.Identifier;
-import org.cloudburstmc.api.util.component.ComponentBuilder;
 
 import java.util.List;
 import java.util.Optional;

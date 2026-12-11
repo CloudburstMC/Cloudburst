@@ -5,11 +5,11 @@ import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.component.AnalogOutputHandler;
 import org.cloudburstmc.api.block.component.BooleanBlockStateHandler;
 import org.cloudburstmc.api.blockentity.Jukebox;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.item.data.Bucket;
 import org.cloudburstmc.api.level.SignalGetter;
-import org.cloudburstmc.api.util.data.Bucket;
 import org.cloudburstmc.server.blockentity.ChestBlockEntity;
 import org.cloudburstmc.server.blockentity.ContainerBlockEntity;
 import org.cloudburstmc.server.blockentity.CrafterBlockEntity;
@@ -29,11 +29,11 @@ public class AnalogOutputHandlers {
 
     public static final AnalogOutputHandler CONTAINER = (block, direction) ->
             block.getLevel().getBlockEntity(block.getPosition()) instanceof ContainerBlockEntity container
-                    ? containerSignal(container.getContainer()) : 0;
+                    ? containerSignal(container.getInventoryStorage()) : 0;
 
     public static final AnalogOutputHandler CHEST = (block, direction) ->
             block.getLevel().getBlockEntity(block.getPosition()) instanceof ChestBlockEntity chest && !chest.isBlocked()
-                    ? containerSignal(chest.getContainer()) : 0;
+                    ? containerSignal(chest.getInventoryStorage()) : 0;
 
     public static final AnalogOutputHandler CRAFTER = (block, direction) -> {
         if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof CrafterBlockEntity crafter)) {
@@ -98,17 +98,17 @@ public class AnalogOutputHandlers {
         return (int) Math.floor(progress * 14f) + 1;
     };
 
-    public static int containerSignal(ItemContainer container) {
+    public static int containerSignal(Inventory inventory) {
         float total = 0f;
-        for (int slot = 0; slot < container.size(); slot++) {
-            ItemStack item = container.getItem(slot);
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack item = inventory.getItem(slot);
             if (!item.isEmpty()) {
                 int itemLimit = CloudItemRegistry.get().requireComponent(item.getType(), ItemBehaviors.GET_MAX_STACK_SIZE).execute(item);
-                total += (float) item.getCount() / Math.min(container.getMaxStackSize(slot), itemLimit);
+                total += (float) item.getCount() / Math.min(inventory.getMaxStackSize(slot), itemLimit);
             }
         }
 
-        total /= container.size();
+        total /= inventory.size();
         return (int) Math.floor(total * 14f) + (total > 0f ? 1 : 0);
     }
 }

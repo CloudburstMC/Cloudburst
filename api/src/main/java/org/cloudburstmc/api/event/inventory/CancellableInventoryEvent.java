@@ -2,7 +2,7 @@ package org.cloudburstmc.api.event.inventory;
 
 import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.event.Cancellation;
-import org.cloudburstmc.api.inventory.InventoryScreen;
+import org.cloudburstmc.api.inventory.InventoryView;
 
 /**
  * An inventory event that listeners can cancel.
@@ -11,8 +11,8 @@ public abstract class CancellableInventoryEvent extends InventoryEvent implement
 
     private final Cancellation cancellation = new Cancellation();
 
-    protected CancellableInventoryEvent(InventoryScreen screen) {
-        super(screen);
+    protected CancellableInventoryEvent(InventoryView view) {
+        super(view);
     }
 
     @Override

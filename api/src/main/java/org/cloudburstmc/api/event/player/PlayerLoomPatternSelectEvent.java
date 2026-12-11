@@ -1,6 +1,6 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.inventory.view.BlockLoomView;
+import org.cloudburstmc.api.inventory.slot.BlockLoomSlotGroup;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.data.BannerPattern;
 
@@ -11,10 +11,10 @@ import java.util.Objects;
  */
 public class PlayerLoomPatternSelectEvent extends CancellablePlayerEvent {
 
-    private final BlockLoomView loomInventory;
+    private final BlockLoomSlotGroup loomInventory;
     private BannerPattern.Type patternType;
 
-    public PlayerLoomPatternSelectEvent(Player player, BlockLoomView loomInventory, BannerPattern.Type patternType) {
+    public PlayerLoomPatternSelectEvent(Player player, BlockLoomSlotGroup loomInventory, BannerPattern.Type patternType) {
         super(player);
         this.loomInventory = Objects.requireNonNull(loomInventory, "loomInventory");
         this.patternType = Objects.requireNonNull(patternType, "patternType");
@@ -23,7 +23,7 @@ public class PlayerLoomPatternSelectEvent extends CancellablePlayerEvent {
     /**
      * Returns the loom inventory where the pattern was selected.
      */
-    public BlockLoomView getLoomInventory() {
+    public BlockLoomSlotGroup getLoomInventory() {
         return this.loomInventory;
     }
 

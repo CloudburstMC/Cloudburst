@@ -3,7 +3,7 @@ package org.cloudburstmc.server.entity.component;
 import lombok.experimental.UtilityClass;
 import net.kyori.adventure.text.Component;
 import org.cloudburstmc.api.entity.EntityComponents;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -24,7 +24,7 @@ public class MobNameTagInteraction {
             return false;
         }
 
-        PlayerInventoryView inventory = player.getInventory();
+        PlayerInventorySlotGroup inventory = player.getInventory();
         ItemStack selected = inventory.getSelectedItem();
         if (!selected.equals(item)) {
             return false;

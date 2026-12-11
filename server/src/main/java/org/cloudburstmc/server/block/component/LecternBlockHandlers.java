@@ -12,8 +12,8 @@ import org.cloudburstmc.api.level.SignalGetter;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.blockentity.LecternBlockEntity;
-import org.cloudburstmc.server.container.screen.CloudLecternContainerScreen;
 import org.cloudburstmc.server.event.RedstoneEvents;
+import org.cloudburstmc.server.inventory.view.CloudLecternView;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 @UtilityClass
@@ -29,7 +29,7 @@ public class LecternBlockHandlers {
         }
 
         if (lectern.hasBook()) {
-            cloudPlayer.getInventoryManager().openScreen(new CloudLecternContainerScreen(cloudPlayer, lectern));
+            cloudPlayer.getInventoryManager().openView(new CloudLecternView(cloudPlayer, lectern));
             return UseResult.CONSUME;
         }
 

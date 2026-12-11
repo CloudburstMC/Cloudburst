@@ -1,7 +1,7 @@
 package org.cloudburstmc.api.event.inventory;
 
 /**
- * Why an inventory screen closed or its opening was rejected by the client.
+ * Why an inventory view closed or its opening was rejected by the client.
  */
 public enum InventoryCloseReason {
     /**
@@ -9,11 +9,11 @@ public enum InventoryCloseReason {
      */
     CANT_USE,
     /**
-     * The client was busy with another screen.
+     * The client was busy with another view.
      */
     CLIENT_BUSY,
     /**
-     * The client could not open a screen yet.
+     * The client could not open a view yet.
      */
     CLIENT_NOT_READY,
     /**
@@ -29,11 +29,11 @@ public enum InventoryCloseReason {
      */
     INVALID_CONTENTS,
     /**
-     * Another inventory screen replaced this one.
+     * Another inventory view replaced this one.
      */
     OPEN_NEW,
     /**
-     * The player closed the screen.
+     * The player closed the view.
      */
     PLAYER,
     /**

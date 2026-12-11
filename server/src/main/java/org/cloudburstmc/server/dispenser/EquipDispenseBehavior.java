@@ -5,7 +5,7 @@ import lombok.NoArgsConstructor;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.HumanEntity;
-import org.cloudburstmc.api.inventory.view.ArmorView;
+import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
@@ -68,7 +68,7 @@ public class EquipDispenseBehavior implements DispenseBehavior {
         }
 
         if (entity instanceof HumanEntity human && slot.getArmorSlot() >= 0) {
-            ArmorView armor = human.getArmor();
+            ArmorSlotGroup armor = human.getArmor();
             return switch (slot) {
                 case HEAD -> armor.getHelmet();
                 case CHEST -> armor.getChestplate();
@@ -86,7 +86,7 @@ public class EquipDispenseBehavior implements DispenseBehavior {
             return;
         }
 
-        ArmorView armor = ((HumanEntity) entity).getArmor();
+        ArmorSlotGroup armor = ((HumanEntity) entity).getArmor();
         switch (slot) {
             case HEAD -> armor.setHelmet(item);
             case CHEST -> armor.setChestplate(item);

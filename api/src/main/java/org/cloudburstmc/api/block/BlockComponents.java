@@ -3,7 +3,7 @@ package org.cloudburstmc.api.block;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.cloudburstmc.api.block.component.*;
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.api.util.PushReaction;
 
 /**

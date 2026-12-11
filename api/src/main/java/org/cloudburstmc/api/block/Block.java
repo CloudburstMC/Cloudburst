@@ -1,14 +1,14 @@
 package org.cloudburstmc.api.block;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentMap;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.VoxelShape;
-import org.cloudburstmc.api.util.component.ComponentMap;
 import org.cloudburstmc.math.vector.Vector3i;
 
 /**

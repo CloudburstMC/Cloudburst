@@ -1,9 +1,9 @@
 package org.cloudburstmc.server.network.inventory;
 
-import org.cloudburstmc.api.inventory.view.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
-import org.cloudburstmc.server.container.CloudContainer;
-import org.cloudburstmc.server.container.view.CloudSlotGroupBase;
+import org.cloudburstmc.server.inventory.CloudInventory;
+import org.cloudburstmc.server.inventory.slot.CloudSlotGroup;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -41,7 +41,7 @@ public class InventorySlotChanges {
     }
 
     public void commit(Runnable stationWrites) {
-        CloudContainer.applySlotWrites(() -> {
+        CloudInventory.applySlotWrites(() -> {
             stationWrites.run();
             for (Change change : this.slots.values()) {
                 if (!change.original.equals(change.proposed)) {
@@ -52,8 +52,8 @@ public class InventorySlotChanges {
     }
 
     public static SlotKey key(SlotGroup group, int slot) {
-        if (group instanceof CloudSlotGroupBase cloudGroup) {
-            return new SlotKey(cloudGroup.getContainer(), cloudGroup.getContainerSlot(slot));
+        if (group instanceof CloudSlotGroup cloudGroup) {
+            return new SlotKey(cloudGroup.getInventoryStorage(), cloudGroup.getStorageSlot(slot));
         }
         return new SlotKey(group, slot);
     }

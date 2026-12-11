@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.blockentity;
 
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.lang.reflect.Field;
@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Shared check for the DTO-as-runtime-state migration: a migrated runtime class must not
  * keep a second copy of its DTO's state. A field duplicates DTO state either by declaring
  * an instance field whose name matches a field of its DTO hierarchy, or by declaring an
- * instance field of a state-carrying type ({@link ItemContainer} or any subtype,
+ * instance field of a state-carrying type ({@link Inventory} or any subtype,
  * {@link ItemStack}, {@link ItemStack} arrays, {@code int[]}/{@code short[]} arrays)
  * anywhere in the runtime class or its server superclasses up to {@link BaseBlockEntity}.
  * Anything the runtime still declares outside the allowed exceptions is transient or
@@ -126,7 +126,7 @@ public final class DtoStateChecks {
 
     /**
      * Returns whether the type itself carries persisted item state, whatever its name:
-     * an {@link ItemContainer} (or any subtype), an {@link ItemStack}, or an array
+     * an {@link Inventory} (or any subtype), an {@link ItemStack}, or an array
      * shaped like the pre-migration duplicates ({@code ItemStack[]}, {@code int[]},
      * {@code short[]}).
      *
@@ -138,6 +138,6 @@ public final class DtoStateChecks {
             Class<?> component = type.getComponentType();
             return component == ItemStack.class || component == int.class || component == short.class;
         }
-        return ItemContainer.class.isAssignableFrom(type) || ItemStack.class.isAssignableFrom(type);
+        return Inventory.class.isAssignableFrom(type) || ItemStack.class.isAssignableFrom(type);
     }
 }

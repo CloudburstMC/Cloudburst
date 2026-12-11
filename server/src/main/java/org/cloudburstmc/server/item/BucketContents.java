@@ -2,7 +2,7 @@ package org.cloudburstmc.server.item;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.api.entity.EntityType;
 
 /**

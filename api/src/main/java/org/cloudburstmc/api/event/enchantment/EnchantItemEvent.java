@@ -2,8 +2,8 @@ package org.cloudburstmc.api.event.enchantment;
 
 import org.cloudburstmc.api.enchantment.EnchantmentType;
 import org.cloudburstmc.api.event.inventory.CancellableInventoryEvent;
-import org.cloudburstmc.api.inventory.EnchantingScreen;
-import org.cloudburstmc.api.inventory.view.EnchantmentOffer;
+import org.cloudburstmc.api.inventory.slot.EnchantmentOffer;
+import org.cloudburstmc.api.inventory.view.EnchantingView;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.LinkedHashMap;
@@ -20,13 +20,13 @@ public class EnchantItemEvent extends CancellableInventoryEvent {
     private int requiredLevel;
 
     /**
-     * @param screen the enchanting table screen
+     * @param view   the enchanting table view
      * @param item   the item about to be enchanted
      * @param button the selected offer index, from zero to two
      * @param offer  the selected offer
      */
-    public EnchantItemEvent(EnchantingScreen screen, ItemStack item, int button, EnchantmentOffer offer) {
-        super(screen);
+    public EnchantItemEvent(EnchantingView view, ItemStack item, int button, EnchantmentOffer offer) {
+        super(view);
         this.item = item;
         this.button = button;
         this.requiredLevel = offer.requiredLevel();
@@ -34,8 +34,8 @@ public class EnchantItemEvent extends CancellableInventoryEvent {
     }
 
     @Override
-    public EnchantingScreen getScreen() {
-        return (EnchantingScreen) super.getScreen();
+    public EnchantingView getView() {
+        return (EnchantingView) super.getView();
     }
 
     /**

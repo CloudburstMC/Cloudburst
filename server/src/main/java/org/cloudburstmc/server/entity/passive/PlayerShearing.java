@@ -3,7 +3,7 @@ package org.cloudburstmc.server.entity.passive;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.entity.Shearable;
 import org.cloudburstmc.api.event.player.PlayerShearEntityEvent;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -24,7 +24,7 @@ public class PlayerShearing {
         }
 
         Level level = entity.getLevel();
-        PlayerInventoryView inventory = player.getInventory();
+        PlayerInventorySlotGroup inventory = player.getInventory();
         int slot = inventory.getSelectedSlot();
         if (!tool.equals(inventory.getItem(slot))) {
             return false;

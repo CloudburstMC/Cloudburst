@@ -1,14 +1,14 @@
 package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.item.ItemStack;
-import org.cloudburstmc.server.container.CloudContainer;
+import org.cloudburstmc.server.inventory.CloudInventory;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The item storage of a container block entity. Every slot change tells the block entity that
  * its contents changed.
  */
-public class BlockEntityStorage extends CloudContainer {
+public class BlockEntityStorage extends CloudInventory {
 
     private @Nullable ContainerBlockEntity owner;
 

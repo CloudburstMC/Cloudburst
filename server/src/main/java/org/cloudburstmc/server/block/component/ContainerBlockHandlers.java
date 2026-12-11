@@ -5,71 +5,71 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
 import org.cloudburstmc.api.block.component.UseResult;
-import org.cloudburstmc.server.container.screen.*;
+import org.cloudburstmc.server.inventory.view.*;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 @UtilityClass
 public class ContainerBlockHandlers {
 
-    public static final UseBlockHandler ANVIL = open(CloudAnvilContainerScreen::new);
-    public static final UseBlockHandler BARREL = open(CloudBlockStorageScreen::barrel);
-    public static final UseBlockHandler BEACON = open(CloudBeaconContainerScreen::new);
-    public static final UseBlockHandler BLAST_FURNACE = open(CloudFurnaceContainerScreen::blastFurnace);
-    public static final UseBlockHandler BREWING_STAND = open(CloudBrewingContainerScreen::new);
-    public static final UseBlockHandler CARTOGRAPHY_TABLE = open(CloudCartographyContainerScreen::new);
-    public static final UseBlockHandler CHEST = openChest(CloudChestScreen::create);
-    public static final UseBlockHandler CRAFTER = open(CloudCrafterContainerScreen::new);
-    public static final UseBlockHandler CRAFTING_TABLE = open(CloudCraftingTableContainerScreen::new);
-    public static final UseBlockHandler DISPENSER = open(CloudDispenserContainerScreen::new);
-    public static final UseBlockHandler DROPPER = open(CloudDropperContainerScreen::new);
-    public static final UseBlockHandler ENCHANTING_TABLE = open(CloudEnchantingContainerScreen::new);
-    public static final UseBlockHandler ENDER_CHEST = openChest(CloudEnderChestScreen::create);
-    public static final UseBlockHandler FURNACE = open(CloudFurnaceContainerScreen::furnace);
-    public static final UseBlockHandler GRINDSTONE = open(CloudGrindstoneContainerScreen::new);
-    public static final UseBlockHandler HOPPER = open(CloudHopperContainerScreen::new);
-    public static final UseBlockHandler LOOM = open(CloudLoomContainerScreen::new);
-    public static final UseBlockHandler SHULKER_BOX = open(CloudShulkerBoxContainerScreen::create);
-    public static final UseBlockHandler SMITHING_TABLE = open(CloudSmithingContainerScreen::new);
-    public static final UseBlockHandler SMOKER = open(CloudFurnaceContainerScreen::smoker);
-    public static final UseBlockHandler STONECUTTER = open(CloudStonecutterContainerScreen::new);
+    public static final UseBlockHandler ANVIL = open(CloudAnvilView::new);
+    public static final UseBlockHandler BARREL = open(CloudBlockStorageView::barrel);
+    public static final UseBlockHandler BEACON = open(CloudBeaconView::new);
+    public static final UseBlockHandler BLAST_FURNACE = open(CloudFurnaceView::blastFurnace);
+    public static final UseBlockHandler BREWING_STAND = open(CloudBrewingView::new);
+    public static final UseBlockHandler CARTOGRAPHY_TABLE = open(CloudCartographyView::new);
+    public static final UseBlockHandler CHEST = openChest(CloudChestView::create);
+    public static final UseBlockHandler CRAFTER = open(CloudCrafterView::new);
+    public static final UseBlockHandler CRAFTING_TABLE = open(CloudCraftingTableView::new);
+    public static final UseBlockHandler DISPENSER = open(CloudDispenserView::new);
+    public static final UseBlockHandler DROPPER = open(CloudDropperView::new);
+    public static final UseBlockHandler ENCHANTING_TABLE = open(CloudEnchantingView::new);
+    public static final UseBlockHandler ENDER_CHEST = openChest(CloudEnderChestView::create);
+    public static final UseBlockHandler FURNACE = open(CloudFurnaceView::furnace);
+    public static final UseBlockHandler GRINDSTONE = open(CloudGrindstoneView::new);
+    public static final UseBlockHandler HOPPER = open(CloudHopperView::new);
+    public static final UseBlockHandler LOOM = open(CloudLoomView::new);
+    public static final UseBlockHandler SHULKER_BOX = open(CloudShulkerBoxView::create);
+    public static final UseBlockHandler SMITHING_TABLE = open(CloudSmithingView::new);
+    public static final UseBlockHandler SMOKER = open(CloudFurnaceView::smoker);
+    public static final UseBlockHandler STONECUTTER = open(CloudStonecutterView::new);
 
-    private static UseBlockHandler open(ScreenFactory factory) {
+    private static UseBlockHandler open(InventoryViewFactory factory) {
         return (block, player, direction, _, item) -> {
             if (!(player instanceof CloudPlayer cloudPlayer)) {
                 return UseResult.PASS;
             }
-            return openScreen(cloudPlayer, block, factory) ? UseResult.CONSUME : UseResult.PASS;
+            return openView(cloudPlayer, block, factory) ? UseResult.CONSUME : UseResult.PASS;
         };
     }
 
-    private static UseBlockHandler openChest(ScreenFactory factory) {
+    private static UseBlockHandler openChest(InventoryViewFactory factory) {
         return (block, player, _, _, _) -> {
             if (!(player instanceof CloudPlayer cloudPlayer)) {
                 return UseResult.PASS;
             }
-            openScreen(cloudPlayer, block, factory);
+            openView(cloudPlayer, block, factory);
             return UseResult.CONSUME;
         };
     }
 
-    private static boolean openScreen(CloudPlayer player, Block block, ScreenFactory factory) {
+    private static boolean openView(CloudPlayer player, Block block, InventoryViewFactory factory) {
         if (player.hasOpenContainer()) {
             return false;
         }
 
-        CloudInventoryScreen screen = factory.create(player, block);
-        if (screen == null) {
+        CloudInventoryView view = factory.create(player, block);
+        if (view == null) {
             return false;
         }
 
-        player.getInventoryManager().openScreen(screen);
+        player.getInventoryManager().openView(view);
         return true;
     }
 
     @FunctionalInterface
-    private interface ScreenFactory {
+    private interface InventoryViewFactory {
 
         @Nullable
-        CloudInventoryScreen create(CloudPlayer player, Block block);
+        CloudInventoryView create(CloudPlayer player, Block block);
     }
 }

@@ -1,6 +1,6 @@
 package org.cloudburstmc.api.event.inventory;
 
-import org.cloudburstmc.api.inventory.GrindstoneScreen;
+import org.cloudburstmc.api.inventory.view.GrindstoneView;
 import org.cloudburstmc.api.item.ItemStack;
 
 /**
@@ -9,15 +9,15 @@ import org.cloudburstmc.api.item.ItemStack;
 public class PrepareGrindstoneEvent extends PrepareResultEvent {
 
     /**
-     * @param screen the grindstone screen
+     * @param view the grindstone view
      * @param result the calculated result, or an empty stack
      */
-    public PrepareGrindstoneEvent(GrindstoneScreen screen, ItemStack result) {
-        super(screen, result);
+    public PrepareGrindstoneEvent(GrindstoneView view, ItemStack result) {
+        super(view, result);
     }
 
     @Override
-    public GrindstoneScreen getScreen() {
-        return (GrindstoneScreen) super.getScreen();
+    public GrindstoneView getView() {
+        return (GrindstoneView) super.getView();
     }
 }

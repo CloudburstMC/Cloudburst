@@ -1,52 +1,15 @@
 package org.cloudburstmc.api.inventory.view;
 
-import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.item.ItemStack;
-import org.cloudburstmc.api.util.data.BannerPattern.Type;
+import org.cloudburstmc.api.inventory.ContainerView;
+import org.cloudburstmc.api.inventory.slot.BlockLoomSlotGroup;
 
 /**
- * The input and prepared result of a loom.
+ * Represents the loom container view.
  */
-public interface LoomView extends SlotGroup {
+public interface LoomView extends ContainerView {
 
     /**
-     * Returns the banner input.
+     * Returns the input and result slots for the loom.
      */
-    ItemStack getBanner();
-
-    /**
-     * Sets the banner input.
-     */
-    void setBanner(ItemStack item);
-
-    /**
-     * Returns the dye input.
-     */
-    ItemStack getDye();
-
-    /**
-     * Sets the dye input.
-     */
-    void setDye(ItemStack item);
-
-    /**
-     * Returns the pattern input.
-     */
-    ItemStack getPattern();
-
-    /**
-     * Sets the pattern input.
-     */
-    void setPattern(ItemStack item);
-
-    /**
-     * Returns the prepared banner, or an empty stack.
-     */
-    ItemStack getResult();
-
-    /**
-     * Returns the selected pattern, or null if none is selected.
-     */
-    @Nullable
-    Type getSelectedPattern();
+    BlockLoomSlotGroup getLoom();
 }

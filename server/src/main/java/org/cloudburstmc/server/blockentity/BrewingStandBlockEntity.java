@@ -9,10 +9,10 @@ import org.cloudburstmc.api.blockentity.BrewingStand;
 import org.cloudburstmc.api.event.block.BrewingStartEvent;
 import org.cloudburstmc.api.event.inventory.BrewEvent;
 import org.cloudburstmc.api.event.inventory.BrewingStandFuelEvent;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
@@ -26,8 +26,8 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.packet.ContainerSetDataPacket;
 import org.cloudburstmc.server.blockentity.data.CloudBrewingStandData;
-import org.cloudburstmc.server.container.CloudContainer;
-import org.cloudburstmc.server.container.ContainerListener;
+import org.cloudburstmc.server.inventory.CloudInventory;
+import org.cloudburstmc.server.inventory.InventoryListener;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudRecipeRegistry;
 
@@ -75,7 +75,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return this.data().getItems();
     }
 
@@ -207,7 +207,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     @Override
     public void close() {
         if (!this.isClosed()) {
-            for (ContainerListener listener : List.copyOf(this.getContainer().getListeners())) {
+            for (InventoryListener listener : List.copyOf(this.getInventoryStorage().getListeners())) {
                 if (listener instanceof CloudPlayer player) {
                     player.closeInventory();
                 }
@@ -218,7 +218,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
 
     @Override
     public void onBreak() {
-        for (ItemStack content : this.getContainer().getContents()) {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
             this.dropItemOnBreak(content);
         }
     }
@@ -250,7 +250,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     }
 
     @Override
-    public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+    public boolean canTakeItem(Inventory into, int slot, ItemStack item, Direction face) {
         return slot != INGREDIENT_SLOT || item.getType() == ItemTypes.GLASS_BOTTLE;
     }
 
@@ -427,10 +427,10 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
         }
     }
 
-    public void sendProgress(ContainerListener listener) {
-        listener.onInventoryDataChange(this.getContainer(), ContainerSetDataPacket.BREWING_STAND_FUEL_TOTAL, this.data().getFuelTotal());
-        listener.onInventoryDataChange(this.getContainer(), ContainerSetDataPacket.BREWING_STAND_FUEL_AMOUNT, this.data().getFuelAmount());
-        listener.onInventoryDataChange(this.getContainer(), ContainerSetDataPacket.BREWING_STAND_BREW_TIME, this.displayBrewTime());
+    public void sendProgress(InventoryListener listener) {
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_FUEL_TOTAL, this.data().getFuelTotal());
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_FUEL_AMOUNT, this.data().getFuelAmount());
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_BREW_TIME, this.displayBrewTime());
     }
 
     private void broadcastFuel() {
@@ -447,8 +447,8 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     }
 
     private void broadcast(int property, int value) {
-        for (ContainerListener listener : this.getContainer().getListeners()) {
-            listener.onInventoryDataChange(this.getContainer(), property, value);
+        for (InventoryListener listener : this.getInventoryStorage().getListeners()) {
+            listener.onInventoryDataChange(this.getInventoryStorage(), property, value);
         }
     }
 
@@ -477,7 +477,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     private record Batch(ItemStack ingredient, List<ItemStack> bottles, List<ItemStack> results) {
     }
 
-    private static class BrewingStorage extends CloudContainer {
+    private static class BrewingStorage extends CloudInventory {
 
         private @Nullable BrewingStandBlockEntity owner;
 

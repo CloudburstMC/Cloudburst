@@ -20,6 +20,8 @@ import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.command.CommandPermissions;
+import org.cloudburstmc.api.dialog.Dialog;
+import org.cloudburstmc.api.dialog.DialogSession;
 import org.cloudburstmc.api.entity.*;
 import org.cloudburstmc.api.entity.damage.*;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
@@ -38,10 +40,10 @@ import org.cloudburstmc.api.event.player.*;
 import org.cloudburstmc.api.form.Form;
 import org.cloudburstmc.api.form.FormCloseReason;
 import org.cloudburstmc.api.form.FormResult;
-import org.cloudburstmc.api.inventory.HudScreen;
-import org.cloudburstmc.api.inventory.InventoryScreen;
-import org.cloudburstmc.api.inventory.PlayerInventoryScreen;
-import org.cloudburstmc.api.inventory.view.*;
+import org.cloudburstmc.api.inventory.InventoryView;
+import org.cloudburstmc.api.inventory.slot.*;
+import org.cloudburstmc.api.inventory.view.HudView;
+import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
 import org.cloudburstmc.api.item.*;
 import org.cloudburstmc.api.item.component.*;
 import org.cloudburstmc.api.level.*;
@@ -86,14 +88,6 @@ import org.cloudburstmc.server.block.component.RespawnAnchorBlockHandlers;
 import org.cloudburstmc.server.boss.CloudBossBar;
 import org.cloudburstmc.server.command.CloudConsoleMessageRenderer;
 import org.cloudburstmc.server.command.network.CommandNetworkCompiler;
-import org.cloudburstmc.server.container.CloudContainer;
-import org.cloudburstmc.server.container.Container;
-import org.cloudburstmc.server.container.ContainerListener;
-import org.cloudburstmc.server.container.screen.CloudInventoryScreen;
-import org.cloudburstmc.server.container.screen.CloudVirtualInventoryScreen;
-import org.cloudburstmc.server.container.view.CloudEnderChestView;
-import org.cloudburstmc.server.container.view.CloudHotbarView;
-import org.cloudburstmc.server.container.view.CloudPlayerInventory;
 import org.cloudburstmc.server.entity.CloudDamageResult;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.entity.CloudHumanEntity;
@@ -104,6 +98,14 @@ import org.cloudburstmc.server.entity.projectile.EntityFishingHook;
 import org.cloudburstmc.server.entity.vehicle.EntityVehicle;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.event.server.PlayerPacketSendEvent;
+import org.cloudburstmc.server.inventory.CloudInventory;
+import org.cloudburstmc.server.inventory.InventoryListener;
+import org.cloudburstmc.server.inventory.InventoryStorage;
+import org.cloudburstmc.server.inventory.slot.CloudEnderChestSlotGroup;
+import org.cloudburstmc.server.inventory.slot.CloudHotbarSlotGroup;
+import org.cloudburstmc.server.inventory.slot.CloudPlayerInventorySlotGroup;
+import org.cloudburstmc.server.inventory.view.CloudInventoryView;
+import org.cloudburstmc.server.inventory.view.CloudVirtualInventoryView;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.item.component.ArmorItemHandlers;
 import org.cloudburstmc.server.item.component.ConsumableItemHandlers;
@@ -116,6 +118,7 @@ import org.cloudburstmc.server.network.inventory.ItemStackNetworkIds;
 import org.cloudburstmc.server.permission.CloudPermissible;
 import org.cloudburstmc.server.player.handler.PlayerPacketHandler;
 import org.cloudburstmc.server.player.manager.PlayerChunkManager;
+import org.cloudburstmc.server.player.manager.PlayerDialogManager;
 import org.cloudburstmc.server.player.manager.PlayerFormManager;
 import org.cloudburstmc.server.player.manager.PlayerInventoryManager;
 import org.cloudburstmc.server.registry.CloudEnchantmentRegistry;
@@ -138,7 +141,7 @@ import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.DAMAGE_NE
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.USING_ITEM;
 
 @Log4j2
-public class CloudPlayer extends CloudHumanEntity implements Player, ContainerListener {
+public class CloudPlayer extends CloudHumanEntity implements Player, InventoryListener {
 
     private static final float DEFAULT_MOVEMENT_SPEED = 0.1f;
     private static final int BEDROCK_FIREWORK_GLIDE_BOOST_DURATION = 1_000_000;
@@ -214,17 +217,19 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     private final ItemStackNetworkIds itemStackNetworkIds = new ItemStackNetworkIds();
     @Getter
     private final InventoryRequestQueue inventoryRequestQueue = new InventoryRequestQueue(this);
-    private final CloudPlayerInventory inventory = new CloudPlayerInventory(this, this.container);
+    private final CloudPlayerInventorySlotGroup inventory = new CloudPlayerInventorySlotGroup(this, this.inventoryStorage);
 
     @Getter
-    private final CloudHotbarView hotbar = new CloudHotbarView(this);
+    private final CloudHotbarSlotGroup hotbar = new CloudHotbarSlotGroup(this);
 
     @Getter
-    private final CloudContainer enderChestContainer = new CloudContainer(27);
-    private final CloudEnderChestView enderChest = new CloudEnderChestView(this);
+    private final CloudInventory enderChestStorage = new CloudInventory(27);
+    private final CloudEnderChestSlotGroup enderChest = new CloudEnderChestSlotGroup(this);
     private final PlayerInventoryManager invManager = new PlayerInventoryManager(this);
     @Getter
     private final PlayerFormManager formManager = new PlayerFormManager(this);
+    @Getter
+    private final PlayerDialogManager dialogManager = new PlayerDialogManager(this);
 
     private final LongOpenHashSet attachedFireworkRockets = new LongOpenHashSet();
     private float baseMovementSpeed = DEFAULT_MOVEMENT_SPEED;
@@ -302,10 +307,10 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
         this.creationTime = System.currentTimeMillis();
 
-        this.container.addContainerListener(this);
-        this.enderChestContainer.addContainerListener(this);
-        this.armor.getContainer().addContainerListener(this);
-        this.offhand.getContainer().addContainerListener(this);
+        this.inventoryStorage.addInventoryListener(this);
+        this.enderChestStorage.addInventoryListener(this);
+        this.armor.getInventoryStorage().addInventoryListener(this);
+        this.offhand.getInventoryStorage().addInventoryListener(this);
 
         this.inboundQueue = ((CloudBedrockPeer) session.getPeer()).startGameplay(session, new SessionHandler(),
                 PacketLimiter.create(this.server.getConfig().getNetwork().getPacketLimits()));
@@ -443,7 +448,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         this.sendPotionEffects(this);
         this.sendData(this);
         this.invManager.sendAllInventories();
-        this.onInventoryContentsChange(this.armor.getContainer());
+        this.onInventoryContentsChange(this.armor.getInventoryStorage());
         this.sendHotbarSelection();
 
         this.getLevel().sendTime(this);
@@ -967,6 +972,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         }
 
         this.formManager.tick();
+        this.dialogManager.tick();
 
         int idleTimeout = this.server.getConfig().getPlayerIdleTimeout();
         if (idleTimeout > 0 && System.nanoTime() - this.lastActionTime > TimeUnit.MINUTES.toNanos(idleTimeout)) {
@@ -1073,6 +1079,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             this.connected = false;
             this.inboundQueue.close();
             this.formManager.disconnect();
+            this.dialogManager.disconnect();
 
             if (this.session.getPeer().isConnected()) {
                 ((CloudBedrockPeer) this.session.getPeer()).disconnectSession(this.session, failReason, reason, this.getLocale());
@@ -1603,7 +1610,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         this.messageCounter = 2;
 
         if (!this.isAlive() && this.spawned) {
-            if (this.invManager.getOpenContainer() instanceof CloudVirtualInventoryScreen) {
+            if (this.invManager.getOpenView() instanceof CloudVirtualInventoryView) {
                 this.closeInventory(InventoryCloseReason.DEATH);
             }
 
@@ -1616,7 +1623,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         }
 
         if (this.spawned) {
-            this.getInventoryManager().closeUnavailableScreen();
+            this.getInventoryManager().closeUnavailableView();
             this.reconcileGlidingState();
             if (this.spinAttackEndTick >= 0 && currentTick >= this.spinAttackEndTick) {
                 this.stopSpinAttack();
@@ -2380,12 +2387,22 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     @Override
-    public PlayerInventoryView getInventory() {
+    public @Nullable DialogSession getOpenDialog() {
+        return this.dialogManager.getCurrent();
+    }
+
+    @Override
+    public DialogSession showDialog(Dialog dialog) {
+        return this.dialogManager.show(dialog);
+    }
+
+    @Override
+    public PlayerInventorySlotGroup getInventory() {
         return this.inventory;
     }
 
-    public CloudContainer getContainer() {
-        return this.inventory.getContainer();
+    public CloudInventory getInventoryStorage() {
+        return this.inventory.getInventoryStorage();
     }
 
     public PlayerInventoryManager getInventoryManager() {
@@ -2393,51 +2410,51 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     @Override
-    public EnderChestView getEnderChest() {
+    public EnderChestSlotGroup getEnderChest() {
         return this.enderChest;
     }
 
     @Override
-    public ArmorView getArmor() {
+    public ArmorSlotGroup getArmor() {
         return this.armor;
     }
 
     @Override
-    public OffhandView getOffhand() {
+    public OffhandSlotGroup getOffhand() {
         return this.offhand;
     }
 
     public boolean hasOpenContainer() {
-        return this.invManager.getOpenContainer() != null;
+        return this.invManager.getOpenView() != null;
     }
 
     @Override
-    public HudScreen getHudScreen() {
-        return this.invManager.getDefaultScreen();
+    public HudView getHudView() {
+        return this.invManager.getDefaultView();
     }
 
     @Override
-    public InventoryScreen getOpenInventory() {
-        return this.invManager.getOpenContainer();
+    public InventoryView getOpenInventory() {
+        return this.invManager.getOpenView();
     }
 
     @Override
-    public InventoryScreen getCurrentScreen() {
-        return this.invManager.getScreen();
+    public InventoryView getInventoryView() {
+        return this.invManager.getView();
     }
 
     @Override
-    public PlayerInventoryScreen getInventoryScreen() {
-        CloudInventoryScreen current = this.invManager.getOpenContainer();
-        return (current instanceof PlayerInventoryScreen pis) ? pis : null;
+    public PlayerInventoryView getPlayerInventoryView() {
+        CloudInventoryView current = this.invManager.getOpenView();
+        return (current instanceof PlayerInventoryView pis) ? pis : null;
     }
 
     @Override
-    public void openInventory(InventoryScreen view) {
-        if (!(view instanceof CloudInventoryScreen)) {
-            throw new IllegalArgumentException("View must be a CloudInventoryScreen, got: " + view.getClass().getName());
+    public void openInventory(InventoryView view) {
+        if (!(view instanceof CloudInventoryView)) {
+            throw new IllegalArgumentException("View must be a CloudInventoryView, got: " + view.getClass().getName());
         }
-        this.invManager.openScreen((CloudInventoryScreen) view);
+        this.invManager.openView((CloudInventoryView) view);
     }
 
     @Override
@@ -2445,7 +2462,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         if (hasOpenContainer()) return;
         UseResult result = block.requireComponent(BlockComponents.USE).execute(block, this, Direction.DOWN, Vector3f.from(0.5f, 0.5f, 0.5f), ItemStack.EMPTY);
         if (result != UseResult.CONSUME) {
-            throw new IllegalArgumentException("Block is not a container: " + block.getState().getType().getId());
+            throw new IllegalArgumentException("Block does not provide inventory storage: " + block.getState().getType().getId());
         }
     }
 
@@ -2461,7 +2478,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     public void closeInventory(InventoryCloseReason reason) {
-        this.invManager.closeScreen(reason);
+        this.invManager.closeView(reason);
     }
 
     public void handleClientContainerClose(ContainerClosePacket packet) {
@@ -2469,15 +2486,15 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     @Override
-    public void onInventoryAdded(Container inventory) {
+    public void onInventoryAdded(InventoryStorage inventory) {
     }
 
     @Override
-    public void onInventoryRemoved(Container inventory) {
+    public void onInventoryRemoved(InventoryStorage inventory) {
     }
 
     @Override
-    public void onInventorySlotChange(Container inventory, int slot) {
+    public void onInventorySlotChange(InventoryStorage inventory, int slot) {
         if (!this.spawned) {
             return;
         }
@@ -2486,11 +2503,11 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             return;
         }
 
-        if (this.invManager.getScreen().sendUIContainerSlot(inventory, slot)) {
+        if (this.invManager.getView().sendUIContainerSlot(inventory, slot)) {
             return;
         }
 
-        if (inventory == this.offhand.getContainer()) {
+        if (inventory == this.offhand.getInventoryStorage()) {
             this.onInventoryContentsChange(inventory);
             return;
         }
@@ -2505,20 +2522,20 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         packet.setSlot(slot);
         packet.setItem(ItemStackPacketCodec.toNetwork(itemStack, this.itemStackNetworkIds.get(itemStack)));
         packet.setContainerId(containerId);
-        if (this.invManager.getOpenContainer() instanceof CloudVirtualInventoryScreen && containerId == this.invManager.getOpenWindowId()) {
+        if (this.invManager.getOpenView() instanceof CloudVirtualInventoryView && containerId == this.invManager.getOpenWindowId()) {
             packet.setContainerNameData(new FullContainerName(ContainerSlotType.VIRTUAL_CONTAINER, null));
         }
         this.sendPacket(packet);
 
-        if (inventory == this.armor.getContainer()) {
+        if (inventory == this.armor.getInventoryStorage()) {
             this.sendArmorEquipmentToViewers();
-        } else if (inventory == this.container && slot == this.getSelectedHotbarSlot()) {
+        } else if (inventory == this.inventoryStorage && slot == this.getSelectedHotbarSlot()) {
             this.sendHandEquipmentToViewers();
         }
     }
 
     @Override
-    public void onInventoryContentsChange(Container inventory) {
+    public void onInventoryContentsChange(InventoryStorage inventory) {
         if (!this.spawned) {
             return;
         }
@@ -2527,7 +2544,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             return;
         }
 
-        if (this.invManager.getScreen().sendUIContainerContents(inventory)) {
+        if (this.invManager.getView().sendUIContainerContents(inventory)) {
             return;
         }
 
@@ -2544,22 +2561,22 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         InventoryContentPacket packet = new InventoryContentPacket();
         packet.setContents(contents);
         packet.setContainerId(containerId);
-        if (this.invManager.getOpenContainer() instanceof CloudVirtualInventoryScreen && containerId == this.invManager.getOpenWindowId()) {
+        if (this.invManager.getOpenView() instanceof CloudVirtualInventoryView && containerId == this.invManager.getOpenWindowId()) {
             packet.setContainerNameData(new FullContainerName(ContainerSlotType.VIRTUAL_CONTAINER, null));
         }
         this.sendPacket(packet);
 
-        if (inventory == this.armor.getContainer()) {
+        if (inventory == this.armor.getInventoryStorage()) {
             this.sendArmorEquipmentToViewers();
-        } else if (inventory == this.offhand.getContainer()) {
+        } else if (inventory == this.offhand.getInventoryStorage()) {
             this.sendOffhandEquipmentToViewers();
-        } else if (inventory == this.container) {
+        } else if (inventory == this.inventoryStorage) {
             this.sendHandEquipmentToViewers();
         }
     }
 
     @Override
-    public void onInventoryDataChange(Container inventory, int property, int value) {
+    public void onInventoryDataChange(InventoryStorage inventory, int property, int value) {
         int containerId = getContainerId(inventory);
         if (containerId == ContainerId.NONE) {
             return;
@@ -2571,16 +2588,16 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         this.sendPacket(packet);
     }
 
-    private int getContainerId(Container inventory) {
-        if (inventory == this.container) {
+    private int getContainerId(InventoryStorage inventory) {
+        if (inventory == this.inventoryStorage) {
             return ContainerId.INVENTORY;
         }
 
-        if (inventory == this.armor.getContainer()) {
+        if (inventory == this.armor.getInventoryStorage()) {
             return ContainerId.ARMOR;
         }
 
-        if (inventory == this.offhand.getContainer()) {
+        if (inventory == this.offhand.getInventoryStorage()) {
             return ContainerId.OFFHAND;
         }
 
@@ -2588,7 +2605,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     public void sendInventoryContents() {
-        this.onInventoryContentsChange(this.container);
+        this.onInventoryContentsChange(this.inventoryStorage);
     }
 
     @Override
@@ -2618,7 +2635,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     public void sendHeldItemSlot() {
-        this.onInventorySlotChange(this.container, this.getSelectedHotbarSlot());
+        this.onInventorySlotChange(this.inventoryStorage, this.getSelectedHotbarSlot());
     }
 
     private MobArmorEquipmentPacket buildArmorEquipmentPacket() {
@@ -3059,7 +3076,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     }
 
     private boolean pickUpArrow(CloudEntity entity, Arrow arrow) {
-        if (!this.isCreative() && !this.getContainer().canAddItem(arrow.getItemStack())) {
+        if (!this.isCreative() && !this.getInventoryStorage().canAddItem(arrow.getItemStack())) {
             return false;
         }
 
@@ -3070,7 +3087,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     private boolean pickUpDroppedItem(CloudEntity entity, DroppedItem droppedItem) {
         ItemStack item = droppedItem.getItem();
-        if (item == null || item.isEmpty() || !this.getContainer().canAddItem(item)) {
+        if (item == null || item.isEmpty() || !this.getInventoryStorage().canAddItem(item)) {
             return false;
         }
 
@@ -3080,7 +3097,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
             return false;
         }
 
-        ItemStack[] remaining = this.getContainer().addItem(item);
+        ItemStack[] remaining = this.getInventoryStorage().addItem(item);
         if (remaining.length != 0) {
             throw new IllegalStateException("Inventory accepted an item pickup but failed to insert it");
         }
@@ -3103,12 +3120,12 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
         }
 
         if (!this.isCreative()) {
-            CloudContainer inventory = this.getContainer();
+            CloudInventory inventory = this.getInventoryStorage();
             if (!inventory.canAddItem(item)) {
                 return false;
             }
 
-            CloudContainer.applySlotWrites(() -> {
+            CloudInventory.applySlotWrites(() -> {
                 if (inventory.addItem(item).length != 0) {
                     throw new IllegalStateException("Inventory accepted a projectile pickup but failed to insert it");
                 }
@@ -3779,7 +3796,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
 
     @Override
     protected void loadCustom(NbtMap tag) {
-        PlayerSaveData.loadInventories(tag, this.container, this.enderChestContainer);
+        PlayerSaveData.loadInventories(tag, this.inventoryStorage, this.enderChestStorage);
         PlayerSaveData.Progress progress = PlayerSaveData.Progress.read(tag, this.experience.enchantmentSeed(), DEFAULT_MOVEMENT_SPEED);
         this.experience.load(progress.experience(), progress.experienceLevel(), progress.enchantmentSeed());
         this.seenCredits = progress.seenCredits();
@@ -3834,7 +3851,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, ContainerLi
     @Override
     protected void saveCustom(NbtMapBuilder tag) {
         super.saveCustom(tag);
-        PlayerSaveData.saveInventories(tag, this.container, this.enderChestContainer);
+        PlayerSaveData.saveInventories(tag, this.inventoryStorage, this.enderChestStorage);
         new PlayerSaveData.Progress(
                 this.experience.points(), this.experience.level(), this.experience.enchantmentSeed(),
                 this.seenCredits, this.baseMovementSpeed).write(tag, DEFAULT_MOVEMENT_SPEED

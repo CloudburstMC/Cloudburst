@@ -2,16 +2,16 @@ package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Dropper;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.BlockDropperView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.BlockDropperSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.blockentity.data.CloudDropperData;
-import org.cloudburstmc.server.container.ContainerListener;
+import org.cloudburstmc.server.inventory.InventoryListener;
 
 import java.util.HashSet;
 
@@ -19,7 +19,7 @@ import java.util.HashSet;
  * Block entity implementation for a dropper: a 9-slot container that ejects one item into the world
  * or into an adjacent container when triggered by redstone.
  */
-public class DropperBlockEntity extends ContainerBlockEntity implements Dropper, BlockDropperView {
+public class DropperBlockEntity extends ContainerBlockEntity implements Dropper, BlockDropperSlotGroup {
 
     private final CloudDropperData persistenceState;
 
@@ -46,7 +46,7 @@ public class DropperBlockEntity extends ContainerBlockEntity implements Dropper,
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return data().getItems();
     }
 
@@ -61,8 +61,8 @@ public class DropperBlockEntity extends ContainerBlockEntity implements Dropper,
     @Override
     public void close() {
         if (!this.isClosed()) {
-            for (ContainerListener listener : new HashSet<>(this.getContainer().getListeners())) {
-                listener.onInventoryRemoved(this.getContainer());
+            for (InventoryListener listener : new HashSet<>(this.getInventoryStorage().getListeners())) {
+                listener.onInventoryRemoved(this.getInventoryStorage());
             }
             super.close();
         }
@@ -70,10 +70,10 @@ public class DropperBlockEntity extends ContainerBlockEntity implements Dropper,
 
     @Override
     public void onBreak() {
-        for (ItemStack content : this.getContainer().getContents()) {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
             this.dropItemOnBreak(content);
         }
-        this.getContainer().clear();
+        this.getInventoryStorage().clear();
     }
 
     @Override

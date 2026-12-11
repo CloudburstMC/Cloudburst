@@ -3,11 +3,11 @@ package org.cloudburstmc.server.blockentity;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.Crafter;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.CrafterView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.CrafterSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
@@ -15,13 +15,13 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.blockentity.data.CloudCrafterData;
-import org.cloudburstmc.server.container.ContainerListener;
+import org.cloudburstmc.server.inventory.InventoryListener;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
 
-public class CrafterBlockEntity extends ContainerBlockEntity implements Crafter, CrafterView {
+public class CrafterBlockEntity extends ContainerBlockEntity implements Crafter, CrafterSlotGroup {
 
     private static final int SIZE = 9;
     private static final String CLIENT_DISABLED_SLOTS = "disabled_slots";
@@ -59,15 +59,15 @@ public class CrafterBlockEntity extends ContainerBlockEntity implements Crafter,
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return data().getItems();
     }
 
     @Override
     public void close() {
         if (!this.isClosed()) {
-            for (ContainerListener listener : new HashSet<>(this.getContainer().getListeners())) {
-                listener.onInventoryRemoved(this.getContainer());
+            for (InventoryListener listener : new HashSet<>(this.getInventoryStorage().getListeners())) {
+                listener.onInventoryRemoved(this.getInventoryStorage());
             }
             super.close();
         }
@@ -75,10 +75,10 @@ public class CrafterBlockEntity extends ContainerBlockEntity implements Crafter,
 
     @Override
     public void onBreak() {
-        for (ItemStack content : this.getContainer().getContents()) {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
             this.dropItemOnBreak(content);
         }
-        this.getContainer().clear();
+        this.getInventoryStorage().clear();
     }
 
     @Override

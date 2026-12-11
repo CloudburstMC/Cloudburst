@@ -1,0 +1,56 @@
+package org.cloudburstmc.server.inventory.view;
+
+import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.block.Block;
+import org.cloudburstmc.api.blockentity.BlockEntity;
+import org.cloudburstmc.api.inventory.InventoryTypes;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
+import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerSlotType;
+import org.cloudburstmc.server.blockentity.ShulkerBoxBlockEntity;
+import org.cloudburstmc.server.player.CloudPlayer;
+
+/**
+ * Shulker-box view that owns the viewer lifecycle driving its lid animation.
+ */
+public class CloudShulkerBoxView extends CloudBlockStorageView {
+
+    private boolean lifecycleStarted;
+
+    private CloudShulkerBoxView(CloudPlayer player, Block block) {
+        super(InventoryTypes.SHULKER_BOX, player, block, ContainerSlotType.SHULKER_BOX, SlotGroupTypes.SHULKER_BOX);
+    }
+
+    public static @Nullable CloudShulkerBoxView create(CloudPlayer player, Block block) {
+        BlockEntity blockEntity = block.getLevel().getBlockEntity(block.getPosition());
+        if (!(blockEntity instanceof ShulkerBoxBlockEntity shulkerBox) || shulkerBox.isOpeningBlocked()) {
+            return null;
+        }
+
+        return new CloudShulkerBoxView(player, block);
+    }
+
+    @Override
+    public void open() {
+        ShulkerBoxBlockEntity box = (ShulkerBoxBlockEntity) this.storageEntity;
+        if (box.isClosed() || box.isOpeningBlocked() || this.block.getLevel().getBlockEntity(this.block.getPosition()) != box) {
+            throw new IllegalStateException("Shulker box is no longer available");
+        }
+
+        super.open();
+
+        if (!this.player.isSpectator()) {
+            box.startOpen();
+            this.lifecycleStarted = true;
+        }
+    }
+
+    @Override
+    public void close() {
+        if (this.lifecycleStarted) {
+            ((ShulkerBoxBlockEntity) this.storageEntity).stopOpen();
+            this.lifecycleStarted = false;
+        }
+
+        super.close();
+    }
+}

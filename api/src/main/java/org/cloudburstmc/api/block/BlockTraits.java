@@ -5,6 +5,7 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.trait.BooleanBlockTrait;
 import org.cloudburstmc.api.block.trait.EnumBlockTrait;
 import org.cloudburstmc.api.block.trait.IntegerBlockTrait;
+import org.cloudburstmc.api.item.data.Bucket;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.*;
 

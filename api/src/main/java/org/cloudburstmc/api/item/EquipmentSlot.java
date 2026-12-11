@@ -18,7 +18,7 @@ public enum EquipmentSlot {
     }
 
     /**
-     * Returns the index used by {@link org.cloudburstmc.api.inventory.view.ArmorView}, or {@code -1}
+     * Returns the index used by {@link org.cloudburstmc.api.inventory.slot.ArmorSlotGroup}, or {@code -1}
      * when this is not an armor slot.
      *
      * @return armor slot index, or {@code -1}

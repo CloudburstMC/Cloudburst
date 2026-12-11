@@ -3,9 +3,9 @@ package org.cloudburstmc.server.player;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.event.player.PlayerPickEntityEvent;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.player.Player;
@@ -141,12 +141,12 @@ class ItemPickControllerTest {
         assertTrue(inventory.getItem(4).isEmpty());
     }
 
-    private static void pick(PlayerInventoryView inventory, ItemStack item, boolean creative) {
+    private static void pick(PlayerInventorySlotGroup inventory, ItemStack item, boolean creative) {
         int source = inventory.first(item);
         ItemPickController.pick(inventory, item, source, ItemPickController.getTargetSlot(inventory, source), creative);
     }
 
-    private static class PickInventory implements PlayerInventoryView {
+    private static class PickInventory implements PlayerInventorySlotGroup {
         private final ItemStack[] items = new ItemStack[36];
         private final Player holder = InterfaceProxy.create(Player.class, Map.of("getInventory", this));
         private int selectedSlot;
@@ -156,7 +156,7 @@ class ItemPickControllerTest {
         }
 
         @Override
-        public SlotGroupType<? extends PlayerInventoryView> getSlotGroupType() {
+        public SlotGroupType<? extends PlayerInventorySlotGroup> getSlotGroupType() {
             return SlotGroupTypes.INVENTORY;
         }
 

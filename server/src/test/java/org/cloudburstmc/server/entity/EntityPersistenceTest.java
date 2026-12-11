@@ -512,9 +512,9 @@ class EntityPersistenceTest {
         CloudMob mob = (CloudMob) PersistenceFixtures.entity(EntityTypes.PIG);
         CloudMobData data = mob.data();
 
-        assertSame(data.getArmor(), mob.armor.getContainer(),
+        assertSame(data.getArmor(), mob.armor.getInventoryStorage(),
                 "the armor DTO must be the live armor container");
-        assertSame(data.getOffhand(), mob.offhand.getContainer(),
+        assertSame(data.getOffhand(), mob.offhand.getInventoryStorage(),
                 "the offhand DTO must be the live offhand container");
 
         ItemStack diamond = ItemStack.from(ItemTypes.DIAMOND, 2);
@@ -529,7 +529,7 @@ class EntityPersistenceTest {
                 .build());
 
         assertEquals(diamond, mob.getArmor().getHelmet());
-        assertSame(data.getArmor(), mob.armor.getContainer(),
+        assertSame(data.getArmor(), mob.armor.getInventoryStorage(),
                 "load must fill the live container in place");
 
         mob.getArmor().setBoots(diamond);

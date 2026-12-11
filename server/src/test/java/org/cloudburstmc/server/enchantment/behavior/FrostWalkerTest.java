@@ -9,7 +9,7 @@ import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.event.block.EntityBlockFormEvent;
-import org.cloudburstmc.api.inventory.view.ArmorView;
+import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
@@ -203,7 +203,7 @@ class FrostWalkerTest {
         walker.world.setState(WATER_POSITION, BlockStates.WATER);
         EquipmentEnchantmentEffects effects = new EquipmentEnchantmentEffects();
         ItemStack[] items = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
-        ArmorView armor = InterfaceProxy.create(ArmorView.class, (proxy, method, arguments) -> {
+        ArmorSlotGroup armor = InterfaceProxy.create(ArmorSlotGroup.class, (proxy, method, arguments) -> {
             if (method.getName().equals("getItem")) {
                 return items[(Integer) arguments[0]];
             }
@@ -235,7 +235,7 @@ class FrostWalkerTest {
         Vector3i edge = WATER_POSITION.add(3, 0, 0);
         walker.world.setState(edge, BlockStates.WATER);
         EquipmentEnchantmentEffects effects = new EquipmentEnchantmentEffects();
-        ArmorView armor = InterfaceProxy.create(ArmorView.class, (proxy, method, arguments) -> {
+        ArmorSlotGroup armor = InterfaceProxy.create(ArmorSlotGroup.class, (proxy, method, arguments) -> {
             if (method.getName().equals("getItem")) {
                 return (Integer) arguments[0] == EquipmentSlot.FEET.getArmorSlot() ? boots(1) : ItemStack.EMPTY;
             }

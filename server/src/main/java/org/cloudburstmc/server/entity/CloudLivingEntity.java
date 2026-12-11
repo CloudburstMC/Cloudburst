@@ -16,7 +16,7 @@ import org.cloudburstmc.api.event.entity.EntityDamageEvent;
 import org.cloudburstmc.api.event.entity.EntityDeathEvent;
 import org.cloudburstmc.api.event.entity.EntityResurrectEvent;
 import org.cloudburstmc.api.event.entity.PotionEffectCause;
-import org.cloudburstmc.api.inventory.view.ArmorView;
+import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
@@ -360,7 +360,7 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
             return false;
         }
 
-        ArmorView armor = equipped.getArmor();
+        ArmorSlotGroup armor = equipped.getArmor();
         return armor.getHelmet().getType() == ItemTypes.LEATHER_HELMET
                 || armor.getChestplate().getType() == ItemTypes.LEATHER_CHESTPLATE
                 || armor.getLeggings().getType() == ItemTypes.LEATHER_LEGGINGS

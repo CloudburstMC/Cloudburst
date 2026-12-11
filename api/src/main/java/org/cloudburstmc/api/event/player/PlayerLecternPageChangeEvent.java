@@ -1,7 +1,7 @@
 package org.cloudburstmc.api.event.player;
 
 import org.cloudburstmc.api.blockentity.Lectern;
-import org.cloudburstmc.api.inventory.LecternScreen;
+import org.cloudburstmc.api.inventory.view.LecternView;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 
@@ -11,7 +11,7 @@ import org.cloudburstmc.api.player.Player;
  */
 public class PlayerLecternPageChangeEvent extends CancellablePlayerEvent {
 
-    private final LecternScreen screen;
+    private final LecternView view;
     private final Lectern lectern;
     private final ItemStack book;
     private final int oldPage;
@@ -21,13 +21,13 @@ public class PlayerLecternPageChangeEvent extends CancellablePlayerEvent {
      * Creates a page change event using the lectern's current book and spread.
      *
      * @param player  the player requesting the change
-     * @param screen  the screen from which the change was requested
+     * @param view    the view from which the change was requested
      * @param lectern the lectern being read
      * @param newPage the proposed zero-based spread index
      */
-    public PlayerLecternPageChangeEvent(Player player, LecternScreen screen, Lectern lectern, int newPage) {
+    public PlayerLecternPageChangeEvent(Player player, LecternView view, Lectern lectern, int newPage) {
         super(player);
-        this.screen = screen;
+        this.view = view;
         this.lectern = lectern;
         this.book = lectern.getBook();
         this.oldPage = lectern.getPage();
@@ -35,10 +35,10 @@ public class PlayerLecternPageChangeEvent extends CancellablePlayerEvent {
     }
 
     /**
-     * Returns the screen from which the player requested the change.
+     * Returns the view from which the player requested the change.
      */
-    public LecternScreen getScreen() {
-        return this.screen;
+    public LecternView getView() {
+        return this.view;
     }
 
     /**

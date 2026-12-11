@@ -2,7 +2,7 @@ package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.blockentity.BlockEntityTypes;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.sound.SoundTypes;
@@ -14,7 +14,7 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.server.blockentity.data.CloudBlockEntityData;
 import org.cloudburstmc.server.blockentity.data.CloudChestData;
-import org.cloudburstmc.server.blockentity.data.CloudContainerData;
+import org.cloudburstmc.server.blockentity.data.CloudInventoryData;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.registry.VanillaChestBlocks;
@@ -318,7 +318,7 @@ class ChestPersistenceTest {
         right.getBlockInventory().setItem(5, stick);
 
         assertTrue(left.pairWithPlacedChest(right));
-        ItemContainer joined = left.getInventory();
+        Inventory joined = left.getInventory();
         assertSame(joined, right.getInventory());
         assertEquals(54, joined.size());
         assertEquals(diamond, joined.getItem(3));
@@ -353,7 +353,7 @@ class ChestPersistenceTest {
         ChestBlockEntity right = new ChestBlockEntity(BlockEntityTypes.CHEST, chunk, rightPosition);
 
         assertTrue(left.pairWithPlacedChest(right));
-        ItemContainer joined = left.getInventory();
+        Inventory joined = left.getInventory();
         ItemStack diamond = ItemStack.from(ItemTypes.DIAMOND);
         joined.setItem(30, diamond);
 
@@ -394,6 +394,6 @@ class ChestPersistenceTest {
 
     @Test
     void containerBlockEntityKeepsNoDuplicateState() {
-        DtoStateChecks.assertKeepsNoDuplicateState(ContainerBlockEntity.class, CloudContainerData.class);
+        DtoStateChecks.assertKeepsNoDuplicateState(ContainerBlockEntity.class, CloudInventoryData.class);
     }
 }

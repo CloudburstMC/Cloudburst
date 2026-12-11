@@ -8,7 +8,7 @@ import org.cloudburstmc.api.entity.component.InteractEntityHandler;
 import org.cloudburstmc.api.entity.passive.SulfurCube;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.event.player.PlayerBucketEntityEvent;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
@@ -29,7 +29,7 @@ public class BucketableEntityHandlers {
                 return false;
             }
 
-            PlayerInventoryView inventory = player.getInventory();
+            PlayerInventorySlotGroup inventory = player.getInventory();
             int selectedSlot = inventory.getSelectedSlot();
             if (!item.equals(inventory.getSelectedItem())) {
                 return true;

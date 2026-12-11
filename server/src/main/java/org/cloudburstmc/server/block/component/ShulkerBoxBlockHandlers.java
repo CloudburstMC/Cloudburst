@@ -17,7 +17,7 @@ public class ShulkerBoxBlockHandlers {
     };
 
     public static final BlockLootHandler GET_CREATIVE_LOOT = (block, _) -> {
-        if (block.getLevel().getBlockEntity(block.getPosition()) instanceof ShulkerBoxBlockEntity box && !box.getContainer().isEmpty()) {
+        if (block.getLevel().getBlockEntity(block.getPosition()) instanceof ShulkerBoxBlockEntity box && !box.getInventoryStorage().isEmpty()) {
             return List.of(box.asItem());
         }
         return List.of();

@@ -2,8 +2,8 @@ package org.cloudburstmc.api.event.inventory;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.inventory.InventoryScreen;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
+import org.cloudburstmc.api.inventory.InventoryView;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.Objects;
@@ -34,7 +34,7 @@ public class InventoryClickEvent extends CancellableInventoryEvent {
     private ItemStack resultItem;
 
     /**
-     * @param screen               the inventory screen receiving the click
+     * @param view                 the inventory view receiving the click
      * @param slot                 the source slot index within its group
      * @param slotGroup            the source slot group
      * @param sourceItem           the item in the source slot before the action
@@ -45,12 +45,12 @@ public class InventoryClickEvent extends CancellableInventoryEvent {
      * @param destinationSlotGroup the destination group, or null when there is no destination
      * @param resultItem           the proposed destination item, or null to use the default result
      */
-    protected InventoryClickEvent(InventoryScreen screen, int slot, @NonNull SlotGroup slotGroup,
+    protected InventoryClickEvent(InventoryView view, int slot, @NonNull SlotGroup slotGroup,
                                   ItemStack sourceItem, ItemStack cursorItem, ActionType actionType,
                                   ClickType clickType,
                                   int destinationSlot, @Nullable SlotGroup destinationSlotGroup,
                                   @Nullable ItemStack resultItem) {
-        super(screen);
+        super(view);
         this.slot = slot;
         this.slotGroup = Objects.requireNonNull(slotGroup, "slotGroup");
         this.sourceItem = sourceItem;
@@ -166,13 +166,13 @@ public class InventoryClickEvent extends CancellableInventoryEvent {
     /**
      * Builds an event without applying an inventory action or notifying listeners.
      *
-     * <p>Required fields: {@code screen}, {@code slot}, {@code slotGroup}, {@code sourceItem},
+     * <p>Required fields: {@code view}, {@code slot}, {@code slotGroup}, {@code sourceItem},
      * {@code cursorItem}, {@code actionType}, {@code clickType}.
      * Optional fields: {@code destinationSlot} (default {@code -1}), {@code destinationSlotGroup}
      * (default {@code null}), {@code resultItem} (default {@code null}).</p>
      */
     public static final class Builder {
-        private InventoryScreen screen;
+        private InventoryView view;
         private int slot = -1;
         private SlotGroup slotGroup;
         private ItemStack sourceItem;
@@ -186,11 +186,11 @@ public class InventoryClickEvent extends CancellableInventoryEvent {
         private ItemStack resultItem;
 
         /**
-         * @param screen the screen receiving the action
+         * @param view the view receiving the action
          * @return this builder
          */
-        public Builder screen(@NonNull InventoryScreen screen) {
-            this.screen = Objects.requireNonNull(screen, "screen");
+        public Builder view(@NonNull InventoryView view) {
+            this.view = Objects.requireNonNull(view, "view");
             return this;
         }
 
@@ -282,13 +282,13 @@ public class InventoryClickEvent extends CancellableInventoryEvent {
          * @throws NullPointerException if a required field has not been supplied
          */
         public InventoryClickEvent build() {
-            Objects.requireNonNull(screen, "screen is required");
+            Objects.requireNonNull(view, "view is required");
             Objects.requireNonNull(slotGroup, "slotGroup is required");
             Objects.requireNonNull(sourceItem, "sourceItem is required");
             Objects.requireNonNull(cursorItem, "cursorItem is required");
             Objects.requireNonNull(actionType, "actionType is required");
             Objects.requireNonNull(clickType, "clickType is required");
-            return new InventoryClickEvent(screen, slot, slotGroup, sourceItem, cursorItem,
+            return new InventoryClickEvent(view, slot, slotGroup, sourceItem, cursorItem,
                     actionType, clickType, destinationSlot, destinationSlotGroup, resultItem);
         }
     }

@@ -2,7 +2,7 @@ package org.cloudburstmc.server.nbt;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.potion.EffectType;
@@ -10,7 +10,7 @@ import org.cloudburstmc.api.potion.EffectTypes;
 import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
-import org.cloudburstmc.server.container.CloudContainer;
+import org.cloudburstmc.server.inventory.CloudInventory;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.nbt.annotation.NbtContainerSize;
 import org.cloudburstmc.server.nbt.annotation.NbtKeepUnlisted;
@@ -55,7 +55,7 @@ class ServerTypesNbtTest {
     @Test
     void readIntoReplacesContainerContents() {
         Chest dto = new Chest();
-        ItemContainer container = dto.items;
+        Inventory inventory = dto.items;
         dto.items.setItem(0, ItemStack.from(ItemTypes.DIRT, 32));
         dto.items.setItem(5, ItemStack.from(ItemTypes.DIRT, 32));
         ItemStack stack = ItemStack.from(ItemTypes.DIAMOND, 5);
@@ -65,7 +65,7 @@ class ServerTypesNbtTest {
 
         mapper.readInto(tag, dto);
 
-        assertSame(container, dto.items);
+        assertSame(inventory, dto.items);
         for (int slot = 0; slot < SIZE; slot++) {
             if (slot == 2) {
                 assertEquals(stack, dto.items.getItem(slot), "slot " + slot);
@@ -226,7 +226,7 @@ class ServerTypesNbtTest {
         @JsonProperty("Items")
         @NbtTag(value = NbtTagType.LIST, element = NbtTagType.COMPOUND)
         @NbtContainerSize(SIZE)
-        ItemContainer items = new CloudContainer(SIZE);
+        Inventory items = new CloudInventory(SIZE);
     }
 
     @JsonAutoDetect(fieldVisibility = ANY, getterVisibility = NONE, isGetterVisibility = NONE, setterVisibility = NONE)
@@ -235,13 +235,13 @@ class ServerTypesNbtTest {
         @NbtTag(value = NbtTagType.LIST, element = NbtTagType.COMPOUND)
         @NbtContainerSize(SIZE)
         @NbtKeepUnlisted
-        ItemContainer items = new CloudContainer(1);
+        Inventory items = new CloudInventory(1);
     }
 
     @JsonAutoDetect(fieldVisibility = ANY, getterVisibility = NONE, isGetterVisibility = NONE, setterVisibility = NONE)
     static class Unsized {
         @JsonProperty("Items")
         @NbtTag(value = NbtTagType.LIST, element = NbtTagType.COMPOUND)
-        ItemContainer items;
+        Inventory items;
     }
 }

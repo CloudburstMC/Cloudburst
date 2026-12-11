@@ -5,7 +5,7 @@ import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.AnalogOutputHandler;
 import org.cloudburstmc.api.block.component.BlockAddedHandler;
 import org.cloudburstmc.api.block.component.BlockRemovedHandler;
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.hostile.Warden;
 import org.cloudburstmc.api.level.BlockUpdateFlags;

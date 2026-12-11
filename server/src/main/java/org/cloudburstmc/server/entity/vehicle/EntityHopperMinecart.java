@@ -9,9 +9,9 @@ import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.util.data.MinecartType;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerType;
-import org.cloudburstmc.server.container.ItemTransfer;
-import org.cloudburstmc.server.container.TransferContainer;
 import org.cloudburstmc.server.entity.data.CloudHopperMinecartData;
+import org.cloudburstmc.server.inventory.ItemTransfer;
+import org.cloudburstmc.server.inventory.TransferInventory;
 import org.cloudburstmc.server.level.CloudLevel;
 
 public class EntityHopperMinecart extends EntityContainerMinecart implements HopperMinecart {
@@ -80,7 +80,7 @@ public class EntityHopperMinecart extends EntityContainerMinecart implements Hop
 
     private void suckInItems() {
         CloudLevel level = this.getLevel();
-        TransferContainer container = ItemTransfer.entityContainer(this.getInventory());
+        TransferInventory container = ItemTransfer.entityContainer(this.getInventory());
         if (!ItemTransfer.suckInItems(level, container, this.getPosition().add(0, 0.5f, 0), false)) {
             ItemTransfer.pickUpAny(level, container, this.getBoundingBox().inflate(0.25f, 0, 0.25f));
         }

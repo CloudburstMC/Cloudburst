@@ -4,7 +4,7 @@ import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.FlowerPot;
 import org.cloudburstmc.api.event.player.PlayerFlowerPotManipulateEvent;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.player.Player;
@@ -101,7 +101,7 @@ class FlowerPotBlockHandlersTest {
     }
 
     private static Player player(BlockTestWorld world, ItemStack[] held, List<ItemStack> received) {
-        PlayerInventoryView inventory = InterfaceProxy.create(PlayerInventoryView.class,
+        PlayerInventorySlotGroup inventory = InterfaceProxy.create(PlayerInventorySlotGroup.class,
                 (_, method, arguments) -> switch (method.getName()) {
                     case "getSelectedItem" -> held[0];
                     case "setSelectedItem" -> {

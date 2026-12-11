@@ -1,8 +1,8 @@
 package org.cloudburstmc.api.event.inventory;
 
-import org.cloudburstmc.api.inventory.CartographyScreen;
+import org.cloudburstmc.api.inventory.slot.CartographySlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
 import org.cloudburstmc.api.inventory.view.CartographyView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 
 /**
@@ -11,7 +11,7 @@ import org.cloudburstmc.api.item.ItemStack;
 public class CartographyItemEvent extends InventoryClickEvent {
 
     /**
-     * @param screen           the cartography screen
+     * @param view             the cartography view
      * @param source           the prepared result
      * @param destination      the item already in the destination slot
      * @param click            the click gesture
@@ -19,14 +19,14 @@ public class CartographyItemEvent extends InventoryClickEvent {
      * @param destinationGroup the destination slot group
      * @param result           the proposed destination item
      */
-    public CartographyItemEvent(CartographyScreen screen, ItemStack source, ItemStack destination, ClickType click, int destinationSlot, SlotGroup destinationGroup, ItemStack result) {
-        super(screen, 2, screen.getCartography(), source, destination, ActionType.TAKE, click, destinationSlot, destinationGroup, result);
+    public CartographyItemEvent(CartographyView view, ItemStack source, ItemStack destination, ClickType click, int destinationSlot, SlotGroup destinationGroup, ItemStack result) {
+        super(view, 2, view.getCartography(), source, destination, ActionType.TAKE, click, destinationSlot, destinationGroup, result);
     }
 
     /**
      * @return the cartography table's input and result slots
      */
-    public CartographyView getInventory() {
-        return ((CartographyScreen) this.getScreen()).getCartography();
+    public CartographySlotGroup getInventory() {
+        return ((CartographyView) this.getView()).getCartography();
     }
 }

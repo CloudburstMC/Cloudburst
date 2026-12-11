@@ -14,7 +14,7 @@ import org.cloudburstmc.protocol.bedrock.packet.ClientboundCloseFormPacket;
 import org.cloudburstmc.protocol.bedrock.packet.ModalFormRequestPacket;
 import org.cloudburstmc.protocol.bedrock.packet.ModalFormResponsePacket;
 import org.cloudburstmc.protocol.bedrock.packet.ServerSettingsResponsePacket;
-import org.cloudburstmc.server.container.screen.CloudPlayerInventoryScreen;
+import org.cloudburstmc.server.inventory.view.CloudPlayerInventoryView;
 import org.cloudburstmc.server.network.form.FormCodec;
 import org.cloudburstmc.server.player.CloudPlayer;
 import tools.jackson.databind.JsonNode;
@@ -76,7 +76,7 @@ public class PlayerFormManager {
             return;
         }
 
-        if (!opening.settings && (this.player.getInventoryManager().getOpenContainer() != null || this.player.getInventoryManager().isClosingWindow())) {
+        if (!opening.settings && (this.player.getInventoryManager().getOpenView() != null || this.player.getInventoryManager().isClosingWindow())) {
             return;
         }
 
@@ -132,6 +132,10 @@ public class PlayerFormManager {
             return CompletableFuture.completedStage(new FormResult.Closed<>(FormCloseReason.NOT_READY));
         }
 
+        if (this.player.getOpenDialog() != null) {
+            return CompletableFuture.completedStage(new FormResult.Closed<>(FormCloseReason.USER_BUSY));
+        }
+
         if (this.nextId > 0xffff_ffffL) {
             throw new IllegalStateException("Form IDs exhausted for this connection");
         }
@@ -156,8 +160,8 @@ public class PlayerFormManager {
             if (this.current == opening) {
                 if (event.cancellation().isCancelled()) {
                     this.close(FormCloseReason.CANCELLED);
-                } else if (!settings && !(this.player.getInventoryManager().getOpenContainer() instanceof CloudPlayerInventoryScreen)) {
-                    this.player.getInventoryManager().closeScreen(InventoryCloseReason.OPEN_NEW);
+                } else if (!settings && !(this.player.getInventoryManager().getOpenView() instanceof CloudPlayerInventoryView)) {
+                    this.player.getInventoryManager().closeView(InventoryCloseReason.OPEN_NEW);
                 }
             }
         }

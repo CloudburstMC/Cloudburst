@@ -4,7 +4,7 @@ import org.cloudburstmc.api.Server;
 import org.cloudburstmc.api.entity.Shearable;
 import org.cloudburstmc.api.event.EventManager;
 import org.cloudburstmc.api.event.player.PlayerShearEntityEvent;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Level;
@@ -71,7 +71,7 @@ class PlayerShearingTest {
             });
             Server server = InterfaceProxy.create(Server.class, Map.of("getEventManager", eventManager));
             Level level = InterfaceProxy.create(Level.class, Map.of("getServer", server));
-            PlayerInventoryView inventory = InterfaceProxy.create(PlayerInventoryView.class,
+            PlayerInventorySlotGroup inventory = InterfaceProxy.create(PlayerInventorySlotGroup.class,
                     (proxy, method, args) -> switch (method.getName()) {
                         case "getSelectedSlot" -> 0;
                         case "getItem" -> this.held;

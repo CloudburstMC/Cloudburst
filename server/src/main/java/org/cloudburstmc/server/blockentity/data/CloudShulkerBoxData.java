@@ -5,9 +5,9 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.util.Direction;
-import org.cloudburstmc.server.container.CloudContainer;
+import org.cloudburstmc.server.inventory.CloudInventory;
 import org.cloudburstmc.server.nbt.NbtTagType;
 import org.cloudburstmc.server.nbt.annotation.NbtCodec;
 import org.cloudburstmc.server.nbt.annotation.NbtContainerSize;
@@ -19,12 +19,12 @@ import org.cloudburstmc.server.nbt.codec.ShulkerFacingCodec;
 @Setter
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-public class CloudShulkerBoxData extends CloudContainerData {
+public class CloudShulkerBoxData extends CloudInventoryData {
 
     @JsonProperty("Items")
     @NbtTag(value = NbtTagType.LIST, element = NbtTagType.COMPOUND)
     @NbtContainerSize(27)
-    private ItemContainer items = new CloudContainer(27);
+    private Inventory items = new CloudInventory(27);
 
     @NbtClient
     @JsonProperty("facing")

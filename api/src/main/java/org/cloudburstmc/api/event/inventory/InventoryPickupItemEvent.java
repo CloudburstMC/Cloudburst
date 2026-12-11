@@ -2,21 +2,21 @@ package org.cloudburstmc.api.event.inventory;
 
 import org.cloudburstmc.api.entity.misc.DroppedItem;
 import org.cloudburstmc.api.event.CancellableEvent;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 
 /**
  * Called when a player's inventory picks up a dropped item from the ground.
  *
- * <p>This event operates on a {@link PlayerInventoryView} (the player's main inventory)
- * rather than an open screen, because picking up items does not require the inventory
- * screen to be open.</p>
+ * <p>This event operates on a {@link PlayerInventorySlotGroup} (the player's main inventory)
+ * rather than an open view, because picking up items does not require the inventory
+ * view to be open.</p>
  */
 public class InventoryPickupItemEvent extends CancellableEvent {
 
-    private final PlayerInventoryView inventory;
+    private final PlayerInventorySlotGroup inventory;
     private final DroppedItem item;
 
-    public InventoryPickupItemEvent(PlayerInventoryView inventory, DroppedItem item) {
+    public InventoryPickupItemEvent(PlayerInventorySlotGroup inventory, DroppedItem item) {
         this.inventory = inventory;
         this.item = item;
     }
@@ -26,7 +26,7 @@ public class InventoryPickupItemEvent extends CancellableEvent {
      *
      * @return the target player inventory
      */
-    public PlayerInventoryView getInventory() {
+    public PlayerInventorySlotGroup getInventory() {
         return inventory;
     }
 

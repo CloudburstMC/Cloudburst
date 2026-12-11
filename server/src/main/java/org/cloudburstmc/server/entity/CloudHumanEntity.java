@@ -8,7 +8,7 @@ import org.cloudburstmc.api.entity.HumanEntity;
 import org.cloudburstmc.api.entity.Pose;
 import org.cloudburstmc.api.event.entity.EntityPoseChangeEvent;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemDataComponents;
@@ -30,12 +30,12 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerId;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin;
 import org.cloudburstmc.protocol.bedrock.packet.*;
-import org.cloudburstmc.server.container.CloudContainer;
-import org.cloudburstmc.server.container.Container;
-import org.cloudburstmc.server.container.ContainerListener;
-import org.cloudburstmc.server.container.view.CloudEntityStorageView;
 import org.cloudburstmc.server.entity.data.CloudEquipmentData;
 import org.cloudburstmc.server.entity.data.CloudHumanData;
+import org.cloudburstmc.server.inventory.CloudInventory;
+import org.cloudburstmc.server.inventory.InventoryListener;
+import org.cloudburstmc.server.inventory.InventoryStorage;
+import org.cloudburstmc.server.inventory.slot.CloudEntityStorageSlotGroup;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.player.CloudPlayer;
@@ -58,7 +58,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
     private static final String INVENTORY_KEY = "Inventory";
     private static final String SELECTED_SLOT_KEY = "SelectedInventorySlot";
 
-    protected final CloudContainer container = new CloudContainer(INVENTORY_SIZE);
+    protected final CloudInventory inventoryStorage = new CloudInventory(INVENTORY_SIZE);
     private final @Nullable StandaloneState standalone;
     private int selectedHotbarSlot;
 
@@ -74,9 +74,9 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
     public CloudHumanEntity(EntityType<HumanEntity> type, Location location) {
         super(type, location, new CloudHumanData());
         this.standalone = new StandaloneState();
-        this.container.addContainerListener(this.standalone);
-        this.armor.getContainer().addContainerListener(this.standalone);
-        this.offhand.getContainer().addContainerListener(this.standalone);
+        this.inventoryStorage.addInventoryListener(this.standalone);
+        this.armor.getInventoryStorage().addInventoryListener(this.standalone);
+        this.offhand.getInventoryStorage().addInventoryListener(this.standalone);
     }
 
     protected CloudHumanEntity(EntityType<HumanEntity> type, Location location, CloudEquipmentData equipment) {
@@ -100,9 +100,9 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
             super.remove(cause);
         } finally {
             if (this.standalone != null) {
-                this.container.removeContainerListener(this.standalone);
-                this.armor.getContainer().removeContainerListener(this.standalone);
-                this.offhand.getContainer().removeContainerListener(this.standalone);
+                this.inventoryStorage.removeInventoryListener(this.standalone);
+                this.armor.getInventoryStorage().removeInventoryListener(this.standalone);
+                this.offhand.getInventoryStorage().removeInventoryListener(this.standalone);
             }
         }
     }
@@ -124,7 +124,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
             }
         }
 
-        this.container.setContents(contents);
+        this.inventoryStorage.setContents(contents);
     }
 
     @Override
@@ -135,7 +135,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
         }
 
         if (this.standalone != null) {
-            List<NbtMap> items = this.container.toNbt();
+            List<NbtMap> items = this.inventoryStorage.toNbt();
             if (!items.isEmpty()) {
                 tag.putList(INVENTORY_KEY, NbtType.COMPOUND, items);
             }
@@ -163,7 +163,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
     }
 
     @Override
-    public ItemContainer getInventory() {
+    public Inventory getInventory() {
         return this.requireStandalone().inventory;
     }
 
@@ -187,7 +187,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
     protected void onSelectedHotbarSlotChanged() {
         if (this.standalone != null) {
             this.markChunkDirty();
-            this.standalone.broadcastEquipmentChange(this.container);
+            this.standalone.broadcastEquipmentChange(this.inventoryStorage);
         }
     }
 
@@ -344,7 +344,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
 
     @Override
     protected @Nullable DeathProtectionUse findDeathProtection() {
-        ItemContainer inventory = this.getInventory();
+        Inventory inventory = this.getInventory();
         int slot = this.getSelectedHotbarSlot();
         ItemStack mainHand = inventory.getItem(slot);
         DeathProtectionComponent protection = mainHand.isEmpty() ? null : CloudItemRegistry.get().getComponent(mainHand.getType(), ItemBehaviors.DEATH_PROTECTION);
@@ -396,8 +396,8 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
 
     @Override
     public ItemStack[] getDrops() {
-        List<ItemStack> drops = new ArrayList<>(this.container.size() + this.armor.size() + this.offhand.size());
-        addDrops(drops, this.container.getContents());
+        List<ItemStack> drops = new ArrayList<>(this.inventoryStorage.size() + this.armor.size() + this.offhand.size());
+        addDrops(drops, this.inventoryStorage.getContents());
         addDrops(drops, this.armor.getContents());
         addDrops(drops, this.offhand.getContents());
         return drops.toArray(ItemStack[]::new);
@@ -592,34 +592,34 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
         return packet;
     }
 
-    private final class StandaloneState implements ContainerListener {
+    private final class StandaloneState implements InventoryListener {
         private final UUID serverId = UUID.randomUUID();
-        private final ItemContainer inventory = new CloudEntityStorageView(CloudHumanEntity.this.container);
+        private final Inventory inventory = new CloudEntityStorageSlotGroup(CloudHumanEntity.this.inventoryStorage);
 
         @Override
-        public void onInventorySlotChange(Container inventory, int slot) {
+        public void onInventorySlotChange(InventoryStorage inventory, int slot) {
             CloudHumanEntity.this.markChunkDirty();
-            if (inventory != CloudHumanEntity.this.container || slot == CloudHumanEntity.this.selectedHotbarSlot) {
+            if (inventory != CloudHumanEntity.this.inventoryStorage || slot == CloudHumanEntity.this.selectedHotbarSlot) {
                 this.broadcastEquipmentChange(inventory);
             }
         }
 
         @Override
-        public void onInventoryContentsChange(Container inventory) {
+        public void onInventoryContentsChange(InventoryStorage inventory) {
             CloudHumanEntity.this.markChunkDirty();
             this.broadcastEquipmentChange(inventory);
         }
 
-        private void broadcastEquipmentChange(Container inventory) {
+        private void broadcastEquipmentChange(InventoryStorage inventory) {
             CloudHumanEntity human = CloudHumanEntity.this;
             if (human.isClosed() || human.getViewers().isEmpty()) {
                 return;
             }
 
             BedrockPacket packet;
-            if (inventory == human.armor.getContainer()) {
+            if (inventory == human.armor.getInventoryStorage()) {
                 packet = human.createArmorPacket();
-            } else if (inventory == human.offhand.getContainer()) {
+            } else if (inventory == human.offhand.getInventoryStorage()) {
                 packet = human.createOffhandPacket();
             } else {
                 packet = human.createMainHandPacket();
@@ -629,15 +629,15 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
         }
 
         @Override
-        public void onInventoryAdded(Container inventory) {
+        public void onInventoryAdded(InventoryStorage inventory) {
         }
 
         @Override
-        public void onInventoryRemoved(Container inventory) {
+        public void onInventoryRemoved(InventoryStorage inventory) {
         }
 
         @Override
-        public void onInventoryDataChange(Container inventory, int property, int value) {
+        public void onInventoryDataChange(InventoryStorage inventory, int property, int value) {
         }
     }
 }

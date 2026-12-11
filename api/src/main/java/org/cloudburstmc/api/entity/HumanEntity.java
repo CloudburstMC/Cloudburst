@@ -1,9 +1,9 @@
 package org.cloudburstmc.api.entity;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.ArmorView;
-import org.cloudburstmc.api.inventory.view.OffhandView;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
+import org.cloudburstmc.api.inventory.slot.OffhandSlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.skin.Skin;
 
@@ -34,7 +34,7 @@ public interface HumanEntity extends LivingEntity {
     /**
      * Returns the live 36-slot main inventory, excluding armor and offhand.
      */
-    ItemContainer getInventory();
+    Inventory getInventory();
 
     /**
      * Returns the selected slot in the main inventory's hotbar (0 through 8).
@@ -65,12 +65,12 @@ public interface HumanEntity extends LivingEntity {
     /**
      * Returns the live view of this human's armor slots.
      */
-    ArmorView getArmor();
+    ArmorSlotGroup getArmor();
 
     /**
      * Returns the live view of this human's offhand slot.
      */
-    OffhandView getOffhand();
+    OffhandSlotGroup getOffhand();
 
     /**
      * Returns whether this human is sprinting.

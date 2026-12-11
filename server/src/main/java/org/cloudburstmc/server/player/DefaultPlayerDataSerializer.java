@@ -2,8 +2,8 @@ package org.cloudburstmc.server.player;
 
 import com.google.common.base.Preconditions;
 import lombok.RequiredArgsConstructor;
-import org.cloudburstmc.api.util.PlayerDataKey;
-import org.cloudburstmc.api.util.PlayerDataSerializer;
+import org.cloudburstmc.api.player.persistence.PlayerDataKey;
+import org.cloudburstmc.api.player.persistence.PlayerDataSerializer;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.persistence.NbtFiles;
 import org.cloudburstmc.server.persistence.RecoverableFiles;

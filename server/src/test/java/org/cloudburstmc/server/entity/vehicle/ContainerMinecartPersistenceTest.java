@@ -1,7 +1,7 @@
 package org.cloudburstmc.server.entity.vehicle;
 
 import org.cloudburstmc.api.entity.EntityTypes;
-import org.cloudburstmc.api.inventory.view.StorageView;
+import org.cloudburstmc.api.inventory.slot.StorageSlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.nbt.NbtMap;
@@ -47,7 +47,7 @@ class ContainerMinecartPersistenceTest {
     }
 
     private static void assertRestoresInventory(EntityContainerMinecart minecart, int capacity) {
-        StorageView inventory = minecart.getInventory();
+        StorageSlotGroup inventory = minecart.getInventory();
         assertEquals(capacity, inventory.size());
         assertFalse(minecart.isRideable());
 

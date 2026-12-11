@@ -5,12 +5,13 @@ import lombok.extern.log4j.Log4j2;
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.dialog.DialogSession;
 import org.cloudburstmc.api.event.inventory.InventoryCloseEvent;
 import org.cloudburstmc.api.event.inventory.InventoryCloseReason;
 import org.cloudburstmc.api.event.inventory.InventoryOpenEvent;
 import org.cloudburstmc.api.form.FormCloseReason;
-import org.cloudburstmc.api.inventory.VirtualInventoryScreen;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.view.VirtualInventoryView;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.protocol.adventure.BedrockLegacyTextSerializer;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerId;
@@ -20,11 +21,11 @@ import org.cloudburstmc.protocol.bedrock.packet.ContainerOpenPacket;
 import org.cloudburstmc.protocol.bedrock.packet.VirtualContainerClosePacket;
 import org.cloudburstmc.protocol.bedrock.packet.VirtualContainerOpenPacket;
 import org.cloudburstmc.server.blockentity.ContainerBlockEntity;
-import org.cloudburstmc.server.container.Container;
-import org.cloudburstmc.server.container.screen.CloudHudScreen;
-import org.cloudburstmc.server.container.screen.CloudInventoryScreen;
-import org.cloudburstmc.server.container.screen.CloudVirtualInventoryScreen;
-import org.cloudburstmc.server.container.view.CloudSlotGroupBase;
+import org.cloudburstmc.server.inventory.InventoryStorage;
+import org.cloudburstmc.server.inventory.slot.CloudSlotGroup;
+import org.cloudburstmc.server.inventory.view.CloudHudView;
+import org.cloudburstmc.server.inventory.view.CloudInventoryView;
+import org.cloudburstmc.server.inventory.view.CloudVirtualInventoryView;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.player.CloudPlayer;
 
@@ -33,18 +34,18 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Owns the player's active screen and its network window. The HUD remains underneath it.
+ * Owns the player's active view and its network window. The HUD remains underneath it.
  */
 @Log4j2
 public class PlayerInventoryManager {
 
     private final CloudPlayer player;
     @Getter
-    private final CloudHudScreen defaultScreen;
-    private @Nullable CloudInventoryScreen currentScreen;
+    private final CloudHudView defaultView;
+    private @Nullable CloudInventoryView currentView;
     private @Nullable Window window;
     private byte nextWindowId = 1;
-    private boolean openingScreen;
+    private boolean openingView;
     private boolean disconnected;
     private long nextVirtualSessionId = 1;
     private long virtualSessionId;
@@ -52,25 +53,25 @@ public class PlayerInventoryManager {
     private boolean clientClosedVirtual;
     private @Nullable InventoryCloseEvent deferredVirtualClose;
     private @Nullable Byte closingWindowId;
-    private @Nullable CloudInventoryScreen pendingScreen;
+    private @Nullable CloudInventoryView pendingView;
 
     public PlayerInventoryManager(CloudPlayer player) {
         this.player = player;
-        this.defaultScreen = new CloudHudScreen(player);
-        this.defaultScreen.setup();
+        this.defaultView = new CloudHudView(player);
+        this.defaultView.setup();
     }
 
     @NonNull
-    public CloudInventoryScreen getScreen() {
-        return this.currentScreen == null ? this.defaultScreen : this.currentScreen;
+    public CloudInventoryView getView() {
+        return this.currentView == null ? this.defaultView : this.currentView;
     }
 
-    public @Nullable CloudInventoryScreen getOpenContainer() {
-        return this.currentScreen;
+    public @Nullable CloudInventoryView getOpenView() {
+        return this.currentView;
     }
 
-    public boolean isPendingScreen(CloudInventoryScreen screen) {
-        return this.pendingScreen == screen;
+    public boolean isPendingView(CloudInventoryView view) {
+        return this.pendingView == view;
     }
 
     public boolean isClosingWindow() {
@@ -87,132 +88,135 @@ public class PlayerInventoryManager {
         return active != null ? active.id() : ContainerId.NONE;
     }
 
-    public int getWindowId(Container container) {
+    public int getWindowId(InventoryStorage inventory) {
         Window active = this.window;
-        return active != null && active.storage() == container ? active.id() : ContainerId.NONE;
+        return active != null && active.storage() == inventory ? active.id() : ContainerId.NONE;
     }
 
-    public Set<Container> getAllInventories() {
-        Set<Container> inventories = new LinkedHashSet<>();
-        collectInventories(this.defaultScreen, inventories);
-        if (this.currentScreen != null) {
-            collectInventories(this.currentScreen, inventories);
+    public Set<InventoryStorage> getAllInventories() {
+        Set<InventoryStorage> inventories = new LinkedHashSet<>();
+        collectInventories(this.defaultView, inventories);
+        if (this.currentView != null) {
+            collectInventories(this.currentView, inventories);
         }
         return inventories;
     }
 
-    public void openScreen(@NonNull CloudInventoryScreen screen) {
-        Objects.requireNonNull(screen, "screen");
-        if (screen.getPlayer() != this.player) {
-            throw new IllegalArgumentException("Screen belongs to another player");
+    public void openView(@NonNull CloudInventoryView view) {
+        Objects.requireNonNull(view, "view");
+        if (view.getPlayer() != this.player) {
+            throw new IllegalArgumentException("View belongs to another player");
         }
 
-        if (this.currentScreen == screen) {
+        if (this.currentView == view) {
             return;
         }
 
-        if (this.disconnected || this.openingScreen || !screen.canOpen()) {
-            if (screen instanceof CloudVirtualInventoryScreen virtual) {
+        if (this.disconnected || this.openingView || !view.canOpen()) {
+            if (view instanceof CloudVirtualInventoryView virtual) {
                 virtual.cancelOpening();
             }
 
             return;
         }
 
-        this.openingScreen = true;
+        this.openingView = true;
         try {
+            DialogSession dataDriven = this.player.getOpenDialog();
+            if (dataDriven != null) {
+                dataDriven.close();
+            }
             this.player.getFormManager().close(FormCloseReason.SERVER_CLOSED);
 
-            // A close handler may have requested another form.
-            if (this.player.getOpenForm() != null) {
+            if (this.player.getOpenForm() != null || this.player.getOpenDialog() != null) {
                 return;
             }
 
-            this.closeScreen(InventoryCloseReason.OPEN_NEW);
+            this.closeView(InventoryCloseReason.OPEN_NEW);
             if (this.isClosingWindow()) {
-                this.pendingScreen = screen;
+                this.pendingView = view;
                 return;
             }
 
-            screen.setup();
-            InventoryOpenEvent event = new InventoryOpenEvent(screen);
+            view.setup();
+            InventoryOpenEvent event = new InventoryOpenEvent(view);
             this.player.getServer().getEventManager().fire(event);
-            if (event.cancellation().isCancelled() || !this.player.isConnected() || !screen.canOpen()) {
+            if (event.cancellation().isCancelled() || !this.player.isConnected() || !view.canOpen()) {
                 return;
             }
 
             if (event.getTitleOverride() != null) {
-                screen.setTitleOverride(event.getTitleOverride());
+                view.setTitleOverride(event.getTitleOverride());
             }
 
-            this.currentScreen = screen;
+            this.currentView = view;
 
             try {
-                screen.open();
+                view.open();
             } catch (Exception e) {
                 try {
-                    if (this.currentScreen == screen) {
-                        this.closeScreen(InventoryCloseReason.CANT_USE);
+                    if (this.currentView == view) {
+                        this.closeView(InventoryCloseReason.CANT_USE);
                     }
                 } catch (Exception cleanupFailure) {
                     e.addSuppressed(cleanupFailure);
                 }
 
-                log.error("Failed to open screen {} for player {}", screen.getClass().getSimpleName(), player.getName(), e);
+                log.error("Failed to open view {} for player {}", view.getClass().getSimpleName(), player.getName(), e);
             }
         } finally {
-            this.openingScreen = false;
-            if (screen != this.currentScreen && screen != this.pendingScreen && screen instanceof CloudVirtualInventoryScreen virtual) {
+            this.openingView = false;
+            if (view != this.currentView && view != this.pendingView && view instanceof CloudVirtualInventoryView virtual) {
                 virtual.cancelOpening();
             }
         }
     }
 
-    public void closeScreen(InventoryCloseReason reason) {
+    public void closeView(InventoryCloseReason reason) {
         if (reason == InventoryCloseReason.DISCONNECT) {
             this.disconnected = true;
         }
 
-        if (this.pendingScreen instanceof CloudVirtualInventoryScreen virtual) {
+        if (this.pendingView instanceof CloudVirtualInventoryView virtual) {
             virtual.cancelOpening();
         }
 
-        this.pendingScreen = null;
+        this.pendingView = null;
         if (reason == InventoryCloseReason.DISCONNECT) {
             this.closingWindowId = null;
             this.closingVirtualSessionId = 0;
             this.fireDeferredVirtualClose();
         }
 
-        this.closeScreen(reason, null);
+        this.closeView(reason, null);
     }
 
-    public boolean closeUnavailableScreen() {
-        CloudInventoryScreen screen = this.currentScreen;
-        if (screen == null || screen.canKeepOpen()) {
+    public boolean closeUnavailableView() {
+        CloudInventoryView view = this.currentView;
+        if (view == null || view.canKeepOpen()) {
             return false;
         }
 
-        this.closeScreen(screen instanceof VirtualInventoryScreen && this.player.isSpectator()
+        this.closeView(view instanceof VirtualInventoryView && this.player.isSpectator()
                 ? InventoryCloseReason.SPECTATOR : InventoryCloseReason.CANT_USE);
         return true;
     }
 
-    public void cancelPendingScreen(CloudInventoryScreen screen) {
-        if (this.pendingScreen == screen) {
-            this.pendingScreen = null;
+    public void cancelPendingView(CloudInventoryView view) {
+        if (this.pendingView == view) {
+            this.pendingView = null;
         }
     }
 
     public void sendAllInventories() {
-        for (Container inv : this.getAllInventories()) {
+        for (InventoryStorage inv : this.getAllInventories()) {
             this.player.onInventoryContentsChange(inv);
         }
     }
 
-    public void openWindow(CloudInventoryScreen screen, ContainerOpenPacket packet, @Nullable Container storage) {
-        if (this.currentScreen != screen || this.window != null) {
-            throw new IllegalStateException("Only the active screen can open its window");
+    public void openWindow(CloudInventoryView view, ContainerOpenPacket packet, @Nullable InventoryStorage storage) {
+        if (this.currentView != view || this.window != null) {
+            throw new IllegalStateException("Only the active view can open its window");
         }
 
         ContainerType type = Objects.requireNonNull(packet.getType(), "container type");
@@ -227,9 +231,9 @@ public class PlayerInventoryManager {
         this.player.sendPacket(packet);
     }
 
-    public void openVirtualWindow(CloudInventoryScreen screen, Container storage, Component title) {
-        if (this.currentScreen != screen || this.window != null || this.virtualSessionId != 0) {
-            throw new IllegalStateException("Only the active screen can open a virtual window");
+    public void openVirtualWindow(CloudInventoryView view, InventoryStorage storage, Component title) {
+        if (this.currentView != view || this.window != null || this.virtualSessionId != 0) {
+            throw new IllegalStateException("Only the active view can open a virtual window");
         }
 
         byte id = this.nextWindowId;
@@ -262,10 +266,10 @@ public class PlayerInventoryManager {
             this.closingWindowId = null;
             this.player.sendPacket(packet);
 
-            CloudInventoryScreen pending = this.pendingScreen;
-            this.pendingScreen = null;
+            CloudInventoryView pending = this.pendingView;
+            this.pendingView = null;
             if (pending != null) {
-                this.openScreen(pending);
+                this.openView(pending);
             }
 
             return;
@@ -274,7 +278,7 @@ public class PlayerInventoryManager {
         Window active = this.window;
         if (active != null && (active.id() == packet.getId() || packet.getId() == ContainerId.NONE)) {
             boolean rejected = packet.getId() == ContainerId.NONE;
-            this.closeScreen(rejected ? InventoryCloseReason.CANT_USE : InventoryCloseReason.PLAYER, packet);
+            this.closeView(rejected ? InventoryCloseReason.CANT_USE : InventoryCloseReason.PLAYER, packet);
         } else {
             this.player.sendPacket(packet);
         }
@@ -291,7 +295,7 @@ public class PlayerInventoryManager {
                 this.closingVirtualSessionId = sessionId;
                 this.clientClosedVirtual = true;
                 try {
-                    this.closeScreen(virtualCloseReason(packet.getCause()), null);
+                    this.closeView(virtualCloseReason(packet.getCause()), null);
                 } finally {
                     this.clientClosedVirtual = false;
                     this.closingVirtualSessionId = 0;
@@ -308,32 +312,32 @@ public class PlayerInventoryManager {
             confirmed.setCause(VirtualContainerClosePacket.Cause.UNKNOWN);
             this.player.sendPacket(confirmed);
 
-            CloudInventoryScreen pending = this.pendingScreen;
-            this.pendingScreen = null;
+            CloudInventoryView pending = this.pendingView;
+            this.pendingView = null;
             this.fireDeferredVirtualClose();
-            if (pending != null && this.currentScreen == null && this.closingVirtualSessionId == 0) {
-                this.openScreen(pending);
+            if (pending != null && this.currentView == null && this.closingVirtualSessionId == 0) {
+                this.openView(pending);
             }
         });
     }
 
-    private void closeScreen(InventoryCloseReason reason, @Nullable ContainerClosePacket request) {
-        CloudInventoryScreen screen = this.currentScreen;
-        if (screen == null) {
+    private void closeView(InventoryCloseReason reason, @Nullable ContainerClosePacket request) {
+        CloudInventoryView view = this.currentView;
+        if (view == null) {
             return;
         }
 
-        this.currentScreen = null;
+        this.currentView = null;
         try {
             this.closeWindow(request, reason);
         } finally {
             try {
-                screen.stopObservingContainers();
+                view.stopObservingInventories();
             } finally {
                 try {
-                    screen.close();
+                    view.close();
                 } finally {
-                    InventoryCloseEvent event = new InventoryCloseEvent(screen, reason);
+                    InventoryCloseEvent event = new InventoryCloseEvent(view, reason);
                     if (this.closingVirtualSessionId != 0) {
                         this.deferredVirtualClose = event;
                     } else {
@@ -391,7 +395,7 @@ public class PlayerInventoryManager {
     }
 
     private void fireCloseEvent(InventoryCloseEvent event) {
-        if (event.getScreen() instanceof CloudVirtualInventoryScreen virtual) {
+        if (event.getView() instanceof CloudVirtualInventoryView virtual) {
             virtual.viewerClosed();
         }
 
@@ -421,16 +425,16 @@ public class PlayerInventoryManager {
                 && (packet.getSessionId() == activeSessionId || packet.getSessionId() == closingSessionId);
     }
 
-    private static void collectInventories(CloudInventoryScreen screen, Set<Container> inventories) {
-        for (SlotGroup view : screen.getAllSlotGroups()) {
-            if (view instanceof CloudSlotGroupBase section) {
-                inventories.add(section.getContainer());
-            } else if (view instanceof ContainerBlockEntity blockEntity) {
-                inventories.add(blockEntity.getContainer());
+    private static void collectInventories(CloudInventoryView view, Set<InventoryStorage> inventories) {
+        for (SlotGroup group : view.getAllSlotGroups()) {
+            if (group instanceof CloudSlotGroup section) {
+                inventories.add(section.getInventoryStorage());
+            } else if (group instanceof ContainerBlockEntity blockEntity) {
+                inventories.add(blockEntity.getInventoryStorage());
             }
         }
     }
 
-    private record Window(byte id, ContainerType type, @Nullable Container storage) {
+    private record Window(byte id, ContainerType type, @Nullable InventoryStorage storage) {
     }
 }

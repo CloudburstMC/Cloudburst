@@ -7,9 +7,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.container.CloudContainer;
+import org.cloudburstmc.server.inventory.CloudInventory;
 import org.cloudburstmc.server.nbt.NbtTagType;
 import org.cloudburstmc.server.nbt.annotation.NbtContainerSize;
 import org.cloudburstmc.server.nbt.annotation.NbtTag;
@@ -18,14 +18,14 @@ import org.cloudburstmc.server.nbt.annotation.NbtTag;
 @Setter
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-public class CloudChestData extends CloudContainerData {
+public class CloudChestData extends CloudInventoryData {
 
     public static final int SIZE = 27;
 
     @JsonProperty("Items")
     @NbtTag(value = NbtTagType.LIST, element = NbtTagType.COMPOUND)
     @NbtContainerSize(SIZE)
-    private ItemContainer items = new CloudContainer(SIZE);
+    private Inventory items = new CloudInventory(SIZE);
 
     @JsonProperty("Findable")
     private boolean findable;

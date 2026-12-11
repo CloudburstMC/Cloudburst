@@ -5,7 +5,7 @@ import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.DecoratedPot;
 import org.cloudburstmc.api.blockentity.DecoratedPotSide;
 import org.cloudburstmc.api.blockentity.DecoratedPotWobbleStyle;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
@@ -160,7 +160,7 @@ public class DecoratedPotBlockEntity extends BaseBlockEntity implements Decorate
     }
 
     @Override
-    public @Nullable SlotGroup transferView() {
+    public @Nullable SlotGroup transferSlotGroup() {
         return null;
     }
 

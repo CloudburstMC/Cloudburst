@@ -2,7 +2,8 @@ package org.cloudburstmc.server.registry;
 
 import org.cloudburstmc.api.Server;
 import org.cloudburstmc.api.block.*;
-import org.cloudburstmc.api.data.ComponentType;
+import org.cloudburstmc.api.component.ComponentMap;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -11,7 +12,6 @@ import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.VoxelShape;
-import org.cloudburstmc.api.util.component.ComponentMap;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.*;

@@ -1,8 +1,8 @@
 package org.cloudburstmc.server.registry.component;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.data.ComponentType;
-import org.cloudburstmc.api.util.component.ComponentBuilder;
+import org.cloudburstmc.api.component.ComponentBuilder;
+import org.cloudburstmc.api.component.ComponentType;
 import org.cloudburstmc.server.registry.CloudComponentRegistry;
 
 import java.util.HashMap;

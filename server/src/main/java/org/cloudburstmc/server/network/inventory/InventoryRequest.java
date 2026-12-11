@@ -8,8 +8,8 @@ import org.cloudburstmc.api.event.inventory.ActionType;
 import org.cloudburstmc.api.event.inventory.CartographyItemEvent;
 import org.cloudburstmc.api.event.inventory.ClickType;
 import org.cloudburstmc.api.event.inventory.InventoryClickEvent;
-import org.cloudburstmc.api.inventory.ScreenTypes;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
+import org.cloudburstmc.api.inventory.InventoryTypes;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
@@ -21,12 +21,12 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.ItemSt
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.action.*;
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.response.ItemStackResponse;
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.response.ItemStackResponseStatus;
-import org.cloudburstmc.server.container.grindstone.GrindstoneResultCalculator;
-import org.cloudburstmc.server.container.screen.*;
-import org.cloudburstmc.server.container.screen.ResultContainerScreen.ResultQuote;
-import org.cloudburstmc.server.container.screen.ResultContainerScreen.ResultTake;
-import org.cloudburstmc.server.container.view.CloudBeaconView;
 import org.cloudburstmc.server.crafting.CraftingAssembly;
+import org.cloudburstmc.server.inventory.grindstone.GrindstoneResultCalculator;
+import org.cloudburstmc.server.inventory.slot.CloudBeaconSlotGroup;
+import org.cloudburstmc.server.inventory.view.*;
+import org.cloudburstmc.server.inventory.view.ResultInventoryView.ResultQuote;
+import org.cloudburstmc.server.inventory.view.ResultInventoryView.ResultTake;
 import org.cloudburstmc.server.item.ShulkerBoxItems;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
@@ -36,7 +36,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.*;
 
 /**
- * Validates one inventory request against staged slot values before applying it to the active screen.
+ * Validates one inventory request against staged slot values before applying it to the active view.
  */
 @Log4j2
 public class InventoryRequest {
@@ -57,35 +57,35 @@ public class InventoryRequest {
     private @Nullable CraftLoomAction loomSelection;
     private @Nullable BeaconPaymentAction beaconPayment;
     private @Nullable String stationRename;
-    private final CloudInventoryScreen screen;
+    private final CloudInventoryView view;
     private final ItemStackRequest currentRequest;
     private boolean requestFailed;
     private boolean requiresFullSlotUpdate;
 
-    public InventoryRequest(CloudPlayer player, CloudInventoryScreen screen, ItemStackRequest request) {
+    public InventoryRequest(CloudPlayer player, CloudInventoryView view, ItemStackRequest request) {
         this.player = player;
-        this.screen = screen;
+        this.view = view;
         this.currentRequest = request;
     }
 
     public ItemStackResponse execute() {
-        if (this.screen instanceof CloudLecternContainerScreen) {
+        if (this.view instanceof CloudLecternView) {
             return new ItemStackResponse(ItemStackResponseStatus.ERROR, this.currentRequest.getRequestId(), List.of());
         }
 
         ItemStackRequestAction[] actions = this.currentRequest.getActions();
         if (actions.length != 0 && actions[0] instanceof BeaconPaymentAction payment) {
-            this.requestFailed = !(this.screen instanceof CloudBeaconContainerScreen)
+            this.requestFailed = !(this.view instanceof CloudBeaconView)
                     || actions.length != 2
                     || !(actions[1] instanceof DestroyAction destroy)
                     || !this.prepareBeaconPayment(payment, destroy);
-        } else if (this.screen instanceof CloudEnchantingContainerScreen && actions.length != 0 && actions[0] instanceof CraftRecipeAction selection) {
+        } else if (this.view instanceof CloudEnchantingView && actions.length != 0 && actions[0] instanceof CraftRecipeAction selection) {
             this.handleAction(selection);
         } else if (!isActionOrderValid(actions)) {
             this.requestFailed = true;
         } else {
             for (ItemStackRequestAction action : actions) {
-                if (this.requestFailed || this.screen != this.player.getInventoryManager().getScreen()) {
+                if (this.requestFailed || this.view != this.player.getInventoryManager().getView()) {
                     this.requestFailed = true;
                     break;
                 }
@@ -122,7 +122,7 @@ public class InventoryRequest {
     }
 
     private void prepareRequest() {
-        if (this.screen instanceof CloudCartographyContainerScreen) {
+        if (this.view instanceof CloudCartographyView) {
             this.stationRename = renameText(this.currentRequest);
         }
     }
@@ -133,7 +133,7 @@ public class InventoryRequest {
                 this.prepareRequest();
             }
 
-            if (this.screen != this.player.getInventoryManager().getScreen()) {
+            if (this.view != this.player.getInventoryManager().getView()) {
                 this.requestFailed = true;
                 return;
             }
@@ -178,7 +178,7 @@ public class InventoryRequest {
     private ItemStackResponse finish() {
         int requestId = this.currentRequest.getRequestId();
 
-        if (this.screen != this.player.getInventoryManager().getScreen()) {
+        if (this.view != this.player.getInventoryManager().getView()) {
             return new ItemStackResponse(ItemStackResponseStatus.ERROR, requestId, List.of());
         }
 
@@ -198,14 +198,14 @@ public class InventoryRequest {
 
         this.requiresFullSlotUpdate |= this.requestFailed;
 
-        if (this.screen instanceof CloudEnchantingContainerScreen enchanting) {
+        if (this.view instanceof CloudEnchantingView enchanting) {
             enchanting.sendOffers();
         }
 
         if (this.requiresFullSlotUpdate) {
             for (Map.Entry<ContainerSlotType, Set<Integer>> entry : this.affectedSlots.entrySet()) {
                 for (int slot : entry.getValue()) {
-                    this.player.getInventoryRequestQueue().resendSlotAfterResponse(this.screen, entry.getKey(), slot);
+                    this.player.getInventoryRequestQueue().resendSlotAfterResponse(this.view, entry.getKey(), slot);
                 }
             }
         }
@@ -218,7 +218,7 @@ public class InventoryRequest {
         for (Map.Entry<ContainerSlotType, Set<Integer>> entry : this.affectedSlots.entrySet()) {
             ContainerSlotType containerType = entry.getKey();
             for (int slot : entry.getValue()) {
-                InventoryResponses.putCurrentStateSlot(slots, containerType, slot, this.screen.getSlot(containerType, slot));
+                InventoryResponses.putCurrentStateSlot(slots, containerType, slot, this.view.getSlot(containerType, slot));
             }
         }
 
@@ -231,12 +231,12 @@ public class InventoryRequest {
         ContainerSlotType srcContainer = container(srcSlot);
         ContainerSlotType dstContainer = container(dstSlot);
 
-        if (screen instanceof ResultContainerScreen resultScreen && resultScreen.isResultSlot(srcContainer, srcSlot.getSlot())) {
-            handleResultTransfer(resultScreen, action);
+        if (view instanceof ResultInventoryView resultView && resultView.isResultSlot(srcContainer, srcSlot.getSlot())) {
+            handleResultTransfer(resultView, action);
             return;
         }
 
-        if (screen instanceof ResultContainerScreen resultScreen && resultScreen.isResultSlot(dstContainer, dstSlot.getSlot())) {
+        if (view instanceof ResultInventoryView resultView && resultView.isResultSlot(dstContainer, dstSlot.getSlot())) {
             throw new IllegalArgumentException("Cannot place into a result slot");
         }
         rejectFurnaceResultInsert(dstSlot);
@@ -287,7 +287,7 @@ public class InventoryRequest {
         ClickType clickType = clickType(action, sourceItem, count);
 
         InventoryClickEvent event = new InventoryClickEvent.Builder()
-                .screen(screen)
+                .view(view)
                 .slot(srcResolvedSlot.inventorySlot())
                 .slotGroup(srcResolvedSlot.slotGroup())
                 .sourceItem(sourceItem)
@@ -311,14 +311,14 @@ public class InventoryRequest {
         this.effects.add(() -> onFurnaceResultTaken(srcSlot, sourceItem.withCount(count)));
     }
 
-    private void handleResultTransfer(ResultContainerScreen resultScreen, TransferItemStackRequestAction action) {
+    private void handleResultTransfer(ResultInventoryView resultView, TransferItemStackRequestAction action) {
         if (action.getType() != ItemStackRequestActionType.TAKE && action.getType() != ItemStackRequestActionType.PLACE) {
             throw new IllegalArgumentException("Unsupported result transfer action " + action.getType());
         }
 
         ItemStackRequestSlotData dstSlot = action.getDestination();
         rejectResultMutation(dstSlot);
-        if ((resultScreen instanceof CloudStonecutterContainerScreen || resultScreen instanceof CloudLoomContainerScreen) && resultScreen.isInputSlot(container(dstSlot))) {
+        if ((resultView instanceof CloudStonecutterView || resultView instanceof CloudLoomView) && resultView.isInputSlot(container(dstSlot))) {
             this.requestFailed = true;
             return;
         }
@@ -327,7 +327,7 @@ public class InventoryRequest {
         ItemStack destItem = getSlot(dstSlot);
         int count = action.getCount();
 
-        resultScreen.trackResultSlots((type, slot) -> {
+        resultView.trackResultSlots((type, slot) -> {
             ResolvedRequestSlot resolved = this.resolveSlot(type, slot);
             this.stationSlots.add(resolved.key());
             this.trackAffectedSlot(type, slot);
@@ -339,7 +339,7 @@ public class InventoryRequest {
         }
 
         ResultQuote quote = this.quoteResult();
-        if (resultScreen instanceof CloudStonecutterContainerScreen || resultScreen instanceof CloudLoomContainerScreen) {
+        if (resultView instanceof CloudStonecutterView || resultView instanceof CloudLoomView) {
             this.requiresFullSlotUpdate = true;
             if (quote == null) {
                 this.trackAffectedSlot(container(dstSlot), dstSlot.getSlot());
@@ -350,14 +350,14 @@ public class InventoryRequest {
 
         if (quote != null) {
             sourceItem = quote.item();
-            if (this.changes.isStale() || this.screen != this.player.getInventoryManager().getScreen()) {
+            if (this.changes.isStale() || this.view != this.player.getInventoryManager().getView()) {
                 this.requestFailed = true;
                 return;
             }
         }
 
-        if (sourceItem.isEmpty() || (quote == null ? resultScreen.isInvalidResultCount(sourceItem, count) : quote.invalidCount().test(count))) {
-            resultScreen.trackResultSlots(this::trackAffectedSlot);
+        if (sourceItem.isEmpty() || (quote == null ? resultView.isInvalidResultCount(sourceItem, count) : quote.invalidCount().test(count))) {
+            resultView.trackResultSlots(this::trackAffectedSlot);
             trackAffectedSlot(container(dstSlot), dstSlot.getSlot());
             this.requiresFullSlotUpdate = true;
             this.requestFailed = true;
@@ -368,7 +368,7 @@ public class InventoryRequest {
         if (destItem.isEmpty()) {
             newDest = sourceItem.withCount(count);
         } else {
-            if (!resultScreen.canMergeResult() || !destItem.isStackableWith(sourceItem)) {
+            if (!resultView.canMergeResult() || !destItem.isStackableWith(sourceItem)) {
                 throw new IllegalArgumentException("Cannot merge incompatible result");
             }
 
@@ -383,12 +383,12 @@ public class InventoryRequest {
         }
 
         InventoryClickEvent event;
-        if (screen instanceof CloudCartographyContainerScreen cartography) {
+        if (view instanceof CloudCartographyView cartography) {
             event = new CartographyItemEvent(cartography, sourceItem, destItem, takeClickType(sourceItem, count),
                     dstResolvedSlot.inventorySlot(), dstResolvedSlot.slotGroup(), newDest);
         } else {
             event = new InventoryClickEvent.Builder()
-                    .screen(screen)
+                    .view(view)
                     .slot(srcResolvedSlot.inventorySlot())
                     .slotGroup(srcResolvedSlot.slotGroup())
                     .sourceItem(sourceItem)
@@ -416,16 +416,16 @@ public class InventoryRequest {
         if (proposed != null) {
             this.validateStationSlot(dstSlot, proposed);
         }
-        this.pendingResult = new PendingResult(resultScreen, dstResolvedSlot, sourceItem, destItem, newDest, proposed, quote, count);
+        this.pendingResult = new PendingResult(resultView, dstResolvedSlot, sourceItem, destItem, newDest, proposed, quote, count);
     }
 
     private @Nullable ResultQuote quoteResult() {
-        if (this.screen instanceof CloudLoomContainerScreen loom) {
+        if (this.view instanceof CloudLoomView loom) {
             CraftLoomAction selection = this.loomSelection;
             return selection == null ? null : loom.quotePattern(selection.getPatternId(), selection.getTimesCrafted());
         }
 
-        if (this.screen instanceof CloudStonecutterContainerScreen stonecutter) {
+        if (this.view instanceof CloudStonecutterView stonecutter) {
             CraftRecipeAction selection = this.stonecuttingSelection;
             return selection == null ? null
                     : stonecutter.quoteRecipe(selection.getRecipeNetworkId(), selection.getNumberOfRequestedCrafts());
@@ -436,9 +436,9 @@ public class InventoryRequest {
             return null;
         }
 
-        return switch (this.screen) {
-            case CloudAnvilContainerScreen anvil -> anvil.quoteRename(name);
-            case CloudCartographyContainerScreen cartography -> cartography.quoteRename(name);
+        return switch (this.view) {
+            case CloudAnvilView anvil -> anvil.quoteRename(name);
+            case CloudCartographyView cartography -> cartography.quoteRename(name);
             default -> null;
         };
     }
@@ -449,21 +449,21 @@ public class InventoryRequest {
             return;
         }
 
-        if (this.screen instanceof CloudAnvilContainerScreen anvil) {
+        if (this.view instanceof CloudAnvilView anvil) {
             anvil.updateRenameText(name);
-        } else if (this.screen instanceof CloudCartographyContainerScreen cartography) {
+        } else if (this.view instanceof CloudCartographyView cartography) {
             cartography.updateRenameText(name);
         }
     }
 
     private boolean prepareStationAction() {
         BeaconPaymentAction payment = this.beaconPayment;
-        if (payment != null && this.screen instanceof CloudBeaconContainerScreen beacon) {
-            int slot = CloudBeaconContainerScreen.PAYMENT_SLOT;
+        if (payment != null && this.view instanceof CloudBeaconView beacon) {
+            int slot = CloudBeaconView.PAYMENT_SLOT;
             ContainerSlotType type = ContainerSlotType.BEACON_PAYMENT;
             ResolvedRequestSlot paymentSlot = this.resolveSlot(type, slot);
             ItemStack item = this.changes.read(paymentSlot.slotGroup(), paymentSlot.inventorySlot());
-            CloudBeaconContainerScreen.PaymentConfirmation confirmation = beacon.preparePayment(payment.getPrimaryEffect(), payment.getSecondaryEffect(), item);
+            CloudBeaconView.PaymentConfirmation confirmation = beacon.preparePayment(payment.getPrimaryEffect(), payment.getSecondaryEffect(), item);
 
             if (confirmation == null || this.changes.isStale()) {
                 return false;
@@ -479,7 +479,7 @@ public class InventoryRequest {
 
         CraftRecipeAction selection = this.enchantmentSelection;
         if (selection != null) {
-            return this.screen instanceof CloudEnchantingContainerScreen enchanting && enchanting.selectOffer(selection.getRecipeNetworkId());
+            return this.view instanceof CloudEnchantingView enchanting && enchanting.selectOffer(selection.getRecipeNetworkId());
         }
 
         PendingResult result = this.pendingResult;
@@ -489,7 +489,7 @@ public class InventoryRequest {
             }
 
             CraftRecipeAction stonecutting = this.stonecuttingSelection;
-            if (stonecutting != null && this.screen instanceof CloudStonecutterContainerScreen stonecutter) {
+            if (stonecutting != null && this.view instanceof CloudStonecutterView stonecutter) {
                 if (this.currentRequest.getActions().length != 1) {
                     return false;
                 }
@@ -505,8 +505,8 @@ public class InventoryRequest {
         }
 
         ResultQuote quote = result.quote();
-        ResultTake take = quote == null ? result.screen().prepareTake(result.source(), result.count()) : quote.prepareTake().apply(result.count());
-        if (take == null || this.changes.isStale() || this.screen != this.player.getInventoryManager().getScreen()) {
+        ResultTake take = quote == null ? result.view().prepareTake(result.source(), result.count()) : quote.prepareTake().apply(result.count());
+        if (take == null || this.changes.isStale() || this.view != this.player.getInventoryManager().getView()) {
             return false;
         }
 
@@ -525,7 +525,7 @@ public class InventoryRequest {
 
     private boolean prepareBeaconPayment(BeaconPaymentAction payment, DestroyAction destroy) {
         ContainerSlotType type = ContainerSlotType.BEACON_PAYMENT;
-        int slot = CloudBeaconContainerScreen.PAYMENT_SLOT;
+        int slot = CloudBeaconView.PAYMENT_SLOT;
         this.trackAffectedSlot(type, slot);
 
         ItemStackRequestSlotData source = destroy.getSource();
@@ -534,7 +534,7 @@ public class InventoryRequest {
         }
 
         ItemStack item = this.getSlot(source);
-        if (CloudBeaconView.isInvalidPayment(item) || item.get(ItemDataComponents.ITEM_LOCK) != null || !this.player.getItemStackNetworkIds().matches(item, source.getStackNetworkId())) {
+        if (CloudBeaconSlotGroup.isInvalidPayment(item) || item.get(ItemDataComponents.ITEM_LOCK) != null || !this.player.getItemStackNetworkIds().matches(item, source.getStackNetworkId())) {
             return false;
         }
 
@@ -564,7 +564,7 @@ public class InventoryRequest {
         ResolvedRequestSlot dstResolvedSlot = resolveSlot(dstSlot);
 
         InventoryClickEvent event = new InventoryClickEvent.Builder()
-                .screen(screen)
+                .view(view)
                 .slot(srcResolvedSlot.inventorySlot())
                 .slotGroup(srcResolvedSlot.slotGroup())
                 .sourceItem(sourceItem)
@@ -615,7 +615,7 @@ public class InventoryRequest {
         ResolvedRequestSlot srcResolvedSlot = resolveSlot(srcSlot);
 
         InventoryClickEvent event = new InventoryClickEvent.Builder()
-                .screen(screen)
+                .view(view)
                 .slot(srcResolvedSlot.inventorySlot())
                 .slotGroup(srcResolvedSlot.slotGroup())
                 .sourceItem(sourceItem)
@@ -659,7 +659,7 @@ public class InventoryRequest {
         ResolvedRequestSlot srcResolvedSlot = resolveSlot(srcSlot);
 
         InventoryClickEvent event = new InventoryClickEvent.Builder()
-                .screen(screen)
+                .view(view)
                 .slot(srcResolvedSlot.inventorySlot())
                 .slotGroup(srcResolvedSlot.slotGroup())
                 .sourceItem(sourceItem)
@@ -709,7 +709,7 @@ public class InventoryRequest {
         ResolvedRequestSlot createdOutputSlot = resolveSlot(ContainerSlotType.CREATED_OUTPUT, CREATED_OUTPUT_PROTOCOL_SLOT);
 
         InventoryClickEvent event = new InventoryClickEvent.Builder()
-                .screen(screen)
+                .view(view)
                 .slot(createdOutputSlot.inventorySlot())
                 .slotGroup(createdOutputSlot.slotGroup())
                 .sourceItem(ItemStack.EMPTY)
@@ -729,7 +729,7 @@ public class InventoryRequest {
     }
 
     private void handleCraftRecipe(RecipeItemStackRequestAction action) {
-        if (this.screen instanceof CloudStonecutterContainerScreen stonecutter) {
+        if (this.view instanceof CloudStonecutterView stonecutter) {
             stonecutter.trackResultSlots(this::trackAffectedSlot);
             if (action instanceof CraftRecipeAction selection && this.currentRequest.getActions()[0] == action) {
                 this.stonecuttingSelection = selection;
@@ -739,24 +739,24 @@ public class InventoryRequest {
             return;
         }
 
-        if (screen instanceof CloudEnchantingContainerScreen) {
+        if (view instanceof CloudEnchantingView) {
             if (action instanceof CraftRecipeAction selection && this.currentRequest.getActions()[0] == action) {
                 this.enchantmentSelection = selection;
             } else {
                 this.requestFailed = true;
             }
             this.requiresFullSlotUpdate = true;
-            this.trackAffectedSlot(ContainerSlotType.ENCHANTING_INPUT, CloudEnchantingContainerScreen.INPUT_UI_SLOT);
-            this.trackAffectedSlot(ContainerSlotType.ENCHANTING_MATERIAL, CloudEnchantingContainerScreen.REAGENT_UI_SLOT);
+            this.trackAffectedSlot(ContainerSlotType.ENCHANTING_INPUT, CloudEnchantingView.INPUT_UI_SLOT);
+            this.trackAffectedSlot(ContainerSlotType.ENCHANTING_MATERIAL, CloudEnchantingView.REAGENT_UI_SLOT);
             return;
         }
 
-        if (screen instanceof CloudSmithingContainerScreen smithing) {
+        if (view instanceof CloudSmithingView smithing) {
             smithing.trackResultSlots(this::trackAffectedSlot);
             return;
         }
 
-        if (screen instanceof CloudCartographyContainerScreen cartography) {
+        if (view instanceof CloudCartographyView cartography) {
             cartography.trackResultSlots(this::trackAffectedSlot);
             return;
         }
@@ -777,8 +777,8 @@ public class InventoryRequest {
     }
 
     private void handleCraftRecipeOptional(CraftRecipeOptionalAction action) {
-        if (!(screen instanceof CloudAnvilContainerScreen) && !(screen instanceof CloudCartographyContainerScreen)) {
-            log.debug("Optional craft request from {} targeted unsupported screen type {}", player.getName(), screen.getType().getIdentifier());
+        if (!(view instanceof CloudAnvilView) && !(view instanceof CloudCartographyView)) {
+            log.debug("Optional craft request from {} targeted unsupported view type {}", player.getName(), view.getType().getIdentifier());
             requestFailed = true;
             return;
         }
@@ -792,16 +792,16 @@ public class InventoryRequest {
                 return;
             }
 
-            if (screen instanceof CloudAnvilContainerScreen) {
+            if (view instanceof CloudAnvilView) {
                 this.stationRename = Objects.requireNonNull(filterStrings[index], "rename text");
             }
         }
 
-        ((ResultContainerScreen) screen).trackResultSlots(this::trackAffectedSlot);
+        ((ResultInventoryView) view).trackResultSlots(this::trackAffectedSlot);
     }
 
     private void handleCraftGrindstone() {
-        if (!(this.screen instanceof CloudGrindstoneContainerScreen grindstone)) {
+        if (!(this.view instanceof CloudGrindstoneView grindstone)) {
             this.requestFailed = true;
             return;
         }
@@ -810,7 +810,7 @@ public class InventoryRequest {
     }
 
     private void handleCraftLoom(CraftLoomAction action) {
-        if (!(this.screen instanceof CloudLoomContainerScreen loom) || this.currentRequest.getActions()[0] != action) {
+        if (!(this.view instanceof CloudLoomView loom) || this.currentRequest.getActions()[0] != action) {
             this.requestFailed = true;
             return;
         }
@@ -821,28 +821,28 @@ public class InventoryRequest {
 
     private void handleConsume(ConsumeAction action) {
         ContainerSlotType sourceContainer = container(action.getSource());
-        if (this.screen instanceof CloudLoomContainerScreen) {
+        if (this.view instanceof CloudLoomView) {
             int slot = action.getSource().getSlot();
-            boolean matchesInput = (sourceContainer == ContainerSlotType.LOOM_INPUT && slot == CloudLoomContainerScreen.BANNER_UI_SLOT)
-                    || (sourceContainer == ContainerSlotType.LOOM_DYE && slot == CloudLoomContainerScreen.DYE_UI_SLOT);
+            boolean matchesInput = (sourceContainer == ContainerSlotType.LOOM_INPUT && slot == CloudLoomView.BANNER_UI_SLOT)
+                    || (sourceContainer == ContainerSlotType.LOOM_DYE && slot == CloudLoomView.DYE_UI_SLOT);
             if (this.loomSelection == null || !matchesInput || action.getCount() <= 0) {
                 this.requestFailed = true;
             }
             return;
         }
 
-        if (this.screen instanceof CloudStonecutterContainerScreen) {
+        if (this.view instanceof CloudStonecutterView) {
             if (this.stonecuttingSelection == null
                     || sourceContainer != ContainerSlotType.STONECUTTER_INPUT
-                    || action.getSource().getSlot() != CloudStonecutterContainerScreen.INPUT_UI_SLOT
+                    || action.getSource().getSlot() != CloudStonecutterView.INPUT_UI_SLOT
                     || action.getCount() <= 0) {
                 this.requestFailed = true;
             }
             return;
         }
 
-        if (screen instanceof ResultContainerScreen resultScreen && resultScreen.isInputSlot(sourceContainer)) {
-            resultScreen.trackResultSlots(this::trackAffectedSlot);
+        if (view instanceof ResultInventoryView resultView && resultView.isInputSlot(sourceContainer)) {
+            resultView.trackResultSlots(this::trackAffectedSlot);
             return;
         }
 
@@ -895,11 +895,11 @@ public class InventoryRequest {
             return null;
         }
 
-        boolean isCraftingTable = screen.getType() == ScreenTypes.CRAFTING_TABLE;
-        boolean isInventory = screen.getType() == ScreenTypes.INVENTORY;
+        boolean isCraftingTable = view.getType() == InventoryTypes.CRAFTING_TABLE;
+        boolean isInventory = view.getType() == InventoryTypes.INVENTORY;
 
         if (!isCraftingTable && !isInventory) {
-            log.debug("Crafting request from {} on incompatible screen type {}", player.getName(), screen.getType().getIdentifier());
+            log.debug("Crafting request from {} on incompatible view type {}", player.getName(), view.getType().getIdentifier());
             requestFailed = true;
             return null;
         }
@@ -924,7 +924,7 @@ public class InventoryRequest {
         }
 
         ContainerSlotType grid = ContainerSlotType.CRAFTING_INPUT;
-        SlotGroup group = Objects.requireNonNull(this.screen.resolveSlotGroup(grid), "crafting grid");
+        SlotGroup group = Objects.requireNonNull(this.view.resolveSlotGroup(grid), "crafting grid");
         ItemStack box = ItemStack.EMPTY;
         ItemStack dye = ItemStack.EMPTY;
 
@@ -943,10 +943,10 @@ public class InventoryRequest {
 
             if (box.isEmpty() && ShulkerBoxItems.TYPES.contains(item.getType()) && recipe.getShulkerBox().test(item)) {
                 box = item;
-                boxSlot = this.screen.resolveProtocolSlot(grid, slot);
+                boxSlot = this.view.resolveProtocolSlot(grid, slot);
             } else if (dye.isEmpty() && recipe.getDye().test(item)) {
                 dye = item;
-                dyeSlot = this.screen.resolveProtocolSlot(grid, slot);
+                dyeSlot = this.view.resolveProtocolSlot(grid, slot);
             } else {
                 throw new IllegalArgumentException("Unexpected ingredient for shulker box dyeing");
             }
@@ -965,8 +965,8 @@ public class InventoryRequest {
 
     private void assembleCraftingRecipe(CraftingRecipe recipe, int crafts) {
         ContainerSlotType grid = ContainerSlotType.CRAFTING_INPUT;
-        SlotGroup group = Objects.requireNonNull(this.screen.resolveSlotGroup(grid), "crafting grid");
-        int width = this.screen.getType() == ScreenTypes.CRAFTING_TABLE ? 3 : 2;
+        SlotGroup group = Objects.requireNonNull(this.view.resolveSlotGroup(grid), "crafting grid");
+        int width = this.view.getType() == InventoryTypes.CRAFTING_TABLE ? 3 : 2;
         if (group.size() != width * width) {
             this.requestFailed = true;
             return;
@@ -1044,7 +1044,7 @@ public class InventoryRequest {
                 }
             }
 
-            int protocolSlot = this.screen.resolveProtocolSlot(grid, slot);
+            int protocolSlot = this.view.resolveProtocolSlot(grid, slot);
             this.stageSlot(grid, protocolSlot, remaining);
             consumed.put(protocolSlot, crafts);
         }
@@ -1059,17 +1059,17 @@ public class InventoryRequest {
     }
 
     private void rejectFurnaceResultInsert(ItemStackRequestSlotData slot) {
-        if (screen instanceof CloudFurnaceContainerScreen && container(slot) == ContainerSlotType.FURNACE_RESULT) {
+        if (view instanceof CloudFurnaceView && container(slot) == ContainerSlotType.FURNACE_RESULT) {
             throw new IllegalArgumentException("Cannot insert items into a furnace result slot");
         }
     }
 
     private void validateStationSlot(ItemStackRequestSlotData slot, ItemStack item) {
-        if (this.screen instanceof CloudLoomContainerScreen loom && loom.rejectsInput(container(slot), item)) {
+        if (this.view instanceof CloudLoomView loom && loom.rejectsInput(container(slot), item)) {
             throw new IllegalArgumentException("Item cannot be placed in that loom slot");
         }
 
-        if (container(slot) == ContainerSlotType.BEACON_PAYMENT && !item.isEmpty() && CloudBeaconView.isInvalidPayment(item)) {
+        if (container(slot) == ContainerSlotType.BEACON_PAYMENT && !item.isEmpty() && CloudBeaconSlotGroup.isInvalidPayment(item)) {
             throw new IllegalArgumentException("Item cannot be placed in a beacon payment slot");
         }
 
@@ -1081,35 +1081,35 @@ public class InventoryRequest {
             throw new IllegalArgumentException("Shulker boxes cannot be stacked");
         }
 
-        if (screen instanceof CloudFurnaceContainerScreen furnace && container(slot) == ContainerSlotType.FURNACE_FUEL && !furnace.furnaceEntity().acceptsFuel(item)) {
+        if (view instanceof CloudFurnaceView furnace && container(slot) == ContainerSlotType.FURNACE_FUEL && !furnace.furnaceEntity().acceptsFuel(item)) {
             throw new IllegalArgumentException("Item cannot be placed in a furnace fuel slot");
         }
 
-        if (screen instanceof CloudBrewingContainerScreen brewing && !brewing.acceptsItem(container(slot), slot.getSlot(), item)) {
+        if (view instanceof CloudBrewingView brewing && !brewing.acceptsItem(container(slot), slot.getSlot(), item)) {
             throw new IllegalArgumentException("Item cannot be placed in that brewing stand slot");
         }
 
-        if (screen instanceof CloudGrindstoneContainerScreen grindstone && grindstone.isInputSlot(container(slot)) && !GrindstoneResultCalculator.accepts(item)) {
+        if (view instanceof CloudGrindstoneView grindstone && grindstone.isInputSlot(container(slot)) && !GrindstoneResultCalculator.accepts(item)) {
             throw new IllegalArgumentException("Item cannot be placed in a grindstone input slot");
         }
 
-        if (screen instanceof CloudEnchantingContainerScreen enchanting && !enchanting.acceptsItem(container(slot), item)) {
+        if (view instanceof CloudEnchantingView enchanting && !enchanting.acceptsItem(container(slot), item)) {
             throw new IllegalArgumentException("Item cannot be placed in that enchanting table slot");
         }
 
-        if (screen instanceof CloudCrafterContainerScreen crafter && !crafter.acceptsItem(container(slot), slot.getSlot(), item)) {
+        if (view instanceof CloudCrafterView crafter && !crafter.acceptsItem(container(slot), slot.getSlot(), item)) {
             throw new IllegalArgumentException("Item cannot be placed in a disabled crafter slot");
         }
     }
 
     private void onFurnaceResultTaken(ItemStackRequestSlotData slot, ItemStack item) {
-        if (screen instanceof CloudFurnaceContainerScreen furnace && container(slot) == ContainerSlotType.FURNACE_RESULT) {
+        if (view instanceof CloudFurnaceView furnace && container(slot) == ContainerSlotType.FURNACE_RESULT) {
             furnace.furnaceEntity().extract(player, item);
         }
     }
 
     private void rejectResultMutation(ItemStackRequestSlotData slot) {
-        if (screen instanceof ResultContainerScreen result && result.isResultSlot(container(slot), slot.getSlot())) {
+        if (view instanceof ResultInventoryView result && result.isResultSlot(container(slot), slot.getSlot())) {
             throw new IllegalArgumentException("A prepared result must be taken with its inputs");
         }
     }
@@ -1156,7 +1156,7 @@ public class InventoryRequest {
 
     private boolean rejectClick(InventoryClickEvent event) {
         this.player.getServer().getEventManager().fire(event);
-        if (event.cancellation().isCancelled() || this.screen != this.player.getInventoryManager().getScreen()) {
+        if (event.cancellation().isCancelled() || this.view != this.player.getInventoryManager().getView()) {
             this.requestFailed = true;
             return true;
         }
@@ -1217,12 +1217,12 @@ public class InventoryRequest {
     }
 
     private ResolvedRequestSlot resolveSlot(ContainerSlotType containerType, int protocolSlot) {
-        SlotGroup slotGroup = this.screen.resolveSlotGroup(containerType);
+        SlotGroup slotGroup = this.view.resolveSlotGroup(containerType);
         if (slotGroup == null) {
             throw new IllegalArgumentException("Screen for slot type " + containerType + " not found");
         }
 
-        int inventorySlot = this.screen.resolveInventorySlot(containerType, protocolSlot);
+        int inventorySlot = this.view.resolveInventorySlot(containerType, protocolSlot);
         if (inventorySlot < 0) {
             throw new IllegalArgumentException("Slot " + protocolSlot + " is not valid for slot type " + containerType);
         }
@@ -1245,8 +1245,8 @@ public class InventoryRequest {
         this.checkStationSlot(slot);
         this.writeSlot(slot, item);
         this.trackAffectedSlot(containerType, protocolSlot);
-        if (this.screen instanceof ResultContainerScreen resultScreen && resultScreen.isInputSlot(containerType)) {
-            resultScreen.trackResultSlots(this::trackAffectedSlot);
+        if (this.view instanceof ResultInventoryView resultView && resultView.isInputSlot(containerType)) {
+            resultView.trackResultSlots(this::trackAffectedSlot);
             this.requiresFullSlotUpdate = true;
         }
     }
@@ -1259,7 +1259,7 @@ public class InventoryRequest {
 
     private void writeSlot(ResolvedRequestSlot slot, ItemStack item) {
         this.changes.write(slot.slotGroup(), slot.inventorySlot(), item,
-                value -> this.screen.setSlot(slot.containerType(), slot.protocolSlot(), value));
+                value -> this.view.setSlot(slot.containerType(), slot.protocolSlot(), value));
     }
 
     /**
@@ -1285,7 +1285,7 @@ public class InventoryRequest {
         }
     }
 
-    private record PendingResult(ResultContainerScreen screen, ResolvedRequestSlot slot, ItemStack source,
+    private record PendingResult(ResultInventoryView view, ResolvedRequestSlot slot, ItemStack source,
                                  ItemStack destination, ItemStack predicted, @Nullable ItemStack proposed,
                                  @Nullable ResultQuote quote, int count) {
     }

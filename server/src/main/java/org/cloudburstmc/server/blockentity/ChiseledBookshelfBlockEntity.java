@@ -5,7 +5,7 @@ import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.ChiseledBookshelf;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -51,7 +51,7 @@ public class ChiseledBookshelfBlockEntity extends ContainerBlockEntity implement
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return data().getItems();
     }
 
@@ -95,7 +95,7 @@ public class ChiseledBookshelfBlockEntity extends ContainerBlockEntity implement
     }
 
     @Override
-    public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+    public boolean canTakeItem(Inventory into, int slot, ItemStack item, Direction face) {
         for (int index = 0; index < into.size(); index++) {
             ItemStack other = into.getItem(index);
             if (other.isEmpty() || other.isStackableWith(item) && other.getCount() + item.getCount() <= into.getMaxStackSize(index)) {
@@ -155,10 +155,10 @@ public class ChiseledBookshelfBlockEntity extends ContainerBlockEntity implement
 
     @Override
     public void onBreak() {
-        for (ItemStack content : this.getContainer().getContents()) {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
             this.dropItemOnBreak(content);
         }
-        this.getContainer().clear();
+        this.getInventoryStorage().clear();
     }
 
     @Override

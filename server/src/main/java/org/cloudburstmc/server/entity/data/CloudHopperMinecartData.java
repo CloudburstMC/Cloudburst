@@ -8,7 +8,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-public class CloudHopperMinecartData extends CloudContainerMinecartData {
+public class CloudHopperMinecartData extends CloudInventoryMinecartData {
 
     @JsonProperty("Enabled")
     private Boolean enabled;

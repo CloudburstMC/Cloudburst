@@ -2,23 +2,23 @@ package org.cloudburstmc.api.event.inventory;
 
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.inventory.InventoryScreen;
+import org.cloudburstmc.api.inventory.InventoryView;
 
 /**
- * Called before an inventory screen opens. Cancelling prevents it from opening.
+ * Called before an inventory view opens. Cancelling prevents it from opening.
  */
 public class InventoryOpenEvent extends CancellableInventoryEvent {
 
     @Nullable
     private Component titleOverride;
 
-    public InventoryOpenEvent(InventoryScreen screen) {
-        super(screen);
+    public InventoryOpenEvent(InventoryView view) {
+        super(view);
     }
 
     /**
      * Returns the title override set by a plugin, or {@code null} if no override
-     * has been set and the screen's default title will be used.
+     * has been set and the view's default title will be used.
      *
      * @return the title override, or {@code null}
      */
@@ -28,7 +28,7 @@ public class InventoryOpenEvent extends CancellableInventoryEvent {
     }
 
     /**
-     * Overrides the title shown to the player when this screen opens.
+     * Overrides the title shown to the player when this view opens.
      * Pass {@code null} to clear any existing override and use the default title.
      *
      * @param title the title to display, or {@code null} to clear the override

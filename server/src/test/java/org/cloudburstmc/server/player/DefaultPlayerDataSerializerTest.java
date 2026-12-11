@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.player;
 
-import org.cloudburstmc.api.util.PlayerDataKey;
+import org.cloudburstmc.api.player.persistence.PlayerDataKey;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.persistence.NbtFiles;
 import org.junit.jupiter.api.Test;

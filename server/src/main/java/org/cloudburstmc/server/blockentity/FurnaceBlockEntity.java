@@ -10,10 +10,10 @@ import org.cloudburstmc.api.event.inventory.FurnaceBurnEvent;
 import org.cloudburstmc.api.event.inventory.FurnaceExtractEvent;
 import org.cloudburstmc.api.event.inventory.FurnaceSmeltEvent;
 import org.cloudburstmc.api.event.inventory.FurnaceStartSmeltEvent;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.BlockFurnaceView;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.BlockFurnaceSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
@@ -29,8 +29,8 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.protocol.bedrock.packet.ContainerSetDataPacket;
 import org.cloudburstmc.server.blockentity.data.CloudFurnaceData;
-import org.cloudburstmc.server.container.ContainerListener;
 import org.cloudburstmc.server.crafting.CloudCookingRecipe;
+import org.cloudburstmc.server.inventory.InventoryListener;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 import org.cloudburstmc.server.registry.CloudRecipeRegistry;
@@ -79,12 +79,12 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return this.data().getItems();
     }
 
     @Override
-    public SlotGroupType<BlockFurnaceView> getSlotGroupType() {
+    public SlotGroupType<BlockFurnaceSlotGroup> getSlotGroupType() {
         return SlotGroupTypes.FURNACE;
     }
 
@@ -157,7 +157,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     @Override
     public void close() {
         if (!this.isClosed()) {
-            for (ContainerListener listener : List.copyOf(this.getContainer().getListeners())) {
+            for (InventoryListener listener : List.copyOf(this.getInventoryStorage().getListeners())) {
                 if (listener instanceof CloudPlayer player) {
                     player.closeInventory();
                 }
@@ -168,7 +168,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
 
     @Override
     public void onBreak() {
-        for (ItemStack content : this.getContainer().getContents()) {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
             this.dropItemOnBreak(content);
         }
         this.getLevel().dropExpOrb(this.getPosition(), this.takeExperience());
@@ -315,7 +315,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     }
 
     @Override
-    public boolean canTakeItem(ItemContainer into, int slot, ItemStack item, Direction face) {
+    public boolean canTakeItem(Inventory into, int slot, ItemStack item, Direction face) {
         return face != Direction.DOWN || slot != FUEL_SLOT || isEmptyBucket(item) || item.getType() == ItemTypes.WATER_BUCKET;
     }
 
@@ -325,10 +325,10 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
         this.getLevel().dropExpOrb(player.getPosition(), event.getExpToDrop());
     }
 
-    public void sendProgress(ContainerListener listener) {
-        listener.onInventoryDataChange(this.getContainer(), ContainerSetDataPacket.FURNACE_LIT_DURATION, this.data().getBurnDuration());
-        listener.onInventoryDataChange(this.getContainer(), ContainerSetDataPacket.FURNACE_LIT_TIME, this.data().getBurnTime());
-        listener.onInventoryDataChange(this.getContainer(), ContainerSetDataPacket.FURNACE_TICK_COUNT, this.displayCookTime(this.data().getCookTime(), this.cookDuration));
+    public void sendProgress(InventoryListener listener) {
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.FURNACE_LIT_DURATION, this.data().getBurnDuration());
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.FURNACE_LIT_TIME, this.data().getBurnTime());
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.FURNACE_TICK_COUNT, this.displayCookTime(this.data().getCookTime(), this.cookDuration));
     }
 
     protected int standardCookTime() {
@@ -454,7 +454,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
         int itemLimit = CloudItemRegistry.get()
                 .requireComponent(result.getType(), ItemBehaviors.GET_MAX_STACK_SIZE)
                 .execute(result);
-        int slotLimit = Math.min(itemLimit, this.getContainer().getMaxStackSize());
+        int slotLimit = Math.min(itemLimit, this.getInventoryStorage().getMaxStackSize());
         return result.getCount() > slotLimit - existing.getCount();
     }
 
@@ -527,8 +527,8 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     }
 
     private void broadcastData(int property, int value) {
-        for (ContainerListener listener : this.getContainer().getListeners()) {
-            listener.onInventoryDataChange(this.getContainer(), property, value);
+        for (InventoryListener listener : this.getInventoryStorage().getListeners()) {
+            listener.onInventoryDataChange(this.getInventoryStorage(), property, value);
         }
     }
 

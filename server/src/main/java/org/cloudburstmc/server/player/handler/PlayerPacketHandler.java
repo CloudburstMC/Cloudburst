@@ -53,15 +53,15 @@ import org.cloudburstmc.protocol.common.PacketSignal;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.block.BlockPlacementResult;
 import org.cloudburstmc.server.blockentity.*;
-import org.cloudburstmc.server.container.screen.CloudCrafterContainerScreen;
-import org.cloudburstmc.server.container.screen.CloudLecternContainerScreen;
-import org.cloudburstmc.server.container.screen.CloudPlayerInventoryScreen;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.entity.projectile.EntityArrow;
 import org.cloudburstmc.server.entity.vehicle.EntityAbstractMinecart;
 import org.cloudburstmc.server.entity.vehicle.EntityBoat;
 import org.cloudburstmc.server.entity.vehicle.EntityChestBoat;
 import org.cloudburstmc.server.event.server.DataPacketReceiveEvent;
+import org.cloudburstmc.server.inventory.view.CloudCrafterView;
+import org.cloudburstmc.server.inventory.view.CloudLecternView;
+import org.cloudburstmc.server.inventory.view.CloudPlayerInventoryView;
 import org.cloudburstmc.server.item.BookEditor;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.item.ToolUtils;
@@ -1322,8 +1322,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     break;
                 }
 
-                if (!(player.getOpenInventory() instanceof CloudPlayerInventoryScreen)) {
-                    player.getInventoryManager().openScreen(new CloudPlayerInventoryScreen(player));
+                if (!(player.getOpenInventory() instanceof CloudPlayerInventoryView)) {
+                    player.getInventoryManager().openView(new CloudPlayerInventoryView(player));
                 }
 
                 break;
@@ -1522,6 +1522,18 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     @Override
+    public PacketSignal handle(ServerboundDataStorePacket packet) {
+        this.player.getDialogManager().handleUpdate(packet);
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
+    public PacketSignal handle(ServerboundDataDrivenScreenClosedPacket packet) {
+        this.player.getDialogManager().handleClose(packet);
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
     public PacketSignal handle(ServerSettingsRequestPacket packet) {
         this.player.getFormManager().handleSettingsRequest();
         return PacketSignal.HANDLED;
@@ -1658,7 +1670,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                             return PacketSignal.HANDLED;
                         }
 
-                        ItemStack currentItem = player.getContainer().getItem(slot);
+                        ItemStack currentItem = player.getInventoryStorage().getItem(slot);
                         if (currentItem.isEmpty()) {
                             return PacketSignal.HANDLED;
                         }
@@ -1673,12 +1685,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                         ItemStack newItem = dropAll ? ItemStack.EMPTY : currentItem.withCount(currentItem.getCount() - 1);
 
                         Runnable drop = player.prepareInventoryDrop(dropItem);
-                        if (drop == null || !currentItem.equals(player.getContainer().getItem(slot))) {
+                        if (drop == null || !currentItem.equals(player.getInventoryStorage().getItem(slot))) {
                             player.getInventoryManager().sendAllInventories();
                             return PacketSignal.HANDLED;
                         }
 
-                        player.getContainer().setItem(slot, newItem);
+                        player.getInventoryStorage().setItem(slot, newItem);
                         drop.run();
                         return PacketSignal.HANDLED;
                     }
@@ -1789,27 +1801,27 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(LecternUpdatePacket packet) {
-        if (!(this.player.getInventoryManager().getScreen() instanceof CloudLecternContainerScreen screen) || !screen.getBlock().getPosition().equals(packet.getBlockPosition())) {
+        if (!(this.player.getInventoryManager().getView() instanceof CloudLecternView view) || !view.getBlock().getPosition().equals(packet.getBlockPosition())) {
             return PacketSignal.HANDLED;
         }
 
-        if (!screen.isAvailable()) {
-            this.player.getInventoryManager().closeScreen(InventoryCloseReason.CANT_USE);
+        if (!view.isAvailable()) {
+            this.player.getInventoryManager().closeView(InventoryCloseReason.CANT_USE);
             return PacketSignal.HANDLED;
         }
 
-        LecternBlockEntity lectern = screen.lecternEntity();
+        LecternBlockEntity lectern = view.lecternEntity();
         int oldPage = lectern.getPage();
         if (packet.getPage() == oldPage) {
-            screen.closeByReader();
+            view.closeByReader();
             return PacketSignal.HANDLED;
         }
 
         int requested = Math.clamp(packet.getPage(), Math.max(0, oldPage - 1), Math.min(oldPage + 1, lectern.lastPage()));
         if (requested != oldPage) {
-            PlayerLecternPageChangeEvent event = new PlayerLecternPageChangeEvent(this.player, screen, lectern, requested);
+            PlayerLecternPageChangeEvent event = new PlayerLecternPageChangeEvent(this.player, view, lectern, requested);
             this.player.getServer().getEventManager().fire(event);
-            if (this.player.getInventoryManager().getScreen() != screen || !screen.isAvailable()) {
+            if (this.player.getInventoryManager().getView() != view || !view.isAvailable()) {
                 return PacketSignal.HANDLED;
             }
 
@@ -1827,16 +1839,16 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(ToggleCrafterSlotRequestPacket packet) {
-        if (this.player.isSpectator() || !(this.player.getInventoryManager().getScreen() instanceof CloudCrafterContainerScreen screen) || !screen.getBlock().getPosition().equals(packet.getBlockPosition())) {
+        if (this.player.isSpectator() || !(this.player.getInventoryManager().getView() instanceof CloudCrafterView view) || !view.getBlock().getPosition().equals(packet.getBlockPosition())) {
             return PacketSignal.HANDLED;
         }
 
-        if (!screen.isAvailable()) {
-            this.player.getInventoryManager().closeScreen(InventoryCloseReason.CANT_USE);
+        if (!view.isAvailable()) {
+            this.player.getInventoryManager().closeView(InventoryCloseReason.CANT_USE);
             return PacketSignal.HANDLED;
         }
 
-        CrafterBlockEntity crafter = screen.crafterEntity();
+        CrafterBlockEntity crafter = view.crafterEntity();
         if (!crafter.toggleSlot(packet.getSlot(), packet.isDisabled())) {
             this.player.getLevel().sendBlockEntityUpdate(crafter, this.player);
         }

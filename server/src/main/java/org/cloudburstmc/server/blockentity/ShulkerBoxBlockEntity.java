@@ -6,11 +6,11 @@ import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.blockentity.ShulkerBox;
 import org.cloudburstmc.api.blockentity.ShulkerBoxAnimationState;
 import org.cloudburstmc.api.entity.Entity;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.BlockStorageView;
-import org.cloudburstmc.api.inventory.view.SlotGroup;
-import org.cloudburstmc.api.inventory.view.SlotGroupType;
-import org.cloudburstmc.api.inventory.view.SlotGroupTypes;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.BlockStorageSlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroupType;
+import org.cloudburstmc.api.inventory.slot.SlotGroupTypes;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemStackBuilder;
@@ -28,8 +28,8 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.packet.BlockEventPacket;
 import org.cloudburstmc.server.block.util.ShulkerBoxGeometry;
 import org.cloudburstmc.server.blockentity.data.CloudShulkerBoxData;
-import org.cloudburstmc.server.container.ContainerListener;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.inventory.InventoryListener;
 import org.cloudburstmc.server.item.ShulkerBoxItems;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.jspecify.annotations.Nullable;
@@ -43,7 +43,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Stores the inventory and lid state of a placed shulker box.
  */
-public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements ShulkerBox, BlockStorageView {
+public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements ShulkerBox, BlockStorageSlotGroup {
     private static final int LID_TRAVEL_TICKS = 20;
     private static final float COLLISION_EPSILON = 1.0E-6f;
 
@@ -68,7 +68,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
     }
 
     @Override
-    protected ItemContainer items() {
+    protected Inventory items() {
         return this.data().getItems();
     }
 
@@ -117,7 +117,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
 
     private ShulkerBoxContents snapshotContents() {
         Map<Integer, ItemStack> items = new LinkedHashMap<>();
-        this.getContainer().forEachSlot((item, slot) -> {
+        this.getInventoryStorage().forEachSlot((item, slot) -> {
             if (!item.isEmpty()) {
                 items.put(slot, item);
             }
@@ -126,9 +126,9 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
     }
 
     private void restoreContents(ShulkerBoxContents contents) {
-        for (int slot = 0; slot < this.getContainer().size(); slot++) {
+        for (int slot = 0; slot < this.getInventoryStorage().size(); slot++) {
             ItemStack item = contents.items().getOrDefault(slot, ItemStack.EMPTY);
-            this.getContainer().setItem(slot, ShulkerBoxItems.accepts(item) ? item : ItemStack.EMPTY);
+            this.getInventoryStorage().setItem(slot, ShulkerBoxItems.accepts(item) ? item : ItemStack.EMPTY);
         }
     }
 
@@ -283,7 +283,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
     @Override
     public void close() {
         if (!this.isClosed()) {
-            for (ContainerListener listener : new HashSet<>(this.getContainer().getListeners())) {
+            for (InventoryListener listener : new HashSet<>(this.getInventoryStorage().getListeners())) {
                 if (listener instanceof CloudPlayer) {
                     ((CloudPlayer) listener).closeInventory();
                 }

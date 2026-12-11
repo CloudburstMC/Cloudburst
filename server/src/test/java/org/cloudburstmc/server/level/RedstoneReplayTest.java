@@ -5,8 +5,8 @@ import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.vehicle.ContainerMinecart;
-import org.cloudburstmc.api.inventory.ItemContainer;
-import org.cloudburstmc.api.inventory.view.PlayerInventoryView;
+import org.cloudburstmc.api.inventory.Inventory;
+import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
@@ -28,7 +28,7 @@ import org.cloudburstmc.server.ServerJson;
 import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.blockentity.ChestBlockEntity;
 import org.cloudburstmc.server.blockentity.ItemFrameBlockEntity;
-import org.cloudburstmc.server.container.screen.CloudLecternContainerScreen;
+import org.cloudburstmc.server.inventory.view.CloudLecternView;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
@@ -183,8 +183,8 @@ class RedstoneReplayTest {
             }
             case "player_close" -> {
                 TestPlayer test = requirePlayer(player);
-                if (test.getPlayer().getInventoryManager().getScreen() instanceof CloudLecternContainerScreen screen) {
-                    test.receive(lecternUpdate(screen, screen.lecternEntity().getPage()));
+                if (test.getPlayer().getInventoryManager().getView() instanceof CloudLecternView view) {
+                    test.receive(lecternUpdate(view, view.lecternEntity().getPage()));
                 } else {
                     ContainerClosePacket close = new ContainerClosePacket();
                     close.setId((byte) test.getPlayer().getInventoryManager().getOpenWindowId());
@@ -195,10 +195,10 @@ class RedstoneReplayTest {
             }
             case "player_page" -> {
                 TestPlayer test = requirePlayer(player);
-                if (!(test.getPlayer().getInventoryManager().getScreen() instanceof CloudLecternContainerScreen screen)) {
+                if (!(test.getPlayer().getInventoryManager().getView() instanceof CloudLecternView view)) {
                     throw new IllegalStateException("The player is not reading a lectern");
                 }
-                test.receive(lecternUpdate(screen, action.get("page").intValue()));
+                test.receive(lecternUpdate(view, action.get("page").intValue()));
                 test.getPlayer().processNetworkInput();
             }
             case "set" -> level.setBlockState(origin.add(vector(action.get("pos"))),
@@ -240,11 +240,11 @@ class RedstoneReplayTest {
             }
             case "item_slot" -> {
                 Vector3i position = origin.add(vector(action.get("pos")));
-                if (!(level.getBlockEntity(position) instanceof ItemContainer container)) {
+                if (!(level.getBlockEntity(position) instanceof Inventory inventory)) {
                     throw new IllegalStateException("No container at " + position);
                 }
                 int count = action.get("count").intValue();
-                container.setItem(action.get("slot").intValue(),
+                inventory.setItem(action.get("slot").intValue(),
                         count == 0 ? ItemStack.EMPTY : ItemStack.from(itemType(action.get("item").stringValue()), count));
             }
             default -> fail("Unknown action " + action.get("type").stringValue());
@@ -302,11 +302,11 @@ class RedstoneReplayTest {
         return Objects.requireNonNull(player.get(), "No player was added");
     }
 
-    private static LecternUpdatePacket lecternUpdate(CloudLecternContainerScreen screen, int page) {
+    private static LecternUpdatePacket lecternUpdate(CloudLecternView view, int page) {
         LecternUpdatePacket packet = new LecternUpdatePacket();
         packet.setPage(page);
-        packet.setTotalPages(screen.lecternEntity().lastPage() + 1);
-        packet.setBlockPosition(screen.getBlock().getPosition());
+        packet.setTotalPages(view.lecternEntity().lastPage() + 1);
+        packet.setBlockPosition(view.getBlock().getPosition());
         return packet;
     }
 
@@ -436,7 +436,7 @@ class RedstoneReplayTest {
 
     private static Player creativePlayer(ItemStack item) {
         PlayerAbilities abilities = InterfaceProxy.create(PlayerAbilities.class, Map.of("get", true));
-        PlayerInventoryView inventory = InterfaceProxy.create(PlayerInventoryView.class, Map.of("getSelectedItem", item));
+        PlayerInventorySlotGroup inventory = InterfaceProxy.create(PlayerInventorySlotGroup.class, Map.of("getSelectedItem", item));
         return InterfaceProxy.create(Player.class, Map.of(
                 "getAbilities", abilities,
                 "getInventory", inventory,

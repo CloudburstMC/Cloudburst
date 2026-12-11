@@ -4,7 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.blockentity.ItemFrame;
 import org.cloudburstmc.api.event.server.MapInitializeEvent;
-import org.cloudburstmc.api.inventory.view.CartographyView;
+import org.cloudburstmc.api.inventory.slot.CartographySlotGroup;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
@@ -15,8 +15,8 @@ import org.cloudburstmc.api.map.Maps;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.CloudServer;
-import org.cloudburstmc.server.container.Container;
-import org.cloudburstmc.server.container.screen.CloudCartographyContainerScreen;
+import org.cloudburstmc.server.inventory.InventoryStorage;
+import org.cloudburstmc.server.inventory.view.CloudCartographyView;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.player.CloudPlayer;
 
@@ -201,11 +201,11 @@ public class CloudMapManager implements Maps {
     public void sendLockedPreview(CloudPlayer player, long originalId, long previewId) {
         if (!player.isSpawned() || !player.isOnline() || !player.isAlive() || player.isSpectator()
                 || this.ids.isReserved(previewId)
-                || !(player.getInventoryManager().getScreen() instanceof CloudCartographyContainerScreen screen)) {
+                || !(player.getInventoryManager().getView() instanceof CloudCartographyView view)) {
             return;
         }
 
-        CartographyView inputs = screen.getCartography();
+        CartographySlotGroup inputs = view.getCartography();
         if (!Objects.equals(mapId(inputs.getInput()), originalId) && !Objects.equals(mapId(inputs.getAdditional()), originalId)) {
             return;
         }
@@ -314,8 +314,8 @@ public class CloudMapManager implements Maps {
     }
 
     private static Set<Long> visibleMapIds(CloudPlayer player) {
-        Set<Container> inventories = player.getInventoryManager().getAllInventories();
-        inventories.add(player.getContainer());
+        Set<InventoryStorage> inventories = player.getInventoryManager().getAllInventories();
+        inventories.add(player.getInventoryStorage());
 
         Set<Long> ids = new HashSet<>();
         Long offhandId = mapId(player.getOffhand().getOffhandItem());
@@ -323,7 +323,7 @@ public class CloudMapManager implements Maps {
             ids.add(offhandId);
         }
 
-        for (Container inventory : inventories) {
+        for (InventoryStorage inventory : inventories) {
             for (ItemStack item : inventory.getContents()) {
                 Long id = mapId(item);
                 if (id != null) {

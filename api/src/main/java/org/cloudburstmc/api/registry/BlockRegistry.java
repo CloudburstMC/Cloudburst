@@ -2,12 +2,12 @@ package org.cloudburstmc.api.registry;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
+import org.cloudburstmc.api.component.ComponentBuilder;
+import org.cloudburstmc.api.component.ComponentMap;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.api.util.VoxelShape;
-import org.cloudburstmc.api.util.component.ComponentBuilder;
-import org.cloudburstmc.api.util.component.ComponentMap;
 
 import java.util.Collection;
 import java.util.List;

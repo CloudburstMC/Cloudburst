@@ -2,8 +2,8 @@ package org.cloudburstmc.api.event.enchantment;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.event.inventory.CancellableInventoryEvent;
-import org.cloudburstmc.api.inventory.EnchantingScreen;
-import org.cloudburstmc.api.inventory.view.EnchantmentOffer;
+import org.cloudburstmc.api.inventory.slot.EnchantmentOffer;
+import org.cloudburstmc.api.inventory.view.EnchantingView;
 import org.cloudburstmc.api.item.ItemStack;
 
 import java.util.Arrays;
@@ -19,13 +19,13 @@ public class PrepareItemEnchantEvent extends CancellableInventoryEvent {
     private final List<@Nullable EnchantmentOffer> offers;
 
     /**
-     * @param screen         the enchanting table screen
+     * @param view           the enchanting table view
      * @param item           the item being considered
      * @param bookshelfBonus the number of contributing bookshelves
      * @param offers         the three initial offers, with null for unavailable offers
      */
-    public PrepareItemEnchantEvent(EnchantingScreen screen, ItemStack item, int bookshelfBonus, List<@Nullable EnchantmentOffer> offers) {
-        super(screen);
+    public PrepareItemEnchantEvent(EnchantingView view, ItemStack item, int bookshelfBonus, List<@Nullable EnchantmentOffer> offers) {
+        super(view);
         if (offers.size() != 3) {
             throw new IllegalArgumentException("Expected three offer slots");
         }
@@ -35,8 +35,8 @@ public class PrepareItemEnchantEvent extends CancellableInventoryEvent {
     }
 
     @Override
-    public EnchantingScreen getScreen() {
-        return (EnchantingScreen) super.getScreen();
+    public EnchantingView getView() {
+        return (EnchantingView) super.getView();
     }
 
     /**

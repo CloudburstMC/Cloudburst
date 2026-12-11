@@ -1,8 +1,8 @@
 package org.cloudburstmc.api.event.server;
 
 import com.google.common.base.Preconditions;
-import org.cloudburstmc.api.util.PlayerDataKey;
-import org.cloudburstmc.api.util.PlayerDataSerializer;
+import org.cloudburstmc.api.player.persistence.PlayerDataKey;
+import org.cloudburstmc.api.player.persistence.PlayerDataSerializer;
 
 /**
  * Called before a player-data read or save to select the serializer for that operation.

@@ -1,12 +1,12 @@
 package org.cloudburstmc.api.registry;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.component.ComponentBuilder;
+import org.cloudburstmc.api.component.ComponentMap;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.util.Identifier;
-import org.cloudburstmc.api.util.component.ComponentBuilder;
-import org.cloudburstmc.api.util.component.ComponentMap;
 
 /**
  * Looks up entity types and creates instances. Use {@link EntityRegistrar} to register a type.

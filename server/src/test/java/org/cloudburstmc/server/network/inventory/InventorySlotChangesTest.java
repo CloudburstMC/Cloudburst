@@ -1,11 +1,11 @@
 package org.cloudburstmc.server.network.inventory;
 
-import org.cloudburstmc.api.inventory.view.SlotGroup;
+import org.cloudburstmc.api.inventory.slot.SlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
-import org.cloudburstmc.server.container.CloudContainer;
-import org.cloudburstmc.server.container.Container;
-import org.cloudburstmc.server.container.ContainerListener;
+import org.cloudburstmc.server.inventory.CloudInventory;
+import org.cloudburstmc.server.inventory.InventoryListener;
+import org.cloudburstmc.server.inventory.InventoryStorage;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.junit.jupiter.api.Test;
 
@@ -48,25 +48,25 @@ class InventorySlotChangesTest {
 
     @Test
     void listenersOnlySeeCompletedSlotBatches() {
-        CloudContainer source = new CloudContainer(1);
-        CloudContainer destination = new CloudContainer(1);
+        CloudInventory source = new CloudInventory(1);
+        CloudInventory destination = new CloudInventory(1);
         ItemStack stack = ItemStack.from(ItemTypes.STICK);
         source.setItem(0, stack);
 
         AtomicInteger notifications = new AtomicInteger();
-        source.addContainerListener(new SlotChangeListener(() -> {
+        source.addInventoryListener(new SlotChangeListener(() -> {
             assertEquals(stack, destination.getItem(0));
             notifications.incrementAndGet();
         }));
 
-        assertThrows(IllegalArgumentException.class, () -> CloudContainer.applySlotWrites(() -> {
+        assertThrows(IllegalArgumentException.class, () -> CloudInventory.applySlotWrites(() -> {
             source.setItem(0, ItemStack.EMPTY);
             throw new IllegalArgumentException("Rejected write");
         }));
         assertEquals(stack, source.getItem(0));
         assertEquals(0, notifications.get());
 
-        CloudContainer.applySlotWrites(() -> {
+        CloudInventory.applySlotWrites(() -> {
             source.setItem(0, ItemStack.EMPTY);
             destination.setItem(0, stack);
         });
@@ -76,7 +76,7 @@ class InventorySlotChangesTest {
 
     @Test
     void insertionAndRemovalAccountForRepeatedStacks() {
-        CloudContainer inventory = new CloudContainer(2, 10);
+        CloudInventory inventory = new CloudInventory(2, 10);
         ItemStack stick = ItemStack.from(ItemTypes.STICK);
         inventory.setItem(0, stick.withCount(7));
 
@@ -103,26 +103,26 @@ class InventorySlotChangesTest {
         });
     }
 
-    private record SlotChangeListener(Runnable onChange) implements ContainerListener {
+    private record SlotChangeListener(Runnable onChange) implements InventoryListener {
         @Override
-        public void onInventoryAdded(Container inventory) {
+        public void onInventoryAdded(InventoryStorage inventory) {
         }
 
         @Override
-        public void onInventoryRemoved(Container inventory) {
+        public void onInventoryRemoved(InventoryStorage inventory) {
         }
 
         @Override
-        public void onInventorySlotChange(Container inventory, int slot) {
+        public void onInventorySlotChange(InventoryStorage inventory, int slot) {
             this.onChange.run();
         }
 
         @Override
-        public void onInventoryContentsChange(Container inventory) {
+        public void onInventoryContentsChange(InventoryStorage inventory) {
         }
 
         @Override
-        public void onInventoryDataChange(Container inventory, int property, int value) {
+        public void onInventoryDataChange(InventoryStorage inventory, int property, int value) {
         }
     }
 }

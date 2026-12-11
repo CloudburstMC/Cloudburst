@@ -2,7 +2,7 @@ package org.cloudburstmc.server.nbt;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import org.cloudburstmc.api.inventory.ItemContainer;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.nbt.NbtList;
@@ -54,12 +54,12 @@ class NbtMapperReadIntoTest {
     @Test
     void readIntoFillsMutableValueInPlace() {
         Chest dto = new Chest();
-        ItemContainer container = dto.items;
-        container.setItem(0, stone(9));
+        Inventory inventory = dto.items;
+        inventory.setItem(0, stone(9));
 
         mapper.readInto(chestTag(), dto);
 
-        assertSame(container, dto.items);
+        assertSame(inventory, dto.items);
         assertTrue(dto.items.getItem(0).isEmpty());
         assertEquals(5, dto.items.getItem(1).getCount());
         assertEquals(ItemTypes.STONE, dto.items.getItem(1).getType());
@@ -71,10 +71,10 @@ class NbtMapperReadIntoTest {
         Chest read = mapper.read(chestTag(), Chest.class);
 
         // A container the deserializer made itself would have its own size
-        TestContainer container = (TestContainer) read.items;
-        assertFalse(container.fromDeserializer);
-        assertEquals(Chest.SIZE, container.size());
-        assertEquals(5, container.getItem(1).getCount());
+        TestInventory inventory = (TestInventory) read.items;
+        assertFalse(inventory.fromDeserializer);
+        assertEquals(Chest.SIZE, inventory.size());
+        assertEquals(5, inventory.getItem(1).getCount());
     }
 
     @Test
@@ -84,9 +84,9 @@ class NbtMapperReadIntoTest {
 
         mapper.readInto(chestTag(), dto);
 
-        TestContainer container = (TestContainer) dto.items;
-        assertTrue(container.fromDeserializer);
-        assertEquals(5, container.getItem(1).getCount());
+        TestInventory inventory = (TestInventory) dto.items;
+        assertTrue(inventory.fromDeserializer);
+        assertEquals(5, inventory.getItem(1).getCount());
     }
 
     @Test
@@ -136,12 +136,12 @@ class NbtMapperReadIntoTest {
     @Test
     void readIntoMismatchKeepsMutableValue() {
         Chest dto = new Chest();
-        ItemContainer container = dto.items;
-        container.setItem(0, stone(9));
+        Inventory inventory = dto.items;
+        inventory.setItem(0, stone(9));
 
         mapper.readInto(NbtMap.builder().putString("Items", "oops").putInt("Lock", 3).build(), dto);
 
-        assertSame(container, dto.items);
+        assertSame(inventory, dto.items);
         assertEquals(9, dto.items.getItem(0).getCount());
         assertEquals(3, dto.lock);
     }
@@ -194,7 +194,7 @@ class NbtMapperReadIntoTest {
         static final int SIZE = 3;
 
         @JsonProperty("Items")
-        ItemContainer items = new TestContainer(SIZE, false);
+        Inventory items = new TestInventory(SIZE, false);
         @JsonProperty("Lock")
         int lock;
     }
@@ -218,11 +218,11 @@ class NbtMapperReadIntoTest {
     /**
      * A plain container; the server registers its own implementation.
      */
-    static final class TestContainer implements ItemContainer {
+    static final class TestInventory implements Inventory {
         final ItemStack[] slots;
         final boolean fromDeserializer;
 
-        TestContainer(int size, boolean fromDeserializer) {
+        TestInventory(int size, boolean fromDeserializer) {
             this.slots = new ItemStack[size];
             this.fromDeserializer = fromDeserializer;
             Arrays.fill(slots, ItemStack.EMPTY);
@@ -247,7 +247,7 @@ class NbtMapperReadIntoTest {
     static final class TestContainerModule extends SimpleModule {
         TestContainerModule() {
             super("test-container");
-            addDeserializer(ItemContainer.class, new TestContainerDeserializer());
+            addDeserializer(Inventory.class, new TestContainerDeserializer());
         }
     }
 
@@ -255,20 +255,20 @@ class NbtMapperReadIntoTest {
      * Reads a list of {@code {Slot, Count}} stone stacks, filling an existing container
      * when there is one.
      */
-    static final class TestContainerDeserializer extends StdDeserializer<ItemContainer> {
+    static final class TestContainerDeserializer extends StdDeserializer<Inventory> {
         TestContainerDeserializer() {
-            super(ItemContainer.class);
+            super(Inventory.class);
         }
 
         @Override
-        public ItemContainer deserialize(JsonParser p, DeserializationContext ctxt) {
-            return deserialize(p, ctxt, new TestContainer(27, true));
+        public Inventory deserialize(JsonParser p, DeserializationContext ctxt) {
+            return deserialize(p, ctxt, new TestInventory(27, true));
         }
 
         @Override
-        public ItemContainer deserialize(JsonParser p, DeserializationContext ctxt, ItemContainer into) {
+        public Inventory deserialize(JsonParser p, DeserializationContext ctxt, Inventory into) {
             if (!(p instanceof NbtParser parser) || !(parser.currentTag() instanceof NbtList<?> list)) {
-                return (ItemContainer) ctxt.handleUnexpectedToken(ItemContainer.class, p);
+                return (Inventory) ctxt.handleUnexpectedToken(Inventory.class, p);
             }
             p.skipChildren();
             for (int i = 0; i < into.size(); i++) {

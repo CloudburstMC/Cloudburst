@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.item;
 
-import org.cloudburstmc.api.inventory.view.ArmorView;
+import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
@@ -79,7 +79,7 @@ class TurtleHelmetTest {
 
         private ItemStack helmet = ItemStack.from(ItemTypes.TURTLE_HELMET);
         private PotionEffect effect;
-        private final ArmorView armor = InterfaceProxy.create(ArmorView.class, (proxy, method, arguments) -> {
+        private final ArmorSlotGroup armor = InterfaceProxy.create(ArmorSlotGroup.class, (proxy, method, arguments) -> {
             if (method.getName().equals("getHelmet")) {
                 return this.helmet;
             }
