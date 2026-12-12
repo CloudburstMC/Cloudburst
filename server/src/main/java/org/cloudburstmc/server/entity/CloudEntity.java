@@ -3138,6 +3138,25 @@ public abstract class CloudEntity implements Entity {
         }
     }
 
+    @Override
+    public void playAnimation(String animation) {
+        if (animation.isBlank()) {
+            throw new IllegalArgumentException("Animation name must not be blank");
+        }
+
+        AnimateEntityPacket packet = new AnimateEntityPacket();
+        packet.setAnimation(animation);
+        packet.setController("__runtime_controller");
+        packet.setNextState("default");
+        packet.setStopExpression("query.any_animation_finished");
+        packet.getRuntimeEntityIds().add(this.getRuntimeId());
+
+        this.broadcastToViewers(packet);
+        if (this instanceof CloudPlayer player && !this.hasViewer(player)) {
+            player.sendPacket(packet);
+        }
+    }
+
     private void updateNetworkBounds() {
         this.data.set(WIDTH, this.getWidth());
         this.data.set(HEIGHT, this.getHeight());

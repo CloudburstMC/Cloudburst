@@ -67,6 +67,14 @@ public interface Entity extends Emitter, PersistentDataHolder {
     Set<? extends Player> getViewers();
 
     /**
+     * Plays a model animation for current viewers. If this entity is a player, they also see it.
+     *
+     * @param animation the full animation name as defined in client resources
+     * @throws IllegalArgumentException if the name is blank
+     */
+    void playAnimation(String animation);
+
+    /**
      * Returns whether this entity is alive and registered in a world.
      */
     boolean isValid();
