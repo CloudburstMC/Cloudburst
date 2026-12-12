@@ -74,6 +74,7 @@ import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.entity.misc.EntityExperienceOrb;
 import org.cloudburstmc.server.entity.misc.EntityFallingBlock;
 import org.cloudburstmc.server.entity.projectile.EntityArrow;
+import org.cloudburstmc.server.inject.LevelModule;
 import org.cloudburstmc.server.item.ToolUtils;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.level.chunk.CloudChunkSection;
@@ -96,7 +97,10 @@ import org.cloudburstmc.server.network.LevelTimePacketFactory;
 import org.cloudburstmc.server.network.ParticlePacketFactory;
 import org.cloudburstmc.server.network.SoundDispatcher;
 import org.cloudburstmc.server.player.CloudPlayer;
-import org.cloudburstmc.server.registry.*;
+import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
+import org.cloudburstmc.server.registry.CloudBlockRegistry;
+import org.cloudburstmc.server.registry.CloudEntityRegistry;
+import org.cloudburstmc.server.registry.CloudItemRegistry;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
 import org.cloudburstmc.server.utils.BlockUpdateEntry;
 
@@ -198,7 +202,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     CloudEntityRegistry entityRegistry;
 
     @Inject
-    CloudLevel(CloudServer server, String id, LevelProvider levelProvider, CloudLevelData levelData, GeneratorRegistry generatorRegistry) {
+    CloudLevel(CloudServer server, String id, LevelProvider levelProvider, CloudLevelData levelData, Generator generator) {
         this.id = id;
         //this.blockMetadata = new BlockMetadataStore(this);
         this.server = server;
@@ -208,7 +212,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         this.levelData = levelData;
         this.daylightClock = levelData.getDimension() == DIMENSION_OVERWORLD ? new CloudWorldClock(this, levelData.getClock()) : null;
 
-        this.generator = generatorRegistry.getGeneratorFactory(this.levelData.getGenerator()).create(this.getSeed(), this.levelData.getGeneratorOptions());
+        this.generator = generator;
 
         if (this.levelData.getRainTime() <= 0) {
             this.levelData.setRainTime(this.sampleRainTime(this.levelData.getRainLevel() > 0));
@@ -235,6 +239,15 @@ public class CloudLevel implements Level, BlockStateRegion {
         this.blockUpdates = new LevelBlockUpdates(this, new LevelStorage(), this.getConfiguration().getLevel().getMaxChainedNeighborUpdates());
 
         this.updateSkyBrightness();
+    }
+
+    public static CloudLevel create(CloudServer server, String id, LevelProvider provider, CloudLevelData data) {
+        Generator generator = server.getGeneratorRegistry()
+                .getGeneratorFactory(data.getGenerator())
+                .create(data.getSeed(), data.getGeneratorOptions());
+        return server.getInjector()
+                .createChildInjector(new LevelModule(id, provider, data, generator))
+                .getInstance(CloudLevel.class);
     }
 
     public double getLastTickDuration() {

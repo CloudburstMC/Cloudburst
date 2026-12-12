@@ -3,7 +3,6 @@ package org.cloudburstmc.server.level;
 import lombok.experimental.UtilityClass;
 import lombok.extern.log4j.Log4j2;
 import org.cloudburstmc.server.CloudServer;
-import org.cloudburstmc.server.inject.LevelModule;
 import org.cloudburstmc.server.level.provider.LevelImportFormat;
 import org.cloudburstmc.server.level.provider.LevelImportSource;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBProvider;
@@ -123,9 +122,7 @@ public class CloudLevelImporter {
         try (LevelDBProvider destination = new LevelDBProvider(request.id(), stagingRoot, data, executor)) {
             int chunks = 0;
             if (!emptyDimension) {
-                CloudLevel level = server.getInjector()
-                        .createChildInjector(new LevelModule(request.id(), destination, data))
-                        .getInstance(CloudLevel.class);
+                CloudLevel level = CloudLevel.create(server, request.id(), destination, data);
                 chunks = new CloudLevelConverter(source, destination, level).convert().join();
             }
 

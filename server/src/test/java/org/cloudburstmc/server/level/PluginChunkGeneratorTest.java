@@ -63,7 +63,8 @@ class PluginChunkGeneratorTest {
                         """)
                 .load().join());
 
-        assertTrue(failure.getCause().getMessage().contains("Invalid settings for generator"));
+        IllegalArgumentException cause = assertInstanceOf(IllegalArgumentException.class, failure.getCause());
+        assertEquals("Invalid settings for generator " + TestChunkGenerators.TERRAIN, cause.getMessage());
     }
 
     @Test

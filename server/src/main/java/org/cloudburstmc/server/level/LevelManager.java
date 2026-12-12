@@ -16,7 +16,6 @@ import org.cloudburstmc.protocol.bedrock.data.DisconnectFailReason;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.configuration.GlobalConfiguration;
 import org.cloudburstmc.server.diagnostics.ServerExceptionHandler;
-import org.cloudburstmc.server.inject.LevelModule;
 import org.cloudburstmc.server.inject.qualifier.LevelDirectory;
 import org.cloudburstmc.server.level.provider.CloudLevelProviderContext;
 import org.cloudburstmc.server.level.provider.LevelImportFormat;
@@ -411,9 +410,7 @@ public class LevelManager implements Closeable {
             CloudLevelData data = provider.loadLevelData(initialData).join().orElse(initialData);
             data.setDimension(request.dimension());
 
-            level = this.server.getInjector()
-                    .createChildInjector(new LevelModule(request.id(), provider, data))
-                    .getInstance(CloudLevel.class);
+            level = CloudLevel.create(this.server, request.id(), provider, data);
             level.init();
             this.register(level);
         } catch (Throwable throwable) {
