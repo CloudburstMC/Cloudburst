@@ -1,0 +1,32 @@
+# Shared defaults for all levels. Per-level files contain only overrides.
+# Override these values in cloudburst-level.yml inside a level's data directory.
+
+level:
+  # Scheduled work beyond these budgets carries over to a later tick.
+  max-block-ticks: 65536
+  max-liquid-ticks: 65536
+  water-over-lava-flow-speed: 5
+  # Set to -1 to disable the neighbor-update limit.
+  max-chained-neighbor-updates: 1000000
+
+chunk-ticking:
+  # Max amount of chunks processed each tick
+  per-tick: 40
+  light-updates: false
+  clear-tick-list: false
+
+chunk-sending:
+  # Amount of chunks sent to players per tick
+  per-tick: 4
+  # Amount of chunks that need to be sent before spawning the player
+  spawn-threshold: 56
+  # Save a serialized copy of the chunk in memory for faster sending
+  # Useful in mostly-static worlds where lots of players join at the same time
+  cache-chunks: false
+
+# Max amount of these entities
+spawn-limits:
+  monsters: 70
+  animals: 15
+  water-animals: 5
+  ambient: 15

@@ -253,6 +253,8 @@ players
 players/*
 logs
 logs/*
+nethernet
+nethernet/*
 resource_packs
 resource_packs/*
 creativeitems.json
