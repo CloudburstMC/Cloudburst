@@ -63,13 +63,13 @@ public class CloudEnderChestView extends CloudBlockInventoryView implements Ende
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.opened) {
             this.opened = false;
             this.chest.stopOpen(this.player);
         }
 
-        super.close();
+        super.onClose();
     }
 
     @Override

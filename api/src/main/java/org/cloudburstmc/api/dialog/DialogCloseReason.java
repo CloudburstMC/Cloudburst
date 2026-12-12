@@ -5,7 +5,7 @@ package org.cloudburstmc.api.dialog;
  */
 public enum DialogCloseReason {
     /**
-     * An open event canceled the request.
+     * A listener canceled the opening event or suppressed an opening packet.
      */
     CANCELLED,
     /**

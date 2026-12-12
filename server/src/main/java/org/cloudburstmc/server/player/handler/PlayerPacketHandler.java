@@ -1522,6 +1522,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     @Override
+    public PacketSignal handle(NpcRequestPacket packet) {
+        this.player.getNpcDialogueManager().handleRequest(packet);
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
     public PacketSignal handle(ServerboundDataStorePacket packet) {
         this.player.getDialogManager().handleUpdate(packet);
         return PacketSignal.HANDLED;

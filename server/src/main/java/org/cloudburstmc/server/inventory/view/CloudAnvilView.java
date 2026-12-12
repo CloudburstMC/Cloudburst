@@ -56,7 +56,7 @@ public class CloudAnvilView extends CloudBlockInventoryView implements AnvilView
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         returnTemporaryItem(anvilSection.getInput());
         returnTemporaryItem(anvilSection.getMaterial());
         anvilSection.setInput(ItemStack.EMPTY);
@@ -65,7 +65,7 @@ public class CloudAnvilView extends CloudBlockInventoryView implements AnvilView
         anvilSection.setRepairCost(0);
         anvilSection.setRepairItemCountCost(0);
         onlyRenaming = false;
-        super.close();
+        super.onClose();
     }
 
     @Override

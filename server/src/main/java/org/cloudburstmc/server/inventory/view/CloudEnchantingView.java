@@ -73,7 +73,7 @@ public class CloudEnchantingView extends CloudBlockInventoryView implements Ench
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.closed) {
             return;
         }
@@ -82,7 +82,7 @@ public class CloudEnchantingView extends CloudBlockInventoryView implements Ench
         this.enchantSection.setInput(ItemStack.EMPTY);
         this.enchantSection.setReagent(ItemStack.EMPTY);
         this.enchantSection.updateOffers(Collections.nCopies(TableEnchantments.OFFER_COUNT, null));
-        super.close();
+        super.onClose();
 
         for (ItemStack input : inputs) {
             if (!input.isEmpty()) {

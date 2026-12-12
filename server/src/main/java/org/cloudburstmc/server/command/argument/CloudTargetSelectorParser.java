@@ -17,7 +17,8 @@ import java.util.function.Predicate;
  * Parser for command target selector input.
  *
  * <p>Supported selector roots are {@code @p}, {@code @a}, {@code @r}, {@code @s},
- * {@code @e}, and {@code @n}. Supported options are exposed through {@link #OPTIONS}.</p>
+ * {@code @e}, {@code @n}, and the NPC-only {@code @initiator}.
+ * Supported options are exposed through {@link #OPTIONS}.</p>
  */
 public class CloudTargetSelectorParser {
     /**
@@ -127,6 +128,18 @@ public class CloudTargetSelectorParser {
 
         char selector = this.reader.read();
         switch (selector) {
+            case 'i' -> {
+                String suffix = "nitiator";
+                for (int index = 0; index < suffix.length(); index++) {
+                    if (!this.reader.canRead() || this.reader.read() != suffix.charAt(index)) {
+                        throw ERROR_UNKNOWN_SELECTOR_TYPE.createWithContext(this.reader, "@initiator");
+                    }
+                }
+
+                this.kind = CloudSelectorKind.INITIATOR;
+                this.playersOnly = true;
+                this.maxResults = 1;
+            }
             case 'a' -> {
                 this.kind = CloudSelectorKind.ALL_PLAYERS;
                 this.playersOnly = true;

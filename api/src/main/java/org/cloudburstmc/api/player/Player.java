@@ -11,6 +11,7 @@ import org.cloudburstmc.api.dialog.Dialog;
 import org.cloudburstmc.api.dialog.DialogSession;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.HumanEntity;
+import org.cloudburstmc.api.entity.misc.Npc;
 import org.cloudburstmc.api.entity.projectile.FishingHook;
 import org.cloudburstmc.api.event.player.KickCause;
 import org.cloudburstmc.api.event.player.PlayerSetSpawnCause;
@@ -30,6 +31,9 @@ import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.sound.SoundPlayback;
 import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.weather.ClientWeather;
+import org.cloudburstmc.api.npc.dialogue.NpcDialogue;
+import org.cloudburstmc.api.npc.dialogue.NpcDialogueCloseReason;
+import org.cloudburstmc.api.npc.dialogue.NpcDialogueSession;
 import org.cloudburstmc.api.player.skin.Skin;
 import org.cloudburstmc.api.plugin.PluginContainer;
 import org.cloudburstmc.api.util.Identifier;
@@ -841,6 +845,38 @@ public interface Player extends HumanEntity, CommandSender {
      * @throws IllegalArgumentException if the encoded dialog data exceeds 1 MiB
      */
     DialogSession showDialog(Dialog dialog);
+
+    /**
+     * Returns the outstanding NPC dialogue session, or null if none is open.
+     * Call on the server thread.
+     */
+    @Nullable
+    NpcDialogueSession getOpenNpcDialogue();
+
+    /**
+     * Opens a scene for this player, replacing their previous NPC dialogue.
+     * The NPC must be alive and visible in the same level.
+     * Other managed UI returns {@link NpcDialogueCloseReason#USER_BUSY} without closing that UI.
+     * Requests made before joining finishes or after disconnecting return completed sessions.
+     * Rejected requests do not fire dialogue events. Call on the server thread.
+     *
+     * @param npc      the NPC providing the portrait
+     * @param dialogue the immutable scene to show
+     * @return the session, including a completed session if the request was rejected
+     * @throws IllegalArgumentException if the NPC is unavailable or the encoded scene exceeds 1 MiB
+     */
+    NpcDialogueSession showNpcDialogue(Npc npc, NpcDialogue dialogue);
+
+    /**
+     * Requests the native editor for an editable NPC in reach.
+     * Requires a connected Creative-mode operator. Replaces the outstanding NPC dialogue.
+     * Other managed UI prevents opening.
+     * Call on the server thread.
+     *
+     * @param npc the editable NPC to show
+     * @return whether the editor request was sent
+     */
+    boolean openNpcEditor(Npc npc);
 
     /**
      * Returns the player's HUD view (the always-visible hotbar and offhand slots).

@@ -45,7 +45,7 @@ public class CloudBeaconView extends CloudBlockInventoryView implements BeaconVi
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.closed) {
             return;
         }
@@ -53,7 +53,7 @@ public class CloudBeaconView extends CloudBlockInventoryView implements BeaconVi
         this.closed = true;
         ItemStack payment = this.beaconSection.getPayment();
         this.beaconSection.setPayment(ItemStack.EMPTY);
-        super.close();
+        super.onClose();
 
         if (!payment.isEmpty()) {
             for (ItemStack remainder : this.player.getInventoryStorage().addItem(payment)) {

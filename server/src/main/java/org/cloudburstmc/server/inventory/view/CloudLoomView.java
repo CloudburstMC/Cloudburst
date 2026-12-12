@@ -67,7 +67,7 @@ public class CloudLoomView extends CloudBlockInventoryView implements LoomView, 
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.closed) {
             return;
         }
@@ -77,7 +77,7 @@ public class CloudLoomView extends CloudBlockInventoryView implements LoomView, 
         this.loom.setBanner(ItemStack.EMPTY);
         this.loom.setDye(ItemStack.EMPTY);
         this.loom.setPattern(ItemStack.EMPTY);
-        super.close();
+        super.onClose();
 
         for (ItemStack stack : List.of(inputs.banner(), inputs.dye(), inputs.material())) {
             if (!stack.isEmpty()) {

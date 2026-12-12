@@ -6,6 +6,8 @@ import org.cloudburstmc.api.inventory.InventoryView;
 
 /**
  * Called before an inventory view opens. Cancelling prevents it from opening.
+ * Competing UI opens are rejected while this event is being handled. Schedule them
+ * for a later server tick instead.
  */
 public class InventoryOpenEvent extends CancellableInventoryEvent {
 

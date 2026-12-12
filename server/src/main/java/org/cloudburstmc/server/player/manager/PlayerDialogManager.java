@@ -44,7 +44,10 @@ public class PlayerDialogManager {
             session.finish(DialogCloseReason.NOT_READY, false);
         } else if (this.current != null
                 || this.player.getOpenForm() != null
+                || this.player.getOpenNpcDialogue() != null
                 || this.player.getInventoryManager().getOpenView() != null
+                || this.player.getInventoryManager().isOpeningView()
+                || this.player.getInventoryManager().hasPendingView()
                 || this.player.getInventoryManager().isClosingWindow()) {
             session.finish(DialogCloseReason.USER_BUSY, false);
         } else {
@@ -55,6 +58,8 @@ public class PlayerDialogManager {
 
             if (this.current == session && event.cancellation().isCancelled()) {
                 session.finish(DialogCloseReason.CANCELLED, true);
+            } else if (this.current == session) {
+                this.player.getNpcDialogueManager().closeEditor();
             }
         }
 

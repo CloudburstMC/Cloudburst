@@ -5,17 +5,29 @@ package org.cloudburstmc.server.command.argument;
  */
 public enum CloudSelectorKind {
     /**
-     * A literal player or entity name.
+     * All entities, represented by {@code @e}.
      */
-    NAME,
-    /**
-     * The nearest player, represented by {@code @p}.
-     */
-    NEAREST_PLAYER,
+    ALL_ENTITIES,
     /**
      * All online players, represented by {@code @a}.
      */
     ALL_PLAYERS,
+    /**
+     * The NPC dialogue viewer, represented by {@code @initiator}.
+     */
+    INITIATOR,
+    /**
+     * A literal player or entity name.
+     */
+    NAME,
+    /**
+     * The nearest non-player entity, represented by {@code @n}.
+     */
+    NEAREST_ENTITY,
+    /**
+     * The nearest player, represented by {@code @p}.
+     */
+    NEAREST_PLAYER,
     /**
      * A random online player, represented by {@code @r}.
      */
@@ -23,13 +35,5 @@ public enum CloudSelectorKind {
     /**
      * The command executor, represented by {@code @s}.
      */
-    SELF,
-    /**
-     * All entities, represented by {@code @e}.
-     */
-    ALL_ENTITIES,
-    /**
-     * The nearest non-player entity, represented by {@code @n}.
-     */
-    NEAREST_ENTITY
+    SELF
 }

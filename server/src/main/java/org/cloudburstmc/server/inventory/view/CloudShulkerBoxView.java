@@ -45,12 +45,12 @@ public class CloudShulkerBoxView extends CloudBlockStorageView {
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.lifecycleStarted) {
             ((ShulkerBoxBlockEntity) this.storageEntity).stopOpen();
             this.lifecycleStarted = false;
         }
 
-        super.close();
+        super.onClose();
     }
 }

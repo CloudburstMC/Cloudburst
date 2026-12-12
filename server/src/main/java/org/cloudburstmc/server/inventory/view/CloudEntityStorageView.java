@@ -54,7 +54,7 @@ public class CloudEntityStorageView extends CloudContainerView implements Entity
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         this.storageOwner.removeViewer(this.player);
     }
 }

@@ -44,6 +44,7 @@ public class PlayerInventoryManager {
     private final CloudHudView defaultView;
     private @Nullable CloudInventoryView currentView;
     private @Nullable Window window;
+    private boolean windowSent;
     private byte nextWindowId = 1;
     private boolean openingView;
     private boolean disconnected;
@@ -78,6 +79,14 @@ public class PlayerInventoryManager {
         return this.closingWindowId != null || this.closingVirtualSessionId != 0;
     }
 
+    public boolean isOpeningView() {
+        return this.openingView;
+    }
+
+    public boolean hasPendingView() {
+        return this.pendingView != null;
+    }
+
     /**
      * Returns the id of the open window, as the client knows it.
      *
@@ -103,6 +112,7 @@ public class PlayerInventoryManager {
     }
 
     public void openView(@NonNull CloudInventoryView view) {
+        this.checkThread();
         Objects.requireNonNull(view, "view");
         if (view.getPlayer() != this.player) {
             throw new IllegalArgumentException("View belongs to another player");
@@ -112,7 +122,7 @@ public class PlayerInventoryManager {
             return;
         }
 
-        if (this.disconnected || this.openingView || !view.canOpen()) {
+        if (this.disconnected || !this.player.isConnected() || !this.player.isSpawned() || !this.player.isClientInitialized() || this.openingView || !view.canOpen()) {
             if (view instanceof CloudVirtualInventoryView virtual) {
                 virtual.cancelOpening();
             }
@@ -126,13 +136,19 @@ public class PlayerInventoryManager {
             if (dataDriven != null) {
                 dataDriven.close();
             }
+
+            this.player.getNpcDialogueManager().close();
             this.player.getFormManager().close(FormCloseReason.SERVER_CLOSED);
 
-            if (this.player.getOpenForm() != null || this.player.getOpenDialog() != null) {
+            if (this.player.getOpenForm() != null || this.player.getOpenDialog() != null || this.player.getOpenNpcDialogue() != null) {
                 return;
             }
 
             this.closeView(InventoryCloseReason.OPEN_NEW);
+            if (this.disconnected || !this.player.isConnected()) {
+                return;
+            }
+
             if (this.isClosingWindow()) {
                 this.pendingView = view;
                 return;
@@ -153,6 +169,10 @@ public class PlayerInventoryManager {
 
             try {
                 view.open();
+            } catch (WindowOpenRejectedException ignored) {
+                if (this.currentView == view) {
+                    this.closeView(InventoryCloseReason.CANT_USE);
+                }
             } catch (Exception e) {
                 try {
                     if (this.currentView == view) {
@@ -173,6 +193,7 @@ public class PlayerInventoryManager {
     }
 
     public void closeView(InventoryCloseReason reason) {
+        this.checkThread();
         if (reason == InventoryCloseReason.DISCONNECT) {
             this.disconnected = true;
         }
@@ -226,9 +247,14 @@ public class PlayerInventoryManager {
             this.nextWindowId = (byte) (id == 99 ? 1 : id + 1);
         }
 
-        this.window = new Window(id, type, storage);
+        Window opening = new Window(id, type, storage);
+        this.window = opening;
+        this.windowSent = false;
         packet.setId(id);
-        this.player.sendPacket(packet);
+        if (!this.player.sendPacket(packet, () -> this.currentView == view && this.window == opening)) {
+            throw new WindowOpenRejectedException();
+        }
+        this.windowSent = true;
     }
 
     public void openVirtualWindow(CloudInventoryView view, InventoryStorage storage, Component title) {
@@ -252,9 +278,14 @@ public class PlayerInventoryManager {
             packet.getSlots().add(ItemStackPacketCodec.toNetwork(item, this.player.getItemStackNetworkIds().get(item)));
         }
 
-        this.window = new Window(id, ContainerType.VIRTUAL_CONTAINER, storage);
+        Window opening = new Window(id, ContainerType.VIRTUAL_CONTAINER, storage);
+        this.window = opening;
+        this.windowSent = false;
         this.virtualSessionId = sessionId;
-        this.player.sendPacket(packet);
+        if (!this.player.sendPacket(packet, () -> this.currentView == view && this.window == opening)) {
+            throw new WindowOpenRejectedException();
+        }
+        this.windowSent = true;
     }
 
     public void handleWindowClose(ContainerClosePacket packet) {
@@ -313,9 +344,9 @@ public class PlayerInventoryManager {
             this.player.sendPacket(confirmed);
 
             CloudInventoryView pending = this.pendingView;
-            this.pendingView = null;
             this.fireDeferredVirtualClose();
-            if (pending != null && this.currentView == null && this.closingVirtualSessionId == 0) {
+            if (pending != null && this.pendingView == pending && this.currentView == null && this.closingVirtualSessionId == 0) {
+                this.pendingView = null;
                 this.openView(pending);
             }
         });
@@ -350,7 +381,9 @@ public class PlayerInventoryManager {
 
     private void closeWindow(@Nullable ContainerClosePacket request, InventoryCloseReason reason) {
         Window active = this.window;
+        boolean sent = this.windowSent;
         this.window = null;
+        this.windowSent = false;
         if (active == null || active.type() == ContainerType.LECTERN) {
             return;
         }
@@ -358,7 +391,7 @@ public class PlayerInventoryManager {
         if (active.type() == ContainerType.VIRTUAL_CONTAINER) {
             long sessionId = this.virtualSessionId;
             this.virtualSessionId = 0;
-            if (!this.clientClosedVirtual && reason != InventoryCloseReason.DISCONNECT && this.player.isConnected()) {
+            if (sent && !this.clientClosedVirtual && reason != InventoryCloseReason.DISCONNECT && this.player.isConnected()) {
                 this.closingVirtualSessionId = sessionId;
                 VirtualContainerClosePacket packet = new VirtualContainerClosePacket();
                 packet.setSessionId(sessionId);
@@ -367,6 +400,10 @@ public class PlayerInventoryManager {
                 this.player.sendPacket(packet);
             }
 
+            return;
+        }
+
+        if (!sent) {
             return;
         }
 
@@ -433,6 +470,15 @@ public class PlayerInventoryManager {
                 inventories.add(blockEntity.getInventoryStorage());
             }
         }
+    }
+
+    private void checkThread() {
+        if (!this.player.getServer().isPrimaryThread()) {
+            throw new IllegalStateException("Inventories must be accessed on the server thread");
+        }
+    }
+
+    private static final class WindowOpenRejectedException extends RuntimeException {
     }
 
     private record Window(byte id, ContainerType type, @Nullable InventoryStorage storage) {

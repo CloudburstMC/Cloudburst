@@ -42,6 +42,8 @@ public final class CloudDialogSession implements DialogSession {
     private final CompletableFuture<DialogResult> result = new CompletableFuture<>();
 
     private boolean sent;
+    private boolean sending;
+    private boolean dataSent;
     private boolean closed;
     private @Nullable Integer selection;
 
@@ -123,34 +125,40 @@ public final class CloudDialogSession implements DialogSession {
             return false;
         }
 
-        if (this.sent && this.player.isConnected()) {
-            ClientboundDataDrivenUICloseScreenPacket packet = new ClientboundDataDrivenUICloseScreenPacket();
-            packet.setFormId(this.id);
-            this.player.sendPacket(packet);
-        }
-
-        this.finish(DialogCloseReason.SERVER_CLOSED, true);
+        this.finish(DialogCloseReason.SERVER_CLOSED, true, true);
         return true;
     }
 
     public void send() {
-        if (this.sent || this.closed) {
+        if (this.sent || this.sending || this.closed) {
             return;
         }
 
-        this.sent = true;
         ClientboundDataStorePacket data = new ClientboundDataStorePacket();
         for (Entry entry : this.variables.values()) {
             data.getUpdates().add(this.change(entry));
         }
 
-        this.player.sendPacket(data);
+        this.sending = true;
+        try {
+            if (!this.player.sendPacket(data, () -> !this.closed)) {
+                this.finish(DialogCloseReason.CANCELLED, true);
+                return;
+            }
+            this.dataSent = true;
 
-        ClientboundDataDrivenUIShowScreenPacket packet = new ClientboundDataDrivenUIShowScreenPacket();
-        packet.setScreenId(this.layout.screenId());
-        packet.setFormId(this.id);
-        packet.setDataInstanceId(this.id);
-        this.player.sendPacket(packet);
+            ClientboundDataDrivenUIShowScreenPacket packet = new ClientboundDataDrivenUIShowScreenPacket();
+            packet.setScreenId(this.layout.screenId());
+            packet.setFormId(this.id);
+            packet.setDataInstanceId(this.id);
+            if (this.player.sendPacket(packet, () -> !this.closed)) {
+                this.sent = true;
+            } else {
+                this.finish(DialogCloseReason.CANCELLED, true);
+            }
+        } finally {
+            this.sending = false;
+        }
     }
 
     public void handleUpdate(DataStoreUpdate update) {
@@ -228,6 +236,10 @@ public final class CloudDialogSession implements DialogSession {
     }
 
     public void finish(DialogCloseReason reason, boolean events) {
+        this.finish(reason, events, false);
+    }
+
+    private void finish(DialogCloseReason reason, boolean events, boolean closeClient) {
         if (this.closed) {
             return;
         }
@@ -235,24 +247,31 @@ public final class CloudDialogSession implements DialogSession {
         this.closed = true;
         this.onClosed.accept(this);
 
-        if (this.sent && this.player.isConnected()) {
-            ClientboundDataStorePacket packet = new ClientboundDataStorePacket();
-            for (String name : this.variables.keySet()) {
-                DataStoreRemoval removal = new DataStoreRemoval();
-                removal.setDataStoreName(name);
-                packet.getUpdates().add(removal);
-            }
-
-            this.player.sendPacket(packet);
-        }
-
         DialogResult value = new DialogResult(reason, this.selection);
         try {
-            if (events) {
-                this.player.getServer().getEventManager().fire(new DialogCloseEvent(this, value));
+            if (closeClient && this.sent && this.player.isConnected()) {
+                ClientboundDataDrivenUICloseScreenPacket packet = new ClientboundDataDrivenUICloseScreenPacket();
+                packet.setFormId(this.id);
+                this.player.sendPacket(packet);
+            }
+
+            if (this.dataSent && this.player.isConnected()) {
+                ClientboundDataStorePacket packet = new ClientboundDataStorePacket();
+                for (String name : this.variables.keySet()) {
+                    DataStoreRemoval removal = new DataStoreRemoval();
+                    removal.setDataStoreName(name);
+                    packet.getUpdates().add(removal);
+                }
+                this.player.sendPacket(packet);
             }
         } finally {
-            this.result.complete(value);
+            try {
+                if (events) {
+                    this.player.getServer().getEventManager().fire(new DialogCloseEvent(this, value));
+                }
+            } finally {
+                this.result.complete(value);
+            }
         }
     }
 
@@ -309,14 +328,14 @@ public final class CloudDialogSession implements DialogSession {
         }
 
         if (!packet.getUpdates().isEmpty()) {
-            this.player.sendPacket(packet);
+            this.player.sendPacket(packet, () -> !this.closed);
         }
     }
 
     private void restore(Entry entry) {
         ClientboundDataStorePacket packet = new ClientboundDataStorePacket();
         packet.getUpdates().add(this.change(entry));
-        this.player.sendPacket(packet);
+        this.player.sendPacket(packet, () -> !this.closed);
     }
 
     private DataStoreChange change(Entry entry) {

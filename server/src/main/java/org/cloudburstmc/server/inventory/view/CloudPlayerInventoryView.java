@@ -55,6 +55,11 @@ public class CloudPlayerInventoryView extends CloudInventoryView implements Play
     }
 
     @Override
+    protected void onClose() {
+        this.returnItems(this.craftingGrid);
+    }
+
+    @Override
     public PlayerInventorySlotGroup getInventory() {
         return getSlotsOrThrow(SlotGroupTypes.INVENTORY);
     }

@@ -91,7 +91,7 @@ public class CloudChestView extends CloudBlockStorageView implements ChestView {
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.opened) {
             this.opened = false;
             this.chest.stopOpen(this.player);
@@ -100,6 +100,6 @@ public class CloudChestView extends CloudBlockStorageView implements ChestView {
             }
         }
 
-        super.close();
+        super.onClose();
     }
 }

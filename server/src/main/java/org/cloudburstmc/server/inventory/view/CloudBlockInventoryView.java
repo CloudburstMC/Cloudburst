@@ -62,7 +62,7 @@ public abstract class CloudBlockInventoryView extends CloudContainerView {
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         for (BaseBlockEntity target : this.titleTargets) {
             if (!target.isClosed() && target.getLevel() == this.player.getLevel()) {
                 this.sendTitleTag(target, null);

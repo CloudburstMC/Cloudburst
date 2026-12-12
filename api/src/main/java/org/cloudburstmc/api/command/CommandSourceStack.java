@@ -30,6 +30,13 @@ public interface CommandSourceStack {
     Entity executor();
 
     /**
+     * Returns the NPC dialogue viewer, or null outside NPC command execution.
+     */
+    default @Nullable Player initiator() {
+        return null;
+    }
+
+    /**
      * Returns the command execution location.
      *
      * @return the execution location

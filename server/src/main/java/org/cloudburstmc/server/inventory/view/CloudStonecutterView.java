@@ -43,7 +43,7 @@ public class CloudStonecutterView extends CloudBlockInventoryView implements Sto
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.closed) {
             return;
         }
@@ -51,7 +51,7 @@ public class CloudStonecutterView extends CloudBlockInventoryView implements Sto
         this.closed = true;
         ItemStack input = this.stonecutter.getInput();
         this.stonecutter.setInput(ItemStack.EMPTY);
-        super.close();
+        super.onClose();
 
         if (!input.isEmpty()) {
             for (ItemStack remainder : this.player.getInventoryStorage().addItem(input)) {

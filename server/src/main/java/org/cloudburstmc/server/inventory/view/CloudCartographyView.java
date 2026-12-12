@@ -59,7 +59,7 @@ public class CloudCartographyView extends CloudBlockInventoryView implements Car
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         this.updatingResult = true;
 
         for (ItemStack item : new ItemStack[]{this.cartography.getInput(), this.cartography.getAdditional()}) {
@@ -71,7 +71,7 @@ public class CloudCartographyView extends CloudBlockInventoryView implements Car
         this.cartography.setInput(ItemStack.EMPTY);
         this.cartography.setAdditional(ItemStack.EMPTY);
         this.cartography.setResult(ItemStack.EMPTY);
-        super.close();
+        super.onClose();
     }
 
     @Override

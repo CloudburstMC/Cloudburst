@@ -71,7 +71,7 @@ public class CloudLecternView extends CloudInventoryView implements LecternView 
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.closedByReader) {
             return;
         }

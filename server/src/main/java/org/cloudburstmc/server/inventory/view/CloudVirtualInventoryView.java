@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.inventory.InventoryTypes;
 import org.cloudburstmc.api.inventory.view.VirtualInventoryView;
-import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerSlotType;
 import org.cloudburstmc.server.inventory.CloudVirtualInventory;
 import org.cloudburstmc.server.inventory.mapping.SimpleContainerMapping;
@@ -72,17 +71,6 @@ public class CloudVirtualInventoryView extends CloudContainerView implements Vir
     public void cancelOpening() {
         this.openingCancelled = true;
         this.inventory.openingCancelled(this);
-    }
-
-    @Override
-    public void close() {
-        ItemStack carried = this.cursor.getCursor();
-        if (!carried.isEmpty()) {
-            this.cursor.setCursor(ItemStack.EMPTY);
-            for (ItemStack remaining : this.player.getInventoryStorage().addItem(carried)) {
-                this.player.getLevel().dropItem(this.player.getPosition(), remaining);
-            }
-        }
     }
 
     public void viewerClosed() {

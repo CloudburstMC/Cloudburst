@@ -10,10 +10,7 @@ import org.cloudburstmc.api.form.Form;
 import org.cloudburstmc.api.form.FormCloseReason;
 import org.cloudburstmc.api.form.FormResult;
 import org.cloudburstmc.protocol.bedrock.data.ModalFormCancelReason;
-import org.cloudburstmc.protocol.bedrock.packet.ClientboundCloseFormPacket;
-import org.cloudburstmc.protocol.bedrock.packet.ModalFormRequestPacket;
-import org.cloudburstmc.protocol.bedrock.packet.ModalFormResponsePacket;
-import org.cloudburstmc.protocol.bedrock.packet.ServerSettingsResponsePacket;
+import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.server.inventory.view.CloudPlayerInventoryView;
 import org.cloudburstmc.server.network.form.FormCodec;
 import org.cloudburstmc.server.player.CloudPlayer;
@@ -52,11 +49,14 @@ public class PlayerFormManager {
         }
 
         this.current = null;
-        if (opening.sent && this.player.isConnected()) {
-            this.player.sendPacket(new ClientboundCloseFormPacket());
+        try {
+            if (opening.sent && this.player.isConnected()) {
+                this.player.sendPacket(new ClientboundCloseFormPacket());
+            }
+        } finally {
+            this.complete(opening, new FormResult.Closed<>(reason));
         }
 
-        this.complete(opening, new FormResult.Closed<>(reason));
         return true;
     }
 
@@ -67,7 +67,7 @@ public class PlayerFormManager {
 
     public void tick() {
         Opening<?> opening = this.current;
-        if (opening == null || opening.sent || !this.player.isClientInitialized()) {
+        if (opening == null || opening.sent || opening.sending || !this.player.isClientInitialized()) {
             return;
         }
 
@@ -80,18 +80,28 @@ public class PlayerFormManager {
             return;
         }
 
-        // Same-tick replacements can discard a request before this tick sends it.
-        opening.sent = true;
+        BedrockPacket packet;
         if (opening.settings) {
-            ServerSettingsResponsePacket packet = new ServerSettingsResponsePacket();
-            packet.setFormId(opening.id);
-            packet.setFormData(opening.json);
-            this.player.sendPacket(packet);
+            ServerSettingsResponsePacket request = new ServerSettingsResponsePacket();
+            request.setFormId(opening.id);
+            request.setFormData(opening.json);
+            packet = request;
         } else {
-            ModalFormRequestPacket packet = new ModalFormRequestPacket();
-            packet.setFormId(opening.id);
-            packet.setFormData(opening.json);
-            this.player.sendPacket(packet);
+            ModalFormRequestPacket request = new ModalFormRequestPacket();
+            request.setFormId(opening.id);
+            request.setFormData(opening.json);
+            packet = request;
+        }
+
+        opening.sending = true;
+        try {
+            if (this.player.sendPacket(packet, () -> this.current == opening)) {
+                opening.sent = true;
+            } else if (this.current == opening) {
+                this.close(FormCloseReason.CANCELLED);
+            }
+        } finally {
+            opening.sending = false;
         }
     }
 
@@ -132,7 +142,7 @@ public class PlayerFormManager {
             return CompletableFuture.completedStage(new FormResult.Closed<>(FormCloseReason.NOT_READY));
         }
 
-        if (this.player.getOpenDialog() != null) {
+        if (this.player.getOpenDialog() != null || this.player.getOpenNpcDialogue() != null || this.player.getInventoryManager().isOpeningView()) {
             return CompletableFuture.completedStage(new FormResult.Closed<>(FormCloseReason.USER_BUSY));
         }
 
@@ -160,8 +170,11 @@ public class PlayerFormManager {
             if (this.current == opening) {
                 if (event.cancellation().isCancelled()) {
                     this.close(FormCloseReason.CANCELLED);
-                } else if (!settings && !(this.player.getInventoryManager().getOpenView() instanceof CloudPlayerInventoryView)) {
-                    this.player.getInventoryManager().closeView(InventoryCloseReason.OPEN_NEW);
+                } else {
+                    this.player.getNpcDialogueManager().closeEditor();
+                    if (this.current == opening && !settings && !(this.player.getInventoryManager().getOpenView() instanceof CloudPlayerInventoryView)) {
+                        this.player.getInventoryManager().closeView(InventoryCloseReason.OPEN_NEW);
+                    }
                 }
             }
         }
@@ -211,5 +224,6 @@ public class PlayerFormManager {
         private final long sendAfterNanos;
         private final CompletableFuture<FormResult<R>> result = new CompletableFuture<>();
         private boolean sent;
+        private boolean sending;
     }
 }

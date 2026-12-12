@@ -46,7 +46,7 @@ public class CloudSmithingView extends CloudBlockInventoryView implements Smithi
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.closed) {
             return;
         }
@@ -58,7 +58,7 @@ public class CloudSmithingView extends CloudBlockInventoryView implements Smithi
         this.smithingSlots.setBase(ItemStack.EMPTY);
         this.smithingSlots.setAddition(ItemStack.EMPTY);
         this.smithingSlots.updateResult(ItemStack.EMPTY);
-        super.close();
+        super.onClose();
 
         for (ItemStack input : List.of(inputs.template(), inputs.base(), inputs.addition())) {
             if (!input.isEmpty()) {

@@ -8,7 +8,7 @@ import org.cloudburstmc.api.player.Player;
  */
 public enum FormCloseReason {
     /**
-     * A listener cancelled {@link FormOpenEvent}.
+     * A listener cancelled {@link FormOpenEvent} or suppressed the opening packet.
      */
     CANCELLED,
     /**
@@ -32,7 +32,7 @@ public enum FormCloseReason {
      */
     SERVER_CLOSED,
     /**
-     * The client could not open the form because another screen was in use.
+     * Another UI request or a busy client prevented the form from opening.
      */
     USER_BUSY,
     /**

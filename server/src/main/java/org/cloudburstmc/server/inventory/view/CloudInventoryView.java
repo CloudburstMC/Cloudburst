@@ -3,6 +3,8 @@ package org.cloudburstmc.server.inventory.view;
 import com.google.common.collect.ImmutableSet;
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.inventory.CursorAccess;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.inventory.InventoryType;
 import org.cloudburstmc.api.inventory.InventoryView;
 import org.cloudburstmc.api.inventory.slot.SlotGroup;
@@ -114,7 +116,31 @@ public abstract class CloudInventoryView implements InventoryView {
 
     protected abstract void setupMappings();
 
-    public void close() {
+    public final void close() {
+        try {
+            this.onClose();
+        } finally {
+            if (this instanceof CursorAccess cursor) {
+                this.returnItems(cursor.getCursor());
+            }
+        }
+    }
+
+    protected void onClose() {
+    }
+
+    protected final void returnItems(Inventory inventory) {
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack item = inventory.getItem(slot);
+            if (item.isEmpty()) {
+                continue;
+            }
+
+            inventory.setItem(slot, ItemStack.EMPTY);
+            for (ItemStack remainder : this.player.getInventoryStorage().addItem(item)) {
+                this.player.getLevel().dropItem(this.player.getPosition(), remainder);
+            }
+        }
     }
 
     public ItemStack getSlot(ContainerSlotType type, int slot) {

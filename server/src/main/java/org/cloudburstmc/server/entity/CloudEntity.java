@@ -3198,11 +3198,15 @@ public abstract class CloudEntity implements Entity {
     }
 
     public void sendData(CloudPlayer player) {
+        this.sendData(player, () -> true);
+    }
+
+    public boolean sendData(CloudPlayer player, BooleanSupplier stillCurrent) {
         SetEntityDataPacket packet = new SetEntityDataPacket();
         packet.setRuntimeEntityId(this.getRuntimeId());
         packet.getMetadata().putAll(this.data.snapshot());
         packet.getProperties().getIntProperties().addAll(this.networkProperties.values());
-        player.sendPacket(packet);
+        return player.sendPacket(packet, stillCurrent);
     }
 
     public void sendFlags(CloudPlayer player) {

@@ -31,7 +31,7 @@ public class CloudCraftingTableView extends CloudBlockInventoryView implements C
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         for (int slot = 0; slot < this.craftingTableSection.size(); slot++) {
             ItemStack item = this.craftingTableSection.getItem(slot);
             if (item.isEmpty()) {

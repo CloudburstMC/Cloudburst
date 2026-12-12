@@ -51,7 +51,7 @@ class GoldenWholeTagTest {
 
     /**
      * Allowlisted (type, key) differences: the head value is asserted to pin the new
-     * behaviour, every other key still compares against the golden. Each entry cites the
+     * behavior, every other key still compares against the golden. Each entry cites the
      * ledger ruling that covers it.
      */
     private static final Map<String, Map<String, Allowlisted>> ALLOWLIST = Map.of();
@@ -65,14 +65,12 @@ class GoldenWholeTagTest {
     @Test
     void blockEntityTagsMatchGoldens() {
         PersistenceFixtures.ensureInitialized();
-        Set<String> covered = new TreeSet<>();
         for (BlockEntityType<?> type : CloudBlockEntityRegistry.get().values()) {
             String id = CloudBlockEntityRegistry.get().getPersistentId(type);
             if (id == null) {
                 failures.add("blockentity " + type.getId() + ": no persistent id");
                 continue;
             }
-            covered.add(id);
             String dir = "/golden/blockentity/" + safe(id) + "/";
             NbtMap input = id.equals("Bell") ? NbtMap.EMPTY : read(dir + "input.nbt", "blockentity " + id);
             if (input == null) {
@@ -94,8 +92,6 @@ class GoldenWholeTagTest {
                         entity.getServerTag(), "blockentity/" + id);
                 compare("blockentity " + id + " client", blockEntityGolden(id, true, input, client),
                         entity.getClientTag(), "blockentity/" + id);
-            } catch (AssertionError e) {
-                throw e;
             } catch (Exception e) {
                 failures.add("blockentity " + id + ": load/save failed (" + e + ")");
             }
@@ -135,8 +131,6 @@ class GoldenWholeTagTest {
                     expected = expected.toBuilder().putString("identifier", id).build();
                 }
                 compare("entity " + id + " server", expected, saved.build(), "entity/" + id);
-            } catch (AssertionError e) {
-                throw e;
             } catch (Exception e) {
                 failures.add("entity " + id + ": load/save failed (" + e + ")");
             }
@@ -257,6 +251,10 @@ class GoldenWholeTagTest {
                             ItemStackNbtCodec.serializeItem(ItemStack.EMPTY, 2),
                             ItemStackNbtCodec.serializeItem(ItemStack.EMPTY, 3)))
                     .putList("Offhand", NbtType.COMPOUND, List.of(ItemStackNbtCodec.serializeItem(ItemStack.EMPTY, 0)))
+                    .build();
+            case "minecraft:npc" -> golden.toBuilder()
+                    .putInt("NpcSkin", 0)
+                    .putBoolean("NpcEditable", false)
                     .build();
             case "minecraft:painting" -> golden.toBuilder()
                     .putList("Rotation", NbtType.FLOAT, List.of(90f, 0f)).build();

@@ -56,6 +56,8 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.event.form;
     exports org.cloudburstmc.api.event.inventory;
     exports org.cloudburstmc.api.event.level;
+    exports org.cloudburstmc.api.event.npc;
+    exports org.cloudburstmc.api.event.npc.dialogue;
     exports org.cloudburstmc.api.event.player;
     exports org.cloudburstmc.api.event.server;
     exports org.cloudburstmc.api.event.vehicle;
@@ -76,6 +78,7 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api.level.weather;
     exports org.cloudburstmc.api.map;
     exports org.cloudburstmc.api.network;
+    exports org.cloudburstmc.api.npc.dialogue;
     exports org.cloudburstmc.api.pack;
     exports org.cloudburstmc.api.permission;
     exports org.cloudburstmc.api.persistence;

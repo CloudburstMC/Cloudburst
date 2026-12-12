@@ -25,6 +25,7 @@ import org.cloudburstmc.api.dialog.DialogSession;
 import org.cloudburstmc.api.entity.*;
 import org.cloudburstmc.api.entity.damage.*;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
+import org.cloudburstmc.api.entity.misc.Npc;
 import org.cloudburstmc.api.entity.projectile.AbstractArrow;
 import org.cloudburstmc.api.entity.projectile.Arrow;
 import org.cloudburstmc.api.entity.projectile.FishingHook;
@@ -53,6 +54,8 @@ import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.level.weather.ClientWeather;
 import org.cloudburstmc.api.level.weather.Weather;
+import org.cloudburstmc.api.npc.dialogue.NpcDialogue;
+import org.cloudburstmc.api.npc.dialogue.NpcDialogueSession;
 import org.cloudburstmc.api.permission.EffectivePermission;
 import org.cloudburstmc.api.permission.PermissionAttachment;
 import org.cloudburstmc.api.player.*;
@@ -117,10 +120,7 @@ import org.cloudburstmc.server.network.inventory.InventoryRequestQueue;
 import org.cloudburstmc.server.network.inventory.ItemStackNetworkIds;
 import org.cloudburstmc.server.permission.CloudPermissible;
 import org.cloudburstmc.server.player.handler.PlayerPacketHandler;
-import org.cloudburstmc.server.player.manager.PlayerChunkManager;
-import org.cloudburstmc.server.player.manager.PlayerDialogManager;
-import org.cloudburstmc.server.player.manager.PlayerFormManager;
-import org.cloudburstmc.server.player.manager.PlayerInventoryManager;
+import org.cloudburstmc.server.player.manager.*;
 import org.cloudburstmc.server.registry.CloudEnchantmentRegistry;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
@@ -134,6 +134,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.*;
@@ -226,10 +227,15 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     private final CloudInventory enderChestStorage = new CloudInventory(27);
     private final CloudEnderChestSlotGroup enderChest = new CloudEnderChestSlotGroup(this);
     private final PlayerInventoryManager invManager = new PlayerInventoryManager(this);
+
     @Getter
     private final PlayerFormManager formManager = new PlayerFormManager(this);
+
     @Getter
     private final PlayerDialogManager dialogManager = new PlayerDialogManager(this);
+
+    @Getter
+    private final PlayerNpcDialogueManager npcDialogueManager = new PlayerNpcDialogueManager(this);
 
     private final LongOpenHashSet attachedFireworkRockets = new LongOpenHashSet();
     private float baseMovementSpeed = DEFAULT_MOVEMENT_SPEED;
@@ -973,6 +979,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
         this.formManager.tick();
         this.dialogManager.tick();
+        this.npcDialogueManager.tick();
 
         int idleTimeout = this.server.getConfig().getPlayerIdleTimeout();
         if (idleTimeout > 0 && System.nanoTime() - this.lastActionTime > TimeUnit.MINUTES.toNanos(idleTimeout)) {
@@ -1007,13 +1014,17 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     public boolean sendPacket(BedrockPacket packet) {
-        if (!this.connected) {
+        return this.sendPacket(packet, () -> true);
+    }
+
+    public boolean sendPacket(BedrockPacket packet, BooleanSupplier stillCurrent) {
+        if (!this.connected || !stillCurrent.getAsBoolean()) {
             return false;
         }
 
         PlayerPacketSendEvent event = new PlayerPacketSendEvent(this, packet);
         this.server.getEventManager().fire(event);
-        if (event.cancellation().isCancelled()) {
+        if (!this.connected || event.cancellation().isCancelled() || !stillCurrent.getAsBoolean()) {
             return false;
         }
 
@@ -1080,6 +1091,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             this.inboundQueue.close();
             this.formManager.disconnect();
             this.dialogManager.disconnect();
+            this.npcDialogueManager.disconnect();
+            this.closeInventory(InventoryCloseReason.DISCONNECT);
 
             if (this.session.getPeer().isConnected()) {
                 ((CloudBedrockPeer) this.session.getPeer()).disconnectSession(this.session, failReason, reason, this.getLocale());
@@ -1105,8 +1118,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             }
 
             this.hiddenPlayers.clear();
-
-            this.closeInventory(InventoryCloseReason.DISCONNECT);
 
             this.getChunkManager().unpairReadyEntities();
 
@@ -2394,6 +2405,21 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     @Override
     public DialogSession showDialog(Dialog dialog) {
         return this.dialogManager.show(dialog);
+    }
+
+    @Override
+    public @Nullable NpcDialogueSession getOpenNpcDialogue() {
+        return this.npcDialogueManager.getCurrent();
+    }
+
+    @Override
+    public NpcDialogueSession showNpcDialogue(Npc npc, NpcDialogue dialogue) {
+        return this.npcDialogueManager.show(npc, dialogue);
+    }
+
+    @Override
+    public boolean openNpcEditor(Npc npc) {
+        return this.npcDialogueManager.openEditor(npc);
     }
 
     @Override

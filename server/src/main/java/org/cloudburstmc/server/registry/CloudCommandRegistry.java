@@ -338,6 +338,13 @@ public class CloudCommandRegistry implements Commands {
     @Override
     public boolean dispatch(CommandSender sender, String commandLine) {
         Objects.requireNonNull(sender, "sender");
+
+        return this.dispatch(CloudCommandSourceStack.from(sender), commandLine);
+    }
+
+    public boolean dispatch(CommandSourceStack source, String commandLine) {
+        Objects.requireNonNull(source, "source");
+        CommandSender sender = source.sender();
         Objects.requireNonNull(commandLine, "commandLine");
 
         String trimmedCommand = commandLine.trim();
@@ -358,7 +365,7 @@ public class CloudCommandRegistry implements Commands {
         String dispatchedCommand = parts.length == 1 ? label : label + " " + parts[1];
 
         try {
-            this.dispatcher.execute(dispatchedCommand, CloudCommandSourceStack.from(sender));
+            this.dispatcher.execute(dispatchedCommand, source);
         } catch (CommandSyntaxException e) {
             sender.sendMessage(Component.text(e.getMessage()).color(NamedTextColor.RED));
         } catch (Exception e) {

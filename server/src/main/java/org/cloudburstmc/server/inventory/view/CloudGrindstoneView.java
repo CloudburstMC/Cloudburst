@@ -46,7 +46,7 @@ public class CloudGrindstoneView extends CloudBlockInventoryView implements Grin
     }
 
     @Override
-    public void close() {
+    protected void onClose() {
         if (this.closed) {
             return;
         }
@@ -54,7 +54,7 @@ public class CloudGrindstoneView extends CloudBlockInventoryView implements Grin
         this.closed = true;
         Inputs inputs = this.inputs();
         this.clearSlots();
-        super.close();
+        super.onClose();
 
         for (ItemStack input : List.of(inputs.first(), inputs.second())) {
             if (!input.isEmpty()) {

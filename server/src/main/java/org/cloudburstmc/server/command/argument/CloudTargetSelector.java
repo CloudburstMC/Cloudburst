@@ -86,6 +86,9 @@ public record CloudTargetSelector(String input, CloudSelectorKind kind, boolean 
         if (this.kind == CloudSelectorKind.NAME) {
             Player player = source.sender().getServer().getPlayer(Objects.requireNonNull(this.name, "name"));
             players = player == null ? List.of() : List.of(player);
+        } else if (this.kind == CloudSelectorKind.INITIATOR) {
+            Player initiator = source.initiator();
+            players = initiator == null ? List.of() : List.of(initiator);
         } else if (this.kind == CloudSelectorKind.SELF) {
             Entity executor = source.executor();
             players = executor instanceof Player player ? List.of(player) : List.of();
@@ -113,6 +116,9 @@ public record CloudTargetSelector(String input, CloudSelectorKind kind, boolean 
         List<Entity> entities;
         if (this.kind == CloudSelectorKind.NAME) {
             entities = this.resolveNamedEntity(source);
+        } else if (this.kind == CloudSelectorKind.INITIATOR) {
+            Player initiator = source.initiator();
+            entities = initiator == null ? List.of() : List.of(initiator);
         } else if (this.kind == CloudSelectorKind.SELF) {
             entities = List.of(source.entityOrThrow());
         } else if (this.playersOnly) {
@@ -135,8 +141,12 @@ public record CloudTargetSelector(String input, CloudSelectorKind kind, boolean 
 
     private void checkPermission(CommandSourceStack source) throws CommandSyntaxException {
         Objects.requireNonNull(source, "source");
-        if (this.kind != CloudSelectorKind.NAME
-                && !source.sender().hasPermission(CommandPermissions.TARGET_SELECTORS)) {
+
+        if (this.kind == CloudSelectorKind.INITIATOR && source.initiator() == null) {
+            throw ERROR_SELECTOR_NOT_ALLOWED.create(this.input);
+        }
+
+        if (this.kind != CloudSelectorKind.NAME && !source.sender().hasPermission(CommandPermissions.TARGET_SELECTORS)) {
             throw ERROR_SELECTOR_NOT_ALLOWED.create(this.input);
         }
     }
