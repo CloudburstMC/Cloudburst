@@ -113,12 +113,13 @@ class CloudPlayerInitializationPacketsTest {
 
     @Test
     void startingAnOnlinePlayerAgainDoesNotResendInitialization() {
+        CloudPlayer player = this.connection.getPlayer();
         this.sentPackets.clear();
 
-        assertThrows(IllegalStateException.class, this.connection.getPlayer()::startGame);
+        assertThrows(IllegalStateException.class, () -> player.startGame(player.getLocation()));
 
         assertTrue(this.sentPackets.isEmpty());
-        assertTrue(this.connection.getPlayer().isOnline());
+        assertTrue(player.isOnline());
     }
 
     private static StartGamePacket startGame(List<BedrockPacket> packets) {

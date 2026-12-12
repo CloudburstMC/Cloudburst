@@ -28,6 +28,7 @@ import org.cloudburstmc.api.event.server.*;
 import org.cloudburstmc.api.inventory.VirtualInventory;
 import org.cloudburstmc.api.level.Difficulty;
 import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.chunk.ChunkGeneratorFactory;
 import org.cloudburstmc.api.permission.PermissionManager;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.api.player.OfflinePlayer;
@@ -347,6 +348,7 @@ public class CloudServer implements Server {
         this.loadResourcePacks();
         this.registerCustomBlocks();
         this.registerCustomEntities();
+        this.registerChunkGenerators();
 
         // Close registries
         try {
@@ -1444,6 +1446,18 @@ public class CloudServer implements Server {
             this.eventManager.fire(new EntityRegistrationEvent(definition -> {
                 phase.requireOpen();
                 return this.entityRegistry.registerInteraction(definition);
+            }));
+        }
+    }
+
+    private void registerChunkGenerators() {
+        try (RegistrationPhase phase = new RegistrationPhase()) {
+            this.eventManager.fire(new ChunkGeneratorRegistrationEvent(new ChunkGeneratorRegistrar() {
+                @Override
+                public <T> void register(Identifier id, Class<T> settingsType, ChunkGeneratorFactory<T> factory) {
+                    phase.requireOpen();
+                    CloudServer.this.generatorRegistry.registerCustom(id, settingsType, factory);
+                }
             }));
         }
     }

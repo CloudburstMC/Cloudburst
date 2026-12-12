@@ -182,7 +182,10 @@ public class BlockTestWorld {
                 yield null;
             }
             case "isUpdateScheduled" -> this.scheduledUpdates.containsKey((Vector3i) arguments[0]);
-            case "cancelScheduledUpdate" -> this.scheduledUpdates.remove((Vector3i) arguments[0]) != null;
+            case "cancelScheduledUpdate" -> {
+                this.scheduledUpdates.remove((Vector3i) arguments[0]);
+                yield null;
+            }
             case "breakBlock" -> {
                 this.setState((Vector3i) arguments[0], BlockStates.AIR);
                 this.breakCount++;

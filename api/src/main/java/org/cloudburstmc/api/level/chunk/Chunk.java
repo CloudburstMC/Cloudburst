@@ -175,6 +175,19 @@ public interface Chunk extends Comparable<Chunk> {
     }
 
     /**
+     * Sets a single biome throughout the chunk.
+     *
+     * @param biomeId the biome ID
+     */
+    default void fillBiome(int biomeId) {
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                this.fillColumnBiome(x, z, biomeId);
+            }
+        }
+    }
+
+    /**
      * Returns the sky light level at chunk-local coordinates.
      *
      * @param x the X coordinate from {@code 0} to {@code 15}

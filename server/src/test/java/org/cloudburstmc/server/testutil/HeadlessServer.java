@@ -58,6 +58,7 @@ public class HeadlessServer {
             Files.writeString(directory.resolve("config").resolve("cloudburst-global.yml"), globalConfiguration(), StandardCharsets.UTF_8);
 
             CloudServer booted = new CloudServer(directory, plugins, directory.resolve("worlds"), Map.of(), LANGUAGE);
+            TestChunkGenerators.register(booted.getGeneratorRegistry());
             if (!booted.initialize()) {
                 throw new IllegalStateException("The headless server has no default level");
             }

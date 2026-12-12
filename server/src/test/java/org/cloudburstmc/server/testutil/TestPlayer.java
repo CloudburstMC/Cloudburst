@@ -88,7 +88,7 @@ public class TestPlayer {
             channel.runPendingTasks();
             server.addPlayer(new InetSocketAddress("127.0.0.1", 19132), player);
             player.loadLoginData();
-            player.startGame();
+            player.startGame(player.getLocation());
             player.teleportWithoutEvent(Location.from(position, 0, 0, level));
 
             RequestChunkRadiusPacket radius = new RequestChunkRadiusPacket();

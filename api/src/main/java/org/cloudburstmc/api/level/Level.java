@@ -26,6 +26,7 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -58,18 +59,25 @@ public interface Level extends SignalGetter, LevelHeightAccessor {
     String getName();
 
     /**
-     * Returns the seed used for generation.
+     * Returns the fixed seed used for generation.
      *
      * @return the level seed
      */
     long getSeed();
 
     /**
-     * Changes the seed used for future generation.
-     *
-     * @param seed the new level seed
+     * @return the registered ID of this level's terrain generator
      */
-    void setSeed(long seed);
+    Identifier getGeneratorId();
+
+    /**
+     * Returns the immutable settings used by this level's plugin generator.
+     *
+     * @param type the expected settings type
+     * @param <T>  the settings type
+     * @return the settings, or empty if no settings match the requested type
+     */
+    <T> Optional<T> getGeneratorSettings(Class<T> type);
 
     /**
      * Returns the sea level used by this level's terrain generator.
@@ -165,13 +173,12 @@ public interface Level extends SignalGetter, LevelHeightAccessor {
     void scheduleUpdate(Vector3i position, BlockType type, int delay, TickPriority priority);
 
     /**
-     * Cancels the scheduled update of a block type at a position.
+     * Cancels a pending block update. If none is scheduled, this has no effect.
      *
      * @param position the block position
      * @param type     the block type the update belongs to
-     * @return {@code true} when an update was canceled
      */
-    boolean cancelScheduledUpdate(Vector3i position, BlockType type);
+    void cancelScheduledUpdate(Vector3i position, BlockType type);
 
     /**
      * Checks whether an update of a block type is scheduled at a position.

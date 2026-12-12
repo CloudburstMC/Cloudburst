@@ -83,6 +83,7 @@ import org.cloudburstmc.server.level.gameevent.GameEventDispatcher;
 import org.cloudburstmc.server.level.gamerule.CloudGameRules;
 import org.cloudburstmc.server.level.generator.BlockStateRegion;
 import org.cloudburstmc.server.level.generator.Generator;
+import org.cloudburstmc.server.level.generator.PluginChunkGenerator;
 import org.cloudburstmc.server.level.light.*;
 import org.cloudburstmc.server.level.manager.LevelChunkManager;
 import org.cloudburstmc.server.level.provider.LevelProvider;
@@ -179,13 +180,13 @@ public class CloudLevel implements Level, BlockStateRegion {
     private final LevelChunkManager chunkManager;
     private final LightScheduler lightScheduler;
     private final CloudLevelData levelData;
+    private final Generator generator;
     private final @Nullable CloudWorldClock daylightClock;
     private final CollisionEngine collisionEngine;
     private final EndFightManager endFight;
 
     @Getter
     private volatile ClientWeather clientWeather = ClientWeather.INHERIT;
-    private Generator generator;
 
     @Inject
     CloudBlockRegistry blockRegistry;
@@ -195,9 +196,6 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     @Inject
     CloudEntityRegistry entityRegistry;
-
-    @Inject
-    GeneratorRegistry generatorRegistry;
 
     @Inject
     CloudLevel(CloudServer server, String id, LevelProvider levelProvider, CloudLevelData levelData, GeneratorRegistry generatorRegistry) {
@@ -237,11 +235,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         this.blockUpdates = new LevelBlockUpdates(this, new LevelStorage(), this.getConfiguration().getLevel().getMaxChainedNeighborUpdates());
 
         this.updateSkyBrightness();
-    }
-
-    public void reloadGenerator() {
-        this.generator = this.generatorRegistry.getGeneratorFactory(this.levelData.getGenerator())
-                .create(this.getSeed(), this.levelData.getGeneratorOptions());
     }
 
     public double getLastTickDuration() {
@@ -993,8 +986,8 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     @Override
-    public boolean cancelScheduledUpdate(Vector3i pos, BlockType type) {
-        return this.blockUpdateQueue.remove(BlockUpdateEntry.probe(pos, this.blockRegistry.baseType(type)));
+    public void cancelScheduledUpdate(Vector3i position, BlockType type) {
+        this.blockUpdateQueue.remove(BlockUpdateEntry.probe(position, this.blockRegistry.baseType(type)));
     }
 
     @Override
@@ -2844,8 +2837,18 @@ public class CloudLevel implements Level, BlockStateRegion {
         return this.levelData.getSeed();
     }
 
-    public void setSeed(long seed) {
-        this.levelData.setSeed(seed);
+    @Override
+    public Identifier getGeneratorId() {
+        return this.levelData.getGenerator();
+    }
+
+    @Override
+    public <T> Optional<T> getGeneratorSettings(Class<T> type) {
+        Objects.requireNonNull(type, "type");
+        if (this.generator instanceof PluginChunkGenerator plugin && type.isInstance(plugin.settings())) {
+            return Optional.of(type.cast(plugin.settings()));
+        }
+        return Optional.empty();
     }
 
     public void doChunkGarbageCollection() {

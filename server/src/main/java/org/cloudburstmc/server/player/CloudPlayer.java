@@ -257,8 +257,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     private boolean teleportAcknowledged;
     private boolean pendingTeleportEntityViewRefresh;
 
-    @Setter
-    private boolean changingDimension;
+    private int nextLoadingScreenId;
+    private @Nullable Integer activeLoadingScreenId;
     private boolean showingCredits;
     private boolean seenCredits;
 
@@ -367,7 +367,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
     }
 
-    public void startGame() {
+    public void startGame(Location spawnLocation) {
         if (!this.isConnected()) {
             return;
         }
@@ -376,7 +376,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             throw new IllegalStateException("The player has already started the game");
         }
 
-        super.initialize(this.getLocation());
+        super.initialize(spawnLocation);
         if (!this.isConnected()) {
             return;
         }
@@ -420,6 +420,54 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.server.sendFullPlayerListData(this);
     }
 
+    private void completeInitialSpawn() {
+        this.spawned = true;
+
+        this.sendPotionEffects(this);
+        this.sendData(this);
+        this.invManager.sendAllInventories();
+        this.onInventoryContentsChange(this.armor.getInventoryStorage());
+        this.sendHotbarSelection();
+
+        this.getLevel().sendTime(this);
+
+        if (this.getHealth() <= 0) {
+            RespawnPacket respawnPacket = new RespawnPacket();
+            respawnPacket.setRuntimeEntityId(0);
+            respawnPacket.setPosition(this.getPosition());
+            respawnPacket.setState(RespawnPacket.State.SERVER_SEARCHING);
+            this.sendPacket(respawnPacket);
+        }
+
+        CreativeContentPacket creativePacket = CloudItemRegistry.get().getCreativeContent();
+        this.sendPacket(creativePacket);
+
+        this.getServer().sendRecipeList(this);
+        this.syncClientAuthorityState(false);
+        this.sendPlayerSpawnStatus();
+
+        this.getChunkManager().pairReadyEntities();
+
+        if (this.experience.points() != 0 || this.getExperienceLevel() != 0) {
+            this.sendExperienceAttributes();
+        }
+
+        this.getLevel().sendWeather(this);
+
+        if (!this.isSpectator()) {
+            this.refreshViewers();
+        }
+
+        CloudPlayerFood food = this.getFoodData();
+        food.sendAttributes();
+    }
+
+    private void sendPlayerSpawnStatus() {
+        PlayStatusPacket packet = new PlayStatusPacket();
+        packet.setStatus(PlayStatusPacket.Status.PLAYER_SPAWN);
+        this.sendPacket(packet);
+    }
+
     @SuppressWarnings("resource")
     public void completeClientInitialization() {
         if (this.clientInitialized || !this.spawned || !this.isConnected()) {
@@ -446,59 +494,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         this.syncClientAuthorityState(true);
-    }
-
-    private void completeInitialSpawn() {
-        this.spawned = true;
-
-        this.sendPotionEffects(this);
-        this.sendData(this);
-        this.invManager.sendAllInventories();
-        this.onInventoryContentsChange(this.armor.getInventoryStorage());
-        this.sendHotbarSelection();
-
-        this.getLevel().sendTime(this);
-
-        Location loc = Location.from(this.getPosition(), this.getYaw(), this.getPitch(), this.getLevel());
-        PlayerRespawnEvent respawnEvent = new PlayerRespawnEvent(this, loc, PlayerRespawnReason.INITIAL_SPAWN, EnumSet.noneOf(PlayerRespawnFlag.class));
-        this.server.getEventManager().fire(respawnEvent);
-        loc = respawnEvent.getRespawnLocation();
-
-        if (this.getHealth() <= 0) {
-            RespawnPacket respawnPacket = new RespawnPacket();
-            respawnPacket.setRuntimeEntityId(0);
-            respawnPacket.setPosition(loc.getPosition());
-            respawnPacket.setState(RespawnPacket.State.SERVER_SEARCHING);
-            this.sendPacket(respawnPacket);
-        }
-
-        CreativeContentPacket creativePacket = CloudItemRegistry.get().getCreativeContent();
-        this.sendPacket(creativePacket);
-
-        this.getServer().sendRecipeList(this);
-        this.syncClientAuthorityState(false);
-        this.sendPlayerSpawnStatus();
-
-        this.getChunkManager().pairReadyEntities();
-
-        if (this.experience.points() != 0 || this.getExperienceLevel() != 0) {
-            this.sendExperienceAttributes();
-        }
-
-        this.teleportWithoutEvent(loc);
-
-        if (!this.isSpectator()) {
-            this.refreshViewers();
-        }
-
-        CloudPlayerFood food = this.getFoodData();
-        food.sendAttributes();
-    }
-
-    private void sendPlayerSpawnStatus() {
-        PlayStatusPacket packet = new PlayStatusPacket();
-        packet.setStatus(PlayStatusPacket.Status.PLAYER_SPAWN);
-        this.sendPacket(packet);
     }
 
     @Override
@@ -1040,14 +1035,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.session.sendPacket(packet);
     }
 
-    private void sendPacketImmediately(BedrockPacket packet) {
-        if (!this.connected) {
-            return;
-        }
-
-        this.session.sendPacketImmediately(packet);
-    }
-
     public void transfer(InetSocketAddress address) {
         String hostName = address.getAddress().getHostAddress();
         int port = address.getPort();
@@ -1536,7 +1523,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
     @Override
     protected void tickPortalCooldown() {
-        if (!changingDimension) {
+        if (this.activeLoadingScreenId == null) {
             super.tickPortalCooldown();
         }
     }
@@ -1556,18 +1543,11 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
     @Override
     protected void onLevelChanged(CloudLevel previousLevel, CloudLevel level) {
-        int newDimension = level.getDimension();
-        boolean dimensionChanged = newDimension != previousLevel.getDimension();
-
-        if (dimensionChanged) {
-            this.changingDimension = true;
-            ChangeDimensionPacket changeDim = new ChangeDimensionPacket();
-            changeDim.setDimension(newDimension);
-            Vector3f targetPosition = this.respawnTarget == null ? this.getPosition().add(0, this.getBaseOffset(), 0) : this.respawnTarget.getPosition();
-            changeDim.setPosition(targetPosition);
-            changeDim.setRespawn(this.respawnTarget != null);
-            this.sendPacketImmediately(changeDim);
+        if (!this.connected) {
+            return;
         }
+
+        this.beginWorldLoading(previousLevel.getDimension(), level.getDimension());
 
         SetSpawnPositionPacket spawnPosition = new SetSpawnPositionPacket();
         spawnPosition.setSpawnType(SetSpawnPositionPacket.Type.WORLD_SPAWN);
@@ -1580,14 +1560,24 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.sendPacket(LevelTimePacketFactory.gameRules(this));
         level.sendTime(this);
 
-        if (dimensionChanged) {
-            PlayerActionPacket ack = new PlayerActionPacket();
-            ack.setAction(PlayerActionType.DIMENSION_CHANGE_SUCCESS);
-            ack.setRuntimeEntityId(this.getRuntimeId());
-            ack.setBlockPosition(Vector3i.ZERO);
-            ack.setResultPosition(Vector3i.ZERO);
-            ack.setFace(0);
-            this.sendPacket(ack);
+        this.sendPacketInternal(WorldTransitionPackets.dimensionReady(this.getRuntimeId()));
+    }
+
+    private void beginWorldLoading(int currentDimension, int destinationDimension) {
+        if (currentDimension == destinationDimension) {
+            WorldTransitionPackets.sendTemporaryDimension(currentDimension, this.getRuntimeId(), this::sendPacketInternal);
+        }
+
+        int loadingScreenId = ++this.nextLoadingScreenId;
+        this.activeLoadingScreenId = loadingScreenId;
+        Vector3f position = this.respawnTarget == null ? this.getPosition().add(0, this.getBaseOffset(), 0) : this.respawnTarget.getPosition();
+        this.sendPacketInternal(WorldTransitionPackets.changeDimension(destinationDimension, position, this.respawnTarget != null, loadingScreenId));
+    }
+
+    public void completeWorldLoading(@Nullable Integer loadingScreenId) {
+        if (loadingScreenId != null && loadingScreenId.equals(this.activeLoadingScreenId)) {
+            this.activeLoadingScreenId = null;
+            this.refreshBossBars();
         }
     }
 
@@ -2377,7 +2367,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     public void refreshBossBars() {
-        if (!this.changingDimension) {
+        if (this.activeLoadingScreenId == null) {
             this.bossBars.forEach(bossBar -> bossBar.refresh(this));
         }
     }

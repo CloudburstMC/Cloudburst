@@ -7,6 +7,8 @@ import org.cloudburstmc.api.player.Player;
 /**
  * Called on the server thread after the joining player has spawned.
  * The join message is broadcast after listeners return if the player remains connected.
+ *
+ * @see PlayerAsyncSpawnLocationEvent
  */
 public class PlayerJoinEvent extends PlayerEvent {
 

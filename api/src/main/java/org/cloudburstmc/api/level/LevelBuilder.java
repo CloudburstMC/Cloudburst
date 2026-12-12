@@ -39,12 +39,21 @@ public interface LevelBuilder {
     LevelBuilder generator(Identifier generator);
 
     /**
-     * Sets generator-specific creation options.
+     * Sets raw creation options in the format expected by the selected generator.
+     * Replaces any options set through {@link #generatorSettings(Object)}.
      *
      * @param generatorOptions generator options, or {@code null} for none
      * @return this builder
      */
     LevelBuilder generatorOptions(@Nullable String generatorOptions);
+
+    /**
+     * Sets creation settings for a plugin generator, replacing any raw options.
+     *
+     * @param settings an instance of the generator's registered settings type
+     * @return this builder
+     */
+    LevelBuilder generatorSettings(Object settings);
 
     /**
      * Loads or creates the configured level.

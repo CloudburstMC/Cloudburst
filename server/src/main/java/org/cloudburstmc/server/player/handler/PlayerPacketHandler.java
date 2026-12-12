@@ -1872,7 +1872,19 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     @Override
+    public PacketSignal handle(ServerboundLoadingScreenPacket packet) {
+        if (packet.getType() == ServerboundLoadingScreenPacketType.END_LOADING_SCREEN) {
+            this.player.completeWorldLoading(packet.getLoadingScreenId());
+        }
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
     public PacketSignal handle(SubChunkRequestPacket packet) {
+        if (packet.getDimension() != this.player.getLevel().getDimension()) {
+            return PacketSignal.HANDLED;
+        }
+
         Vector3i center = packet.getSubChunkPosition();
         List<SubChunkData> responseChunks = new ArrayList<>(packet.getPositionOffsets().size());
 
@@ -2036,15 +2048,6 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             }
         }
         return shown;
-    }
-
-    @Override
-    public PacketSignal handle(ServerboundLoadingScreenPacket packet) {
-        if (packet.getType() == ServerboundLoadingScreenPacketType.END_LOADING_SCREEN) {
-            player.setChangingDimension(false);
-            player.refreshBossBars();
-        }
-        return PacketSignal.HANDLED;
     }
 
 }

@@ -7,11 +7,16 @@ import lombok.extern.log4j.Log4j2;
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.ban.BanEntry;
+import org.cloudburstmc.api.event.player.PlayerAsyncSpawnLocationEvent;
 import org.cloudburstmc.api.event.player.PlayerConnectionValidateLoginEvent;
 import org.cloudburstmc.api.event.player.PlayerLoginResult;
+import org.cloudburstmc.api.event.player.QuitReason;
+import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.api.player.PlayerSpawnLocation;
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
 import org.cloudburstmc.protocol.bedrock.data.DisconnectFailReason;
 import org.cloudburstmc.server.CloudServer;
+import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.locale.LocaleManager;
 import org.cloudburstmc.server.network.CloudBedrockPeer;
@@ -24,6 +29,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 /**
  * Joins pre-login validation and resource pack completion before constructing the player.
@@ -31,6 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 @Log4j2
 public class PlayerLoginContext {
+
     @Getter
     private final BedrockServerSession session;
     private final CloudServer server;
@@ -110,26 +117,67 @@ public class PlayerLoginContext {
                 return;
             }
 
-            this.prepareSpawn(player);
+            this.selectSpawn(player);
         } catch (RuntimeException failure) {
             this.failInitialization(player, failure);
         }
     }
 
-    private void prepareSpawn(CloudPlayer player) {
-        CompletableFuture<CloudChunk> chunkFuture = player.getLevel().getChunkFuture(
-                player.getPosition().getFloorX() >> 4, player.getPosition().getFloorZ() >> 4);
-        ChannelFutureListener cancelLoad = ignored -> chunkFuture.cancel(false);
-        this.session.getPeer().getChannel().closeFuture().addListener(cancelLoad);
-        chunkFuture.whenComplete((chunk, failure) -> {
-            this.session.getPeer().getChannel().closeFuture().removeListener(cancelLoad);
-            this.completeInitialization(player, failure);
-        });
+    private void selectSpawn(CloudPlayer player) {
+        Location location = player.getLocation();
+        PlayerSpawnLocation spawn = new PlayerSpawnLocation(location.getLevel().getId(), location.getPosition(), location.getYaw(), location.getPitch());
+        PlayerAsyncSpawnLocationEvent event = new PlayerAsyncSpawnLocationEvent(
+                player.getProfile(), spawn,
+                this.server.getLevels().stream().map(CloudLevel::getId).collect(Collectors.toUnmodifiableSet())
+        );
+
+        if (!this.server.getNetwork().executeLogin(() -> this.dispatchSpawnSelection(player, event))) {
+            player.disconnect(null, Component.translatable("disconnectionScreen.serverFull"), DisconnectFailReason.SERVER_FULL, QuitReason.KICKED);
+        }
     }
 
-    private void completeInitialization(CloudPlayer player, @Nullable Throwable failure) {
+    private void dispatchSpawnSelection(CloudPlayer player, PlayerAsyncSpawnLocationEvent event) {
+        try {
+            if (this.isActive()) {
+                this.server.getEventManager().fire(event);
+            }
+
+            PlayerSpawnLocation selection = event.getSpawnLocation();
+            this.server.getGlobalScheduler().execute(null, () -> this.prepareSpawn(player, selection));
+        } catch (RuntimeException failure) {
+            this.server.getGlobalScheduler().execute(null, () -> this.failInitialization(player, failure));
+        }
+    }
+
+    private void prepareSpawn(CloudPlayer player, PlayerSpawnLocation selection) {
+        if (!this.isActive() || !player.isConnected()) {
+            player.close();
+            return;
+        }
+
+        try {
+            CloudLevel level = this.server.getLevel(selection.levelId());
+            if (level == null) {
+                throw new IllegalStateException("Initial spawn level is no longer loaded: " + selection.levelId());
+            }
+
+            Location location = Location.from(selection.position(), selection.yaw(), selection.pitch(), level);
+            CompletableFuture<CloudChunk> chunkFuture = level.getChunkFuture(location.getChunkX(), location.getChunkZ());
+
+            ChannelFutureListener cancelLoad = ignored -> chunkFuture.cancel(false);
+            this.session.getPeer().getChannel().closeFuture().addListener(cancelLoad);
+            chunkFuture.whenComplete((chunk, failure) -> {
+                this.session.getPeer().getChannel().closeFuture().removeListener(cancelLoad);
+                this.completeInitialization(player, location, failure);
+            });
+        } catch (RuntimeException failure) {
+            this.failInitialization(player, failure);
+        }
+    }
+
+    private void completeInitialization(CloudPlayer player, Location location, @Nullable Throwable failure) {
         if (!this.server.isPrimaryThread()) {
-            this.server.getGlobalScheduler().execute(null, () -> this.completeInitialization(player, failure));
+            this.server.getGlobalScheduler().execute(null, () -> this.completeInitialization(player, location, failure));
             return;
         }
 
@@ -144,8 +192,12 @@ public class PlayerLoginContext {
         }
 
         try {
+            if (this.server.getLevel(location.getLevel().getId()) != location.getLevel()) {
+                throw new IllegalStateException("Initial spawn level was unloaded: " + location.getLevel().getId());
+            }
+
             player.setClientCacheEnabled(this.clientCacheEnabled);
-            player.startGame();
+            player.startGame(location);
         } catch (RuntimeException exception) {
             this.failInitialization(player, exception);
         }

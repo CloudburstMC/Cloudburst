@@ -1,18 +1,20 @@
 package org.cloudburstmc.server.registry;
 
-import lombok.RequiredArgsConstructor;
-import org.checkerframework.checker.nullness.qual.NonNull;
+import org.cloudburstmc.api.level.chunk.ChunkGeneratorFactory;
 import org.cloudburstmc.api.registry.Registry;
-import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.server.level.generator.GeneratorFactory;
+import org.cloudburstmc.server.level.generator.GeneratorSettingsCodec;
+import org.cloudburstmc.server.level.generator.PluginChunkGenerator;
 import org.cloudburstmc.server.level.generator.impl.FlatGenerator;
 import org.cloudburstmc.server.level.generator.impl.VoidGenerator;
 import org.cloudburstmc.server.level.generator.standard.StandardGenerator;
+import tools.jackson.core.JacksonException;
 
 import java.util.*;
 
 import static com.google.common.base.Preconditions.checkArgument;
+import static com.google.common.base.Preconditions.checkState;
 
 public class GeneratorRegistry implements Registry {
     private static final GeneratorRegistry INSTANCE = new GeneratorRegistry();
@@ -22,35 +24,37 @@ public class GeneratorRegistry implements Registry {
     private volatile boolean closed;
 
     private GeneratorRegistry() {
-        this.registerVanillaStorage();
+        this.registerBuiltInGenerators();
     }
 
     public static GeneratorRegistry get() {
         return INSTANCE;
     }
 
-    public synchronized void register(Identifier identifier, GeneratorFactory factory, int fallbackWeight) throws RegistryException {
-        checkClosed();
-        Objects.requireNonNull(identifier, "identifier");
+    public synchronized <T> void registerCustom(Identifier identifier, Class<T> settingsType, ChunkGeneratorFactory<T> factory) {
+        Objects.requireNonNull(settingsType, "settingsType");
         Objects.requireNonNull(factory, "factory");
-
-        checkArgument(!this.generators.containsKey(identifier));
-        this.generators.put(identifier, factory);
-        this.fallback.add(new WeightedIdentifier(identifier, fallbackWeight));
+        this.register(identifier, (seed, options) -> {
+            T settings;
+            try {
+                settings = GeneratorSettingsCodec.decode(options, settingsType);
+            } catch (JacksonException | IllegalArgumentException failure) {
+                throw new IllegalArgumentException("Invalid settings for generator " + identifier, failure);
+            }
+            return new PluginChunkGenerator(Objects.requireNonNull(factory.create(seed, settings), "generator"), settings);
+        });
     }
 
     public GeneratorFactory getGeneratorFactory(Identifier identifier) {
         Objects.requireNonNull(identifier, "identifier");
 
         GeneratorFactory factory = this.generators.get(identifier);
-        if (factory == null) {
-            factory = this.generators.get(this.fallback.get(0).identifier);
-        }
+        checkArgument(factory != null, "Unknown generator: %s", identifier);
         return factory;
     }
 
     public Identifier getFallback() {
-        return fallback.get(0).identifier;
+        return this.fallback.getFirst().identifier();
     }
 
     public boolean isRegistered(Identifier identifier) {
@@ -65,27 +69,33 @@ public class GeneratorRegistry implements Registry {
 
         this.closed = true;
 
-        this.fallback.sort(Comparator.naturalOrder());
+        this.fallback.sort(Comparator.comparingInt(WeightedIdentifier::weight));
+    }
+
+    private void registerBuiltInGenerators() {
+        this.registerBuiltIn(StandardGenerator.ID, StandardGenerator.FACTORY, 1000);
+        this.registerBuiltIn(FlatGenerator.ID, FlatGenerator::new, 500);
+        this.registerBuiltIn(VoidGenerator.ID, VoidGenerator::new, 1);
+    }
+
+    private void registerBuiltIn(Identifier identifier, GeneratorFactory factory, int fallbackWeight) {
+        this.register(identifier, factory);
+        this.fallback.add(new WeightedIdentifier(identifier, fallbackWeight));
+    }
+
+    private void register(Identifier identifier, GeneratorFactory factory) {
+        checkClosed();
+        Objects.requireNonNull(identifier, "identifier");
+        Objects.requireNonNull(factory, "factory");
+
+        checkArgument(!this.generators.containsKey(identifier), "Generator is already registered: %s", identifier);
+        this.generators.put(identifier, factory);
     }
 
     private void checkClosed() {
-        checkArgument(!closed, "Registry has closed");
+        checkState(!this.closed, "Generator registration has closed");
     }
 
-    private void registerVanillaStorage() throws RegistryException {
-        this.register(StandardGenerator.ID, StandardGenerator.FACTORY, 1000);
-        this.register(FlatGenerator.ID, FlatGenerator::new, 500);
-        this.register(VoidGenerator.ID, VoidGenerator::new, 1);
-    }
-
-    @RequiredArgsConstructor
-    private static class WeightedIdentifier implements Comparable<WeightedIdentifier> {
-        private final Identifier identifier;
-        private final int weight;
-
-        @Override
-        public int compareTo(@NonNull WeightedIdentifier o) {
-            return Integer.compare(this.weight, o.weight);
-        }
+    private record WeightedIdentifier(Identifier identifier, int weight) {
     }
 }

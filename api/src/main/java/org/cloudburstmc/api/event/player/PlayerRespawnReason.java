@@ -5,10 +5,6 @@ package org.cloudburstmc.api.event.player;
  */
 public enum PlayerRespawnReason {
     /**
-     * The player is joining the level for the first time.
-     */
-    INITIAL_SPAWN,
-    /**
      * The player died.
      */
     DEATH,

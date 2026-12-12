@@ -9,8 +9,9 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Fired just before a player is moved to a respawn position after joining, dying, or
- * returning through an End portal.
+ * Fired before a player is moved to their respawn location.
+ *
+ * @see PlayerAsyncSpawnLocationEvent
  */
 public class PlayerRespawnEvent extends PlayerEvent {
 

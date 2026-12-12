@@ -267,6 +267,14 @@ final class UnsafeChunk implements Chunk, Closeable {
     }
 
     @Override
+    public void fillBiome(int biomeId) {
+        for (int i = 0; i < this.sections.length; i++) {
+            this.getOrCreateSection(i).setBiomeStorage(new BiomeStorage(biomeId));
+        }
+        this.markDirty();
+    }
+
+    @Override
     public int getSkyLight(int x, int y, int z) {
         checkBounds(x, y, z);
         CloudChunkSection section = this.getSection(this.sectionIndex(y));

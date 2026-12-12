@@ -4,6 +4,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.level.LevelBuilder;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.server.CloudServer;
+import org.cloudburstmc.server.level.generator.GeneratorSettingsCodec;
 import org.cloudburstmc.server.level.provider.migration.LevelDBImportProfile;
 
 import javax.annotation.concurrent.NotThreadSafe;
@@ -99,6 +100,12 @@ public class CloudLevelBuilder implements LevelBuilder {
     @Override
     public CloudLevelBuilder generatorOptions(@Nullable String generatorOptions) {
         this.generatorOptions = Objects.requireNonNullElse(generatorOptions, "");
+        return this;
+    }
+
+    @Override
+    public CloudLevelBuilder generatorSettings(Object settings) {
+        this.generatorOptions = GeneratorSettingsCodec.encode(settings);
         return this;
     }
 

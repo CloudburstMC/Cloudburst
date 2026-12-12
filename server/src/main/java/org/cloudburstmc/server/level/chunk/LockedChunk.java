@@ -127,6 +127,11 @@ public final class LockedChunk implements Chunk, ChunkLightView, AutoCloseable {
     }
 
     @Override
+    public void fillBiome(int biomeId) {
+        this.writableUnsafe().fillBiome(biomeId);
+    }
+
+    @Override
     public int getSkyLight(int x, int y, int z) {
         return this.unsafe().getSkyLight(x, y, z);
     }

@@ -217,6 +217,16 @@ public final class CloudChunk implements Chunk, Closeable {
     }
 
     @Override
+    public void fillBiome(int biomeId) {
+        this.writeLock.lock();
+        try {
+            this.unsafe.fillBiome(biomeId);
+        } finally {
+            this.writeLock.unlock();
+        }
+    }
+
+    @Override
     public int getSkyLight(int x, int y, int z) {
         this.readLock.lock();
         try {

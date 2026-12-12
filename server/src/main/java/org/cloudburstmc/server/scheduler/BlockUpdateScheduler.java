@@ -505,21 +505,20 @@ public class BlockUpdateScheduler {
     /**
      * O(1) removal via the per-chunk dedup index.
      */
-    public boolean remove(BlockUpdateEntry entry) {
+    public void remove(BlockUpdateEntry entry) {
         long stamp = lock.writeLock();
         try {
             long key = chunkKey(entry.pos);
             LevelChunkTicks container = chunkTicks.get(key);
-            if (container == null) return false;
-            boolean removed = container.remove(entry);
-            if (removed) {
-                if (container.isEmpty()) {
-                    nextTickForContainer.remove(key);
-                } else {
-                    nextTickForContainer.put(key, container.getNextTickTime());
-                }
+            if (container == null || !container.remove(entry)) {
+                return;
             }
-            return removed;
+
+            if (container.isEmpty()) {
+                nextTickForContainer.remove(key);
+            } else {
+                nextTickForContainer.put(key, container.getNextTickTime());
+            }
         } finally {
             lock.unlockWrite(stamp);
         }
