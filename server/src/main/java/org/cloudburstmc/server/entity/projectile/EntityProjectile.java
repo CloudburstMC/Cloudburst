@@ -224,6 +224,11 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
             if (hit instanceof BlockHitResult blockHit) {
                 ProjectileHitEvent event = new ProjectileHitEvent(this, blockHit);
                 this.dispatchHitEvent(event);
+
+                if (this.isClosed()) {
+                    return true;
+                }
+
                 this.handleBlockImpact(blockHit, nextMotion, !event.cancellation().isCancelled());
                 return true;
             }

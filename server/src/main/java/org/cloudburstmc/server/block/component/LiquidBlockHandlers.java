@@ -70,18 +70,11 @@ public class LiquidBlockHandlers {
             return;
         }
 
-        if (family == LiquidFamily.LAVA && LiquidFamily.WATER.matches(belowBlock.getLiquid())) {
-            if (form(level, below, BlockStates.STONE)) {
-                level.playSound(below, SoundTypes.RANDOM_FIZZ, 0.5f, 2.6f);
-            }
-            return;
-        }
-
-        LiquidState belowLiquid = family.nextState(level, below, belowBlock.getLiquid());
-        boolean flowedDown = canFlowInto(level, pos, below, belowLiquid, family);
-        if (flowedDown) {
-            flowInto(block, belowBlock, belowLiquid, family);
-            if (sourceCount(level, pos, family) < 3) {
+        boolean formsStone = formsStoneOnEntry(block, belowBlock, family);
+        LiquidState belowLiquid = formsStone ? family.falling() : family.nextState(level, below, belowBlock.getLiquid());
+        if (formsStone || canFlowInto(level, pos, below, belowLiquid, family)) {
+            boolean spread = spreadInto(block, belowBlock, belowLiquid, family);
+            if (!spread || formsStone || sourceCount(level, pos, family) < 3) {
                 return;
             }
         }
@@ -91,9 +84,8 @@ public class LiquidBlockHandlers {
 
         if (spreadDepth > 0) {
             for (SpreadTarget spread : spreadTargets(level, pos, family)) {
-                if (canMaybeFlowInto(block, spread.block(), pos, spread.block().getPosition(), family)
-                        && accepts(spread.block().getState(), spread.liquid(), family)) {
-                    flowInto(block, spread.block(), spread.liquid(), family);
+                if (canMaybeFlowInto(block, spread.block(), pos, spread.block().getPosition(), family) && accepts(spread.block().getState(), spread.liquid(), family)) {
+                    spreadInto(block, spread.block(), spread.liquid(), family);
                 }
             }
         }
@@ -500,19 +492,28 @@ public class LiquidBlockHandlers {
         return CloudVoxelShapes.fromBoxes(boxes).covers(CloudVoxelShapes.block());
     }
 
-    private static void flowInto(Block source, Block target, LiquidState liquid, LiquidFamily family) {
+    private static boolean spreadInto(Block source, Block target, LiquidState liquid, LiquidFamily family) {
         CloudLevel level = (CloudLevel) source.getLevel();
         Vector3i targetPos = target.getPosition();
         LiquidState existing = target.getLiquid();
 
         if (family.matches(existing) && existing.getAmount() >= liquid.getAmount()) {
-            return;
+            return true;
         }
 
-        LiquidFlowEvent event = new LiquidFlowEvent(source, target, liquid);
+        BlockFromToEvent event = new BlockFromToEvent(source, target);
         level.getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled()) {
-            return;
+            return false;
+        }
+
+        if (formsStoneOnEntry(source, target, family)) {
+            if (!form(level, targetPos, BlockStates.STONE)) {
+                return false;
+            }
+
+            level.playSound(targetPos, SoundTypes.RANDOM_FIZZ, 0.5f, 2.6f);
+            return true;
         }
 
         if (family == LiquidFamily.LAVA && target.getState() != BlockStates.AIR) {
@@ -520,12 +521,21 @@ public class LiquidBlockHandlers {
         }
 
         if (BlockLayerRules.requiresBlockRemoval(target.getState(), liquid) && !allowBlockReplacement(source, target, liquid)) {
-            return;
+            return false;
         }
 
-        if (level.setLiquidState(targetPos, liquid, source.getPosition())) {
-            level.scheduleLiquidUpdate(targetPos, liquid, family.tickDelay(level, targetPos));
+        if (!level.setLiquidState(targetPos, liquid, source.getPosition())) {
+            return false;
         }
+
+        level.scheduleLiquidUpdate(targetPos, liquid, family.tickDelay(level, targetPos));
+        return true;
+    }
+
+    private static boolean formsStoneOnEntry(Block source, Block target, LiquidFamily family) {
+        return family == LiquidFamily.LAVA
+                && target.getPosition().getY() < source.getPosition().getY()
+                && LiquidFamily.WATER.matches(target.getLiquid());
     }
 
     private static boolean allowBlockReplacement(Block source, Block target, LiquidState liquid) {

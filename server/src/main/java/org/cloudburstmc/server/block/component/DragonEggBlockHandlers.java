@@ -8,6 +8,7 @@ import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.block.component.AttackBlockHandler;
 import org.cloudburstmc.api.block.component.UseBlockHandler;
 import org.cloudburstmc.api.block.component.UseResult;
+import org.cloudburstmc.api.event.block.BlockFromToEvent;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.CloudServer;
@@ -54,6 +55,14 @@ public class DragonEggBlockHandlers {
                     || level.getBlockState(destination).getType() != BlockTypes.AIR
                     || level.getBlockState(destination.sub(0, 1, 0)).getType() == BlockTypes.AIR) {
                 continue;
+            }
+
+            BlockFromToEvent event = new BlockFromToEvent(block, level.getBlock(destination));
+            level.getServer().getEventManager().fire(event);
+            if (event.cancellation().isCancelled()
+                    || level.getBlockState(origin) != state
+                    || level.getBlockState(destination).getType() != BlockTypes.AIR) {
+                return;
             }
 
             CloudServer.broadcastPacket(level.getChunk(origin).getViewers().toArray(Player[]::new),
