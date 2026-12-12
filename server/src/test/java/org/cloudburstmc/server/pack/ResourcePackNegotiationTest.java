@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -38,8 +39,8 @@ class ResourcePackNegotiationTest {
             assertEquals(List.of(connection.first), connection.offers);
 
             connection.channel.unsafe().outboundBuffer().setUserDefinedWritability(1, false);
-            connection.requestFirstChunk(connection.first);
-            connection.requestFirstChunk(connection.first);
+            connection.requestChunk(connection.first, 0);
+            connection.requestChunk(connection.first, 0);
             assertTrue(connection.reads.isEmpty());
             connection.channel.unsafe().outboundBuffer().setUserDefinedWritability(1, true);
             connection.channel.runPendingTasks();
@@ -48,7 +49,7 @@ class ResourcePackNegotiationTest {
             connection.readNext();
             assertEquals(List.of(connection.first, connection.second), connection.offers);
             assertEquals(List.of(connection.first), connection.chunks);
-            connection.requestFirstChunk(connection.second);
+            connection.requestChunk(connection.second, 0);
             connection.readNext();
             assertEquals(List.of(connection.first, connection.second), connection.chunks);
 
@@ -59,6 +60,38 @@ class ResourcePackNegotiationTest {
             connection.flush();
 
             assertEquals(1, connection.stacks.get());
+            assertEquals(1, connection.completions.get());
+            assertNull(connection.rejection.get());
+        }
+    }
+
+    @Test
+    void transfersEveryRequestedChunkWhenTheClientPipelinesALargePack() throws IOException {
+        try (Connection connection = new Connection(this.directory, 768 * 1024)) {
+            connection.respond(SEND_PACKS, connection.first + "_1.0.0");
+            connection.flush();
+            assertTrue(connection.firstChunkCount > 64);
+
+            connection.channel.unsafe().outboundBuffer().setUserDefinedWritability(1, false);
+            for (int index = connection.firstChunkCount - 1; index >= 0; index--) {
+                connection.requestChunk(connection.first, index);
+            }
+            connection.requestChunk(connection.first, 0);
+            assertTrue(connection.reads.isEmpty());
+            assertNull(connection.rejection.get());
+
+            connection.channel.unsafe().outboundBuffer().setUserDefinedWritability(1, true);
+            connection.channel.runPendingTasks();
+            for (int index = 0; index < connection.firstChunkCount; index++) {
+                assertEquals(1, connection.reads.size());
+                connection.readNext();
+            }
+
+            assertEquals(connection.firstChunkCount, connection.chunks.size());
+            assertTrue(connection.reads.isEmpty());
+            connection.respond(HAVE_ALL_PACKS);
+            connection.respond(COMPLETED);
+            connection.flush();
             assertEquals(1, connection.completions.get());
             assertNull(connection.rejection.get());
         }
@@ -80,7 +113,7 @@ class ResourcePackNegotiationTest {
     void rejectsAChunkForAPackThatHasNotBeenAnnounced() throws IOException {
         try (Connection connection = new Connection(this.directory)) {
             connection.respond(SEND_PACKS, connection.first + "_1.0.0", connection.second + "_1.0.0");
-            connection.requestFirstChunk(connection.second);
+            connection.requestChunk(connection.second, 0);
             connection.flush();
 
             assertEquals(DisconnectFailReason.RESOURCE_PACK_PROBLEM, connection.rejection.get());
@@ -99,9 +132,20 @@ class ResourcePackNegotiationTest {
         private final AtomicInteger completions = new AtomicInteger();
         private final AtomicReference<DisconnectFailReason> rejection = new AtomicReference<>();
         private final EmbeddedChannel channel;
+        private int firstChunkCount;
 
         private Connection(Path directory) throws IOException {
-            this.packs.loadPack(CloudPackTestFiles.directory(directory.resolve("first"), this.first, ""));
+            this(directory, 0);
+        }
+
+        private Connection(Path directory, int firstPackBytes) throws IOException {
+            Path firstPack = CloudPackTestFiles.directory(directory.resolve("first"), this.first, "");
+            if (firstPackBytes > 0) {
+                byte[] content = new byte[firstPackBytes];
+                new Random(0).nextBytes(content);
+                Files.write(firstPack.resolve("textures/blocks/example.bin"), content);
+            }
+            this.packs.loadPack(firstPack);
             this.packs.loadPack(CloudPackTestFiles.directory(directory.resolve("second"), this.second, ""));
             this.packs.close();
             this.channel = new EmbeddedChannel(new CloudNetherNetServerInitializer(session -> {
@@ -116,7 +160,12 @@ class ResourcePackNegotiationTest {
                 public void write(ChannelHandlerContext context, Object message, ChannelPromise promise) {
                     if (message instanceof BedrockPacketWrapper wrapper) {
                         switch (wrapper.getPacket()) {
-                            case ResourcePackDataInfoPacket info -> Connection.this.offers.add(info.getPackId());
+                            case ResourcePackDataInfoPacket info -> {
+                                Connection.this.offers.add(info.getPackId());
+                                if (Connection.this.first.equals(info.getPackId())) {
+                                    Connection.this.firstChunkCount = Math.toIntExact(info.getChunkCount());
+                                }
+                            }
                             case ResourcePackChunkDataPacket chunk -> Connection.this.chunks.add(chunk.getPackId());
                             case ResourcePackStackPacket ignored -> Connection.this.stacks.incrementAndGet();
                             case DisconnectPacket packet -> Connection.this.rejection.set(packet.getReason());
@@ -136,11 +185,11 @@ class ResourcePackNegotiationTest {
             this.channel.writeInbound(BedrockPacketWrapper.create(0, 0, 0, response, null));
         }
 
-        private void requestFirstChunk(UUID pack) {
+        private void requestChunk(UUID pack, int index) {
             ResourcePackChunkRequestPacket request = new ResourcePackChunkRequestPacket();
             request.setPackId(pack);
             request.setPackVersion("1.0.0");
-            request.setChunkIndex(0);
+            request.setChunkIndex(index);
             this.channel.writeInbound(BedrockPacketWrapper.create(0, 0, 0, request, null));
         }
 

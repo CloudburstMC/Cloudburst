@@ -28,7 +28,6 @@ import java.util.function.Predicate;
 public class ResourcePackPacketHandler implements BedrockPacketHandler {
 
     private static final int CHUNK_SIZE = 8 * 1024;
-    private static final int MAX_PENDING_CHUNKS = 64;
 
     private final BedrockServerSession session;
     private final CloudBedrockPeer peer;
@@ -40,7 +39,7 @@ public class ResourcePackPacketHandler implements BedrockPacketHandler {
     private final boolean required;
     private final Locale locale;
     private final ArrayDeque<CloudResourcePack> requestedPacks = new ArrayDeque<>();
-    private final ArrayDeque<Integer> pendingChunks = new ArrayDeque<>();
+    private final BitSet pendingChunks = new BitSet();
     private final BitSet requestedChunks = new BitSet();
     private final ChannelInboundHandlerAdapter writableListener = new ChannelInboundHandlerAdapter() {
         @Override
@@ -54,6 +53,7 @@ public class ResourcePackPacketHandler implements BedrockPacketHandler {
     private CloudResourcePack currentPack;
     private int chunkCount;
     private int chunksWritten;
+    private int nextPendingChunk = -1;
     private boolean chunkInFlight;
 
     public ResourcePackPacketHandler(BedrockServerSession session, CloudPackManager packs, boolean required,
@@ -107,18 +107,15 @@ public class ResourcePackPacketHandler implements BedrockPacketHandler {
 
         CloudResourcePack pack = this.currentPack;
         int index = packet.getChunkIndex();
-        if (pack == null || !pack.getId().equals(packet.getPackId())
-                || !pack.getVersion().toString().equals(packet.getPackVersion())
-                || index < 0 || index >= this.chunkCount) {
+        if (pack == null || !pack.getId().equals(packet.getPackId()) || !pack.getVersion().toString().equals(packet.getPackVersion()) || index < 0 || index >= this.chunkCount) {
             this.reject();
         } else if (!this.requestedChunks.get(index)) {
-            if (this.pendingChunks.size() >= MAX_PENDING_CHUNKS) {
-                this.reject();
-            } else {
-                this.requestedChunks.set(index);
-                this.pendingChunks.addLast(index);
-                this.transferNextChunk();
+            this.requestedChunks.set(index);
+            this.pendingChunks.set(index);
+            if (this.nextPendingChunk == -1 || index < this.nextPendingChunk) {
+                this.nextPendingChunk = index;
             }
+            this.transferNextChunk();
         }
         return PacketSignal.HANDLED;
     }
@@ -178,11 +175,13 @@ public class ResourcePackPacketHandler implements BedrockPacketHandler {
             return;
         }
 
-        Integer index = this.pendingChunks.pollFirst();
-        if (index == null) {
+        int index = this.nextPendingChunk;
+        if (index == -1) {
             return;
         }
 
+        this.pendingChunks.clear(index);
+        this.nextPendingChunk = this.pendingChunks.nextSetBit(index + 1);
         CloudResourcePack pack = this.currentPack;
         this.chunkInFlight = true;
         if (!this.submitRead.test(() -> this.readChunk(pack, index))) {
@@ -266,6 +265,7 @@ public class ResourcePackPacketHandler implements BedrockPacketHandler {
         this.phase = Phase.DONE;
         this.currentPack = null;
         this.pendingChunks.clear();
+        this.nextPendingChunk = -1;
         this.requestedPacks.clear();
         this.requestedChunks.clear();
         this.channel.pipeline().remove(this.writableListener);
