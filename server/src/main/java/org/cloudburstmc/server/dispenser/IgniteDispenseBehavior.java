@@ -18,11 +18,8 @@ import org.cloudburstmc.server.block.component.FireBlockHandlers;
 import org.cloudburstmc.server.block.component.TntBlockHandlers;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.NetherPortals;
+import org.cloudburstmc.server.level.PortalFrame;
 
-/**
- * Sets fire in front of the block, lights a block that can be lit, or primes TNT, and wears
- * the item down.
- */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class IgniteDispenseBehavior implements DispenseBehavior {
 
@@ -46,18 +43,19 @@ public class IgniteDispenseBehavior implements DispenseBehavior {
         CloudLevel level = source.level();
         Block target = level.getBlock(source.target());
         Block dispenser = level.getBlock(source.pos());
-        if (canPlaceFire(level, target)) {
+        PortalFrame frame = target.getState().getType() == BlockTypes.AIR ? NetherPortals.detect(level, target.getPosition()).orElse(null) : null;
+        if (frame != null || canPlaceFire(level, target)) {
             if (DispenseEvents.handled(source, this, target.getPosition(), dispensed)) {
                 return Ignition.HANDLED;
             }
 
-            if (isIgniteCancelled(level, target, dispenser)) {
+            boolean ignited = frame != null ? NetherPortals.ignite(level, frame, null)
+                    : !isIgniteCancelled(level, target, dispenser) && level.setBlockState(target.getPosition(), FireBlockHandlers.placementState(target));
+            if (!ignited) {
                 return Ignition.FAILED;
             }
 
-            level.setBlockState(target.getPosition(), FireBlockHandlers.placementState(target));
             level.sendGameEvent(GameEvents.BLOCK_PLACE, target.getPosition(), GameEventContext.EMPTY);
-            NetherPortals.detect(level, target.getPosition()).ifPresent(frame -> frame.fill(level));
             return Ignition.IGNITED;
         }
 
@@ -93,8 +91,8 @@ public class IgniteDispenseBehavior implements DispenseBehavior {
         }
 
         BlockState fire = FireBlockHandlers.placementState(target);
-        return level.getServer().getBlockRegistry().requireComponent(fire.getType(), BlockComponents.CAN_SURVIVE).execute(target)
-                || NetherPortals.detect(level, target.getPosition()).isPresent();
+        return level.getServer().getBlockRegistry()
+                .requireComponent(fire.getType(), BlockComponents.CAN_SURVIVE).execute(target);
     }
 
     private static @Nullable BlockState litState(Block target) {

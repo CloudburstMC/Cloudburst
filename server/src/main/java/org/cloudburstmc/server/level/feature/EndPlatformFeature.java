@@ -1,14 +1,21 @@
 package org.cloudburstmc.server.level.feature;
 
 import lombok.experimental.UtilityClass;
+import org.cloudburstmc.api.block.Block;
+import org.cloudburstmc.api.block.BlockChange;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.event.level.PortalCreateEvent;
+import org.cloudburstmc.api.event.level.PortalCreateReason;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.generator.BlockStateRegion;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 @UtilityClass
@@ -26,8 +33,24 @@ public class EndPlatformFeature {
         });
     }
 
-    public static void rebuild(CloudLevel level) {
-        forEachPlatformBlock((position, state) -> replace(level, position, state));
+    public static void rebuild(CloudLevel level, Entity traveler) {
+        List<BlockChange> affected = new ArrayList<>();
+        forEachPlatformBlock((position, state) -> {
+            Block current = level.getBlock(position);
+            if (current.getState().getType() != state.getType()) {
+                affected.add(new BlockChange(current, state));
+            }
+        });
+
+        PortalCreateEvent event = new PortalCreateEvent(level, affected, traveler, PortalCreateReason.END_PLATFORM);
+        level.getServer().getEventManager().fire(event);
+        if (event.cancellation().isCancelled()) {
+            return;
+        }
+
+        for (BlockChange change : affected) {
+            replace(level, change.block().getPosition(), change.newState());
+        }
     }
 
     private static void forEachPlatformBlock(BiConsumer<Vector3i, BlockState> consumer) {

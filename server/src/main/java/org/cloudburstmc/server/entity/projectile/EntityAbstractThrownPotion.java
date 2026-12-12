@@ -73,12 +73,14 @@ public abstract class EntityAbstractThrownPotion extends EntityProjectile implem
             return;
         }
 
-        this.remove(EntityRemoveCause.HIT);
-        int color = CloudPotionColor.calculateEffects(this.getPotionType().getEffects()).orElse(0x2828ff);
-        this.getLevel().addChunkPacket(this.getPosition(), LevelEffectPacketFactory.event(this.getPosition(), LevelEvent.PARTICLE_POTION_SPLASH, 0xff000000 | color));
-        this.getLevel().addLevelSoundEvent(this.getPosition(), SoundEvent.GLASS);
-
-        this.applyPotionImpact(collidedWith);
+        try {
+            this.applyPotionImpact(collidedWith);
+            int color = CloudPotionColor.calculateEffects(this.getPotionType().getEffects()).orElse(0x2828ff);
+            this.getLevel().addChunkPacket(this.getPosition(), LevelEffectPacketFactory.event(this.getPosition(), LevelEvent.PARTICLE_POTION_SPLASH, 0xff000000 | color));
+            this.getLevel().addLevelSoundEvent(this.getPosition(), SoundEvent.GLASS);
+        } finally {
+            this.remove(EntityRemoveCause.HIT);
+        }
     }
 
     protected abstract void applyPotionImpact(Entity collidedWith);

@@ -5,7 +5,7 @@ import lombok.NoArgsConstructor;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.item.component.UseHandler;
-import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
+import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -24,7 +24,7 @@ public class WindChargeItemHandlers {
         }
 
         player.setItemCooldown(ItemTypes.WIND_CHARGE, COOLDOWN_TICKS);
-        ThrowableItemHandlers.playThrowSound(player, SoundEvent.THROW);
+        ThrowableItemHandlers.playThrowSound(player, SoundTypes.ENTITY_WIND_CHARGE_THROW);
         return player.isCreative() ? item : item.decreaseCount();
     };
 }

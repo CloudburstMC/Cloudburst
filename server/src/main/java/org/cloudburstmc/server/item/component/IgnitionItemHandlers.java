@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.item.component;
 
 import lombok.experimental.UtilityClass;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockComponents;
 import org.cloudburstmc.api.block.BlockState;
@@ -15,6 +16,7 @@ import org.cloudburstmc.server.block.component.FireBlockHandlers;
 import org.cloudburstmc.server.block.component.TntBlockHandlers;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.NetherPortals;
+import org.cloudburstmc.server.level.PortalFrame;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.function.BiFunction;
@@ -49,29 +51,31 @@ public class IgnitionItemHandlers {
                 return item;
             }
 
-            BlockState result = ignited == null ? FireBlockHandlers.placementState(target) : ignited;
-            if (ignited == null && !level.getServer().getBlockRegistry()
-                    .requireComponent(result.getType(), BlockComponents.CAN_SURVIVE).execute(target)
-                    && NetherPortals.detect(level, target.getPosition()).isEmpty()) {
-                return item;
-            }
-
-            BlockIgniteEvent event = new BlockIgniteEvent(target, cause, player, null);
-            level.getServer().getEventManager().fire(event);
-            if (event.cancellation().isCancelled()) {
-                return item;
-            }
-
-            if (!level.setBlockState(target.getPosition(), result)) {
+            if (!ignite(level, target, ignited, cause, player)) {
                 return item;
             }
 
             level.playSound(target.getPosition(), sound);
-            if (ignited == null) {
-                NetherPortals.detect(level, target.getPosition()).ifPresent(frame -> frame.fill(level));
-            }
-
             return player.isCreative() ? item : consume.apply(item, player);
         };
+    }
+
+    private static boolean ignite(CloudLevel level, Block target, @Nullable BlockState lit, BlockIgniteCause cause, CloudPlayer player) {
+        BlockState result = lit;
+        if (result == null) {
+            PortalFrame frame = NetherPortals.detect(level, target.getPosition()).orElse(null);
+            if (frame != null) {
+                return NetherPortals.ignite(level, frame, player);
+            }
+
+            result = FireBlockHandlers.placementState(target);
+            if (!level.getServer().getBlockRegistry().requireComponent(result.getType(), BlockComponents.CAN_SURVIVE).execute(target)) {
+                return false;
+            }
+        }
+
+        BlockIgniteEvent event = new BlockIgniteEvent(target, cause, player, null);
+        level.getServer().getEventManager().fire(event);
+        return !event.cancellation().isCancelled() && level.setBlockState(target.getPosition(), result);
     }
 }

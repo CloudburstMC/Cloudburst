@@ -3006,13 +3006,15 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         CloudLevel level = this.getLevel();
-        PlayerDropItemEvent event = new PlayerDropItemEvent(this, item);
+        DroppedItem drop = this.createItemDrop(item);
+        PlayerDropItemEvent event = new PlayerDropItemEvent(this, drop);
         this.getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled() || !this.spawned || !this.isAlive() || this.isSpectator() || this.getLevel() != level) {
+            drop.close();
             return null;
         }
 
-        return () -> this.dropItem(item);
+        return () -> this.completeItemDrop(drop);
     }
 
     public boolean dropItem(ItemStack item) {
@@ -3024,12 +3026,22 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             return true;
         }
 
-        Vector3f motion = this.getDirectionVector().mul(0.4);
+        this.completeItemDrop(this.createItemDrop(item));
+        return true;
+    }
 
-        this.getLevel().dropItem(this.getPosition().add(0, 1.3, 0), item, motion, 40);
+    private DroppedItem createItemDrop(ItemStack item) {
+        Vector3f origin = this.getPosition().add(0, 1.3, 0);
+        Vector3f motion = this.getDirectionVector().mul(0.4);
+        return this.getLevel().createDroppedItem(origin, item, motion, false, 40);
+    }
+
+    private void completeItemDrop(DroppedItem drop) {
+        if (!drop.isClosed()) {
+            drop.spawn();
+        }
 
         this.setUsingItem(false);
-        return true;
     }
 
     private void pickUpNearbyEntities() {

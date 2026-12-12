@@ -1724,7 +1724,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         return droppedItem;
     }
 
-    private DroppedItem createDroppedItem(Vector3f source, ItemStack item, @Nullable Vector3f motion, boolean dropAround, int delay) {
+    public DroppedItem createDroppedItem(Vector3f source, ItemStack item, @Nullable Vector3f motion, boolean dropAround, int delay) {
         checkNotNull(source, "source");
         checkNotNull(item, "item");
         checkArgument(!item.isEmpty(), "invalid item");

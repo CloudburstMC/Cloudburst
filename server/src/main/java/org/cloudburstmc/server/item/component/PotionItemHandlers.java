@@ -20,13 +20,13 @@ import org.cloudburstmc.api.item.component.UseHandler;
 import org.cloudburstmc.api.item.component.UseOnHandler;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.particle.ParticleTypes;
+import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.potion.PotionType;
 import org.cloudburstmc.api.potion.PotionTypes;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.potion.CloudPotion;
@@ -49,9 +49,9 @@ public class PotionItemHandlers {
         return ConsumableItemHandlers.afterConsumption(item, player);
     };
 
-    public static final UseHandler THROW_SPLASH = (item, entity) -> throwPotion(item, entity, EntityTypes.SPLASH_POTION);
+    public static final UseHandler THROW_SPLASH = (item, entity) -> throwPotion(item, entity, EntityTypes.SPLASH_POTION, SoundTypes.ENTITY_SPLASH_POTION_THROW);
 
-    public static final UseHandler THROW_LINGERING = (item, entity) -> throwPotion(item, entity, EntityTypes.LINGERING_POTION);
+    public static final UseHandler THROW_LINGERING = (item, entity) -> throwPotion(item, entity, EntityTypes.LINGERING_POTION, SoundTypes.ENTITY_EGG_THROW);
 
     public static final UseOnHandler POUR_WATER = (item, entity, position, face, _) -> {
         if (!(entity instanceof CloudPlayer player) || face == Direction.DOWN || item.getOrDefault(ItemDataComponents.POTION_TYPE, PotionTypes.WATER) != PotionTypes.WATER) {
@@ -91,7 +91,7 @@ public class PotionItemHandlers {
         }
     }
 
-    private static ItemStack throwPotion(ItemStack item, Entity entity, EntityType<? extends ThrownPotion> type) {
+    private static ItemStack throwPotion(ItemStack item, Entity entity, EntityType<? extends ThrownPotion> type, SoundType sound) {
         if (!(entity instanceof CloudPlayer player)) {
             return item;
         }
@@ -103,7 +103,7 @@ public class PotionItemHandlers {
             return item;
         }
 
-        ThrowableItemHandlers.playThrowSound(player, SoundEvent.THROW);
+        ThrowableItemHandlers.playThrowSound(player, sound);
         return player.isCreative() ? item : item.decreaseCount();
     }
 }

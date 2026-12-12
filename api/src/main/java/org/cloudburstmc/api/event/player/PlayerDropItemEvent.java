@@ -1,22 +1,31 @@
 package org.cloudburstmc.api.event.player;
 
-import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.entity.misc.DroppedItem;
 import org.cloudburstmc.api.player.Player;
 
+import static java.util.Objects.requireNonNull;
+
 /**
- * Fired before a player drops an item from their inventory.
- * Cancelling prevents the drop and leaves the item in the inventory.
+ * Called before an item dropped by a player enters the world.
+ * Cancelling leaves the item in the inventory.
  */
 public class PlayerDropItemEvent extends CancellablePlayerEvent {
 
-    private final ItemStack drop;
+    private final DroppedItem itemDrop;
 
-    public PlayerDropItemEvent(Player player, ItemStack drop) {
+    /**
+     * @param player   the player dropping the item
+     * @param itemDrop the prepared drop
+     */
+    public PlayerDropItemEvent(Player player, DroppedItem itemDrop) {
         super(player);
-        this.drop = drop;
+        this.itemDrop = requireNonNull(itemDrop, "itemDrop");
     }
 
-    public ItemStack getItem() {
-        return this.drop;
+    /**
+     * Returns the prepared drop. Closing it discards the item without returning it to the inventory.
+     */
+    public DroppedItem getItemDrop() {
+        return this.itemDrop;
     }
 }

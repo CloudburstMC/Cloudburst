@@ -12,14 +12,35 @@ import org.cloudburstmc.api.util.BlockHitResult;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.HitResult;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.server.testutil.HeadlessServer;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ThrownPotionImpactLifecycleTest {
+
+    @Test
+    void appliesTheSplashBeforeRemoval() {
+        Location location = Location.from(Vector3f.from(8.5f, 80, 8.5f), HeadlessServer.level());
+        List<Boolean> closedDuringImpact = new ArrayList<>();
+        EntitySplashPotion potion = new EntitySplashPotion(EntityTypes.SPLASH_POTION, location) {
+            @Override
+            protected void applyPotionImpact(Entity collidedWith) {
+                closedDuringImpact.add(this.isClosed());
+            }
+        };
+        potion.initialize(location);
+
+        potion.splash(null);
+        potion.splash(null);
+
+        assertTrue(potion.isClosed());
+        assertEquals(List.of(false), closedDuringImpact);
+    }
 
     @Test
     void closedPotionsIgnoreLateEntityImpacts() {

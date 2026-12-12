@@ -9,23 +9,16 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.entity.CloudEntity;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Immutable description of a valid nether portal frame detected in the world.
- *
- * <p>A {@code PortalFrame} describes the geometry of a specific frame: its
- * position, size, and orientation. It does not hold a reference to the level
- * it was found in; operations that read or modify the world require a
- * {@link CloudLevel} to be passed explicitly.
+ * The position, size, and orientation of a Nether portal frame.
  */
-public record PortalFrame(
-        Vector3i bottomLeft,
-        int width,
-        int height,
-        Direction.Axis axis
-) {
+public record PortalFrame(Vector3i bottomLeft, int width, int height, Direction.Axis axis) {
+
     /**
-     * Returns true if every interior position in this frame already contains
-     * a portal block. A complete frame requires no further filling.
+     * Returns whether the entire interior contains portal blocks.
      */
     public boolean isFull(CloudLevel level) {
         int dx = axis == Direction.Axis.X ? 1 : 0;
@@ -44,9 +37,7 @@ public record PortalFrame(
     }
 
     /**
-     * Returns true if the obsidian frame surrounding this portal is still intact.
-     * Re-runs the full frame validation scan, so any missing obsidian block will
-     * be detected regardless of which column or row was removed.
+     * Returns whether the frame and interior can still hold a portal.
      */
     public boolean isFrameIntact(CloudLevel level) {
         return NetherPortals.validateFrame(
@@ -56,22 +47,26 @@ public record PortalFrame(
         );
     }
 
-    /**
-     * Fill every interior position in this frame with portal blocks.
-     * Neighbor updates are suppressed during filling so partially-placed
-     * portal blocks do not break themselves mid-fill.
-     */
-    public void fill(CloudLevel level) {
-        BlockState portalState = BlockTypes.PORTAL.getDefaultState().withTrait(BlockTraits.PORTAL_AXIS, axis);
+    public List<Vector3i> interiorPositions() {
+        List<Vector3i> positions = new ArrayList<>(width * height);
         int dx = axis == Direction.Axis.X ? 1 : 0;
         int dz = axis == Direction.Axis.Z ? 1 : 0;
-        int bx = bottomLeft.getX();
-        int by = bottomLeft.getY();
-        int bz = bottomLeft.getZ();
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < height; j++) {
-                level.setBlockState(bx + dx * i, by + j, bz + dz * i, BlockLayer.PRIMARY, portalState, BlockUpdateFlags.KNOWN_SHAPE);
+                positions.add(bottomLeft.add(dx * i, j, dz * i));
             }
+        }
+        return positions;
+    }
+
+    public BlockState portalState() {
+        return BlockTypes.PORTAL.getDefaultState().withTrait(BlockTraits.PORTAL_AXIS, axis);
+    }
+
+    public void fill(CloudLevel level) {
+        BlockState portalState = this.portalState();
+        for (Vector3i position : this.interiorPositions()) {
+            level.setBlockState(position, BlockLayer.PRIMARY, portalState, BlockUpdateFlags.KNOWN_SHAPE);
         }
     }
 
@@ -122,7 +117,8 @@ public record PortalFrame(
         float relX;
         float axisRange = width - entityWidth;
         if (axisRange > 0) {
-            relX = Math.max(0, Math.min(1, (portalAxisPos - (leftEdge + entityWidth / 2f)) / axisRange));
+            float centerOffset = portalAxisPos - (leftEdge + entityWidth / 2f);
+            relX = Math.clamp(centerOffset / axisRange, 0f, 1f);
         } else {
             relX = 0.5f;
         }
@@ -130,7 +126,8 @@ public record PortalFrame(
         float relY;
         float yRange = height - entityHeight;
         if (yRange > 0) {
-            relY = Math.max(0, Math.min(1, (entity.getPosition().getY() - bottomY) / yRange));
+            float heightOffset = entity.getPosition().getY() - bottomY;
+            relY = Math.clamp(heightOffset / yRange, 0f, 1f);
         } else {
             relY = 0.0f;
         }

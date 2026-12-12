@@ -74,7 +74,7 @@ public class EndPortals {
         }
 
         loadPlatformChunks(end);
-        EndPlatformFeature.rebuild(end);
+        EndPlatformFeature.rebuild(end, entity);
         end.getEndFight().ensureStarted();
         float spawnOffsetY = entity instanceof CloudPlayer ? 0 : 1;
         return Location.from(EndPlatformFeature.SPAWN.toFloat().add(0.5f, spawnOffsetY, 0.5f), 90, 0, end);

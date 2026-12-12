@@ -129,7 +129,7 @@ public abstract class EntityAbstractWindCharge extends EntityProjectile implemen
                 continue;
             }
 
-            ((CloudEntity) entity).applyKnockback(delta.normalize().mul(strength), KnockbackCause.EXPLOSION, this.getOwner());
+            ((CloudEntity) entity).applyKnockback(delta.normalize().mul(strength), KnockbackCause.EXPLOSION, this);
         }
 
         this.getLevel().addChunkPacket(position, LevelEffectPacketFactory.event(position, this.burstParticle(), 0));

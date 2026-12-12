@@ -4,10 +4,14 @@ import com.spotify.futures.CompletableFutures;
 import lombok.experimental.UtilityClass;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
+import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.entity.hostile.ZombifiedPiglin;
 import org.cloudburstmc.api.event.entity.TeleportCause;
+import org.cloudburstmc.api.event.level.PortalCreateEvent;
+import org.cloudburstmc.api.event.level.PortalCreateReason;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Difficulty;
 import org.cloudburstmc.api.level.Location;
@@ -23,19 +27,13 @@ import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.random.RandomGenerator;
 
-/**
- * Static entry point for all nether portal operations: frame detection,
- * entity transfer, and portal construction.
- *
- * <p>Frame-specific geometry and mutation live on {@link PortalFrame}.
- * This class handles operations that require scanning or modifying the world
- * beyond a single frame's boundary.
- */
 @UtilityClass
 public class NetherPortals {
 
@@ -57,17 +55,31 @@ public class NetherPortals {
     private static final int PORTAL_SPAWN_DIFFICULTY_THRESHOLD = 2000;
 
     /**
-     * Attempt to detect a valid nether portal frame containing {@code pos}.
-     * Tests both X and Z axis orientations.
-     *
-     * @param level the level to scan
-     * @param pos   any block position inside or adjacent to a portal frame
-     * @return the frame if a valid frame is found, empty otherwise
+     * Finds a valid Nether portal frame containing the given interior position.
      */
     public static Optional<PortalFrame> detect(CloudLevel level, Vector3i pos) {
         Optional<PortalFrame> result = detectAxis(level, pos, Direction.Axis.X);
         if (result.isPresent()) return result;
         return detectAxis(level, pos, Direction.Axis.Z);
+    }
+
+    public static boolean ignite(CloudLevel level, PortalFrame frame, @Nullable Entity ignitingEntity) {
+        BlockState portal = frame.portalState();
+        List<BlockChange> interior = frame.interiorPositions().stream()
+                .map(position -> new BlockChange(level.getBlock(position), portal))
+                .toList();
+        if (ignitingEntity instanceof CloudPlayer player && interior.stream().anyMatch(change -> level.isUnderSpawnProtection(change.block().getPosition(), player))) {
+            return false;
+        }
+
+        PortalCreateEvent event = new PortalCreateEvent(level, interior, ignitingEntity, PortalCreateReason.FIRE);
+        level.getServer().getEventManager().fire(event);
+        if (event.cancellation().isCancelled() || !frame.isFrameIntact(level)) {
+            return false;
+        }
+
+        frame.fill(level);
+        return true;
     }
 
     private static Optional<PortalFrame> detectAxis(CloudLevel level, Vector3i pos, Direction.Axis axis) {
@@ -76,66 +88,75 @@ public class NetherPortals {
         int z = pos.getZ();
         int minY = level.getMinHeight();
 
-        // Scan down to locate the obsidian floor
         while (y > minY) {
             BlockState below = level.getBlockState(x, y - 1, z);
             if (below.getType() == BlockTypes.OBSIDIAN) {
                 break;
             }
-            if (!isInteriorBlock(below)) {
+
+            if (blocksPortalInterior(below)) {
                 return Optional.empty();
             }
+
             y--;
         }
-        int bottomY = y;
 
-        // Step along the axis to find the left-most interior column
+        int bottomY = y;
         int leftX = x;
         int leftZ = z;
+
         for (int i = 0; i <= MAX_WIDTH; i++) {
             int nx = axis == Direction.Axis.X ? leftX - 1 : leftX;
             int nz = axis == Direction.Axis.Z ? leftZ - 1 : leftZ;
+
             BlockState state = level.getBlockState(nx, bottomY, nz);
             if (state.getType() == BlockTypes.OBSIDIAN) {
                 break;
             }
+
             if (i == MAX_WIDTH) {
                 return Optional.empty();
             }
+
             leftX = nx;
             leftZ = nz;
         }
 
-        // Measure interior width
         int dx = axis == Direction.Axis.X ? 1 : 0;
         int dz = axis == Direction.Axis.Z ? 1 : 0;
         int width = 0;
+
         for (int i = 0; i <= MAX_WIDTH; i++) {
             BlockState state = level.getBlockState(leftX + dx * i, bottomY, leftZ + dz * i);
             if (state.getType() == BlockTypes.OBSIDIAN) {
                 break;
             }
+
             width++;
+
             if (i == MAX_WIDTH) {
                 return Optional.empty();
             }
         }
+
         if (width < MIN_WIDTH || width > MAX_WIDTH) {
             return Optional.empty();
         }
 
-        // Measure interior height
         int height = 0;
         for (int j = 0; j <= MAX_HEIGHT; j++) {
             BlockState state = level.getBlockState(leftX, bottomY + j, leftZ);
             if (state.getType() == BlockTypes.OBSIDIAN) {
                 break;
             }
+
             height++;
+
             if (j == MAX_HEIGHT) {
                 return Optional.empty();
             }
         }
+
         if (height < MIN_HEIGHT || height > MAX_HEIGHT) {
             return Optional.empty();
         }
@@ -177,7 +198,7 @@ public class NetherPortals {
 
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < height; j++) {
-                if (!isInteriorBlock(level.getBlockState(leftX + dx * i, bottomY + j, leftZ + dz * i))) {
+                if (blocksPortalInterior(level.getBlockState(leftX + dx * i, bottomY + j, leftZ + dz * i))) {
                     return false;
                 }
             }
@@ -186,12 +207,9 @@ public class NetherPortals {
         return true;
     }
 
-    private static boolean isInteriorBlock(BlockState state) {
+    private static boolean blocksPortalInterior(BlockState state) {
         BlockType type = state.getType();
-        return type == BlockTypes.AIR
-                || type == BlockTypes.FIRE
-                || type == BlockTypes.SOUL_FIRE
-                || type == BlockTypes.PORTAL;
+        return type != BlockTypes.AIR && !state.is(BlockTags.FIRE) && type != BlockTypes.PORTAL;
     }
 
     /**
@@ -235,39 +253,54 @@ public class NetherPortals {
                 }
             }
         }
+
         return Optional.ofNullable(best);
     }
 
-    /**
-     * Build a standard obsidian portal frame and fill it with portal blocks
-     * at the given position. The frame is 4 blocks wide and 5 blocks tall
-     * (2x3 interior). Obsidian is also placed below the frame on both
-     * perpendicular sides as a landing platform.
-     *
-     * @param level  the level to build in
-     * @param origin bottom-left interior corner of the portal to create
-     * @param axis   axis the portal faces
-     */
-    public static void createPortal(CloudLevel level, Vector3i origin, Direction.Axis axis) {
+    private static boolean createDestinationPortal(CloudLevel level, Vector3i origin, Direction.Axis axis, Entity traveler) {
+        Map<Vector3i, BlockState> blocks = destinationBlocks(origin, axis);
+        List<BlockChange> affected = blocks.entrySet().stream()
+                .map(entry -> new BlockChange(level.getBlock(entry.getKey()), entry.getValue()))
+                .toList();
+        PortalCreateEvent event = new PortalCreateEvent(level, affected, traveler, PortalCreateReason.NETHER_PAIR);
+        level.getServer().getEventManager().fire(event);
+        if (event.cancellation().isCancelled()) {
+            return false;
+        }
+
+        blocks.forEach((position, state) -> {
+            if (state.getType() == BlockTypes.PORTAL) {
+                level.setBlockState(position, BlockLayer.PRIMARY, state, BlockUpdateFlags.KNOWN_SHAPE);
+            } else {
+                level.setBlockState(position, state);
+            }
+        });
+
+        return true;
+    }
+
+    private static Map<Vector3i, BlockState> destinationBlocks(Vector3i origin, Direction.Axis axis) {
         int x = origin.getX();
         int y = origin.getY();
         int z = origin.getZ();
         int dx = axis == Direction.Axis.X ? 1 : 0;
         int dz = axis == Direction.Axis.Z ? 1 : 0;
-        int px = dz;
-        int pz = dx;
 
         BlockState obsidian = BlockTypes.OBSIDIAN.getDefaultState();
         BlockState air = BlockTypes.AIR.getDefaultState();
-        BlockState portalState = BlockTypes.PORTAL.getDefaultState().withTrait(BlockTraits.PORTAL_AXIS, axis);
+        Map<Vector3i, BlockState> blocks = new LinkedHashMap<>();
 
         for (int i = 0; i < NEW_PORTAL_WIDTH; i++) {
             for (int p = -1; p <= 1; p++) {
-                int bx = x + dx * i + px * p;
-                int bz = z + dz * i + pz * p;
-                level.setBlockState(bx, y - 1, bz, obsidian);
+                int bx = x + dx * i + dz * p;
+                int bz = z + dz * i + dx * p;
+                blocks.put(Vector3i.from(bx, y - 1, bz), obsidian);
+                if (p == 0) {
+                    continue;
+                }
+
                 for (int j = 0; j < NEW_PORTAL_HEIGHT; j++) {
-                    level.setBlockState(bx, y + j, bz, air);
+                    blocks.put(Vector3i.from(bx, y + j, bz), air);
                 }
             }
         }
@@ -275,16 +308,19 @@ public class NetherPortals {
         for (int i = -1; i <= NEW_PORTAL_WIDTH; i++) {
             for (int j = -1; j <= NEW_PORTAL_HEIGHT; j++) {
                 boolean isFrame = i == -1 || i == NEW_PORTAL_WIDTH || j == -1 || j == NEW_PORTAL_HEIGHT;
-                if (!isFrame) continue;
-                level.setBlockState(x + dx * i, y + j, z + dz * i, obsidian);
+                if (isFrame) {
+                    blocks.put(Vector3i.from(x + dx * i, y + j, z + dz * i), obsidian);
+                }
             }
         }
 
-        for (int i = 0; i < NEW_PORTAL_WIDTH; i++) {
-            for (int j = 0; j < NEW_PORTAL_HEIGHT; j++) {
-                level.setBlockState(x + dx * i, y + j, z + dz * i, BlockLayer.PRIMARY, portalState, BlockUpdateFlags.KNOWN_SHAPE);
-            }
+        PortalFrame frame = new PortalFrame(origin, NEW_PORTAL_WIDTH, NEW_PORTAL_HEIGHT, axis);
+        BlockState portal = frame.portalState();
+        for (Vector3i position : frame.interiorPositions()) {
+            blocks.put(position, portal);
         }
+
+        return blocks;
     }
 
     /**
@@ -295,7 +331,7 @@ public class NetherPortals {
     private static int findSafeY(CloudLevel level, int x, int startY, int z, Direction.Axis axis) {
         int minSafe = level.getMinHeight() + 2;
         int maxSafe = level.getMaxHeight() - 10;
-        startY = Math.max(minSafe, Math.min(maxSafe, startY));
+        startY = Math.clamp(startY, minSafe, maxSafe);
 
         for (int spiralR = 0; spiralR <= 16; spiralR++) {
             for (int sdx = -spiralR; sdx <= spiralR; sdx++) {
@@ -330,8 +366,6 @@ public class NetherPortals {
     private static boolean isSuitableForPortal(CloudLevel level, int x, int y, int z, Direction.Axis axis) {
         int dx = axis == Direction.Axis.X ? 1 : 0;
         int dz = axis == Direction.Axis.Z ? 1 : 0;
-        int px = dz;
-        int pz = dx;
 
         BlockState floorState = level.getBlockState(x, y - 1, z);
         if (!BlockSupport.isFaceSturdy(level.getServer().getBlockRegistry(), floorState, Direction.UP, SupportType.FULL)) {
@@ -341,18 +375,11 @@ public class NetherPortals {
         for (int i = -1; i <= NEW_PORTAL_WIDTH; i++) {
             for (int j = 0; j < NEW_PORTAL_HEIGHT; j++) {
                 for (int p = -1; p <= 1; p++) {
-                    int bx = x + dx * i + px * p;
-                    int bz = z + dz * i + pz * p;
+                    int bx = x + dx * i + dz * p;
+                    int bz = z + dz * i + dx * p;
 
                     Block block = level.getBlock(bx, y + j, bz);
-                    BlockState state = block.getState();
-                    BlockType type = state.getType();
-
-                    if (!state.isReplaceable()) {
-                        return false;
-                    }
-
-                    if (block.containsLiquid()) {
+                    if (!block.getState().isReplaceable() || block.containsLiquid()) {
                         return false;
                     }
                 }
@@ -415,7 +442,7 @@ public class NetherPortals {
                 return;
             }
 
-            entity.getServer().getGlobalScheduler().run(null, scheduledTask -> {
+            entity.getServer().getGlobalScheduler().run(null, _ -> {
                 if (!entity.isAlive() || entity.isClosed()) {
                     entity.pendingPortalTransfer = false;
                     return;
@@ -462,7 +489,10 @@ public class NetherPortals {
                     destAxis = sourceAxis;
                     int safeY = findSafeY(targetLevel, destX, destY, destZ, destAxis);
                     Vector3i origin = Vector3i.from(destX, safeY, destZ);
-                    createPortal(targetLevel, origin, destAxis);
+                    if (!createDestinationPortal(targetLevel, origin, destAxis, entity)) {
+                        entity.pendingPortalTransfer = false;
+                        return;
+                    }
 
                     PortalExtents dest = findPortalExtents(targetLevel, origin.getX(), origin.getY(), origin.getZ(), destAxis);
                     float[] rel = PortalFrame.computeRelativePositionFor(entity, sourceAxis);
