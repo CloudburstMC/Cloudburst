@@ -3,7 +3,10 @@ package org.cloudburstmc.server.entity.misc;
 import lombok.Getter;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.EntityType;
+import org.cloudburstmc.api.entity.damage.DamageSource;
+import org.cloudburstmc.api.entity.damage.DamageTypeTags;
 import org.cloudburstmc.api.entity.misc.Npc;
+import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.event.npc.NpcCommandExecuteEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.Location;
@@ -15,7 +18,9 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes;
 import org.cloudburstmc.server.ServerJson;
 import org.cloudburstmc.server.command.NpcCommandSourceStack;
+import org.cloudburstmc.server.entity.CloudDamageResult;
 import org.cloudburstmc.server.entity.CloudEntity;
+import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.network.npc.NpcDialogueCodec;
 import org.cloudburstmc.server.npc.NpcCatalog;
 
@@ -118,6 +123,30 @@ public class EntityNpc extends CloudEntity implements Npc {
 
         player.showNpcDialogue(this, scene);
         return true;
+    }
+
+    @Override
+    public CloudDamageResult damageWithResult(float amount, DamageSource source) {
+        if (!source.getDamageType().is(DamageTypeTags.IS_PLAYER_ATTACK) || !(source.getDirectEntity() instanceof Player player)) {
+            return super.damageWithResult(amount, source);
+        }
+
+        if (!player.isCreative() || !player.isOp() || !this.isValid()) {
+            return CloudDamageResult.REJECTED;
+        }
+
+        CloudEntityDamageEvent event = this.createDamageEvent(source, amount);
+        this.getServer().getEventManager().fire(event);
+        if (event.cancellation().isCancelled()) {
+            return CloudDamageResult.CANCELLED;
+        }
+
+        if (event.getDamage() <= 0 || player.getLevel() != this.getLevel() || !this.isValid()) {
+            return CloudDamageResult.REJECTED;
+        }
+
+        this.remove(EntityRemoveCause.DISCARD);
+        return CloudDamageResult.HANDLED;
     }
 
     @Override
