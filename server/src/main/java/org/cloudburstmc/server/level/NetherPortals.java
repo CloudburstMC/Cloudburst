@@ -26,11 +26,7 @@ import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.random.RandomGenerator;
 
@@ -248,6 +244,7 @@ public class NetherPortals {
                             best = Vector3i.from(bx, by, bz);
                             bestDistSq = distSq;
                         }
+
                         break;
                     }
                 }
@@ -355,6 +352,7 @@ public class NetherPortals {
                 }
             }
         }
+
         return startY;
     }
 
@@ -385,6 +383,7 @@ public class NetherPortals {
                 }
             }
         }
+
         return true;
     }
 
@@ -486,6 +485,11 @@ public class NetherPortals {
                     double ey = bottomY + offsetY;
                     spawnPos = Vector3f.from((float) ex, (float) ey, (float) ez);
                 } else {
+                    if (entity instanceof CloudPlayer player && player.isSpectator()) {
+                        entity.pendingPortalTransfer = false;
+                        return;
+                    }
+
                     destAxis = sourceAxis;
                     int safeY = findSafeY(targetLevel, destX, destY, destZ, destAxis);
                     Vector3i origin = Vector3i.from(destX, safeY, destZ);
@@ -525,6 +529,7 @@ public class NetherPortals {
                     entity.resetPortalCooldown();
                     entity.inPortalTicks = 0;
                 }
+
                 entity.pendingPortalTransfer = false;
             });
         });
@@ -581,6 +586,7 @@ public class NetherPortals {
             if (level.getBlockState(nx, bottomY, nz).getType() != BlockTypes.PORTAL) {
                 break;
             }
+
             leftX = nx;
             leftZ = nz;
         }
@@ -590,6 +596,7 @@ public class NetherPortals {
             if (level.getBlockState(leftX + dx * i, bottomY, leftZ + dz * i).getType() != BlockTypes.PORTAL) {
                 break;
             }
+
             width++;
         }
 
@@ -598,6 +605,7 @@ public class NetherPortals {
             if (level.getBlockState(leftX, bottomY + j, leftZ).getType() != BlockTypes.PORTAL) {
                 break;
             }
+
             height++;
         }
 
@@ -633,6 +641,7 @@ public class NetherPortals {
             if (player.isSpectator()) {
                 continue;
             }
+
             Vector3f ppos = player.getPosition();
             double distSq = (ppos.getX() - pos.getX()) * (ppos.getX() - pos.getX()) + (ppos.getZ() - pos.getZ()) * (ppos.getZ() - pos.getZ());
             if (distSq <= 128.0 * 128.0) {
@@ -676,6 +685,7 @@ public class NetherPortals {
         if (piglin instanceof CloudEntity cloudEntity) {
             cloudEntity.resetPortalCooldown();
         }
+
         piglin.spawn();
     }
 
@@ -712,6 +722,7 @@ public class NetherPortals {
                 return Vector3f.from(spawnPos.getX(), testY, spawnPos.getZ());
             }
         }
+
         return spawnPos;
     }
 

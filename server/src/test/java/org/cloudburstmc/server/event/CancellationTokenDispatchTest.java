@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.event;
 
-import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.vehicle.Vehicle;
 import org.cloudburstmc.api.event.Cancellable;
 import org.cloudburstmc.api.event.Event;
@@ -47,7 +47,7 @@ class CancellationTokenDispatchTest {
     @Test
     void mandatoryVehicleExitCannotBeCancelled() {
         Vehicle vehicle = InterfaceProxy.create(Vehicle.class);
-        Entity rider = InterfaceProxy.create(Entity.class);
+        LivingEntity rider = InterfaceProxy.create(LivingEntity.class);
         VehicleExitEvent forced = new VehicleExitEvent(vehicle, rider, false);
         forced.cancellation().cancel();
         assertFalse(forced.isCancellable());

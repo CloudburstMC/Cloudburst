@@ -611,29 +611,27 @@ public class EntityBoat extends EntityVehicle implements Boat {
         data.set(SEAT_LOCK_RIDER_ROTATION, true);
         data.set(SEAT_LOCK_RIDER_ROTATION_DEGREES, 90f);
         data.set(SEAT_HAS_ROTATION, true);
-        data.set(SEAT_ROTATION_OFFSET_DEGREES, -90f);
 
         this.updatePassengers();
         this.sendSound(SoundEvent.MOUNT, -1);
     }
 
     @Override
-    protected void onDismount(Entity passenger, @Nullable Vector3f preferredPosition, boolean wasControlling) {
-        SyncedEntityData data = ((CloudEntity) passenger).getData();
-        data.set(SEAT_LOCK_RIDER_ROTATION, false);
-        data.set(SEAT_HAS_ROTATION, false);
-        data.set(SEAT_ROTATION_OFFSET_DEGREES, 0f);
-
+    protected void onDismount(Entity passenger, boolean wasControlling) {
         if (wasControlling) {
             this.resetInput();
         }
 
         this.updatePassengers();
-        this.placeDismountedPassenger(passenger, preferredPosition);
     }
 
     protected float getSinglePassengerOffset() {
         return 0;
+    }
+
+    @Override
+    protected float getPassengerRotationOffset() {
+        return -90f;
     }
 
     @Override
@@ -685,17 +683,12 @@ public class EntityBoat extends EntityVehicle implements Boat {
         super.updatePassengerPosition(passenger);
     }
 
-    private void placeDismountedPassenger(Entity passenger, @Nullable Vector3f preferredPosition) {
-        if (passenger.isClosed()) {
-            return;
-        }
-
+    @Override
+    protected Vector3f getDismountPosition(Entity passenger, @Nullable Vector3f preferredPosition) {
         if (preferredPosition != null && this.isReachableDismountPosition(passenger, preferredPosition)
                 && (this.canDismountAt(passenger, preferredPosition, false)
                 || passenger instanceof CloudHumanEntity && this.canDismountAt(passenger, preferredPosition, true))) {
-            passenger.setPosition(preferredPosition);
-            ((CloudEntity) passenger).sendAuthoritativeDisplacement();
-            return;
+            return preferredPosition;
         }
 
         double angle = Math.toRadians(passenger.getYaw());
@@ -732,8 +725,7 @@ public class EntityBoat extends EntityVehicle implements Boat {
             }
         }
 
-        passenger.setPosition(target == null ? Vector3f.from(this.getX(), this.boundingBox.getMaxY(), this.getZ()) : target);
-        ((CloudEntity) passenger).sendAuthoritativeDisplacement();
+        return target == null ? Vector3f.from(this.getX(), this.boundingBox.getMaxY(), this.getZ()) : target;
     }
 
     private boolean isReachableDismountPosition(Entity passenger, Vector3f position) {
@@ -781,12 +773,8 @@ public class EntityBoat extends EntityVehicle implements Boat {
         if (!below.isEmpty() && below.bounds().getMaxY() >= 1) {
             return below.bounds().getMaxY() - 1;
         }
-        return Float.NEGATIVE_INFINITY;
-    }
 
-    @Override
-    public String getInteractionPrompt() {
-        return this.getPassengers().size() < this.getMaxPassengers() ? "action.interact.ride.boat" : "";
+        return Float.NEGATIVE_INFINITY;
     }
 
     @Override
@@ -860,6 +848,7 @@ public class EntityBoat extends EntityVehicle implements Boat {
                             .setData(ItemDataComponents.CUSTOM_NAME, BedrockLegacyTextSerializer.getInstance().serialize(name))
                             .build();
                 }
+
                 this.level.dropItem(this.position, drop);
             }
 
@@ -964,6 +953,7 @@ public class EntityBoat extends EntityVehicle implements Boat {
         if (position.distanceSquared(input.position()) <= threshold * threshold) {
             return;
         }
+
         this.sendPredictionCorrection(driver, input.tick());
         this.nextCorrectionTick = input.tick() + CORRECTION_INTERVAL_TICKS;
     }

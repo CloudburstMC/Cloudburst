@@ -8,7 +8,7 @@ import org.cloudburstmc.api.item.ItemTypes;
 import java.util.List;
 
 /**
- * Sets the stack limit of every vanilla item that does not stack to 64.
+ * Sets Bedrock stack limits for vanilla items that do not stack to 64.
  */
 @UtilityClass
 public class VanillaItemStackSizes {
@@ -36,7 +36,6 @@ public class VanillaItemStackSizes {
             ItemTypes.BROWN_SHULKER_BOX,
             ItemTypes.BRUSH,
             ItemTypes.BUNDLE,
-            ItemTypes.CAKE,
             ItemTypes.CARROT_ON_A_STICK,
             ItemTypes.CHAINMAIL_BOOTS,
             ItemTypes.CHAINMAIL_CHESTPLATE,
@@ -248,7 +247,6 @@ public class VanillaItemStackSizes {
     private static final List<ItemType> STACKS_TO_SIXTEEN = List.of(
             ItemTypes.ACACIA_HANGING_SIGN,
             ItemTypes.ACACIA_SIGN,
-            ItemTypes.ARMOR_STAND,
             ItemTypes.BAMBOO_HANGING_SIGN,
             ItemTypes.BAMBOO_SIGN,
             ItemTypes.BANNER,

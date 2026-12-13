@@ -14,6 +14,7 @@ import org.cloudburstmc.api.entity.*;
 import org.cloudburstmc.api.entity.component.Buoyancy;
 import org.cloudburstmc.api.entity.component.InteractEntityHandler;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
+import org.cloudburstmc.api.entity.misc.Cushion;
 import org.cloudburstmc.api.item.*;
 import org.cloudburstmc.api.item.component.SpawnEggComponent;
 import org.cloudburstmc.api.level.Location;
@@ -108,7 +109,9 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         this.registerVanillaEntityComponents();
         this.registerVanillaEntities();
         this.registerAttackDamageComponents();
+        this.registerBoardingCooldowns();
         this.registerBuoyancyComponents();
+        this.registerInteractionPromptComponents();
         this.registerPickItemComponents();
         this.registerProjectileDamageComponents();
         this.registerBucketableEntities();
@@ -321,6 +324,7 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
     }
 
     private void registerVanillaEntityComponents() {
+        this.registerComponent(EntityComponents.BOARDING_COOLDOWN, 60);
         this.registerComponent(EntityComponents.BUOYANCY);
 
         this.registerComponent(EntityComponents.CAN_BE_NAMED, _ -> true);
@@ -332,6 +336,7 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
 
         this.registerComponent(EntityComponents.GET_ATTACK_DAMAGE, _ -> 2f);
         this.registerComponent(EntityComponents.GET_FREEZING_DAMAGE_MULTIPLIER, _ -> 1f);
+        this.registerComponent(EntityComponents.GET_INTERACTION_PROMPT, (_, _) -> "");
         this.registerComponent(EntityComponents.GET_PICK_ITEM, (_, _) -> ItemStack.EMPTY);
         this.registerComponent(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 0f);
         this.registerComponent(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.MOB_PROJECTILE);
@@ -476,6 +481,7 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         registerVanilla(PARCHED, EntityParched::new, 151);
         registerVanilla(CAMEL_HUSK, EntityCamelHusk::new, 152);
         registerVanilla(SULFUR_CUBE, EntitySulfurCube::new, 153);
+        registerVanilla(CUSHION, EntityCushion::new, 154);
         registerVanilla(FROSTBITE, EntityFrostbite::new, 155);
         registerVanilla(ICE_BALL, EntityIceBall::new, 156);
         registerVanilla(TRADER_LLAMA, EntityTraderLlama::new, 157);
@@ -489,10 +495,36 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         this.configure(FROSTBITE).set(EntityComponents.GET_ATTACK_DAMAGE, _ -> 3f);
     }
 
+    private void registerBoardingCooldowns() {
+        this.configure(PLAYER).set(EntityComponents.BOARDING_COOLDOWN, 0);
+    }
+
     private void registerBuoyancyComponents() {
         Buoyancy boat = new Buoyancy(true, 1, 0.03f, 10, 0, true, false, List.of(LiquidTypes.WATER, LiquidTypes.FLOWING_WATER));
         this.configure(BOAT).set(EntityComponents.BUOYANCY, boat);
         this.configure(CHEST_BOAT).set(EntityComponents.BUOYANCY, boat);
+    }
+
+    private void registerInteractionPromptComponents() {
+        for (EntityType<?> type : List.of(BOAT, CHEST_BOAT)) {
+            this.configure(type).set(EntityComponents.GET_INTERACTION_PROMPT,
+                    (entity, player) -> !player.isSneaking()
+                            && entity.getPassengers().size() < ((EntityBoat) entity).getMaxPassengers()
+                            ? "action.interact.ride.boat" : "");
+        }
+
+        this.configure(MINECART).set(EntityComponents.GET_INTERACTION_PROMPT,
+                (entity, player) -> !player.isSneaking() && entity.getPassengers().isEmpty()
+                        ? "action.interact.ride.minecart" : "");
+
+        for (EntityType<?> type : List.of(CHEST_MINECART, HOPPER_MINECART)) {
+            this.configure(type).set(EntityComponents.GET_INTERACTION_PROMPT,
+                    (entity, player) -> entity.isValid() ? "action.interact.opencontainer" : "");
+        }
+
+        this.configure(CUSHION).set(EntityComponents.GET_INTERACTION_PROMPT,
+                (entity, player) -> !player.isSneaking() && entity.getPassengers().isEmpty()
+                        ? "action.interact.ride.cushion" : "");
     }
 
     private void registerPickItemComponents() {
@@ -506,6 +538,8 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
 
         this.registerPickItem(ARMOR_STAND, ItemTypes.ARMOR_STAND);
         this.registerPickItem(PAINTING, ItemTypes.PAINTING);
+        this.configure(CUSHION).set(EntityComponents.GET_PICK_ITEM,
+                (entity, _) -> ItemStack.from(VanillaCushions.ITEMS.get(((Cushion) entity).getColor())));
         this.registerPickItem(LEASH_KNOT, ItemTypes.LEAD);
         this.registerPickItem(ENDER_CRYSTAL, ItemTypes.END_CRYSTAL);
         this.registerPickItem(MINECART, ItemTypes.MINECART);

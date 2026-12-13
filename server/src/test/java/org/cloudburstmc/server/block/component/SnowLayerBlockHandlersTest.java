@@ -13,7 +13,7 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.data.SlabSlot;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.block.BlockPlacementTarget;
+import org.cloudburstmc.server.block.BlockPlacementTargets;
 import org.cloudburstmc.server.registry.CloudBiomeRegistry;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.cloudburstmc.server.testutil.BlockTestWorld;
@@ -40,7 +40,7 @@ class SnowLayerBlockHandlersTest {
             Block clicked = world.block(POSITION);
             BlockPlacementContext context = new BlockPlacementContext(clicked, Direction.EAST, Vector3f.ZERO, null);
 
-            BlockPlacementTarget target = BlockPlacementTarget.resolve(BlockStates.SNOW_LAYER, adjacent, context);
+            BlockPlacementTarget target = BlockPlacementTargets.resolve(BlockStates.SNOW_LAYER, adjacent, context);
 
             assertNotNull(target, "height=" + height);
             assertSame(clicked, target.block());
@@ -65,7 +65,7 @@ class SnowLayerBlockHandlersTest {
             Block clicked = world.block(POSITION);
             BlockPlacementContext context = new BlockPlacementContext(clicked, Direction.EAST, Vector3f.ZERO, null);
 
-            BlockPlacementTarget target = BlockPlacementTarget.resolve(BlockStates.SNOW_LAYER, adjacent, context);
+            BlockPlacementTarget target = BlockPlacementTargets.resolve(BlockStates.SNOW_LAYER, adjacent, context);
 
             assertNotNull(target);
             assertSame(adjacent, target.block());
@@ -81,7 +81,7 @@ class SnowLayerBlockHandlersTest {
         Block above = world.block(Direction.UP.relative(POSITION));
         BlockPlacementContext context = new BlockPlacementContext(clicked, Direction.UP, Vector3f.ZERO, null);
 
-        BlockPlacementTarget target = BlockPlacementTarget.resolve(BlockStates.SNOW_LAYER, above, context);
+        BlockPlacementTarget target = BlockPlacementTargets.resolve(BlockStates.SNOW_LAYER, above, context);
 
         assertNotNull(target);
         assertSame(clicked, target.block());
@@ -97,7 +97,7 @@ class SnowLayerBlockHandlersTest {
         Block adjacent = world.block(adjacentPosition);
         BlockPlacementContext context = new BlockPlacementContext(clicked, Direction.EAST, Vector3f.ZERO, null);
 
-        BlockPlacementTarget target = BlockPlacementTarget.resolve(BlockStates.SNOW_LAYER, adjacent, context);
+        BlockPlacementTarget target = BlockPlacementTargets.resolve(BlockStates.SNOW_LAYER, adjacent, context);
 
         assertNotNull(target);
         assertSame(adjacent, target.block());

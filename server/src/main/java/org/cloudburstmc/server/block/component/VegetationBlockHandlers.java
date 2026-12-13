@@ -23,6 +23,7 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.util.BlockDestruction;
+import org.cloudburstmc.server.block.util.PlacementSupport;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.level.CloudLevel;
 
@@ -47,6 +48,8 @@ public class VegetationBlockHandlers {
 
         return block.getRelativeState(0, -1, 0).is(BlockTags.SUPPORTS_VEGETATION);
     };
+
+    public static final SurviveBlockHandler CENTER_SUPPORTED = block -> PlacementSupport.hasCenterFaceSupport(block.getLevel(), block.getPosition(), Direction.UP);
 
     public static final BlockDestroyHandler DOUBLE_PLANT_DESTROY = (block, cause) -> {
         BlockState state = block.getState();
@@ -74,6 +77,12 @@ public class VegetationBlockHandlers {
         }
     };
 
+    public static final EntityInsideBlockHandler EYEBLOSSOM_ENTITY_INSIDE = (block, entity, precise) -> {
+        if (block.getLevel().getDifficulty() != Difficulty.PEACEFUL && entity instanceof Bee bee && !bee.hasPotionEffect(EffectTypes.POISON)) {
+            ((CloudEntity) entity).addPotionEffect(new PotionEffect(EffectTypes.POISON, 25, 0), null, PotionEffectCause.ATTACK);
+        }
+    };
+
     public static final PlacementStateHandler FLOWER_BED_PLACEMENT = (state, block, player, face, click) -> {
         BlockState current = block.getState();
         if (current.getType() == state.getType()) {
@@ -87,18 +96,6 @@ public class VegetationBlockHandlers {
             block.getState().getType() == replacement.getType() && block.getState().ensureTrait(BlockTraits.GROWTH) < 3;
 
     public static final NeighborBlockHandler NEIGHBOUR_CHANGED = checkSurvival(CAN_SURVIVE);
-
-    public static final EntityInsideBlockHandler WITHER_ROSE_ENTITY_INSIDE = (block, entity, precise) -> {
-        if (block.getLevel().getDifficulty() != Difficulty.PEACEFUL && entity instanceof LivingEntity living && canReceiveWither(entity)) {
-            ((CloudEntity) living).addPotionEffect(new PotionEffect(EffectTypes.WITHER, 40, 0), null, PotionEffectCause.WITHER_ROSE);
-        }
-    };
-
-    public static final EntityInsideBlockHandler EYEBLOSSOM_ENTITY_INSIDE = (block, entity, precise) -> {
-        if (block.getLevel().getDifficulty() != Difficulty.PEACEFUL && entity instanceof Bee bee && !bee.hasPotionEffect(EffectTypes.POISON)) {
-            ((CloudEntity) entity).addPotionEffect(new PotionEffect(EffectTypes.POISON, 25, 0), null, PotionEffectCause.ATTACK);
-        }
-    };
 
     public static final EntityInsideBlockHandler SWEET_BERRY_BUSH_ENTITY_INSIDE = (block, entity, precise) -> {
         if (!(entity instanceof LivingEntity) || entity.getType() == EntityTypes.FOX || entity.getType() == EntityTypes.BEE) {
@@ -133,8 +130,15 @@ public class VegetationBlockHandlers {
         for (ItemStack harvested : event.getItemsHarvested()) {
             block.getLevel().dropItem(block.getPosition().toFloat().add(0.5f, 0.5f, 0.5f), harvested);
         }
+
         block.getLevel().playSound(block.getPosition(), SoundTypes.BLOCK_SWEET_BERRY_BUSH_PICK);
         return UseResult.CONSUME;
+    };
+
+    public static final EntityInsideBlockHandler WITHER_ROSE_ENTITY_INSIDE = (block, entity, precise) -> {
+        if (block.getLevel().getDifficulty() != Difficulty.PEACEFUL && entity instanceof LivingEntity living && canReceiveWither(entity)) {
+            ((CloudEntity) living).addPotionEffect(new PotionEffect(EffectTypes.WITHER, 40, 0), null, PotionEffectCause.WITHER_ROSE);
+        }
     };
 
     public static SurviveBlockHandler supportedBy(BlockTagKey supportTag) {
@@ -160,6 +164,7 @@ public class VegetationBlockHandlers {
             if (amount < 3) {
                 return new FertilizationResult(List.of(new BlockChange(block, state.withTrait(BlockTraits.GROWTH, amount + 1))), List.of());
             }
+
             return new FertilizationResult(List.of(), List.of(ItemStack.from(type.getDefaultState())));
         };
     }

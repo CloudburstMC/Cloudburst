@@ -33,6 +33,7 @@ import java.security.KeyPair;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -76,13 +77,19 @@ public class TestPlayer {
 
     public static TestPlayer join(String name, CloudLevel level, Vector3f position,
                                   Consumer<BedrockPacket> packetObserver) {
+        return join(name, level, position, packetObserver, CloudPlayer::new);
+    }
+
+    public static TestPlayer join(String name, CloudLevel level, Vector3f position,
+                                  Consumer<BedrockPacket> packetObserver,
+                                  BiFunction<BedrockServerSession, AuthenticatedPlayerData, ? extends CloudPlayer> factory) {
         CloudServer server = HeadlessServer.get();
         AtomicReference<BedrockServerSession> created = new AtomicReference<>();
         EmbeddedChannel channel = new EmbeddedChannel(new CloudNetherNetServerInitializer(created::set));
         BedrockServerSession session = created.get();
         session.setCodec(ProtocolInfo.getDefaultPacketCodec());
 
-        CloudPlayer player = new CloudPlayer(session, AuthenticatedPlayerData.read(login(name)));
+        CloudPlayer player = factory.apply(session, AuthenticatedPlayerData.read(login(name)));
         TestPlayer test = new TestPlayer(channel, session, player, packetObserver);
         try {
             channel.runPendingTasks();
@@ -185,6 +192,7 @@ public class TestPlayer {
             if (!this.player.isConnected()) {
                 throw new IllegalStateException("The test player was disconnected while joining");
             }
+
             if (System.nanoTime() > deadline) {
                 throw new IllegalStateException("The test player did not " + step + " in time");
             }
@@ -296,6 +304,7 @@ public class TestPlayer {
             for (int section = 0; section < chunk.getSubChunkLimit(); section++) {
                 request.getPositionOffsets().add(Vector3i.from(0, section, 0));
             }
+
             TestPlayer.this.replies.add(request);
         }
     }

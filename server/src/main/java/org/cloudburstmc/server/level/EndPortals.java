@@ -20,7 +20,7 @@ public class EndPortals {
 
     public static boolean transfer(CloudEntity entity) {
         if (entity.getLevel().getDimension() == CloudLevel.DIMENSION_THE_END && entity instanceof CloudPlayer player) {
-            if (player.beginEndCredits()) {
+            if (!player.isSpectator() && player.beginEndCredits()) {
                 return true;
             }
 
@@ -74,7 +74,10 @@ public class EndPortals {
         }
 
         loadPlatformChunks(end);
-        EndPlatformFeature.rebuild(end, entity);
+        if (!(entity instanceof CloudPlayer player && player.isSpectator())) {
+            EndPlatformFeature.rebuild(end, entity);
+        }
+
         end.getEndFight().ensureStarted();
         float spawnOffsetY = entity instanceof CloudPlayer ? 0 : 1;
         return Location.from(EndPlatformFeature.SPAWN.toFloat().add(0.5f, spawnOffsetY, 0.5f), 90, 0, end);

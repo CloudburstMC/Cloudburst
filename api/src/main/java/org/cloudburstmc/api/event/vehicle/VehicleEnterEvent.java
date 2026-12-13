@@ -6,7 +6,7 @@ import org.cloudburstmc.api.entity.vehicle.Vehicle;
 import static java.util.Objects.requireNonNull;
 
 /**
- * Called before an entity enters a vehicle. Cancellation prevents mounting.
+ * Called before a living entity enters a vehicle. Cancellation prevents mounting.
  */
 public class VehicleEnterEvent extends CancellableVehicleEvent {
     private final Entity entered;

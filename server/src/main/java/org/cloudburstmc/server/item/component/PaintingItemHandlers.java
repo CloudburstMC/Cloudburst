@@ -5,6 +5,7 @@ import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.event.entity.EntityPlaceEvent;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
+import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.component.UseOnHandler;
 import org.cloudburstmc.api.level.Location;
@@ -41,7 +42,7 @@ public class PaintingItemHandlers {
             return item;
         }
 
-        EntityPlaceEvent event = new EntityPlaceEvent(painting, player, clicked, face);
+        EntityPlaceEvent event = new EntityPlaceEvent(painting, player, clicked, face, EquipmentSlot.MAIN_HAND);
         player.getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled() || painting.getLevel() != level || !painting.spawnOnWall()) {
             painting.remove(EntityRemoveCause.DISCARD);

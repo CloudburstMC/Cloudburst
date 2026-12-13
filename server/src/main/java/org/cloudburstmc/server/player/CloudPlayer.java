@@ -17,6 +17,7 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.ban.BanEntry;
 import org.cloudburstmc.api.block.*;
+import org.cloudburstmc.api.block.component.BedProperties;
 import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.command.CommandPermissions;
@@ -91,14 +92,10 @@ import org.cloudburstmc.server.block.component.RespawnAnchorBlockHandlers;
 import org.cloudburstmc.server.boss.CloudBossBar;
 import org.cloudburstmc.server.command.CloudConsoleMessageRenderer;
 import org.cloudburstmc.server.command.network.CommandNetworkCompiler;
-import org.cloudburstmc.server.entity.CloudDamageResult;
-import org.cloudburstmc.server.entity.CloudEntity;
-import org.cloudburstmc.server.entity.CloudHumanEntity;
-import org.cloudburstmc.server.entity.CloudLivingEntity;
+import org.cloudburstmc.server.entity.*;
 import org.cloudburstmc.server.entity.data.CloudEquipmentData;
 import org.cloudburstmc.server.entity.misc.EntityExperienceOrb;
 import org.cloudburstmc.server.entity.projectile.EntityFishingHook;
-import org.cloudburstmc.server.entity.vehicle.EntityVehicle;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.event.server.PlayerPacketSendEvent;
 import org.cloudburstmc.server.inventory.CloudInventory;
@@ -1174,6 +1171,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
                     return this.getServer().getDefaultLevel().getSafeSpawn();
                 }
             }
+
             return this.spawnLocation;
         } else {
             return this.getServer().getDefaultLevel().getSafeSpawn();
@@ -1376,8 +1374,19 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
         CloudLevel level = this.getLevel();
         int dim = level.getDimension();
+        Block bedBlock = level.getBlock(pos);
+        if (!bedBlock.getState().is(BlockTags.BEDS)) {
+            return false;
+        }
+
+        BedProperties bedProperties = bedBlock.requireComponent(BlockComponents.BED_PROPERTIES);
 
         if (dim != CloudLevel.DIMENSION_OVERWORLD) {
+            if (!bedProperties.explodesWhenUnavailable()) {
+                BedBlockHandlers.consume(bedBlock);
+                return true;
+            }
+
             BlockState headState = level.getBlockState(pos.getX(), pos.getY(), pos.getZ());
             Direction facing = BedBlockHandlers.getFacing(headState);
 
@@ -1405,13 +1414,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             return true;
         }
 
-        Block bedBlock = level.getBlock(pos);
-        try {
-            if (bedBlock.getState().ensureTrait(BlockTraits.IS_OCCUPIED)) {
-                sendMessage(Component.translatable("tile.bed.occupied"));
-                return true;
-            }
-        } catch (Exception ignored) {
+        if (bedBlock.getState().ensureTrait(BlockTraits.IS_OCCUPIED)) {
+            sendMessage(Component.translatable("tile.bed.occupied"));
+            return true;
         }
 
         for (Entity p : level.getNearbyEntities(this, this.boundingBox.inflate(2, 1, 2))) {
@@ -1428,19 +1433,22 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             return false;
         }
 
-        try {
-            BlockState occupied = bedBlock.getState().withTrait(BlockTraits.IS_OCCUPIED, true);
-            level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), occupied);
-        } catch (Exception ignored) {
+        if (level.getBlockState(pos) != bedBlock.getState()) {
+            return false;
         }
+
+        BlockState occupied = bedBlock.getState().withTrait(BlockTraits.IS_OCCUPIED, true);
+        level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), occupied);
 
         this.sleeping = pos.clone();
         this.sleepStartedAt = level.getGameTime();
         this.teleportWithoutEvent(Location.from(pos.toFloat().add(0.5, 0.5, 0.5), this.getYaw(), this.getPitch(), level));
         this.data.set(BED_POSITION, pos);
 
-        Location bedSpawnLoc = Location.from(pos.toFloat(), this.getYaw(), 0f, level);
-        setSpawnFromBed(pos, bedSpawnLoc);
+        if (bedProperties.setsRespawn()) {
+            Location bedSpawnLoc = Location.from(pos.toFloat(), this.getYaw(), 0f, level);
+            setSpawnFromBed(pos, bedSpawnLoc);
+        }
 
         return true;
     }
@@ -1449,13 +1457,15 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (this.sleeping != null) {
             Block bedBlock = this.getLevel().getBlock(this.sleeping);
             this.server.getEventManager().fire(new PlayerBedLeaveEvent(this, bedBlock));
+            bedBlock = bedBlock.refresh();
 
-            try {
+            if (bedBlock.getState().is(BlockTags.BEDS) && bedBlock.requireComponent(BlockComponents.BED_PROPERTIES).consumedOnLeave()) {
+                BedBlockHandlers.consume(bedBlock);
+            } else if (bedBlock.getState().is(BlockTags.BEDS)) {
                 BlockState clearedState = bedBlock.getState().withTrait(BlockTraits.IS_OCCUPIED, false);
                 this.getLevel().setBlockState(
                         this.sleeping.getX(), this.sleeping.getY(), this.sleeping.getZ(),
                         BlockLayer.PRIMARY, clearedState);
-            } catch (Exception ignored) {
             }
 
             this.sleeping = null;
@@ -1628,6 +1638,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             if (this.spinAttackEndTick >= 0 && currentTick >= this.spinAttackEndTick) {
                 this.stopSpinAttack();
             }
+
             this.getChunkManager().queueNewChunks(this.getPosition());
 
             if (!this.isSpectator()) {
@@ -1756,12 +1767,13 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
                 if (!(revert = ev.cancellation().isCancelled())) {
                     if (!to.equals(ev.getTo())) {
                         redirectedMovement = true;
-                        this.teleportWithoutEvent(ev.getTo());
+                        this.teleport(ev.getTo(), TeleportCause.PLUGIN);
                     } else {
                         this.addMovement(this.getX(), this.getY() + getBaseOffset(), this.getZ(), this.getYaw(), this.getPitch(), this.getYaw());
                     }
                 } else {
-                    revertReason = "PlayerMoveEvent cancelled";
+                    this.onTeleportCancelled(ev.getFrom());
+                    return;
                 }
             }
         }
@@ -1908,6 +1920,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (!Float.isFinite(speed) || speed < 0f) {
             throw new IllegalArgumentException("Base movement speed must be finite and non-negative");
         }
+
         this.baseMovementSpeed = speed;
         this.syncMovementSpeed();
     }
@@ -1966,6 +1979,36 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     @Override
     protected void onMountComplete(Entity vehicle) {
         this.newPosition = null;
+    }
+
+    @Override
+    public void dismountTo(Vector3f position) {
+        Location requested = Location.from(position, this.getYaw(), this.getPitch(), this.level);
+        if (this.isTeleportBlocked(requested)) {
+            return;
+        }
+
+        Location from = this.getLocation();
+        TeleportRequestResult result = from.equals(requested) ? new TeleportRequestResult(requested, false) : this.resolveTeleportDestination(requested, TeleportCause.DISMOUNT);
+        if (result == null) {
+            return;
+        }
+
+        Location destination = result.destination();
+        if (result.cancelled()) {
+            this.motion = Vector3f.ZERO;
+        }
+
+        if (this.isTeleportBlocked(destination)) {
+            return;
+        }
+
+        if (destination.getLevel() != this.level) {
+            this.teleportWithoutEvent(destination);
+            return;
+        }
+
+        this.applyLocalTeleport(destination);
     }
 
     public void sendMovementCorrection(Vector3f authoritativePos, long tick) {
@@ -2039,6 +2082,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (this.wasUnderwater == underwater) {
             return;
         }
+
         this.wasUnderwater = underwater;
 
         LevelSoundEventPacket packet = new LevelSoundEventPacket();
@@ -2146,10 +2190,35 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     @Override
-    protected @Nullable Location requestTeleportDestination(Location from, Location to, TeleportCause cause) {
+    protected TeleportRequestResult requestTeleportDestination(Location from, Location to, TeleportCause cause) {
         PlayerTeleportEvent event = new PlayerTeleportEvent(this, from, to, cause);
         this.server.getEventManager().fire(event);
-        return event.cancellation().isCancelled() ? null : event.getTo();
+        boolean cancelled = event.cancellation().isCancelled();
+        return new TeleportRequestResult(cancelled ? event.getFrom() : event.getTo(), cancelled);
+    }
+
+    @Override
+    protected void onTeleportCancelled(Location location) {
+        if (this.isTeleportBlocked(location)) {
+            return;
+        }
+
+        this.motion = Vector3f.ZERO;
+        if (location.getLevel() != this.level) {
+            this.teleportWithoutEvent(location);
+        } else {
+            this.applyLocalTeleport(location);
+        }
+    }
+
+    private void applyLocalTeleport(Location location) {
+        this.setRotation(location.getYaw(), location.getPitch());
+        super.dismountTo(location.getPosition());
+        this.teleportPosition = this.getPosition();
+        this.awaitingTeleportAcknowledgement = true;
+        this.newPosition = null;
+        this.getChunkManager().queueNewChunks(this.teleportPosition);
+        this.sendPosition(this.getPosition(), this.getYaw(), this.getPitch(), MovePlayerPacket.Mode.TELEPORT);
     }
 
     @Override
@@ -2289,6 +2358,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (!(target instanceof CloudPlayer player) || player.getServer() != this.server) {
             throw new IllegalArgumentException("Target must be a player from the same server");
         }
+
         return player;
     }
 
@@ -2444,6 +2514,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (!(view instanceof CloudInventoryView)) {
             throw new IllegalArgumentException("View must be a CloudInventoryView, got: " + view.getClass().getName());
         }
+
         this.invManager.openView((CloudInventoryView) view);
     }
 
@@ -2515,6 +2586,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (this.invManager.getOpenView() instanceof CloudVirtualInventoryView && containerId == this.invManager.getOpenWindowId()) {
             packet.setContainerNameData(new FullContainerName(ContainerSlotType.VIRTUAL_CONTAINER, null));
         }
+
         this.sendPacket(packet);
 
         if (inventory == this.armor.getInventoryStorage()) {
@@ -2554,6 +2626,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (this.invManager.getOpenView() instanceof CloudVirtualInventoryView && containerId == this.invManager.getOpenWindowId()) {
             packet.setContainerNameData(new FullContainerName(ContainerSlotType.VIRTUAL_CONTAINER, null));
         }
+
         this.sendPacket(packet);
 
         if (inventory == this.armor.getInventoryStorage()) {
@@ -2571,6 +2644,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (containerId == ContainerId.NONE) {
             return;
         }
+
         ContainerSetDataPacket packet = new ContainerSetDataPacket();
         packet.setWindowId((byte) containerId);
         packet.setProperty(property);
@@ -2672,6 +2746,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             this.itemCooldowns.remove(itemType);
             return 0;
         }
+
         return remaining;
     }
 
@@ -2706,6 +2781,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             this.activeUseSlot = -1;
             this.itemUseCompleteTick = -1;
         }
+
         this.updateBlockingState();
     }
 
@@ -2837,6 +2913,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (durationTicks <= 0) {
             throw new IllegalArgumentException("durationTicks must be positive");
         }
+
         this.spinAttackEndTick = this.server.getTick() + durationTicks;
         this.data.setFlag(DAMAGE_NEARBY_MOBS, true);
         this.recalculateBoundingBox();
@@ -2881,8 +2958,13 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         Vector3f start = this.getPosition().add(0, this.getEyeHeight(), 0);
         RayTraceContext trace = new RayTraceContext(start, start.add(this.getDirectionVector().mul(maxDistance)),
                 BlockShapeMode.OUTLINE, FluidCollisionMode.NONE, CollisionContext.of(this));
-        HitResult hit = this.getLevel().rayTrace(trace, 0, entity -> entity instanceof EntityVehicle vehicle && !vehicle.getInteractionPrompt().isEmpty());
-        return hit instanceof EntityHitResult entityHit && entityHit.entity() instanceof EntityVehicle vehicle ? vehicle.getInteractionPrompt() : "";
+        HitResult hit = this.getLevel().rayTrace(trace, 0, entity -> !this.interactionPrompt(entity).isEmpty());
+        return hit instanceof EntityHitResult entityHit ? this.interactionPrompt(entityHit.entity()) : "";
+    }
+
+    private String interactionPrompt(Entity entity) {
+        return CloudEntityRegistry.get().requireComponent(entity.getType(), EntityComponents.GET_INTERACTION_PROMPT)
+                .execute(entity, this);
     }
 
     private void setInteractionPrompt(String text) {
@@ -3051,6 +3133,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
                 case DroppedItem droppedItem when droppedItem.getPickupDelay() == 0 -> {
                     return this.pickUpDroppedItem(trackedEntity, droppedItem);
                 }
+
                 default -> {
                 }
             }
@@ -3439,6 +3522,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             if (hadPersonalSpawn && this.respawnConfig != null) {
                 this.respawnConfig.level().addLevelSoundEvent(this.respawnConfig.pos(), SoundEvent.RESPAWN_ANCHOR_AMBIENT);
             }
+
             respawnLocation = this.getServer().getDefaultLevel().getSafeSpawn();
         }
 
@@ -3654,6 +3738,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             this.sendMessage(message);
             return;
         }
+
         this.sendMessage(message, boundChatType);
     }
 
@@ -3718,6 +3803,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (times != null) {
             this.setTitleTimes(ticks(times.fadeIn()), ticks(times.stay()), ticks(times.fadeOut()));
         }
+
         this.sendSubtitle(title.subtitle());
         this.setTitle(title.title());
     }
@@ -3793,6 +3879,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             CloudLevel savedLevel = tag.get("Level") instanceof String levelId ? this.server.getLevel(levelId) : null;
             this.level = savedLevel != null ? savedLevel : this.server.getDefaultLevel();
         }
+
         super.loadBaseCustom(tag);
     }
 
@@ -3847,6 +3934,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         if (blockType == BlockTypes.RESPAWN_ANCHOR) {
             return RespawnConfig.SpawnType.RESPAWN_ANCHOR;
         }
+
         return blockType.is(BlockTags.BEDS) ? RespawnConfig.SpawnType.BED : null;
     }
 

@@ -20,6 +20,7 @@ class VanillaBlockTags {
     private static final Map<BlockTagKey, BlockTag> RESOLVED = new IdentityHashMap<>();
 
     static {
+        tag(CUSHION_USES_COLLISION_SHAPE, CAULDRON, HOPPER, COMPOSTER);
         tag(LANTERNS, LANTERN, SOUL_LANTERN);
         tag(LANTERNS, VanillaCopperBlocks.family(COPPER_LANTERN).toArray(BlockType[]::new));
         inherit(MINEABLE_WITH_PICKAXE, LANTERNS);
@@ -146,6 +147,7 @@ class VanillaBlockTags {
                 tags.add(key);
             }
         }
+
         CloudBlockType.require(type).bindTags(tags);
     }
 
@@ -160,6 +162,7 @@ class VanillaBlockTags {
             if (current != null) {
                 values.addAll(current.getValues());
             }
+
             values.add(type);
             RESOLVED.put(key, new ResolvedBlockTag(key, Collections.unmodifiableSet(values)));
         }
@@ -169,6 +172,7 @@ class VanillaBlockTags {
         if (!bound.add(tag)) {
             return;
         }
+
         INCLUDES.forEach((target, sources) -> {
             if (sources.contains(tag)) {
                 includeWithParents(target, bound);
@@ -204,6 +208,7 @@ class VanillaBlockTags {
         if (tag == null) {
             throw new IllegalArgumentException("Unknown block tag: " + key);
         }
+
         return tag;
     }
 
@@ -217,6 +222,7 @@ class VanillaBlockTags {
         if (!visited.add(tag)) {
             return;
         }
+
         values.addAll(DIRECT.getOrDefault(tag, Set.of()));
         for (BlockTagKey included : INCLUDES.getOrDefault(tag, Set.of())) {
             collect(included, visited, values);

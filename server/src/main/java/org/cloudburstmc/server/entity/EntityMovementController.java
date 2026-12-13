@@ -1,6 +1,10 @@
 package org.cloudburstmc.server.entity;
 
 import lombok.experimental.UtilityClass;
+import org.cloudburstmc.api.block.Block;
+import org.cloudburstmc.api.block.BlockComponents;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.MovementType;
 import org.cloudburstmc.math.vector.Vector3f;
@@ -9,8 +13,8 @@ import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 @UtilityClass
 public class EntityMovementController {
 
-    private static final float CLIMB_SLIDE_SPEED = 0.15f;
     private static final float CLIMB_ASCENT_SPEED = 0.2f;
+    private static final float CLIMB_SLIDE_SPEED = 0.15f;
 
     public static void move(CloudEntity entity, MovementType type, float dx, float dy, float dz) {
         if (dx == 0 && dz == 0 && dy == 0) {
@@ -66,7 +70,7 @@ public class EntityMovementController {
         entity.checkChunks();
         entity.recordMovement(previousBox, entity.boundingBox);
         applyCollisionState(entity, type, movementResult);
-        stopBlockedMotion(entity, movementResult);
+        stopBlockedMotion(entity, type, movementResult);
 
         if (type != MovementType.PLAYER) {
             if (entity instanceof CloudLivingEntity living && living.isClimbing()) {
@@ -174,13 +178,27 @@ public class EntityMovementController {
         );
     }
 
-    private static void stopBlockedMotion(CloudEntity entity, EntityMovementResult movementResult) {
+    private static void stopBlockedMotion(CloudEntity entity, MovementType type, EntityMovementResult movementResult) {
         if (movementResult.requestedMovement().getX() != movementResult.resolvedMovement().getX()) {
             entity.motion = Vector3f.from(0, entity.motion.getY(), entity.motion.getZ());
         }
 
         if (movementResult.requestedMovement().getY() != movementResult.resolvedMovement().getY()) {
-            entity.motion = Vector3f.from(entity.motion.getX(), 0, entity.motion.getZ());
+            float rebound = 0;
+            if (type == MovementType.SELF && movementResult.collidedBelow()) {
+                Block block = entity.level.getBlock(entity.getLandingBlockPosition());
+                rebound = BlockBounce.rebound(
+                        entity.motion.getY(), movementResult.resolvedMovement().getY(),
+                        entity.getGravity(), 1 - entity.getDrag(), BlockBounce.restitution(block, entity)
+                );
+
+                if (rebound > 0) {
+                    block.requireComponent(BlockComponents.ON_BOUNCE).execute(block, entity, entity.getFallDistance());
+                    entity.level.sendGameEvent(GameEvents.BOUNCE, entity.getPosition(), GameEventContext.of(entity, block.getState()));
+                }
+            }
+
+            entity.motion = Vector3f.from(entity.motion.getX(), rebound, entity.motion.getZ());
         }
 
         if (movementResult.requestedMovement().getZ() != movementResult.resolvedMovement().getZ()) {

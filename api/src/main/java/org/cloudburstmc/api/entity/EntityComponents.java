@@ -11,14 +11,10 @@ import org.cloudburstmc.api.entity.component.*;
 public class EntityComponents {
 
     /**
-     * Whether stepping on brittle ice can crack it.
+     * Delay in ticks after dismounting before an entity can mount through interaction.
+     * Defaults to {@code 60}. Players use {@code 0}.
      */
-    public static final ComponentType<BooleanEntityHandler> CAN_BREAK_BRITTLE_ICE = ComponentType.of("entity_can_break_brittle_ice", BooleanEntityHandler.class);
-
-    /**
-     * Whether powder snow slows this entity's movement.
-     */
-    public static final ComponentType<BooleanEntityHandler> CAN_BE_SLOWED_BY_POWDER_SNOW = ComponentType.of("entity_can_be_slowed_by_powder_snow", BooleanEntityHandler.class);
+    public static final ComponentType<Integer> BOARDING_COOLDOWN = ComponentType.of("entity_boarding_cooldown", Integer.class);
 
     /**
      * Defines the liquids an entity floats in and its flotation settings.
@@ -30,6 +26,16 @@ public class EntityComponents {
      * Whether this entity type can receive a custom name tag.
      */
     public static final ComponentType<BooleanEntityHandler> CAN_BE_NAMED = ComponentType.of("entity_can_be_named", BooleanEntityHandler.class);
+
+    /**
+     * Whether powder snow slows this entity's movement.
+     */
+    public static final ComponentType<BooleanEntityHandler> CAN_BE_SLOWED_BY_POWDER_SNOW = ComponentType.of("entity_can_be_slowed_by_powder_snow", BooleanEntityHandler.class);
+
+    /**
+     * Whether stepping on brittle ice can crack it.
+     */
+    public static final ComponentType<BooleanEntityHandler> CAN_BREAK_BRITTLE_ICE = ComponentType.of("entity_can_break_brittle_ice", BooleanEntityHandler.class);
 
     /**
      * Whether this entity type is susceptible to freezing.
@@ -57,19 +63,25 @@ public class EntityComponents {
     public static final ComponentType<FloatEntityHandler> GET_FREEZING_DAMAGE_MULTIPLIER = ComponentType.of("entity_get_freezing_damage_multiplier", FloatEntityHandler.class);
 
     /**
+     * Resolves the interaction prompt available to a viewing player.
+     * Defaults to no prompt.
+     */
+    public static final ComponentType<InteractionPromptEntityHandler> GET_INTERACTION_PROMPT = ComponentType.of("entity_get_interaction_prompt", InteractionPromptEntityHandler.class);
+
+    /**
      * Resolves the item representing an entity when it is picked.
      */
     public static final ComponentType<PickItemEntityHandler> GET_PICK_ITEM = ComponentType.of("entity_get_pick_item", PickItemEntityHandler.class);
 
     /**
-     * Resolves the damage type used by this projectile type.
-     */
-    public static final ComponentType<DamageTypeEntityHandler> GET_PROJECTILE_DAMAGE_TYPE = ComponentType.of("entity_get_projectile_damage_type", DamageTypeEntityHandler.class);
-
-    /**
      * Default base damage for newly created projectiles.
      */
     public static final ComponentType<FloatEntityHandler> GET_PROJECTILE_BASE_DAMAGE = ComponentType.of("entity_get_projectile_base_damage", FloatEntityHandler.class);
+
+    /**
+     * Resolves the damage type used by this projectile type.
+     */
+    public static final ComponentType<DamageTypeEntityHandler> GET_PROJECTILE_DAMAGE_TYPE = ComponentType.of("entity_get_projectile_damage_type", DamageTypeEntityHandler.class);
 
     /**
      * Whether an entity is undead for potion effects and combat.

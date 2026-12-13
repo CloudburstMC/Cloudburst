@@ -9,6 +9,8 @@ import org.cloudburstmc.api.player.ExhaustionReason;
 import org.cloudburstmc.api.potion.EffectType;
 import org.cloudburstmc.api.potion.EffectTypes;
 import org.cloudburstmc.api.potion.PotionEffect;
+import org.cloudburstmc.nbt.NbtMap;
+import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.packet.MobEffectPacket;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.entity.CloudLivingEntity;
@@ -23,15 +25,22 @@ import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.INVISIBLE
  * Mutable state for a potion effect currently active on an entity.
  */
 public class ActivePotionEffect {
+
     @Getter
     private final EffectType type;
+
     @Getter
-    private final int amplifier;
+    private int amplifier;
+
     @Getter
-    private final boolean ambient;
-    private final boolean particles;
+    private boolean ambient;
+
+    private boolean particles;
+
     @Getter
     private int duration;
+
+    private @Nullable ActivePotionEffect hiddenEffect;
 
     private ActivePotionEffect(PotionEffect effect) {
         this.type = effect.getType();
@@ -43,6 +52,29 @@ public class ActivePotionEffect {
 
     public static ActivePotionEffect from(PotionEffect effect) {
         return new ActivePotionEffect(requireNonNull(effect, "effect"));
+    }
+
+    public static ActivePotionEffect load(NbtMap tag) {
+        ActivePotionEffect effect = from(PotionEffectDataSerializer.deserialize(tag));
+
+        NbtMap hidden = tag.getCompound("CloudburstHiddenEffect");
+        if (!hidden.isEmpty()) {
+            ActivePotionEffect restored = load(hidden);
+            checkArgument(restored.type == effect.type, "hidden effect type must match");
+            effect.hiddenEffect = restored;
+        }
+
+        return effect;
+    }
+
+    public NbtMap save() {
+        NbtMapBuilder tag = PotionEffectDataSerializer.serialize(this.snapshot()).toBuilder();
+
+        if (this.hiddenEffect != null) {
+            tag.putCompound("CloudburstHiddenEffect", this.hiddenEffect.save());
+        }
+
+        return tag.build();
     }
 
     public boolean hasParticles() {
@@ -57,11 +89,76 @@ public class ActivePotionEffect {
         return new PotionEffect(this.type, this.duration, this.amplifier, this.ambient, this.particles);
     }
 
-    public void decreaseDuration(int ticks) {
+    public ActivePotionEffect copy() {
+        ActivePotionEffect copy = from(this.snapshot());
+        copy.hiddenEffect = this.hiddenEffect == null ? null : this.hiddenEffect.copy();
+        return copy;
+    }
+
+    public boolean update(PotionEffect incoming) {
+        checkArgument(this.type == incoming.getType(), "effect types must match");
+        boolean changed = false;
+
+        if (incoming.getAmplifier() > this.amplifier) {
+            if (incoming.isShorterThan(this.snapshot())) {
+                this.hiddenEffect = this.copy();
+            }
+
+            this.amplifier = incoming.getAmplifier();
+            this.duration = incoming.getDuration();
+            changed = true;
+        } else if (this.snapshot().isShorterThan(incoming)) {
+            if (incoming.getAmplifier() == this.amplifier) {
+                this.duration = incoming.getDuration();
+                changed = true;
+            } else {
+                this.retainHidden(incoming);
+            }
+        }
+
+        if (this.ambient && !incoming.isAmbient() || changed) {
+            this.ambient = incoming.isAmbient();
+            changed = true;
+        }
+
+        if (this.particles != incoming.hasParticles()) {
+            this.particles = incoming.hasParticles();
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    public void retainHidden(PotionEffect incoming) {
+        checkArgument(this.type == incoming.getType(), "effect types must match");
+        if (this.hiddenEffect == null) {
+            this.hiddenEffect = from(incoming);
+        } else {
+            this.hiddenEffect.update(incoming);
+        }
+    }
+
+    public boolean decreaseDuration(int ticks) {
         checkArgument(ticks >= 0, "ticks cannot be negative");
+        if (this.hiddenEffect != null) {
+            this.hiddenEffect.decreaseDuration(ticks);
+        }
+
         if (!this.isInfinite()) {
             this.duration = Math.max(0, this.duration - ticks);
         }
+
+        if (this.duration != 0 || this.hiddenEffect == null) {
+            return false;
+        }
+
+        ActivePotionEffect resumed = this.hiddenEffect;
+        this.duration = resumed.duration;
+        this.amplifier = resumed.amplifier;
+        this.ambient = resumed.ambient;
+        this.particles = resumed.particles;
+        this.hiddenEffect = resumed.hiddenEffect;
+        return true;
     }
 
     public boolean shouldApplyTick(int currentTick) {

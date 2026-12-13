@@ -25,6 +25,7 @@ public class VanillaItemTags {
         tag(MAP_INVISIBILITY_EQUIPMENT, CARVED_PUMPKIN, CREEPER_HEAD, DRAGON_HEAD, PIGLIN_HEAD,
                 PLAYER_HEAD, SKELETON_SKULL, WITHER_SKELETON_SKULL, ZOMBIE_HEAD
         );
+        tag(MUSHROOMS_FOR_STEW, BROWN_MUSHROOM, RED_MUSHROOM, SHELF_MUSHROOM);
         initWoodenToolMaterials();
         initStoneToolMaterials();
         initCopperToolMaterials();
@@ -57,6 +58,7 @@ public class VanillaItemTags {
         if (tag == null) {
             throw new IllegalArgumentException("Unknown item tag: " + key);
         }
+
         return tag;
     }
 
@@ -163,6 +165,7 @@ public class VanillaItemTags {
         if (ids == null) {
             throw new IllegalArgumentException("Unknown item tag: " + tag);
         }
+
         return Set.copyOf(ids);
     }
 
@@ -244,6 +247,7 @@ public class VanillaItemTags {
                         .orElseGet(() -> ItemTypes.get(id).orElseGet(() -> ItemType.of(id)));
                 values.add(type);
             }
+
             return Set.copyOf(values);
         }
     }

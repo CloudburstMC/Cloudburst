@@ -29,7 +29,7 @@ public class EntityPotionEffectEvent extends CancellableEntityEvent {
      * @param source    entity responsible for the change, or {@code null}
      * @param cause     reason for the change
      * @param action    change being performed
-     * @param override  whether the new effect should replace the active effect
+     * @param override  whether the new effect may update the active effect
      */
     public EntityPotionEffectEvent(LivingEntity entity, @Nullable PotionEffect oldEffect,
                                    @Nullable PotionEffect newEffect, @Nullable Entity source,
@@ -112,19 +112,21 @@ public class EntityPotionEffectEvent extends CancellableEntityEvent {
     }
 
     /**
-     * Returns whether the proposed effect will replace the active effect.
+     * Returns whether the proposed effect may update the active effect.
+     * Normal amplifier and duration rules still apply when this is {@code true}.
+     * A weaker, longer effect may be retained for later even when this is {@code false}.
      *
-     * @return whether the proposed effect replaces the active effect
+     * @return whether the proposed effect may update the active effect
      */
     public boolean isOverride() {
         return this.override;
     }
 
     /**
-     * Sets whether the proposed effect should replace the active effect.
+     * Sets whether the proposed effect may update the active effect.
      * This value is used only for {@link PotionEffectAction#CHANGED}.
      *
-     * @param override whether to replace the active effect
+     * @param override whether to allow updating the active effect
      */
     public void setOverride(boolean override) {
         this.override = override;

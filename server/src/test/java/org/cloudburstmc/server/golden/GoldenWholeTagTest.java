@@ -31,18 +31,14 @@ import java.util.function.UnaryOperator;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Whole-tag golden test (Goal 7 net): for every registered block-entity and entity type,
- * loads the representative input tag captured at the pre-plan commit and asserts the
- * saved server tag (plus the client tag for block entities) is {@link NbtMap}-equal to
- * the captured golden. NBT compounds are unordered, so key order may change freely; every
- * other difference fails unless it is allowlisted below with the ledger ruling that
- * covers it.
+ * Compares saved entity and block-entity NBT with captured fixtures, including client
+ * NBT for block entities. Compound key order is ignored. Other differences must be
+ * explicitly allowlisted.
  */
 class GoldenWholeTagTest {
 
     /**
-     * Types with no golden files and why. Only types that cannot be built server-free
-     * may be listed here.
+     * Types whose data loading requires a separate persistence test.
      */
     private static final Set<String> SKIPPED_ENTITIES = Set.of(
             // Loading any powered key fires the power event through the server.
@@ -50,9 +46,7 @@ class GoldenWholeTagTest {
             "minecraft:creeper");
 
     /**
-     * Allowlisted (type, key) differences: the head value is asserted to pin the new
-     * behavior, every other key still compares against the golden. Each entry cites the
-     * ledger ruling that covers it.
+     * Expected differences by type and key. Every other key must match the fixture.
      */
     private static final Map<String, Map<String, Allowlisted>> ALLOWLIST = Map.of();
 
@@ -71,11 +65,13 @@ class GoldenWholeTagTest {
                 failures.add("blockentity " + type.getId() + ": no persistent id");
                 continue;
             }
+
             String dir = "/golden/blockentity/" + safe(id) + "/";
             NbtMap input = id.equals("Bell") ? NbtMap.EMPTY : read(dir + "input.nbt", "blockentity " + id);
             if (input == null) {
                 continue;
             }
+
             try {
                 BaseBlockEntity entity = (BaseBlockEntity) PersistenceFixtures.blockEntity(type,
                         Vector3i.from(input.getInt("x", 10), input.getInt("y", 64), input.getInt("z", -5)));
@@ -96,6 +92,7 @@ class GoldenWholeTagTest {
                 failures.add("blockentity " + id + ": load/save failed (" + e + ")");
             }
         }
+
         report();
     }
 
@@ -107,17 +104,20 @@ class GoldenWholeTagTest {
                 failures.add("entity " + type.getId() + ": player subclass has no golden");
                 continue;
             }
+
             String id = type.getId().toString();
             if (type == TestEntities.COUNTING_MOB_TYPE || SKIPPED_ENTITIES.contains(id)) {
                 continue;
             }
+
             String model = type == TestEntities.LINGERING_TYPE ? EntityTypes.LINGERING_POTION.getId().toString()
                     : type == TestEntities.CONFIGURED_ARROW_TYPE ? EntityTypes.ARROW.getId().toString() : id;
             String dir = "/golden/entity/" + safe(model) + "/";
-            NbtMap input = read(dir + "input.nbt", "entity " + id);
+            NbtMap input = type == EntityTypes.CUSHION ? cushionTag() : read(dir + "input.nbt", "entity " + id);
             if (input == null) {
                 continue;
             }
+
             try {
                 CloudEntity entity = buildEntity(type);
                 NbtMap data = type == EntityTypes.EYE_OF_ENDER_SIGNAL
@@ -126,15 +126,19 @@ class GoldenWholeTagTest {
                 entity.loadAdditionalData(data);
                 NbtMapBuilder saved = NbtMap.builder();
                 entity.saveAdditionalData(saved);
-                NbtMap expected = entityGolden(model, read(dir + "server.nbt", "entity " + id));
+                NbtMap expected = type == EntityTypes.CUSHION
+                        ? cushionTag().toBuilder().putString("identifier", "minecraft:cushion").build()
+                        : entityGolden(model, read(dir + "server.nbt", "entity " + id));
                 if (expected != null && !model.equals(id)) {
                     expected = expected.toBuilder().putString("identifier", id).build();
                 }
+
                 compare("entity " + id + " server", expected, saved.build(), "entity/" + id);
             } catch (Exception e) {
                 failures.add("entity " + id + ": load/save failed (" + e + ")");
             }
         }
+
         report();
     }
 
@@ -143,7 +147,7 @@ class GoldenWholeTagTest {
             return null;
         }
 
-        // Keep the captured tags as the baseline and pin the format changes introduced by develop.
+        // Keep captured tags as the baseline and update intentional format differences.
         NbtMapBuilder expected = golden.toBuilder();
         switch (id) {
             case "Banner" -> {
@@ -217,9 +221,11 @@ class GoldenWholeTagTest {
                             .putBoolean("WasPickedUp", false).build());
                 }
             }
+
             default -> {
             }
         }
+
         return expected.build();
     }
 
@@ -227,6 +233,7 @@ class GoldenWholeTagTest {
         if (golden == null) {
             return null;
         }
+
         return switch (id) {
             case "minecraft:armor_stand" -> golden.toBuilder()
                     .putCompound("Equipment", NbtMap.EMPTY).putFloat("Health", 6f).putInt("PoseIndex", 0).build();
@@ -264,10 +271,27 @@ class GoldenWholeTagTest {
         };
     }
 
+    private static NbtMap cushionTag() {
+        return NbtMap.builder()
+                .putList("Pos", NbtType.FLOAT, List.of(0f, 64f, 0f))
+                .putList("Motion", NbtType.FLOAT, List.of(0f, 0f, 0f))
+                .putList("Rotation", NbtType.FLOAT, List.of(90f, 0f))
+                .putFloat("FallDistance", 0f)
+                .putShort("Fire", (short) 0)
+                .putShort("Air", (short) 400)
+                .putBoolean("OnGround", false)
+                .putFloat("Scale", 1f)
+                .putBoolean("Invulnerable", false)
+                .putList("Tags", NbtType.STRING, List.of("cushion-test"))
+                .putInt("Color", 4)
+                .putInt("CustomCushionKey", 17)
+                .build();
+    }
+
     private static CloudEntity buildEntity(EntityType<?> type) {
         Location location = Location.from(Vector3f.ZERO, HeadlessServer.level());
 
-        // These goldens capture constructor defaults before world initialization.
+        // These fixtures capture constructor defaults before level initialization.
         if (type == EntityTypes.BOAT) {
             return new EntityBoat(EntityTypes.BOAT, location);
         }
@@ -291,6 +315,7 @@ class GoldenWholeTagTest {
         if (golden == null) {
             return;
         }
+
         Map<String, Allowlisted> allowed = ALLOWLIST.getOrDefault(allowlistKey, Map.of());
         Map<String, Object> expected = new LinkedHashMap<>(golden);
         Map<String, Object> actual = new LinkedHashMap<>(saved);
@@ -305,15 +330,18 @@ class GoldenWholeTagTest {
             } else {
                 allowlisted.add(what + " '" + key + "' (" + rule.ruling() + ")");
             }
+
             expected.remove(key);
             actual.remove(key);
         }
+
         List<String> diffs = diff(expected, actual);
         if (!diffs.isEmpty()) {
             StringBuilder message = new StringBuilder(what + " differs from the golden:");
             for (String diff : diffs) {
                 message.append('\n').append("  ").append(diff);
             }
+
             failures.add(message.toString());
         }
     }
@@ -329,11 +357,13 @@ class GoldenWholeTagTest {
                         + " vs head " + render(saved.get(key)));
             }
         }
+
         for (String key : new TreeSet<>(saved.keySet())) {
             if (!golden.containsKey(key)) {
                 diffs.add("extra key '" + key + "' (head " + render(saved.get(key)) + ")");
             }
         }
+
         return diffs;
     }
 
@@ -341,9 +371,11 @@ class GoldenWholeTagTest {
         if (golden instanceof NbtMap goldenMap && saved instanceof NbtMap savedMap) {
             return goldenMap.equals(savedMap);
         }
+
         if (golden instanceof List<?> goldenList && saved instanceof List<?> savedList) {
             return goldenList.equals(savedList);
         }
+
         return java.util.Objects.equals(golden, saved);
     }
 
@@ -351,10 +383,12 @@ class GoldenWholeTagTest {
         if (value == null) {
             return "absent";
         }
+
         String text = value.toString();
         if (text.length() > 300) {
             text = text.substring(0, 300) + "...(" + text.length() + " chars)";
         }
+
         String type = value instanceof NbtMap ? "compound"
                 : value instanceof List<?> ? "list[" + ((List<?>) value).size() + "]"
                 : value.getClass().getSimpleName();
@@ -367,6 +401,7 @@ class GoldenWholeTagTest {
                 failures.add(what + ": missing resource " + resource);
                 return null;
             }
+
             try (NBTInputStream in = NbtUtils.createReaderLE(stream)) {
                 return (NbtMap) in.readTag();
             }
@@ -382,6 +417,7 @@ class GoldenWholeTagTest {
             char c = id.charAt(i);
             name.append(Character.isLetterOrDigit(c) ? c : '_');
         }
+
         return name.toString();
     }
 
@@ -389,14 +425,17 @@ class GoldenWholeTagTest {
         for (String note : allowlisted) {
             System.out.println("Golden allowlisted: " + note);
         }
+
         if (!failures.isEmpty()) {
             StringBuilder message = new StringBuilder(
                     "Whole-tag golden differences (" + failures.size() + "):");
             for (String failure : failures) {
                 message.append('\n').append(failure);
             }
+
             System.out.println(message);
         }
+
         assertTrue(failures.isEmpty(), "Whole-tag golden differences: " + failures.size()
                 + " (see test stdout for the full diff)");
     }

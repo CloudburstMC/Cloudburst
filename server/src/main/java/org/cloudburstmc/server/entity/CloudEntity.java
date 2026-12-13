@@ -225,6 +225,7 @@ public abstract class CloudEntity implements Entity {
         if (this.initialized || this.closed) {
             return;
         }
+
         checkArgument(hasFiniteTransform(location), "Entity transform must be finite");
 
         this.initialized = true;
@@ -393,6 +394,7 @@ public abstract class CloudEntity implements Entity {
         if (this.vehicle != null) {
             this.dismount(this.vehicle, false);
         }
+
         this.ejectPassengers();
 
         boolean wasSpawned = this.spawned;
@@ -474,6 +476,7 @@ public abstract class CloudEntity implements Entity {
             int clamped = Math.clamp(frozen, 0, this.getMaxFreezeTicks());
             data.setTicksFrozen(clamped == 0 ? null : clamped);
         }
+
         data.setFreezeTickingLocked(Boolean.TRUE.equals(data.getFreezeTickingLocked()) ? Boolean.TRUE : null);
 
         if (!(this instanceof Bucketable)) {
@@ -540,12 +543,7 @@ public abstract class CloudEntity implements Entity {
         this.effects.clear();
         tag.listenForList("ActiveEffects", NbtType.COMPOUND, effects -> {
             for (NbtMap effect : effects) {
-                this.restorePotionEffect(new PotionEffect(
-                        NetworkUtils.effectFromNetwork(getByte(effect, "Id", (byte) 0)),
-                        getInt(effect, "Duration", 0),
-                        Byte.toUnsignedInt(getByte(effect, "Amplifier", (byte) 0)),
-                        getBoolean(effect, "Ambient", false),
-                        getBoolean(effect, "ShowParticles", false)));
+                this.restorePotionEffect(ActivePotionEffect.load(effect));
             }
         });
 
@@ -654,6 +652,7 @@ public abstract class CloudEntity implements Entity {
             if (!(element instanceof Number number)) {
                 return null;
             }
+
             result.add(number.floatValue());
         }
 
@@ -705,14 +704,7 @@ public abstract class CloudEntity implements Entity {
         if (!this.effects.isEmpty()) {
             List<NbtMap> effects = new ArrayList<>();
             for (ActivePotionEffect effect : this.effects.values()) {
-                PotionEffect snapshot = effect.snapshot();
-                effects.add(NbtMap.builder()
-                        .putByte("Id", NetworkUtils.effectToNetwork(snapshot.getType()))
-                        .putByte("Amplifier", (byte) snapshot.getAmplifier())
-                        .putInt("Duration", snapshot.getDuration())
-                        .putBoolean("Ambient", snapshot.isAmbient())
-                        .putBoolean("ShowParticles", snapshot.hasParticles())
-                        .build());
+                effects.add(effect.save());
             }
 
             tag.putList("ActiveEffects", NbtType.COMPOUND, effects);
@@ -829,6 +821,7 @@ public abstract class CloudEntity implements Entity {
         if (this.isCustomNameVisible() != value) {
             this.markChunkDirty();
         }
+
         this.data.setFlag(CAN_SHOW_NAME, value);
     }
 
@@ -840,6 +833,7 @@ public abstract class CloudEntity implements Entity {
         if (this.isCustomNameAlwaysVisible() != value) {
             this.markChunkDirty();
         }
+
         this.data.set(NAMETAG_ALWAYS_SHOW, (byte) (value ? 1 : 0));
     }
 
@@ -1341,6 +1335,7 @@ public abstract class CloudEntity implements Entity {
             entity = vehicle;
             vehicle = entity.getVehicle();
         }
+
         return entity;
     }
 
@@ -1462,6 +1457,7 @@ public abstract class CloudEntity implements Entity {
                 if (this.closed) {
                     return false;
                 }
+
                 this.updateMovement();
                 needsNextTick = needsNextTick || componentNeedsNextTick || !this.isAlive();
             }
@@ -1492,6 +1488,7 @@ public abstract class CloudEntity implements Entity {
         if (this.closed) {
             return false;
         }
+
         this.updateMovement();
         return true;
     }
@@ -1566,6 +1563,7 @@ public abstract class CloudEntity implements Entity {
             if (damageDue && !this.hasPotionEffect(EffectTypes.FIRE_RESISTANCE)) {
                 this.damage(1, DamageSource.of(DamageTypes.ON_FIRE));
             }
+
             this.fireTicks -= tickDiff;
         }
 
@@ -1594,7 +1592,15 @@ public abstract class CloudEntity implements Entity {
                         break;
                     }
 
-                    effect.decreaseDuration(1);
+                    if (effect.decreaseDuration(1)) {
+                        effect.onApplied(this, effect);
+                        this.onPotionEffectChanged(effect.getType());
+                        this.refreshEffectParticles();
+                        if (effect.getType() == EffectTypes.HEALTH_BOOST) {
+                            this.clampHealthToMax();
+                        }
+                    }
+
                     if (!effect.isInfinite() && effect.getDuration() == 0) {
                         this.removePotionEffect(effect.getType(), PotionEffectCause.EXPIRATION);
                         break;
@@ -1650,8 +1656,12 @@ public abstract class CloudEntity implements Entity {
         }
 
         if (fallDistance > 0) {
-            BlockState landedOn = this.level.getBlockState(this.getLandingBlockPosition());
-            this.level.sendGameEvent(GameEvents.HIT_GROUND, this.position, GameEventContext.of(this, landedOn));
+            Block landedOn = this.level.getBlock(this.getLandingBlockPosition());
+            this.level.sendGameEvent(GameEvents.HIT_GROUND, this.position, GameEventContext.of(this, landedOn.getState()));
+            if (this.isPlayer && BlockBounce.restitution(landedOn, this) > 0) {
+                landedOn.requireComponent(BlockComponents.ON_BOUNCE).execute(landedOn, this, fallDistance);
+                this.level.sendGameEvent(GameEvents.BOUNCE, this.position, GameEventContext.of(this, landedOn.getState()));
+            }
         }
     }
 
@@ -1708,8 +1718,10 @@ public abstract class CloudEntity implements Entity {
             if (vibrate) {
                 this.level.sendGameEvent(GameEvents.STEP, this.position, GameEventContext.of(this, state));
             }
+
             return true;
         }
+
         return false;
     }
 
@@ -1961,6 +1973,7 @@ public abstract class CloudEntity implements Entity {
         if (this.getFreezeTicks() == clampedTicks) {
             return;
         }
+
         data().setTicksFrozen(clampedTicks == 0 ? null : clampedTicks);
         this.data.set(FREEZING_EFFECT_STRENGTH, this.getFreezeTicks() / (float) this.getMaxFreezeTicks());
     }
@@ -2009,21 +2022,35 @@ public abstract class CloudEntity implements Entity {
     }
 
     public final boolean teleport(Location location, TeleportCause cause) {
-        Objects.requireNonNull(cause, "cause");
-        Objects.requireNonNull(location, "location");
-        if (this.isTeleportBlocked(location)) {
+        TeleportRequestResult result = this.resolveTeleportDestination(location, cause);
+        if (result == null) {
             return false;
         }
 
-        Location destination;
+        if (result.cancelled()) {
+            this.onTeleportCancelled(result.destination());
+            return false;
+        }
+
+        return this.teleportWithoutEvent(result.destination());
+    }
+
+    protected final @Nullable TeleportRequestResult resolveTeleportDestination(Location location, TeleportCause cause) {
+        Objects.requireNonNull(cause, "cause");
+        Objects.requireNonNull(location, "location");
+        if (this.isTeleportBlocked(location)) {
+            return null;
+        }
+
+        TeleportRequestResult result;
         this.dispatchingTeleport = true;
         try {
-            destination = this.requestTeleportDestination(this.getLocation(), location, cause);
+            result = this.requestTeleportDestination(this.getLocation(), location, cause);
         } finally {
             this.dispatchingTeleport = false;
         }
 
-        return destination != null && this.teleportWithoutEvent(destination);
+        return result;
     }
 
     protected final boolean isTeleportBlocked(Location location) {
@@ -2034,10 +2061,14 @@ public abstract class CloudEntity implements Entity {
         return !this.initialized || this.closed || !hasFiniteTransform(location) || !(location.getLevel() instanceof CloudLevel);
     }
 
-    protected @Nullable Location requestTeleportDestination(Location from, Location to, TeleportCause cause) {
+    protected TeleportRequestResult requestTeleportDestination(Location from, Location to, TeleportCause cause) {
         EntityTeleportEvent event = new EntityTeleportEvent(this, from, to, cause);
         this.server.getEventManager().fire(event);
-        return event.cancellation().isCancelled() ? null : event.getTo();
+        boolean cancelled = event.cancellation().isCancelled();
+        return new TeleportRequestResult(cancelled ? event.getFrom() : event.getTo(), cancelled);
+    }
+
+    protected void onTeleportCancelled(Location location) {
     }
 
     public boolean teleportWithoutEvent(Location location) {
@@ -2315,9 +2346,10 @@ public abstract class CloudEntity implements Entity {
         }
 
         Entity previous = this.vehicle;
+        boolean detachedForTransfer = false;
         this.mounting = true;
         try {
-            if (target instanceof Vehicle apiVehicle) {
+            if (this.spawned && target instanceof Vehicle apiVehicle && this instanceof LivingEntity) {
                 VehicleEnterEvent event = new VehicleEnterEvent(apiVehicle, this);
                 this.server.getEventManager().fire(event);
                 if (event.cancellation().isCancelled()) {
@@ -2329,8 +2361,20 @@ public abstract class CloudEntity implements Entity {
                 return false;
             }
 
-            if (previous != null && !this.dismount(previous)) {
-                return false;
+            if (this.spawned) {
+                EntityMountEvent event = new EntityMountEvent(this, target);
+                this.server.getEventManager().fire(event);
+                if (event.cancellation().isCancelled() || this.vehicle != previous || this.cannotBoard(target)) {
+                    return false;
+                }
+            }
+
+            if (previous != null) {
+                if (!this.dismount(previous, true, null, DismountMode.TRANSFER)) {
+                    return false;
+                }
+
+                detachedForTransfer = this.vehicle == null;
             }
 
             if (this.vehicle != null || this.cannotBoard(target)) {
@@ -2339,6 +2383,7 @@ public abstract class CloudEntity implements Entity {
 
             Entity previousFirstPassenger = target.getFirstPassenger();
             this.vehicle = target;
+            detachedForTransfer = false;
             target.passengers = withPassenger(target.passengers, this);
             this.setOnGround(false);
             this.resetFallDistance();
@@ -2362,6 +2407,10 @@ public abstract class CloudEntity implements Entity {
             return true;
         } finally {
             this.mounting = false;
+            if (detachedForTransfer && this.vehicle == null) {
+                this.clearRidingMetadata();
+                this.synchronizeDismount((CloudEntity) previous, null, this instanceof Player);
+            }
         }
     }
 
@@ -2378,6 +2427,7 @@ public abstract class CloudEntity implements Entity {
             updated.addAll(passengers);
             updated.add(passenger);
         }
+
         return List.copyOf(updated);
     }
 
@@ -2390,6 +2440,12 @@ public abstract class CloudEntity implements Entity {
 
     public boolean tryMount(Entity vehicle) {
         return !this.data.getFlag(SNEAKING) && this.boardingCooldown == 0 && this.mount(vehicle);
+    }
+
+    protected int getBoardingCooldownAfterDismount() {
+        int cooldown = CloudEntityRegistry.get().requireComponent(this.getType(), EntityComponents.BOARDING_COOLDOWN);
+        checkState(cooldown >= 0, "Boarding cooldown cannot be negative for %s", this.getType());
+        return cooldown;
     }
 
     protected boolean canAddPassenger(Entity passenger) {
@@ -2414,8 +2470,15 @@ public abstract class CloudEntity implements Entity {
         Vector3f seatOffset = this.getMountedOffset(passenger);
         CloudEntity rider = (CloudEntity) passenger;
         rider.setSeatOffset(seatOffset);
+        rider.data.set(SEAT_LOCK_RIDER_ROTATION, false);
         rider.data.set(SEAT_LOCK_RIDER_ROTATION_DEGREES, 181.0f);
+        rider.data.set(SEAT_HAS_ROTATION, false);
+        rider.data.set(SEAT_ROTATION_OFFSET_DEGREES, this.getPassengerRotationOffset());
         this.updatePassengerPosition(passenger);
+    }
+
+    protected float getPassengerRotationOffset() {
+        return 0;
     }
 
     protected void onMountComplete(Entity vehicle) {
@@ -2430,6 +2493,10 @@ public abstract class CloudEntity implements Entity {
     }
 
     public boolean dismount(Entity vehicle, boolean cancellable, @Nullable Vector3f preferredPosition) {
+        return this.dismount(vehicle, cancellable, preferredPosition, DismountMode.LEAVE);
+    }
+
+    private boolean dismount(Entity vehicle, boolean cancellable, @Nullable Vector3f preferredPosition, DismountMode mode) {
         if (this.vehicle != vehicle || vehicle == null) {
             return false;
         }
@@ -2439,15 +2506,16 @@ public abstract class CloudEntity implements Entity {
                 return false;
             }
 
-            this.detachFromVehicle(vehicle, false, null);
+            this.detachFromVehicle(vehicle, false, null, mode);
             return true;
         }
 
+        CloudEntity mount = (CloudEntity) vehicle;
         this.dismounting = true;
 
         try {
-            if (vehicle instanceof Vehicle target) {
-                VehicleExitEvent event = new VehicleExitEvent(target, this, cancellable);
+            if (mount.spawned && vehicle instanceof Vehicle target && this instanceof LivingEntity living) {
+                VehicleExitEvent event = new VehicleExitEvent(target, living, cancellable);
                 this.server.getEventManager().fire(event);
                 if (event.cancellation().isCancelled() && this.vehicle == vehicle) {
                     return false;
@@ -2458,14 +2526,26 @@ public abstract class CloudEntity implements Entity {
                 return this.vehicle == null;
             }
 
-            this.detachFromVehicle(vehicle, cancellable && this instanceof Player, preferredPosition);
+            if (mount.spawned) {
+                EntityDismountEvent event = new EntityDismountEvent(this, vehicle, cancellable);
+                this.server.getEventManager().fire(event);
+                if (event.cancellation().isCancelled() && this.vehicle == vehicle) {
+                    return false;
+                }
+
+                if (this.vehicle != vehicle) {
+                    return this.vehicle == null;
+                }
+            }
+
+            this.detachFromVehicle(vehicle, cancellable && this instanceof Player, preferredPosition, mode);
             return true;
         } finally {
             this.dismounting = false;
         }
     }
 
-    private void detachFromVehicle(Entity vehicle, boolean riderInitiated, @Nullable Vector3f preferredPosition) {
+    private void detachFromVehicle(Entity vehicle, boolean riderInitiated, @Nullable Vector3f preferredPosition, DismountMode mode) {
         CloudEntity target = (CloudEntity) vehicle;
         boolean wasControlling = target.isControlling(this);
         this.vehicle = null;
@@ -2473,13 +2553,34 @@ public abstract class CloudEntity implements Entity {
         List<Entity> remaining = new ArrayList<>(target.passengers);
         remaining.remove(this);
         target.passengers = List.copyOf(remaining);
-        this.boardingCooldown = 60;
+        this.boardingCooldown = this.getBoardingCooldownAfterDismount();
+        if (mode == DismountMode.LEAVE) {
+            this.clearRidingMetadata();
+        }
+
+        target.onDismount(this, wasControlling);
+        if (mode == DismountMode.LEAVE) {
+            this.synchronizeDismount(target, preferredPosition, riderInitiated);
+        } else {
+            target.refreshPassengerLinks();
+        }
+    }
+
+    private void clearRidingMetadata() {
         this.data.setFlag(RIDING, false);
         this.setSeatOffset(Vector3f.ZERO);
-        this.data.set(SEAT_LOCK_RIDER_ROTATION_DEGREES, 0.0f);
+        this.data.set(SEAT_LOCK_RIDER_ROTATION, false);
+        this.data.set(SEAT_LOCK_RIDER_ROTATION_DEGREES, 0f);
+        this.data.set(SEAT_HAS_ROTATION, false);
+        this.data.set(SEAT_ROTATION_OFFSET_DEGREES, 0f);
+    }
+
+    private void synchronizeDismount(CloudEntity target, @Nullable Vector3f preferredPosition, boolean riderInitiated) {
+        if (!this.closed) {
+            this.dismountTo(target.getDismountPosition(this, preferredPosition));
+        }
 
         this.broadcastLinkPacket(target, EntityLinkData.Type.REMOVE, riderInitiated);
-        target.onDismount(this, preferredPosition, wasControlling);
         target.refreshPassengerLinks();
         this.data.setFlag(MOVING, true);
         this.flushEntityData();
@@ -2491,7 +2592,20 @@ public abstract class CloudEntity implements Entity {
         }
     }
 
-    protected void onDismount(Entity passenger, @Nullable Vector3f preferredPosition, boolean wasControlling) {
+    protected void onDismount(Entity passenger, boolean wasControlling) {
+    }
+
+    protected Vector3f getDismountPosition(Entity passenger, @Nullable Vector3f preferredPosition) {
+        return Vector3f.from(this.getX(), this.boundingBox.getMaxY(), this.getZ());
+    }
+
+    public void dismountTo(Vector3f position) {
+        if (this.teleportDestinationLevel != null) {
+            return;
+        }
+
+        this.setPosition(position);
+        this.publishAuthoritativeDisplacement();
     }
 
     private void refreshPassengerLinks() {
@@ -2630,6 +2744,7 @@ public abstract class CloudEntity implements Entity {
         if (event.cancellation().isCancelled()) {
             return CloudDamageResult.CANCELLED;
         }
+
         return applied ? CloudDamageResult.APPLIED : CloudDamageResult.REJECTED;
     }
 
@@ -2806,15 +2921,27 @@ public abstract class CloudEntity implements Entity {
         ActivePotionEffect oldEffect = this.effects.get(effect.getType());
         PotionEffect oldEffectSnapshot = oldEffect == null ? null : oldEffect.snapshot();
         PotionEffectAction action = oldEffect == null ? PotionEffectAction.ADDED : PotionEffectAction.CHANGED;
-        boolean override = oldEffectSnapshot == null || shouldOverrideEffect(oldEffectSnapshot, effect);
+        boolean override = oldEffect == null || oldEffect.copy().update(effect);
 
         EntityPotionEffectEvent event = new EntityPotionEffectEvent((LivingEntity) this, oldEffectSnapshot, effect, source, cause, action, override);
         this.server.getEventManager().fire(event);
-        if (event.cancellation().isCancelled() || action == PotionEffectAction.CHANGED && !event.isOverride()) {
+        if (event.cancellation().isCancelled()) {
             return false;
         }
 
-        ActivePotionEffect newEffect = ActivePotionEffect.from(effect);
+        if (oldEffect != null && !event.isOverride()) {
+            if (oldEffect.getAmplifier() > effect.getAmplifier() && oldEffect.snapshot().isShorterThan(effect)) {
+                oldEffect.retainHidden(effect);
+            }
+
+            return false;
+        }
+
+        ActivePotionEffect newEffect = oldEffect == null ? ActivePotionEffect.from(effect) : oldEffect;
+        if (oldEffect != null) {
+            newEffect.update(effect);
+        }
+
         newEffect.onApplied(this, oldEffect);
         this.effects.put(newEffect.getType(), newEffect);
         this.onPotionEffectChanged(newEffect.getType());
@@ -2826,14 +2953,6 @@ public abstract class CloudEntity implements Entity {
         }
 
         return true;
-    }
-
-    private static boolean shouldOverrideEffect(PotionEffect oldEffect, PotionEffect newEffect) {
-        return newEffect.getAmplifier() > oldEffect.getAmplifier()
-                || (newEffect.getAmplifier() == oldEffect.getAmplifier()
-                    && oldEffect.isShorterThan(newEffect))
-                || oldEffect.isAmbient() && !newEffect.isAmbient()
-                || oldEffect.hasParticles() != newEffect.hasParticles();
     }
 
     public boolean removePotionEffect(EffectType type) {
@@ -2876,16 +2995,16 @@ public abstract class CloudEntity implements Entity {
         for (ActivePotionEffect effect : List.copyOf(this.effects.values())) {
             changed |= this.removePotionEffect(effect.getType(), cause);
         }
+
         return changed;
     }
 
     protected void onPotionEffectChanged(EffectType type) {
     }
 
-    private void restorePotionEffect(PotionEffect effect) {
-        ActivePotionEffect activeEffect = ActivePotionEffect.from(effect);
-        activeEffect.onApplied(this, this.effects.get(effect.getType()));
-        this.effects.put(effect.getType(), activeEffect);
+    private void restorePotionEffect(ActivePotionEffect effect) {
+        effect.onApplied(this, this.effects.get(effect.getType()));
+        this.effects.put(effect.getType(), effect);
         this.refreshEffectParticles();
     }
 
@@ -2957,6 +3076,7 @@ public abstract class CloudEntity implements Entity {
         if (this.hasTicked) {
             this.updateViewers(destination.getViewers());
         }
+
         if (!this.closed && this.chunk == destination) {
             this.onChunkChanged(destination);
         }
@@ -3187,6 +3307,7 @@ public abstract class CloudEntity implements Entity {
         if (changeSet.isEmpty() && !this.networkPropertiesDirty) {
             return;
         }
+
         this.networkPropertiesDirty = false;
 
         EntityDataMap metadata = this.withPlayerPoseMetadata(changeSet);

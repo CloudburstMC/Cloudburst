@@ -45,6 +45,7 @@ public abstract class EntityVehicle extends CloudEntity implements Vehicle {
                 this.remove(EntityRemoveCause.DISCARD);
                 return false;
             }
+
             return !this.isClosed() && prepareSpawn.getAsBoolean();
         });
     }
@@ -82,10 +83,6 @@ public abstract class EntityVehicle extends CloudEntity implements Vehicle {
         }
 
         return updated;
-    }
-
-    public String getInteractionPrompt() {
-        return this.getPassengers().isEmpty() ? "Mount" : "";
     }
 
     @Override

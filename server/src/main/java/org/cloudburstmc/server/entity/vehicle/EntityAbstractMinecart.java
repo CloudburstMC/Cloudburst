@@ -110,6 +110,7 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
                 this.setDisplayBlock(displayBlock);
             }
         }
+
         super.loadCustom(tag);
         if (tag.containsKey("DisplayTile") || tag.containsKey("DisplayData")) {
             throw new UnsupportedOperationException("Numeric minecart display data is no longer supported");
@@ -263,6 +264,7 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
                 ((CloudEntity) linked).setSeatOffset(this.getMountedOffset(linked));
                 updatePassengerPosition(linked);
             }
+
             wasOnRail = nowOnRail;
         }
 
@@ -375,6 +377,7 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
                 motionZ -= slideSpeed;
                 y++;
             }
+
             default -> {
             }
         }
@@ -649,11 +652,12 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
     }
 
     @Override
-    protected void onDismount(Entity passenger, @Nullable Vector3f preferredPosition, boolean wasControlling) {
+    protected void onDismount(Entity passenger, boolean wasControlling) {
         if (wasControlling) {
             this.riderInput = Vector2f.ZERO;
         }
-        super.onDismount(passenger, preferredPosition, wasControlling);
+
+        super.onDismount(passenger, wasControlling);
     }
 
     @Override
@@ -669,11 +673,6 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
     @Override
     public Vector3f getMountedOffset(Entity passenger) {
         return Vector3f.from(0f, 1.02001f, 0f);
-    }
-
-    @Override
-    public String getInteractionPrompt() {
-        return this.isRideable() ? super.getInteractionPrompt() : "";
     }
 
     @Override
@@ -755,6 +754,7 @@ public abstract class EntityAbstractMinecart extends EntityVehicle implements Mi
         if (applied && this.isAlive()) {
             this.performHurtAnimation();
         }
+
         return applied;
     }
 

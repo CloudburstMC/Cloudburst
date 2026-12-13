@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
@@ -21,17 +20,19 @@ class BlockUpdateBatchTest {
 
     @Test
     void batchKeepsLayerAndBlockOrderForEachConnectedTarget() {
-        BlockState primary = stub(BlockState.class, name -> { throw new AssertionError(name); });
-        BlockState secondary = stub(BlockState.class, name -> { throw new AssertionError(name); });
+        BlockState primary = stub(BlockState.class, name -> {
+            throw new AssertionError(name);
+        });
+        BlockState secondary = stub(BlockState.class, name -> {
+            throw new AssertionError(name);
+        });
         BlockDefinition firstDefinition = stub(BlockDefinition.class, name -> 10);
         BlockDefinition secondDefinition = stub(BlockDefinition.class, name -> 20);
         Vector3i firstPosition = Vector3i.from(-17, 40, 0);
         Vector3i secondPosition = Vector3i.from(16, 2, -1);
-        Set<UpdateBlockPacket.Flag> flags = EnumSet.copyOf(UpdateBlockPacket.FLAG_ALL_PRIORITY);
         BlockUpdateBatch batch = BlockUpdateBatch.capture(new Block[]{
-                block(firstPosition, primary, secondary), block(secondPosition, primary, secondary)}, flags, Block::getState,
+                block(firstPosition, primary, secondary), block(secondPosition, primary, secondary)}, Block::getState,
                 state -> state == primary ? firstDefinition : secondDefinition);
-        flags.clear();
 
         Player connected = stub(Player.class, name -> name.equals("isConnected"));
         Player offline = stub(Player.class, name -> false);
@@ -46,7 +47,7 @@ class BlockUpdateBatchTest {
             assertEquals(index % 2, packet.getDataLayer());
             assertEquals(index % 4 < 2 ? firstPosition : secondPosition, packet.getBlockPosition());
             assertSame(index % 2 == 0 ? firstDefinition : secondDefinition, packet.getDefinition());
-            assertEquals(UpdateBlockPacket.FLAG_ALL_PRIORITY, packet.getFlags());
+            assertEquals(Set.of(UpdateBlockPacket.Flag.NETWORK), packet.getFlags());
         }
 
         batch.deliver(null, (recipient, packet) -> fail("Null audience must not send"));
@@ -56,11 +57,17 @@ class BlockUpdateBatchTest {
     void validatesAllBlocksBeforeResolvingDefinitionsAndDoesNotFetchChunks() {
         Block valid = block(Vector3i.ZERO, null, null);
         assertThrows(NullPointerException.class, () -> BlockUpdateBatch.capture(new Block[]{valid, null},
-                Set.of(), Block::getState, state -> { fail("Resolve only after validation"); return null; }));
-        BlockUpdateBatch.capture(new Block[]{valid}, Set.of(), Block::getState, state -> null);
-        BlockUpdateBatch.capture(new Block[0], Set.of(), Block::getState, state -> null)
-                .deliver(new Player[]{stub(Player.class, name -> { throw new AssertionError(name); })},
-                        (recipient, packet) -> fail("Empty batches must not send"));
+                Block::getState, state -> {
+                    fail("Resolve only after validation");
+                    return null;
+                }));
+        BlockUpdateBatch.capture(new Block[]{valid}, Block::getState, state -> null);
+
+        Player unexpectedRecipient = stub(Player.class, name -> {
+            throw new AssertionError(name);
+        });
+        BlockUpdateBatch.capture(new Block[0], Block::getState, state -> null)
+                .deliver(new Player[]{unexpectedRecipient}, (recipient, packet) -> fail("Empty batches must not send"));
     }
 
     private static Block block(Vector3i position, BlockState primary, BlockState secondary) {

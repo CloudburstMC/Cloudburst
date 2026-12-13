@@ -1,9 +1,6 @@
 package org.cloudburstmc.server.item;
 
-import org.cloudburstmc.api.item.CreativeCategory;
-import org.cloudburstmc.api.item.ItemDataComponents;
-import org.cloudburstmc.api.item.ItemStack;
-import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.item.*;
 import org.cloudburstmc.api.potion.PotionTypes;
 import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemCategory;
 import org.cloudburstmc.protocol.bedrock.data.inventory.CreativeItemData;
@@ -97,5 +94,24 @@ class CreativeItemRegistrationTest {
         after.getGroups().clear();
         assertEquals(1, palette.getCreativeContentPacket().getContents().size());
         assertEquals(1, palette.getCreativeContentPacket().getGroups().size());
+    }
+
+    @Test
+    void creativeEntriesUseBedrockStackLimitsInsteadOfJavaLimits() {
+        ItemPalette palette = new ItemPalette();
+        palette.registerVanillaCreativeItems();
+
+        for (String id : List.of("minecraft:armor_stand", "minecraft:cake")) {
+            CreativeItemData entry = palette.getCreativeContentPacket().getContents().stream()
+                    .filter(candidate -> candidate.getItem().getDefinition().getIdentifier().equals(id))
+                    .findFirst().orElseThrow();
+            ItemStack item = ItemStackPacketCodec.fromNetwork(entry.getItem());
+            int limit = CloudItemRegistry.get().requireComponent(item.getType(), ItemBehaviors.GET_MAX_STACK_SIZE)
+                    .execute(item);
+
+            assertEquals(64, limit, id);
+            ItemStack fullStack = item.withCount(limit);
+            assertEquals(fullStack, ItemStackPacketCodec.fromNetwork(ItemStackPacketCodec.toNetwork(fullStack)));
+        }
     }
 }

@@ -16,7 +16,7 @@ import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.block.BlockPlacementTarget;
+import org.cloudburstmc.server.block.BlockPlacementTargets;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.cloudburstmc.server.testutil.BlockTestWorld;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
@@ -61,7 +61,7 @@ class ClimbingBlockHandlersTest {
             assertFalse(support.isFaceSturdy(clickedFace, SupportType.FULL));
 
             BlockPlacementContext context = new BlockPlacementContext(support, clickedFace, Vector3f.ZERO, null);
-            BlockPlacementTarget target = BlockPlacementTarget.resolve(
+            BlockPlacementTarget target = BlockPlacementTargets.resolve(
                     BlockStates.VINE, world.block(POSITION), context);
             assertNotNull(target);
             assertEquals(POSITION, target.block().getPosition());
@@ -248,7 +248,7 @@ class ClimbingBlockHandlersTest {
         Block clicked = world.block(POSITION);
         Player player = InterfaceProxy.create(Player.class, Map.of("getHorizontalDirection", Direction.WEST));
         BlockPlacementContext context = new BlockPlacementContext(clicked, face, Vector3f.ZERO, player);
-        BlockPlacementTarget target = BlockPlacementTarget.resolve(BlockStates.SCAFFOLDING,
+        BlockPlacementTarget target = BlockPlacementTargets.resolve(BlockStates.SCAFFOLDING,
                 world.block(face.relative(POSITION)), context);
         assertNotNull(target);
         assertEquals(expected, target.block().getPosition());

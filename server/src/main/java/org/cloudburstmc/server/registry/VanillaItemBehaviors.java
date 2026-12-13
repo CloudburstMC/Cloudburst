@@ -19,6 +19,7 @@ import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.block.component.GrowingVines;
 import org.cloudburstmc.server.dispenser.DispenseBehaviorList;
+import org.cloudburstmc.server.entity.misc.VanillaCushions;
 import org.cloudburstmc.server.entity.vehicle.EntityBoat;
 import org.cloudburstmc.server.entity.vehicle.VanillaBoats;
 import org.cloudburstmc.server.item.*;
@@ -44,15 +45,19 @@ public final class VanillaItemBehaviors {
         VanillaJukeboxSongs.configure(registry);
         configureWearableHeads(registry);
         registry.configure(ItemTypes.PAINTING).set(ItemBehaviors.USE_ON, PaintingItemHandlers.USE_ON);
+        VanillaCushions.ITEMS.forEach((color, item) ->
+                registry.configure(item).set(ItemBehaviors.USE_ON, CushionItemHandlers.place(color)));
         registry.configure(ItemTypes.ARMOR_STAND).set(ItemBehaviors.USE_ON, ArmorStandItemHandlers.USE_ON);
         VanillaCookingData.configureFuels(registry);
         for (ItemType shulkerBox : ShulkerBoxItems.TYPES) {
             registry.configure(shulkerBox).set(ItemBehaviors.GET_MAX_STACK_SIZE, _ -> 1);
         }
+
         VanillaCompostingData.configure(registry);
         for (ItemType type : List.of(ItemTypes.BOOK, ItemTypes.BOW, ItemTypes.CROSSBOW, ItemTypes.FISHING_ROD, ItemTypes.TRIDENT)) {
             registry.configure(type).set(ItemBehaviors.GET_ENCHANTABILITY, item -> 1);
         }
+
         registry.configure(ItemTypes.MACE).set(ItemBehaviors.GET_ENCHANTABILITY, item -> 15);
         configureBoats(registry);
         configureSpawnEgg(registry, ItemTypes.AGENT_SPAWN_EGG, EntityTypes.AGENT);
@@ -442,6 +447,7 @@ public final class VanillaItemBehaviors {
                     .set(ItemBehaviors.USE, ThrowableItemHandlers.throwProjectile(EntityTypes.EGG, 1.5f, 0))
                     .set(ProjectileItem.COMPONENT, ProjectileItem.EGG);
         }
+
         registry.configure(ItemTypes.SPLASH_POTION).set(ProjectileItem.COMPONENT, ProjectileItem.potion(EntityTypes.SPLASH_POTION));
         registry.configure(ItemTypes.LINGERING_POTION).set(ProjectileItem.COMPONENT, ProjectileItem.potion(EntityTypes.LINGERING_POTION));
         registry.configure(ItemTypes.EXPERIENCE_BOTTLE).set(ProjectileItem.COMPONENT, ProjectileItem.of(EntityTypes.THROWN_EXPERIENCE_BOTTLE));

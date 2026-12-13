@@ -270,6 +270,9 @@ public class VanillaBlockBehaviors {
         configureUsable(registry, BEACON, ContainerBlockHandlers.BEACON);
         configureBell(registry);
         configureBed(registry, BED);
+        registry.configure(BED)
+                .set(BlockComponents.BOUNCE_RESTITUTION, 0.75f)
+                .set(BlockComponents.FALL_DISTANCE_REDUCTION, 0.5f);
 
         registry.configure(BIG_DRIPLEAF)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, BigDripleafBlockHandlers.RESOLVE_PLACEMENT_STATE)
@@ -443,11 +446,13 @@ public class VanillaBlockBehaviors {
         registry.configure(ENCHANTING_TABLE).set(BlockComponents.GET_LOOT, EnchantingTableBlockHandlers.GET_LOOT);
 
         registry.configure(END_GATEWAY)
+                .set(BlockComponents.SPECTATOR_USE, SpectatorPortalHandlers.END_GATEWAY)
                 .set(BlockComponents.GET_COLLISION_SHAPE, EndGatewayBlockHandlers.COLLISION_SHAPE)
                 .set(BlockComponents.GET_ENTITY_INSIDE_COLLISION_SHAPE, EndGatewayBlockHandlers.ENTITY_INSIDE_SHAPE)
                 .set(BlockComponents.ON_ENTITY_INSIDE, EndGatewayBlockHandlers.ON_ENTITY_INSIDE);
 
         registry.configure(END_PORTAL)
+                .set(BlockComponents.SPECTATOR_USE, SpectatorPortalHandlers.END)
                 .set(BlockComponents.GET_COLLISION_SHAPE, EndPortalBlockHandlers.COLLISION_SHAPE)
                 .set(BlockComponents.GET_ENTITY_INSIDE_COLLISION_SHAPE, EndPortalBlockHandlers.ENTITY_INSIDE_SHAPE)
                 .set(BlockComponents.ON_ENTITY_INSIDE, EndPortalBlockHandlers.ON_ENTITY_INSIDE);
@@ -723,6 +728,7 @@ public class VanillaBlockBehaviors {
         configureTrapdoor(registry, POPLAR_TRAPDOOR);
 
         registry.configure(PORTAL)
+                .set(BlockComponents.SPECTATOR_USE, SpectatorPortalHandlers.NETHER)
                 .set(BlockComponents.UPDATE_SHAPE, PortalBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.CAN_RANDOM_TICK, true)
                 .set(BlockComponents.ON_RANDOM_TICK, PortalBlockHandlers.ON_RANDOM_TICK);
@@ -839,7 +845,9 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.ON_STATE_CHANGED, SpongeBlockHandlers::absorb)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, (block, _, _) -> SpongeBlockHandlers.absorb(block));
 
-        registry.configure(SLIME).set(BlockComponents.ON_FALL_ON, SlimeBlockHandlers.ON_FALL_ON);
+        registry.configure(SLIME)
+                .set(BlockComponents.BOUNCE_RESTITUTION, 1f)
+                .set(BlockComponents.ON_FALL_ON, SlimeBlockHandlers.ON_FALL_ON);
 
         registry.configure(SMALL_DRIPLEAF_BLOCK)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, SmallDripleafBlockHandlers.RESOLVE_PLACEMENT_STATE)
@@ -872,6 +880,7 @@ public class VanillaBlockBehaviors {
         configureSlab(registry, STONE_SLAB, STONE_DOUBLE_SLAB);
         configureUsable(registry, STONECUTTER_BLOCK, ContainerBlockHandlers.STONECUTTER);
         configureBed(registry, STRAW_BED);
+        registry.configure(STRAW_BED).set(BlockComponents.BED_PROPERTIES, VanillaBedProperties.SINGLE_USE);
         configureSlab(registry, SULFUR_BRICK_SLAB, SULFUR_BRICK_DOUBLE_SLAB);
         configureSlab(registry, SULFUR_SLAB, SULFUR_DOUBLE_SLAB);
         configureSpeleothem(registry, SULFUR_SPIKE)
@@ -1206,6 +1215,7 @@ public class VanillaBlockBehaviors {
 
         registry.configure(SCAFFOLDING)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ScaffoldingBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.RESOLVE_PLACEMENT_TARGET, ScaffoldingBlockHandlers::resolvePlacement)
                 .set(BlockComponents.CAN_BE_PLACED, block -> true)
                 .set(BlockComponents.CAN_SURVIVE, ScaffoldingBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.GET_COLLISION_SHAPE, ScaffoldingBlockHandlers.GET_COLLISION_SHAPE)
@@ -1215,6 +1225,7 @@ public class VanillaBlockBehaviors {
 
         registry.configure(VINE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, VineBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.RESOLVE_PLACEMENT_TARGET, VineBlockHandlers.RESOLVE_PLACEMENT_TARGET)
                 .set(BlockComponents.CAN_BE_REPLACED, VineBlockHandlers.CAN_BE_REPLACED)
                 .set(BlockComponents.CAN_SURVIVE, VineBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, VineBlockHandlers.ON_NEIGHBOUR_CHANGED)
@@ -1633,6 +1644,7 @@ public class VanillaBlockBehaviors {
                     .set(BlockComponents.ON_DESTROY, PistonHeadBlockHandlers.destroy(PISTONS))
                     .set(BlockComponents.ON_REMOVE, PistonHeadBlockHandlers.remove(PISTONS));
         }
+
         registry.configure(PISTONS.movingBlock())
                 .set(BlockComponents.GET_COLLISION_SHAPE, MovingBlockHandlers.GET_COLLISION_SHAPE)
                 .set(BlockComponents.GET_LOOT, MovingBlockHandlers.GET_LOOT)
@@ -1757,7 +1769,10 @@ public class VanillaBlockBehaviors {
         SlabFamily family = new SlabFamily(slabType, doubleSlabType);
         CloudBlockType.require(slabType).bindSlabFamily(family);
         CloudBlockType.require(doubleSlabType).bindSlabFamily(family);
-        registry.configure(slabType).set(BlockComponents.ON_PLACE, new SlabPlaceHandler());
+        registry.configure(slabType)
+                .set(BlockComponents.CAN_BE_REPLACED, SlabBlockHandlers.replacement(family))
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, SlabBlockHandlers.placement(family))
+                .set(BlockComponents.RESOLVE_PLACEMENT_TARGET, SlabBlockHandlers.target(family));
         registry.configure(doubleSlabType).set(BlockComponents.GET_LOOT,
                 VanillaBlockLoot.doubleSlab(family.single()));
     }
@@ -1827,6 +1842,13 @@ public class VanillaBlockBehaviors {
 
         configureDryVegetation(registry);
 
+        for (BlockType type : List.of(BROWN_MUSHROOM, RED_MUSHROOM)) {
+            registry.configure(type)
+                    .set(BlockComponents.CAN_SURVIVE, VegetationBlockHandlers.CENTER_SUPPORTED)
+                    .set(BlockComponents.ON_NEIGHBOUR_CHANGED,
+                            VegetationBlockHandlers.checkSurvival(VegetationBlockHandlers.CENTER_SUPPORTED));
+        }
+
         registry.configure(CACTUS_FLOWER)
                 .set(BlockComponents.CAN_SURVIVE, VegetationBlockHandlers.CACTUS_FLOWER_CAN_SURVIVE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED,
@@ -1839,6 +1861,20 @@ public class VanillaBlockBehaviors {
         registry.configure(FERN)
                 .set(BlockComponents.FERTILIZE, VegetationBlockHandlers.growInto(LARGE_FERN))
                 .set(BlockComponents.GET_LOOT, VanillaBlockLoot.grass(FERN));
+
+        registry.configure(RED_SHRUB)
+                .set(BlockComponents.FERTILIZE,
+                        VegetationBlockHandlers.spreadToEmptyNeighbor(RED_SHRUB, VegetationBlockHandlers.CAN_SURVIVE));
+
+        registry.configure(SHELF_MUSHROOM)
+                .set(BlockComponents.BOUNCE_RESTITUTION, 0.75f)
+                .set(BlockComponents.FALL_DISTANCE_REDUCTION, 0.5f)
+                .set(BlockComponents.ON_BOUNCE, ShelfMushroomBlockHandlers.ON_BOUNCE)
+                .set(BlockComponents.CAN_SURVIVE, ShelfMushroomBlockHandlers.CAN_SURVIVE)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ShelfMushroomBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.UPDATE_SHAPE, ShelfMushroomBlockHandlers.UPDATE_SHAPE)
+                .set(BlockComponents.FERTILIZE, ShelfMushroomBlockHandlers.FERTILIZE)
+                .set(BlockComponents.GET_LOOT, ShelfMushroomBlockHandlers.GET_LOOT);
 
         registry.configure(SWEET_BERRY_BUSH)
                 .set(BlockComponents.FERTILIZE, VegetationBlockHandlers.growToAge(3));

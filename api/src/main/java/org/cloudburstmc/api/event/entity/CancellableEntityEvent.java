@@ -8,10 +8,20 @@ import org.cloudburstmc.api.event.Cancellation;
  */
 public abstract class CancellableEntityEvent extends EntityEvent implements Cancellable {
 
-    private final Cancellation cancellation = new Cancellation();
+    private final Cancellation cancellation;
 
+    /**
+     * Creates an event whose action can be cancelled.
+     */
     protected CancellableEntityEvent() {
-        super();
+        this(true);
+    }
+
+    /**
+     * @param canCancel whether listeners may cancel the action
+     */
+    protected CancellableEntityEvent(boolean canCancel) {
+        this.cancellation = new Cancellation(canCancel);
     }
 
     @Override

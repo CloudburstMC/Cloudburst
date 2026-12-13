@@ -12,6 +12,7 @@ import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.block.BlockPlacementTargets;
 import org.cloudburstmc.server.block.CloudBlockConnections;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 
@@ -24,28 +25,6 @@ public class VineBlockHandlers {
 
     public static final ReplaceBlockHandler CAN_BE_REPLACED = (block, placement, context) ->
             placement.getType() != BlockTypes.VINE || canAddFace(block, context.clickedFace().getOpposite());
-
-    public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, _, face, _) -> {
-        BlockState current = block.getState();
-        int bits = faces(current);
-
-        Direction support = face.getOpposite();
-        if (support == Direction.UP && current.getType() != BlockTypes.VINE && hasSupport(block, support)) {
-            return state.withTrait(BlockTraits.VINE_DIRECTION_BITS, 0);
-        }
-
-        if (canAddFace(block, support)) {
-            return state.withTrait(BlockTraits.VINE_DIRECTION_BITS, bits | bit(support));
-        }
-
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            if (canAddFace(block, direction)) {
-                return state.withTrait(BlockTraits.VINE_DIRECTION_BITS, bits | bit(direction));
-            }
-        }
-
-        return null;
-    };
 
     public static final SurviveBlockHandler CAN_SURVIVE = block -> supportedFaces(block) != 0 || hasSupport(block, Direction.UP);
 
@@ -77,6 +56,37 @@ public class VineBlockHandlers {
                 spreadDownwards(block, faces, random);
             }
         }
+    };
+
+    public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, _, face, _) -> {
+        BlockState current = block.getState();
+        int bits = faces(current);
+
+        Direction support = face.getOpposite();
+        if (support == Direction.UP && current.getType() != BlockTypes.VINE && hasSupport(block, support)) {
+            return state.withTrait(BlockTraits.VINE_DIRECTION_BITS, 0);
+        }
+
+        if (canAddFace(block, support)) {
+            return state.withTrait(BlockTraits.VINE_DIRECTION_BITS, bits | bit(support));
+        }
+
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (canAddFace(block, direction)) {
+                return state.withTrait(BlockTraits.VINE_DIRECTION_BITS, bits | bit(direction));
+            }
+        }
+
+        return null;
+    };
+
+    public static final PlacementTargetHandler RESOLVE_PLACEMENT_TARGET = (state, adjacent, context) -> {
+        BlockPlacementTarget target = BlockPlacementTargets.defaultTarget(state, adjacent, context);
+        if (target != null && target.block() == context.clickedBlock() && target.block().getState().getType() == BlockTypes.VINE) {
+            return new BlockPlacementTarget(target.block(), context.clickedFace());
+        }
+
+        return target;
     };
 
     public static boolean isEmpty(Block block) {

@@ -12,6 +12,7 @@ import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.VoxelShape;
+import org.cloudburstmc.api.util.data.SlabSlot;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.*;
@@ -103,7 +104,7 @@ class BlockRegistryTest {
     void configuresSpecializedVanillaBlockBehaviors() {
         assertAll(
                 () -> assertSame(AnvilBlockHandlers.RESOLVE_PLACEMENT_STATE, component(BlockTypes.ANVIL, BlockComponents.RESOLVE_PLACEMENT_STATE)),
-                () -> assertSlabPlaceHandler(BlockTypes.BAMBOO_MOSAIC_SLAB),
+                () -> assertSlabPlacement(BlockTypes.BAMBOO_MOSAIC_SLAB),
                 () -> assertSame(ContainerBlockHandlers.ENCHANTING_TABLE, component(BlockTypes.ENCHANTING_TABLE, BlockComponents.USE)),
                 () -> assertSame(ContainerBlockHandlers.ENDER_CHEST, component(BlockTypes.ENDER_CHEST, BlockComponents.USE)),
                 () -> assertSame(FarmlandBlockHandlers.FALL_ON, component(BlockTypes.FARMLAND, BlockComponents.ON_FALL_ON)),
@@ -114,8 +115,8 @@ class BlockRegistryTest {
                 () -> assertSame(DefaultBlockHandlers.NO_LOOT, component(BlockTypes.END_GATEWAY, BlockComponents.GET_LOOT)),
                 () -> assertSame(DefaultBlockHandlers.NO_LOOT, component(BlockTypes.MOB_SPAWNER, BlockComponents.GET_LOOT)),
                 () -> assertSame(DefaultBlockHandlers.NO_LOOT, component(BlockTypes.SUSPICIOUS_SAND, BlockComponents.GET_LOOT)),
-                () -> assertSlabPlaceHandler(BlockTypes.GRANITE_SLAB),
-                () -> assertSlabPlaceHandler(BlockTypes.MOSSY_STONE_BRICK_SLAB)
+                () -> assertSlabPlacement(BlockTypes.GRANITE_SLAB),
+                () -> assertSlabPlacement(BlockTypes.MOSSY_STONE_BRICK_SLAB)
         );
 
         for (BlockType type : BlockTypes.values()) {
@@ -471,8 +472,14 @@ class BlockRegistryTest {
         ), REGISTRY.getTag(BlockTags.LIGHTNING_RODS).getValues());
     }
 
-    private static void assertSlabPlaceHandler(BlockType blockType) {
-        assertInstanceOf(SlabPlaceHandler.class, component(blockType, BlockComponents.ON_PLACE));
+    private static void assertSlabPlacement(BlockType blockType) {
+        BlockTestWorld world = new BlockTestWorld(REGISTRY);
+        BlockState state = blockType.getDefaultState();
+        Block block = world.block(Vector3i.from(0, 64, 0));
+        BlockState resolved = component(blockType, BlockComponents.RESOLVE_PLACEMENT_STATE)
+                .execute(state, block, null, Direction.DOWN, Vector3f.ZERO);
+        assertNotNull(resolved);
+        assertSame(SlabSlot.TOP, resolved.ensureTrait(BlockTraits.SLAB_SLOT));
     }
 
     private static <T> T component(BlockType blockType, ComponentType<T> componentType) {

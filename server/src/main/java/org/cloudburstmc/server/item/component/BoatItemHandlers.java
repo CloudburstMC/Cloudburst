@@ -4,6 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.event.entity.EntityPlaceEvent;
+import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.component.UseHandler;
 import org.cloudburstmc.api.item.component.UseOnHandler;
@@ -73,7 +74,7 @@ public class BoatItemHandlers {
         }
 
         EntityPlaceEvent event = new EntityPlaceEvent(boat, user instanceof Player player ? player : null,
-                hit.block(), hit.face() == null ? Direction.UP : hit.face());
+                hit.block(), hit.face() == null ? Direction.UP : hit.face(), EquipmentSlot.MAIN_HAND);
         user.getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled() || boat.isClosed() || boat.getLevel().hasCollision(boat) || !boat.spawn()) {
             boat.close();

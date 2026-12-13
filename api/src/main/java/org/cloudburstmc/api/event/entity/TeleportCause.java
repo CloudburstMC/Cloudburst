@@ -5,33 +5,37 @@ package org.cloudburstmc.api.event.entity;
  */
 public enum TeleportCause {
     /**
+     * A teleport caused by eating chorus fruit.
+     */
+    CHORUS_FRUIT,
+    /**
      * A teleport initiated by a command.
      */
     COMMAND,
     /**
-     * A teleport initiated by a plugin.
+     * Repositioning after leaving a vehicle or another ridden entity.
      */
-    PLUGIN,
-    /**
-     * A teleport through a Nether portal.
-     */
-    NETHER_PORTAL,
-    /**
-     * A teleport through an End portal.
-     */
-    END_PORTAL,
-    /**
-     * A teleport through an End gateway.
-     */
-    END_GATEWAY,
+    DISMOUNT,
     /**
      * A teleport caused by an ender pearl.
      */
     ENDER_PEARL,
     /**
-     * A teleport caused by eating chorus fruit.
+     * A teleport through an End gateway.
      */
-    CHORUS_FRUIT,
+    END_GATEWAY,
+    /**
+     * A teleport through an End portal.
+     */
+    END_PORTAL,
+    /**
+     * A teleport through a Nether portal.
+     */
+    NETHER_PORTAL,
+    /**
+     * A teleport initiated by a plugin.
+     */
+    PLUGIN,
     /**
      * A teleport whose cause is not known.
      */

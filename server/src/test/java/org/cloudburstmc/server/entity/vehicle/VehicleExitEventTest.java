@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.entity.vehicle;
 
-import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.vehicle.Boat;
 import org.cloudburstmc.api.event.vehicle.VehicleExitEvent;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
@@ -14,7 +14,7 @@ class VehicleExitEventTest {
     @Test
     void cancellationCannotKeepAPassengerInARemovedVehicle() {
         Boat boat = InterfaceProxy.create(Boat.class);
-        Entity passenger = InterfaceProxy.create(Entity.class);
+        LivingEntity passenger = InterfaceProxy.create(LivingEntity.class);
         VehicleExitEvent voluntary = new VehicleExitEvent(boat, passenger);
         voluntary.cancellation().cancel();
         assertTrue(voluntary.cancellation().isCancelled());

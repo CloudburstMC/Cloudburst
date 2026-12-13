@@ -47,24 +47,23 @@ public class EntityTypes {
     public static final EntityType<Cow> COW = type("cow", Cow.class);
     public static final EntityType<Creaking> CREAKING = type("creaking", Creaking.class);
     public static final EntityType<Creeper> CREEPER = type("creeper", Creeper.class);
+    public static final EntityType<Cushion> CUSHION = type("cushion", Cushion.class);
     public static final EntityType<DeprecatedVillager> DEPRECATED_VILLAGER = type("villager", DeprecatedVillager.class);
     public static final EntityType<DeprecatedZombieVillager> DEPRECATED_ZOMBIE_VILLAGER = type("zombie_villager", DeprecatedZombieVillager.class);
     public static final EntityType<Dolphin> DOLPHIN = type("dolphin", Dolphin.class);
     public static final EntityType<Donkey> DONKEY = type("donkey", Donkey.class);
     public static final EntityType<DragonFireball> DRAGON_FIREBALL = type("dragon_fireball", DragonFireball.class);
-    public static final EntityType<DroppedItem> ITEM = type("item", DroppedItem.class);
     public static final EntityType<Drowned> DROWNED = type("drowned", Drowned.class);
     public static final EntityType<Egg> EGG = type("egg", Egg.class);
     public static final EntityType<ElderGuardian> ELDER_GUARDIAN = type("elder_guardian", ElderGuardian.class);
     public static final EntityType<ElderGuardianGhost> ELDER_GUARDIAN_GHOST = type("elder_guardian_ghost", ElderGuardianGhost.class);
+    public static final EntityType<Enderman> ENDERMAN = type("enderman", Enderman.class);
+    public static final EntityType<Endermite> ENDERMITE = type("endermite", Endermite.class);
     public static final EntityType<EnderCrystal> ENDER_CRYSTAL = type("ender_crystal", EnderCrystal.class);
     public static final EntityType<EnderDragon> ENDER_DRAGON = type("ender_dragon", EnderDragon.class);
     public static final EntityType<EnderPearl> ENDER_PEARL = type("ender_pearl", EnderPearl.class);
-    public static final EntityType<Enderman> ENDERMAN = type("enderman", Enderman.class);
-    public static final EntityType<Endermite> ENDERMITE = type("endermite", Endermite.class);
     public static final EntityType<Evoker> EVOKER = type("evocation_illager", Evoker.class);
     public static final EntityType<EvokerFangs> EVOKER_FANGS = type("evocation_fang", EvokerFangs.class);
-    public static final EntityType<ExperienceOrb> XP_ORB = type("xp_orb", ExperienceOrb.class);
     public static final EntityType<EyeOfEnderSignal> EYE_OF_ENDER_SIGNAL = type("eye_of_ender_signal", EyeOfEnderSignal.class);
     public static final EntityType<FallingBlock> FALLING_BLOCK = type("falling_block", FallingBlock.class);
     public static final EntityType<FireworkRocket> FIREWORK_ROCKET = type("fireworks_rocket", FireworkRocket.class);
@@ -80,11 +79,11 @@ public class EntityTypes {
     public static final EntityType<Hoglin> HOGLIN = type("hoglin", Hoglin.class);
     public static final EntityType<HopperMinecart> HOPPER_MINECART = type("hopper_minecart", HopperMinecart.class);
     public static final EntityType<Horse> HORSE = type("horse", Horse.class);
-    public static final EntityType<HumanEntity> PLAYER = type("player", HumanEntity.class);
     public static final EntityType<Husk> HUSK = type("husk", Husk.class);
     public static final EntityType<IceBall> ICE_BALL = type("ice_ball", IceBall.class);
     public static final EntityType<IceBomb> ICE_BOMB = type("ice_bomb", IceBomb.class);
     public static final EntityType<IronGolem> IRON_GOLEM = type("iron_golem", IronGolem.class);
+    public static final EntityType<DroppedItem> ITEM = type("item", DroppedItem.class);
     public static final EntityType<LargeFireball> LARGE_FIREBALL = type("fireball", LargeFireball.class);
     public static final EntityType<LeashKnot> LEASH_KNOT = type("leash_knot", LeashKnot.class);
     public static final EntityType<LightningBolt> LIGHTNING_BOLT = type("lightning_bolt", LightningBolt.class);
@@ -108,8 +107,8 @@ public class EntityTypes {
     public static final EntityType<Piglin> PIGLIN = type("piglin", Piglin.class);
     public static final EntityType<PiglinBrute> PIGLIN_BRUTE = type("piglin_brute", PiglinBrute.class);
     public static final EntityType<Pillager> PILLAGER = type("pillager", Pillager.class);
+    public static final EntityType<HumanEntity> PLAYER = type("player", HumanEntity.class);
     public static final EntityType<PolarBear> POLAR_BEAR = type("polar_bear", PolarBear.class);
-    public static final EntityType<PrimedTnt> TNT = type("tnt", PrimedTnt.class);
     public static final EntityType<Pufferfish> PUFFERFISH = type("pufferfish", Pufferfish.class);
     public static final EntityType<Rabbit> RABBIT = type("rabbit", Rabbit.class);
     public static final EntityType<Ravager> RAVAGER = type("ravager", Ravager.class);
@@ -123,8 +122,8 @@ public class EntityTypes {
     public static final EntityType<Slime> SLIME = type("slime", Slime.class);
     public static final EntityType<SmallFireball> SMALL_FIREBALL = type("small_fireball", SmallFireball.class);
     public static final EntityType<Sniffer> SNIFFER = type("sniffer", Sniffer.class);
-    public static final EntityType<SnowGolem> SNOW_GOLEM = type("snow_golem", SnowGolem.class);
     public static final EntityType<Snowball> SNOWBALL = type("snowball", Snowball.class);
+    public static final EntityType<SnowGolem> SNOW_GOLEM = type("snow_golem", SnowGolem.class);
     public static final EntityType<Spider> SPIDER = type("spider", Spider.class);
     public static final EntityType<SplashPotion> SPLASH_POTION = type("splash_potion", SplashPotion.class);
     public static final EntityType<Squid> SQUID = type("squid", Squid.class);
@@ -134,6 +133,7 @@ public class EntityTypes {
     public static final EntityType<Tadpole> TADPOLE = type("tadpole", Tadpole.class);
     public static final EntityType<ThrownExperienceBottle> THROWN_EXPERIENCE_BOTTLE = type("xp_bottle", ThrownExperienceBottle.class);
     public static final EntityType<ThrownTrident> THROWN_TRIDENT = type("thrown_trident", ThrownTrident.class);
+    public static final EntityType<PrimedTnt> TNT = type("tnt", PrimedTnt.class);
     public static final EntityType<TntMinecart> TNT_MINECART = type("tnt_minecart", TntMinecart.class);
     public static final EntityType<TraderLlama> TRADER_LLAMA = type("trader_llama", TraderLlama.class);
     public static final EntityType<TripodCamera> TRIPOD_CAMERA = type("tripod_camera", TripodCamera.class);
@@ -151,6 +151,7 @@ public class EntityTypes {
     public static final EntityType<WitherSkull> WITHER_SKULL = type("wither_skull", WitherSkull.class);
     public static final EntityType<WitherSkull> WITHER_SKULL_DANGEROUS = type("wither_skull_dangerous", WitherSkull.class);
     public static final EntityType<Wolf> WOLF = type("wolf", Wolf.class);
+    public static final EntityType<ExperienceOrb> XP_ORB = type("xp_orb", ExperienceOrb.class);
     public static final EntityType<Zoglin> ZOGLIN = type("zoglin", Zoglin.class);
     public static final EntityType<Zombie> ZOMBIE = type("zombie", Zombie.class);
     public static final EntityType<ZombieHorse> ZOMBIE_HORSE = type("zombie_horse", ZombieHorse.class);
@@ -169,9 +170,9 @@ public class EntityTypes {
     }
 
     /**
-     * Returns all built-in entity types in declaration order.
+     * Returns all built-in entity types.
      *
-     * @return built-in entity types
+     * @return an unmodifiable list of built-in entity types
      */
     public static List<EntityType<?>> values() {
         return TYPES.values();

@@ -26,6 +26,17 @@ public class BlockComponents {
     public static final ComponentType<AttackBlockHandler> ATTACK = ComponentType.of("attack", AttackBlockHandler.class);
 
     /**
+     * Controls respawn changes, consumption and explosions when a bed is used.
+     */
+    public static final ComponentType<BedProperties> BED_PROPERTIES = ComponentType.of("bed_properties", BedProperties.class);
+
+    /**
+     * Bounciness from {@code 0} for no rebound to {@code 1} for full restitution.
+     * Defaults to {@code 0}. Sneaking suppresses bouncing.
+     */
+    public static final ComponentType<Float> BOUNCE_RESTITUTION = ComponentType.of("bounce_restitution", Float.class);
+
+    /**
      * Makes falling entities carrying this block shatter on landing instead of placing their block.
      */
     public static final ComponentType<Boolean> BREAKS_ON_LANDING = ComponentType.of("breaks_on_landing", Boolean.class);
@@ -57,7 +68,7 @@ public class BlockComponents {
     public static final ComponentType<BooleanBlockStateHandler> CAN_BE_REPLACED_BY_FALLING_BLOCK = ComponentType.of("can_be_replaced_by_falling_block", BooleanBlockStateHandler.class);
 
     /**
-     * TODO: Implement block command eligibility checks.
+     * Reserved for checking whether commands may target a block.
      */
     public static final ComponentType<BooleanBlockHandler> CAN_BE_USED_IN_COMMANDS = ComponentType.of("can_be_used_in_commands", BooleanBlockHandler.class);
 
@@ -67,12 +78,12 @@ public class BlockComponents {
     public static final ComponentType<Boolean> CAN_RANDOM_TICK = ComponentType.of("can_random_tick", Boolean.class);
 
     /**
-     * TODO: Implement block sliding checks.
+     * Reserved for block-sliding eligibility checks.
      */
     public static final ComponentType<BooleanBlockHandler> CAN_SLIDE = ComponentType.of("can_slide", BooleanBlockHandler.class);
 
     /**
-     * TODO: Implement spawn support checks.
+     * Reserved for checking whether a block can support entity spawning.
      */
     public static final ComponentType<BooleanBlockHandler> CAN_SPAWN_ON = ComponentType.of("can_spawn_on", BooleanBlockHandler.class);
 
@@ -82,7 +93,7 @@ public class BlockComponents {
     public static final ComponentType<SurviveBlockHandler> CAN_SURVIVE = ComponentType.of("can_survive", SurviveBlockHandler.class);
 
     /**
-     * TODO: Implement block validity checks.
+     * Reserved for block validity checks.
      */
     public static final ComponentType<ComplexBlockHandler> CHECK_ALIVE = ComponentType.of("check_alive", ComplexBlockHandler.class);
 
@@ -99,12 +110,29 @@ public class BlockComponents {
     public static final ComponentType<RedstoneConnectionHandler> CONNECTS_TO_REDSTONE_WIRE = ComponentType.of("connects_to_redstone_wire", RedstoneConnectionHandler.class);
 
     /**
+     * Whether explosion yield reduces this block's loot.
+     */
+    public static final ComponentType<BooleanBlockHandler> EXPLOSION_LOOT_DECAYS = ComponentType.of("explosion_loot_decays", BooleanBlockHandler.class);
+
+    /**
+     * Fraction of fall distance removed before damage is calculated, from {@code 0} to {@code 1}.
+     * Defaults to {@code 0}.
+     */
+    public static final ComponentType<Float> FALL_DISTANCE_REDUCTION = ComponentType.of("fall_distance_reduction", Float.class);
+
+    /**
      * Proposes fertilization without applying it. Accepted attempts may produce no changes.
      */
     public static final ComponentType<FertilizeBlockHandler> FERTILIZE = ComponentType.of("fertilize", FertilizeBlockHandler.class);
 
     /**
-     * TODO: Implement block-entity queries.
+     * Reads the analog output a comparator measures. Only read for states with
+     * {@link #HAS_ANALOG_OUTPUT_SIGNAL}.
+     */
+    public static final ComponentType<AnalogOutputHandler> GET_ANALOG_OUTPUT_SIGNAL = ComponentType.of("get_analog_output_signal", AnalogOutputHandler.class);
+
+    /**
+     * Reserved for querying a block's associated block entity.
      */
     public static final ComponentType<GenericBlockHandler> GET_BLOCK_ENTITY = ComponentType.of("get_block_entity", GenericBlockHandler.class);
 
@@ -119,26 +147,25 @@ public class BlockComponents {
     public static final ComponentType<CollisionShapeHandler> GET_COLLISION_SHAPE = ComponentType.of("get_collision_shape", CollisionShapeHandler.class);
 
     /**
-     * TODO: Implement block-color queries.
+     * Reserved for querying a block's color.
      */
     public static final ComponentType<ColorBlockHandler> GET_COLOR = ComponentType.of("get_color", ColorBlockHandler.class);
-
-    /**
-     * Reads the analog output a comparator measures. Only read for states with
-     * {@link #HAS_ANALOG_OUTPUT_SIGNAL}.
-     */
-    public static final ComponentType<AnalogOutputHandler> GET_ANALOG_OUTPUT_SIGNAL = ComponentType.of("get_analog_output_signal", AnalogOutputHandler.class);
-
-    /**
-     * TODO: Implement block description queries.
-     */
-    public static final ComponentType<DescriptionBlockHandler> GET_DESCRIPTION_ID = ComponentType.of("get_description_id", DescriptionBlockHandler.class);
 
     /**
      * Resolves the signal a block feeds into the side of a diode next to it. Defaults to the
      * strong signal of a signal source and zero for any other block.
      */
     public static final ComponentType<RedstoneSignalHandler> GET_CONTROL_INPUT_SIGNAL = ComponentType.of("get_control_input_signal", RedstoneSignalHandler.class);
+
+    /**
+     * Returns the loot that survives breaking the block in creative mode.
+     */
+    public static final ComponentType<BlockLootHandler> GET_CREATIVE_LOOT = ComponentType.of("get_creative_loot", BlockLootHandler.class);
+
+    /**
+     * Reserved for querying a block state's description identifier.
+     */
+    public static final ComponentType<DescriptionBlockHandler> GET_DESCRIPTION_ID = ComponentType.of("get_description_id", DescriptionBlockHandler.class);
 
     /**
      * Resolves the strong signal emitted toward a receiver. Strong signals pass through conductors.
@@ -162,9 +189,9 @@ public class BlockComponents {
     public static final ComponentType<BlockLootHandler> GET_EXPLOSION_LOOT = ComponentType.of("get_explosion_loot", BlockLootHandler.class);
 
     /**
-     * Whether explosion yield reduces this block's loot.
+     * Determines the item to drop when a falling block breaks on landing.
      */
-    public static final ComponentType<BooleanBlockHandler> EXPLOSION_LOOT_DECAYS = ComponentType.of("explosion_loot_decays", BooleanBlockHandler.class);
+    public static final ComponentType<FallingBlockDropHandler> GET_FALLING_BREAK_DROP = ComponentType.of("get_falling_break_drop", FallingBlockDropHandler.class);
 
     /**
      * Resolves the damage source used when a falling entity carrying this block lands on another entity.
@@ -172,12 +199,7 @@ public class BlockComponents {
     public static final ComponentType<FallingBlockDamageSourceHandler> GET_FALLING_DAMAGE_SOURCE = ComponentType.of("get_falling_damage_source", FallingBlockDamageSourceHandler.class);
 
     /**
-     * Determines the item to drop when a falling block breaks on landing.
-     */
-    public static final ComponentType<FallingBlockDropHandler> GET_FALLING_BREAK_DROP = ComponentType.of("get_falling_break_drop", FallingBlockDropHandler.class);
-
-    /**
-     * TODO: Implement block gravity queries.
+     * Reserved for querying block gravity.
      */
     public static final ComponentType<FloatBlockHandler> GET_GRAVITY = ComponentType.of("get_gravity", FloatBlockHandler.class);
 
@@ -197,11 +219,6 @@ public class BlockComponents {
      * Resolves item drops for destruction using the supplied loot context. Does not spawn items.
      */
     public static final ComponentType<BlockLootHandler> GET_LOOT = ComponentType.of("get_loot", BlockLootHandler.class);
-
-    /**
-     * Returns the loot that survives breaking the block in creative mode.
-     */
-    public static final ComponentType<BlockLootHandler> GET_CREATIVE_LOOT = ComponentType.of("get_creative_loot", BlockLootHandler.class);
 
     /**
      * Resolves the color used to render this block on a map.
@@ -239,25 +256,25 @@ public class BlockComponents {
     public static final ComponentType<BlockType> INFESTED_VARIANT = ComponentType.of("infested_variant", BlockType.class);
 
     /**
+     * Checks whether the supplied item is allowed to break a block. This is separate from mining speed and loot eligibility.
+     */
+    public static final ComponentType<CanBreakBlockHandler> IS_BREAKABLE = ComponentType.of("is_breakable", CanBreakBlockHandler.class);
+
+    /**
      * Marks diodes, the blocks that carry a signal in one direction with a delay. Defaults to
      * {@code false}.
      */
     public static final ComponentType<Boolean> IS_DIODE = ComponentType.of("is_diode", Boolean.class);
 
     /**
-     * Checks whether a state emits redstone signals. Defaults to {@code false}.
-     */
-    public static final ComponentType<BooleanBlockStateHandler> IS_SIGNAL_SOURCE = ComponentType.of("is_signal_source", BooleanBlockStateHandler.class);
-
-    /**
-     * Checks whether the supplied item is allowed to break a block. This is separate from mining speed and loot eligibility.
-     */
-    public static final ComponentType<CanBreakBlockHandler> IS_BREAKABLE = ComponentType.of("is_breakable", CanBreakBlockHandler.class);
-
-    /**
      * Checks whether a falling block may pass through this block rather than land on it.
      */
     public static final ComponentType<BooleanBlockHandler> IS_FREE_TO_FALL = ComponentType.of("is_free_to_fall", BooleanBlockHandler.class);
+
+    /**
+     * Checks whether a state emits redstone signals. Defaults to {@code false}.
+     */
+    public static final ComponentType<BooleanBlockStateHandler> IS_SIGNAL_SOURCE = ComponentType.of("is_signal_source", BooleanBlockStateHandler.class);
 
     /**
      * Classifies a state as solid support for survival and placement rules that require a solid block.
@@ -266,24 +283,19 @@ public class BlockComponents {
     public static final ComponentType<BooleanBlockStateHandler> IS_SOLID_SUPPORT = ComponentType.of("is_solid_support", BooleanBlockStateHandler.class);
 
     /**
-     * How pistons move the block. Defaults to {@link PushReaction#PUSH_PULL}.
+     * Reserved for checking whether a block can be picked.
      */
-    public static final ComponentType<PushReaction> PISTON_PUSH_REACTION = ComponentType.of("piston_push_reaction", PushReaction.class);
+    public static final ComponentType<BooleanBlockHandler> MAY_PICK = ComponentType.of("may_pick", BooleanBlockHandler.class);
+
+    /**
+     * Reserved for checking whether a block can support placement.
+     */
+    public static final ComponentType<BooleanBlockHandler> MAY_PLACE_ON = ComponentType.of("may_place_on", BooleanBlockHandler.class);
 
     /**
      * Selects the instrument this block contributes when placed above or below a note block.
      */
     public static final ComponentType<NoteBlockInstrument> NOTE_BLOCK_INSTRUMENT = ComponentType.of("note_block_instrument", NoteBlockInstrument.class);
-
-    /**
-     * TODO: Implement block pick eligibility checks.
-     */
-    public static final ComponentType<BooleanBlockHandler> MAY_PICK = ComponentType.of("may_pick", BooleanBlockHandler.class);
-
-    /**
-     * TODO: Implement placement support eligibility checks.
-     */
-    public static final ComponentType<BooleanBlockHandler> MAY_PLACE_ON = ComponentType.of("may_place_on", BooleanBlockHandler.class);
 
     /**
      * Runs after a primary state of this block type is stored, including changes between states
@@ -295,6 +307,11 @@ public class BlockComponents {
      * Handles a queued block event. Defaults to ignoring the event.
      */
     public static final ComponentType<BlockEventHandler> ON_BLOCK_EVENT = ComponentType.of("on_block_event", BlockEventHandler.class);
+
+    /**
+     * Runs when an entity bounces after landing.
+     */
+    public static final ComponentType<FallOnBlockHandler> ON_BOUNCE = ComponentType.of("on_bounce", FallOnBlockHandler.class);
 
     /**
      * Removes a destroyed block and applies any multi-block effects. Loot is resolved separately.
@@ -318,14 +335,14 @@ public class BlockComponents {
     public static final ComponentType<BlockExplosionHandler> ON_EXPLOSION_HIT = ComponentType.of("on_explosion_hit", BlockExplosionHandler.class);
 
     /**
-     * Handles an entity landing on a block after a fall.
-     */
-    public static final ComponentType<FallOnBlockHandler> ON_FALL_ON = ComponentType.of("on_fall_on", FallOnBlockHandler.class);
-
-    /**
      * Handles a falling-block entity reaching its landing position, before the landing state is placed.
      */
     public static final ComponentType<FallingLandBlockHandler> ON_FALLING_LAND = ComponentType.of("on_falling_land", FallingLandBlockHandler.class);
+
+    /**
+     * Handles an entity landing on a block after a fall.
+     */
+    public static final ComponentType<FallOnBlockHandler> ON_FALL_ON = ComponentType.of("on_fall_on", FallOnBlockHandler.class);
 
     /**
      * Reacts to lightning striking the block. Defaults to doing nothing.
@@ -371,13 +388,7 @@ public class BlockComponents {
     public static final ComponentType<BlockRemovedHandler> ON_REMOVE = ComponentType.of("on_remove", BlockRemovedHandler.class);
 
     /**
-     * Handles a change to either block layer. Receives the resulting primary block
-     * with both layers available, including changes made without neighbor updates.
-     */
-    public static final ComponentType<ComplexBlockHandler> ON_STATE_CHANGED = ComponentType.of("on_state_changed", ComplexBlockHandler.class);
-
-    /**
-     * TODO: Implement entity standing callbacks.
+     * Reserved for callbacks while an entity stands on a block.
      */
     public static final ComponentType<EntityBlockHandler> ON_STAND_ON = ComponentType.of("on_stand_on", EntityBlockHandler.class);
 
@@ -387,12 +398,18 @@ public class BlockComponents {
     public static final ComponentType<EntityBlockHandler> ON_START_MINING = ComponentType.of("on_start_mining", EntityBlockHandler.class);
 
     /**
-     * TODO: Implement entity step-off callbacks.
+     * Handles a change to either block layer. Receives the resulting primary block
+     * with both layers available, including changes made without neighbor updates.
+     */
+    public static final ComponentType<ComplexBlockHandler> ON_STATE_CHANGED = ComponentType.of("on_state_changed", ComplexBlockHandler.class);
+
+    /**
+     * Reserved for callbacks when an entity steps off a block.
      */
     public static final ComponentType<EntityBlockHandler> ON_STEP_OFF = ComponentType.of("on_step_off", EntityBlockHandler.class);
 
     /**
-     * TODO: Implement entity step-on callbacks.
+     * Handles contact with the block supporting a grounded entity.
      */
     public static final ComponentType<EntityBlockHandler> ON_STEP_ON = ComponentType.of("on_step_on", EntityBlockHandler.class);
 
@@ -402,9 +419,9 @@ public class BlockComponents {
     public static final ComponentType<TickBlockHandler> ON_TICK = ComponentType.of("on_tick", TickBlockHandler.class);
 
     /**
-     * Determines how a falling block settles on landing.
+     * How pistons move the block. Defaults to {@link PushReaction#PUSH_PULL}.
      */
-    public static final ComponentType<FallingBlockPlacementHandler> RESOLVE_FALLING_PLACEMENT = ComponentType.of("resolve_falling_placement", FallingBlockPlacementHandler.class);
+    public static final ComponentType<PushReaction> PISTON_PUSH_REACTION = ComponentType.of("piston_push_reaction", PushReaction.class);
 
     /**
      * Marks blocks that read the analog output signal of the blocks beside them, directly or
@@ -414,10 +431,26 @@ public class BlockComponents {
     public static final ComponentType<Boolean> READS_ANALOG_OUTPUT_SIGNAL = ComponentType.of("reads_analog_output_signal", Boolean.class);
 
     /**
+     * Determines how a falling block settles on landing.
+     */
+    public static final ComponentType<FallingBlockPlacementHandler> RESOLVE_FALLING_PLACEMENT = ComponentType.of("resolve_falling_placement", FallingBlockPlacementHandler.class);
+
+    /**
      * Resolves the proposed state before survival, collision and placement checks, without changing the level.
      * Returning {@code null} rejects placement.
      */
     public static final ComponentType<PlacementStateHandler> RESOLVE_PLACEMENT_STATE = ComponentType.of("resolve_placement_state", PlacementStateHandler.class);
+
+    /**
+     * Selects the placement destination before resolving and validating the placed state.
+     */
+    public static final ComponentType<PlacementTargetHandler> RESOLVE_PLACEMENT_TARGET = ComponentType.of("resolve_placement_target", PlacementTargetHandler.class);
+
+    /**
+     * Handles spectator interaction without invoking ordinary block or item use.
+     * Blocks without this component reject spectator interaction.
+     */
+    public static final ComponentType<UseBlockHandler> SPECTATOR_USE = ComponentType.of("spectator_use", UseBlockHandler.class);
 
     /**
      * Starts a falling-block operation.

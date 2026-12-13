@@ -57,11 +57,6 @@ public abstract class EntityContainerMinecart extends EntityAbstractMinecart imp
     }
 
     @Override
-    public String getInteractionPrompt() {
-        return this.isValid() ? "action.interact.opencontainer" : "";
-    }
-
-    @Override
     protected boolean interactDefault(Player player, ItemStack item, Vector3f clickedPosition) {
         return player instanceof CloudPlayer cloudPlayer && this.storage.open(cloudPlayer);
     }

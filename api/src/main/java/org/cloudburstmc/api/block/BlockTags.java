@@ -29,11 +29,6 @@ public class BlockTags {
     public static final BlockTagKey BUTTON = tag("button");
 
     /**
-     * Blocks that allow gliding without entering a climbing state.
-     */
-    public static final BlockTagKey CAN_GLIDE_THROUGH = tag("can_glide_through");
-
-    /**
      * Blocks that cannot support kelp even when their upper face is sturdy.
      */
     public static final BlockTagKey CANNOT_SUPPORT_KELP = tag("cannot_support_kelp");
@@ -47,6 +42,11 @@ public class BlockTags {
      * Blocks on which snow layers cannot settle.
      */
     public static final BlockTagKey CANNOT_SUPPORT_SNOW_LAYER = tag("cannot_support_snow_layer");
+
+    /**
+     * Blocks that allow gliding without entering a climbing state.
+     */
+    public static final BlockTagKey CAN_GLIDE_THROUGH = tag("can_glide_through");
 
     /**
      * Blocks that living entities can climb.
@@ -64,19 +64,24 @@ public class BlockTags {
     public static final BlockTagKey CONVERTIBLE_TO_MUD = tag("convertible_to_mud");
 
     /**
-     * Living coral blocks on which sea pickles can multiply when fertilized.
-     */
-    public static final BlockTagKey CORAL_BLOCKS = tag("coral_blocks");
-
-    /**
      * Living coral plants and floor fans.
      */
     public static final BlockTagKey CORALS = tag("corals");
 
     /**
+     * Living coral blocks on which sea pickles can multiply when fertilized.
+     */
+    public static final BlockTagKey CORAL_BLOCKS = tag("coral_blocks");
+
+    /**
      * Blocks that are growable crop plants.
      */
     public static final BlockTagKey CROPS = tag("crops");
+
+    /**
+     * Blocks whose collision surface determines cushion placement instead of their outline.
+     */
+    public static final BlockTagKey CUSHION_USES_COLLISION_SHAPE = tag("cushion_uses_collision_shape");
 
     /**
      * Blocks that stop game events from being detected when one is involved in the event.
@@ -324,29 +329,19 @@ public class BlockTags {
     public static final BlockTagKey SLAB = tag("slab");
 
     /**
-     * Blocks treated as solid for support and collision checks.
-     */
-    public static final BlockTagKey SOLID = tag("solid");
-
-    /**
      * Vegetation that can share a position with a snow layer.
      */
     public static final BlockTagKey SNOWLOGGABLE = tag("snowloggable");
 
     /**
+     * Blocks treated as solid for support and collision checks.
+     */
+    public static final BlockTagKey SOLID = tag("solid");
+
+    /**
      * Pointed dripstone, sulfur spikes and icicles.
      */
     public static final BlockTagKey SPELEOTHEMS = tag("speleothems");
-
-    /**
-     * Blocks that swords break faster than hand mining.
-     */
-    public static final BlockTagKey SWORD_EFFICIENT = tag("sword_efficient");
-
-    /**
-     * Blocks that swords break instantly.
-     */
-    public static final BlockTagKey SWORD_INSTANTLY_MINES = tag("sword_instantly_mines");
 
     /**
      * Blocks that are stairs.
@@ -357,11 +352,6 @@ public class BlockTags {
      * Blocks that are mushroom stems or plant stems.
      */
     public static final BlockTagKey STEM = tag("stem");
-
-    /**
-     * Blocks that can support snow layers even without a full collision top face.
-     */
-    public static final BlockTagKey SUPPORT_OVERRIDE_SNOW_LAYER = tag("support_override_snow_layer");
 
     /**
      * Ground blocks that support a big dripleaf or its stem.
@@ -424,6 +414,21 @@ public class BlockTags {
     public static final BlockTagKey SUPPORTS_WITHER_ROSE = tag("supports_wither_rose");
 
     /**
+     * Blocks that can support snow layers even without a full collision top face.
+     */
+    public static final BlockTagKey SUPPORT_OVERRIDE_SNOW_LAYER = tag("support_override_snow_layer");
+
+    /**
+     * Blocks that swords break faster than hand mining.
+     */
+    public static final BlockTagKey SWORD_EFFICIENT = tag("sword_efficient");
+
+    /**
+     * Blocks that swords break instantly.
+     */
+    public static final BlockTagKey SWORD_INSTANTLY_MINES = tag("sword_instantly_mines");
+
+    /**
      * Blocks treated as transparent for visibility checks.
      */
     public static final BlockTagKey TRANSPARENT = tag("transparent");
@@ -449,11 +454,6 @@ public class BlockTags {
     public static final BlockTagKey VIBRATION_RESONATORS = tag("vibration_resonators");
 
     /**
-     * Blocks that force a wall below them to keep its center post.
-     */
-    public static final BlockTagKey WALL_POST_OVERRIDE = tag("wall_post_override");
-
-    /**
      * Blocks that are walls.
      */
     public static final BlockTagKey WALLS = tag("walls");
@@ -462,6 +462,11 @@ public class BlockTags {
      * Living coral fans attached to a wall.
      */
     public static final BlockTagKey WALL_CORALS = tag("wall_corals");
+
+    /**
+     * Blocks that force a wall below them to keep its center post.
+     */
+    public static final BlockTagKey WALL_POST_OVERRIDE = tag("wall_post_override");
 
     /**
      * Plants whose block space always contains source water, rather than optionally containing liquid.

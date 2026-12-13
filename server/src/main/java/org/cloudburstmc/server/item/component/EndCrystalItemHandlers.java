@@ -6,6 +6,7 @@ import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.event.entity.EntityPlaceEvent;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
+import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.component.UseOnHandler;
 import org.cloudburstmc.api.level.Location;
@@ -42,7 +43,7 @@ public class EndCrystalItemHandlers {
         }
 
         Player player = entity instanceof Player placer ? placer : null;
-        EntityPlaceEvent event = new EntityPlaceEvent(crystal, player, level.getBlock(position), face);
+        EntityPlaceEvent event = new EntityPlaceEvent(crystal, player, level.getBlock(position), face, EquipmentSlot.MAIN_HAND);
         level.getServer().getEventManager().fire(event);
         if (event.cancellation().isCancelled() || crystal.getLevel() != level || !crystal.spawn()) {
             crystal.remove(EntityRemoveCause.DISCARD);

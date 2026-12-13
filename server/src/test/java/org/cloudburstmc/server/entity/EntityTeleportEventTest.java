@@ -32,11 +32,11 @@ class EntityTeleportEventTest {
             }
 
             @Override
-            protected Location requestTeleportDestination(Location from, Location to, TeleportCause cause) {
+            protected TeleportRequestResult requestTeleportDestination(Location from, Location to, TeleportCause cause) {
                 requests.incrementAndGet();
                 assertFalse(this.teleport(to, cause));
                 assertFalse(this.teleportWithoutEvent(to));
-                return null;
+                return new TeleportRequestResult(from, true);
             }
         };
 

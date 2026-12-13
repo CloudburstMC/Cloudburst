@@ -324,6 +324,8 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
     private void registerDefaultComponents() {
         this.registerComponent(BlockComponents.AFTER_BREAK, (block, context) -> {});
         this.registerComponent(BlockComponents.ATTACK, DefaultBlockHandlers.ATTACK);
+        this.registerComponent(BlockComponents.BED_PROPERTIES, VanillaBedProperties.REUSABLE);
+        this.registerComponent(BlockComponents.BOUNCE_RESTITUTION, 0f);
         this.registerComponent(BlockComponents.BREAKS_ON_LANDING, false);
         this.registerComponent(BlockComponents.BUCKET_PICKUP, (block, player) -> ItemStack.EMPTY);
         this.registerComponent(BlockComponents.BUTTON_PRESS_DURATION_TICKS, ButtonBlockHandlers.WOODEN_PRESS_TICKS);
@@ -339,6 +341,7 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.CONDUCTS_REDSTONE, BlockSupport::isCollisionShapeFullBlock);
         this.registerComponent(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, (block, direction) ->
                 direction != null && block.requireComponent(BlockComponents.IS_SIGNAL_SOURCE).execute(block.getState()));
+        this.registerComponent(BlockComponents.FALL_DISTANCE_REDUCTION, 0f);
         this.registerComponent(BlockComponents.FERTILIZE, (block, player, random) -> FertilizationResult.none());
         this.registerComponent(BlockComponents.GET_BLOCK_ENTITY, (block) -> Optional.empty());
         this.registerComponent(BlockComponents.GET_BLOCK_SUPPORT_SHAPE, new CollisionSupportShapeHandler(this));
@@ -381,6 +384,7 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.MAY_PLACE_ON, (block) -> true);
         this.registerComponent(BlockComponents.ON_ADDED, DefaultBlockHandlers.ON_ADDED);
         this.registerComponent(BlockComponents.ON_BLOCK_EVENT, (block, event, data) -> false);
+        this.registerComponent(BlockComponents.ON_BOUNCE, (_, _, _) -> {});
         this.registerComponent(BlockComponents.ON_DESTROY, DefaultBlockHandlers.ON_DESTROY);
         this.registerComponent(BlockComponents.ON_ENTITY_COLLIDE, (block, entity) -> {});
         this.registerComponent(BlockComponents.ON_ENTITY_INSIDE, DefaultBlockHandlers.ON_ENTITY_INSIDE);
@@ -404,6 +408,8 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.READS_ANALOG_OUTPUT_SIGNAL, false);
         this.registerComponent(BlockComponents.RESOLVE_FALLING_PLACEMENT, FallingBlockHandlers.RESOLVE_PLACEMENT);
         this.registerComponent(BlockComponents.RESOLVE_PLACEMENT_STATE, DefaultPlacementStateHandler.INSTANCE);
+        this.registerComponent(BlockComponents.RESOLVE_PLACEMENT_TARGET, BlockPlacementTargets::defaultTarget);
+        this.registerComponent(BlockComponents.SPECTATOR_USE);
         this.registerComponent(BlockComponents.START_FALLING, (block) -> {});
         this.registerComponent(BlockComponents.SUFFOCATING, DefaultBlockHandlers.SUFFOCATING);
         this.registerComponent(BlockComponents.SUPPORTS_REDSTONE_WIRE, false);
