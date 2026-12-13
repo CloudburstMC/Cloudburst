@@ -164,6 +164,11 @@ public class TestPlayer {
         this.drain();
     }
 
+    public void closeClientConnection() {
+        this.channel.close();
+        this.drain();
+    }
+
     /**
      * Logs the player out.
      */

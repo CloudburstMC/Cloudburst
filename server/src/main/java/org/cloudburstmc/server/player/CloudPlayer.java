@@ -3928,13 +3928,19 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
         @Override
         public void onDisconnect(CharSequence reason) {
+            CloudPlayer player = CloudPlayer.this;
             Component disconnectReason = Component.translatable(reason.toString());
             QuitReason quitReason = BedrockDisconnectReasons.TIMEOUT.contentEquals(reason) ? QuitReason.TIMED_OUT : QuitReason.DISCONNECTED;
-            Runnable disconnect = () -> CloudPlayer.this.disconnect(null, disconnectReason, DisconnectFailReason.DISCONNECTED, quitReason);
-            if (CloudPlayer.this.server.isPrimaryThread()) {
+
+            Runnable disconnect = () -> {
+                Component quitMessage = player.clientInitialized ? player.leaveMessage() : null;
+                player.disconnect(quitMessage, disconnectReason, DisconnectFailReason.DISCONNECTED, quitReason);
+            };
+
+            if (player.server.isPrimaryThread()) {
                 disconnect.run();
             } else {
-                CloudPlayer.this.server.getGlobalScheduler().execute(null, disconnect);
+                player.server.getGlobalScheduler().execute(null, disconnect);
             }
         }
     }
