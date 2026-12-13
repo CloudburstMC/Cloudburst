@@ -86,8 +86,8 @@ public class DefaultPermissions {
         definitions.add(new Permission(ROOT + ".command.stop", "Allows the user to stop the server", PermissionDefault.SERVER_ADMINISTRATION), commands);
         definitions.add(new Permission(ROOT + ".command.list", "Allows the user to list all online players", PermissionDefault.GAMEPLAY), commands);
         definitions.add(new Permission(ROOT + ".command.help", "Allows the user to view the help menu", PermissionDefault.EVERYONE), commands);
-        definitions.add(new Permission(ROOT + ".command.plugins", "Allows the user to view the list of plugins", PermissionDefault.SERVER_ADMINISTRATION), commands);
-        definitions.add(new Permission(ROOT + ".command.version", "Allows the user to view the version of the server", PermissionDefault.EVERYONE), commands);
+        definitions.add(new Permission(ROOT + ".command.plugins", "Allows the user to view the list of plugins", PermissionDefault.OPERATORS), commands);
+        definitions.add(new Permission(ROOT + ".command.version", "Allows the user to view the version of the server", PermissionDefault.OPERATORS), commands);
         definitions.add(new Permission(ROOT + ".command.defaultgamemode", "Allows the user to change the default gamemode", PermissionDefault.GAMEPLAY), commands);
         definitions.add(new Permission(ROOT + ".command.seed", "Allows the user to view the seed of the world", PermissionDefault.GAMEPLAY), commands);
         definitions.add(new Permission(ROOT + ".command.tps", "Allows the user to view server tick rates", PermissionDefault.GAMEPLAY), commands);

@@ -11,6 +11,7 @@ import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.argument.CommandArgumentTypes;
 import org.cloudburstmc.api.command.argument.CommandArguments;
 import org.cloudburstmc.api.permission.Permission;
+import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudCommandRegistry;
@@ -24,6 +25,7 @@ import java.util.*;
  * {@link AdvertisedCommand}.</p>
  */
 public abstract class ServerCommand {
+
     private static final int COMMAND_FAILURE = 0;
 
     private final String name;
@@ -54,11 +56,27 @@ public abstract class ServerCommand {
         this(name, description, List.of(), Arrays.asList(permissions));
     }
 
-    protected abstract int execute(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
+    protected boolean requiresOperator() {
+        return false;
+    }
+
+    public final boolean canUse(CommandSourceStack source) {
+        CommandSender sender = source.sender();
+        if (this.requiresOperator()) {
+            Player initiator = source.initiator();
+            if (!sender.isOp() || initiator != null && !initiator.isOp()) {
+                return false;
+            }
+        }
+
+        return this.accessPermissions.isEmpty() || this.accessPermissions.stream().anyMatch(sender::hasPermission);
+    }
 
     public void configure(LiteralArgumentBuilder<CommandSourceStack> builder, String label, CommandArguments arguments) {
         builder.executes(this::executeCommand);
     }
+
+    protected abstract int execute(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
 
     protected final int executeCommand(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         return this.executeCommand(context, this::execute);

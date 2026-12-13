@@ -480,7 +480,7 @@ public class CloudCommandRegistry implements Commands {
 
     private LiteralCommandNode<CommandSourceStack> commandNode(String label, ServerCommand command) {
         LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal(label.toLowerCase(Locale.ROOT))
-                .requires(source -> hasAnyPermission(source.sender(), command.getAccessPermissions()));
+                .requires(command::canUse);
 
         command.configure(builder, label, this.arguments);
         return builder.build();
@@ -529,20 +529,6 @@ public class CloudCommandRegistry implements Commands {
                 labelType,
                 label);
         return pluginId + ":" + label;
-    }
-
-    private static boolean hasAnyPermission(CommandSender sender, Collection<String> permissions) {
-        if (permissions.isEmpty()) {
-            return true;
-        }
-
-        for (String permission : permissions) {
-            if (sender.hasPermission(permission)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static void validatePermissions(Collection<String> permissions) {

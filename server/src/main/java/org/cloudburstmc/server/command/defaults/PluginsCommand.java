@@ -18,6 +18,11 @@ public class PluginsCommand extends AdvertisedCommand {
     }
 
     @Override
+    protected boolean requiresOperator() {
+        return true;
+    }
+
+    @Override
     protected int execute(CommandContext<CommandSourceStack> context) {
         CommandSender sender = sender(context);
         this.sendPluginList(sender);

@@ -21,6 +21,11 @@ public class VersionCommand extends AdvertisedCommand {
     }
 
     @Override
+    protected boolean requiresOperator() {
+        return true;
+    }
+
+    @Override
     public void configure(LiteralArgumentBuilder<CommandSourceStack> builder, String label, CommandArguments arguments) {
         builder.executes(this::executeCommand);
         builder.then(Commands.argument("plugin", CommandArgumentTypes.text())
