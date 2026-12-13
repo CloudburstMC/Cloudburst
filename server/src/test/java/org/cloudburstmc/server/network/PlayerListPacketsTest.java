@@ -46,6 +46,7 @@ class PlayerListPacketsTest {
             assertEquals(expected.name(), entry.getName());
             assertEquals(expected.xuid(), entry.getXuid());
             assertSame(expected.skin(), entry.getSkin());
+            assertEquals(expected.skin().isTrusted(), entry.isTrustedSkin());
             assertEquals(expected.skin().getColor(), entry.getColor());
             assertEquals("", entry.getPlatformChatId());
             assertEquals(BuildPlatform.UNKNOWN, entry.getBuildPlatform());
@@ -88,7 +89,11 @@ class PlayerListPacketsTest {
     }
 
     private static PlayerListPackets.Profile profile(UUID id) {
-        SerializedSkin skin = SerializedSkin.builder().skinId("skin-" + id).color(new Color(20, 40, 60, 80)).build();
+        SerializedSkin skin = SerializedSkin.builder()
+                .skinId("skin-" + id)
+                .color(new Color(20, 40, 60, 80))
+                .trusted(id.equals(SELF))
+                .build();
         return new PlayerListPackets.Profile(id, id.getLeastSignificantBits() + 50,
                 "§aPlayer-" + id.getLeastSignificantBits(), skin, "xuid-" + id.getLeastSignificantBits());
     }

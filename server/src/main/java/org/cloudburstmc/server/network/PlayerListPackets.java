@@ -24,6 +24,7 @@ public class PlayerListPackets {
             entry.setName(profile.name());
             entry.setEntityId(profile.entityId());
             entry.setSkin(profile.skin());
+            entry.setTrustedSkin(profile.skin().isTrusted());
             entry.setColor(profile.skin().getColor());
             entry.setXuid(profile.xuid());
             entry.setPlatformChatId("");

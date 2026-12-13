@@ -254,8 +254,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
     @Getter
     protected Vector3f teleportPosition;
-    private boolean teleportAcknowledged;
-    private boolean pendingTeleportEntityViewRefresh;
+    private boolean awaitingTeleportAcknowledgement;
 
     private int nextLoadingScreenId;
     private @Nullable Integer activeLoadingScreenId;
@@ -2160,38 +2159,26 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             return false;
         }
 
-        boolean hasPendingTeleport = this.teleportPosition != null;
-        if (!hasPendingTeleport) {
-            this.getChunkManager().unpairReadyEntities();
+        if (!super.teleportWithoutEvent(location)) {
+            return false;
         }
 
-        if (super.teleportWithoutEvent(location)) {
-            if (!this.isOnline()) {
-                return true;
-            }
-            this.closeInventory(InventoryCloseReason.TELEPORT);
-
-            this.teleportPosition = this.getPosition();
-            this.getChunkManager().queueNewChunks(this.teleportPosition);
-            this.teleportAcknowledged = false;
-            this.pendingTeleportEntityViewRefresh = true;
-            this.sendPosition(this.getPosition(), this.getYaw(), this.getPitch(), MovePlayerPacket.Mode.TELEPORT);
-
-            this.finishTeleportWhenReady();
-
-            this.resetFallDistance();
-            this.newPosition = null;
-
-            this.getLevel().sendWeather(this);
-            this.getLevel().sendTime(this);
+        if (!this.isOnline()) {
             return true;
         }
 
-        if (!hasPendingTeleport) {
-            this.getChunkManager().pairReadyEntities();
-        }
+        this.closeInventory(InventoryCloseReason.TELEPORT);
+        this.teleportPosition = this.getPosition();
+        this.awaitingTeleportAcknowledgement = true;
+        this.getChunkManager().queueNewChunks(this.teleportPosition);
+        this.sendPosition(this.getPosition(), this.getYaw(), this.getPitch(), MovePlayerPacket.Mode.TELEPORT);
 
-        return false;
+        this.resetFallDistance();
+        this.newPosition = null;
+
+        this.getLevel().sendWeather(this);
+        this.getLevel().sendTime(this);
+        return true;
     }
 
     public boolean teleportForRespawn(Location location) {
@@ -2215,8 +2202,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         this.teleportPosition = null;
-        this.teleportAcknowledged = false;
-        this.pendingTeleportEntityViewRefresh = false;
+        this.awaitingTeleportAcknowledgement = false;
         this.newPosition = null;
 
         this.getChunkManager().queueNewChunks(this.getPosition());
@@ -2237,36 +2223,24 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             return false;
         }
 
-        this.teleportAcknowledged = true;
+        this.awaitingTeleportAcknowledgement = false;
         this.finishTeleportWhenReady();
         return this.teleportPosition == null;
     }
 
     private void finishTeleportWhenReady() {
-        if (this.teleportPosition != null) {
-            if (this.pendingTeleportEntityViewRefresh && !this.teleportAcknowledged) {
-                return;
-            }
-
-            long teleportChunk = CloudChunk.key(this.teleportPosition.getFloorX() >> 4, this.teleportPosition.getFloorZ() >> 4);
-            if (!this.getChunkManager().isChunkSent(teleportChunk)) {
-                return;
-            }
-
-            this.refreshViewers();
-            this.refreshEntityViewAfterTeleport();
-            this.teleportPosition = null;
-            this.teleportAcknowledged = false;
-        }
-    }
-
-    private void refreshEntityViewAfterTeleport() {
-        if (!this.pendingTeleportEntityViewRefresh) {
+        if (this.teleportPosition == null || this.awaitingTeleportAcknowledgement) {
             return;
         }
 
-        this.pendingTeleportEntityViewRefresh = false;
-        this.getChunkManager().resendReadyEntities();
+        int chunkX = this.teleportPosition.getFloorX() >> 4;
+        int chunkZ = this.teleportPosition.getFloorZ() >> 4;
+        if (!this.getChunkManager().isChunkSent(chunkX, chunkZ)) {
+            return;
+        }
+
+        this.refreshViewers();
+        this.teleportPosition = null;
     }
 
     @Override

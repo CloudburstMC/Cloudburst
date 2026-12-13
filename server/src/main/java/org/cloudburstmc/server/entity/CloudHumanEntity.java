@@ -38,6 +38,7 @@ import org.cloudburstmc.server.inventory.InventoryStorage;
 import org.cloudburstmc.server.inventory.slot.CloudEntityStorageSlotGroup;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
+import org.cloudburstmc.server.network.PlayerListPackets;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.player.CloudPlayerAbilities;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
@@ -459,19 +460,12 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
     }
 
     private void sendHumanPairingData(CloudPlayer viewer, @Nullable CloudPlayer sessionPlayer, SerializedSkin skin) {
-        boolean temporaryListEntry = false;
+        boolean listed = false;
         boolean added = false;
         try {
-            if (sessionPlayer == null) {
-                temporaryListEntry = viewer.sendPacket(this.createTemporaryListEntry(skin));
-                if (!temporaryListEntry) {
-                    return;
-                }
-            } else {
-                this.getServer().updatePlayerListData(this.getServerId(), this.getUniqueId(),
-                        BedrockLegacyTextSerializer.getInstance().serialize(sessionPlayer.displayName()),
-                        skin, sessionPlayer.getXuid(), new CloudPlayer[]{viewer}
-                );
+            listed = viewer.sendPacket(this.createPairingListEntry(sessionPlayer, skin));
+            if (!listed) {
+                return;
             }
 
             added = this.sendTrackedAddPacket(viewer);
@@ -482,14 +476,12 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
             if (sessionPlayer == null) {
                 viewer.sendPacket(this.createArmorPacket());
                 viewer.sendPacket(this.createOffhandPacket());
-            } else {
-                viewer.sendPacket(this.createPlayerSkinPacket(skin));
             }
 
             this.sendVehicleLink(viewer);
         } finally {
             try {
-                if (temporaryListEntry) {
+                if (listed && sessionPlayer == null) {
                     this.server.removePlayerListData(this.getServerId(), new CloudPlayer[]{viewer});
                 }
             } finally {
@@ -500,19 +492,10 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
         }
     }
 
-    private PlayerListPacket createTemporaryListEntry(SerializedSkin skin) {
-        PlayerListPacket.Entry entry = new PlayerListPacket.Entry(this.getServerId());
-        entry.setAction(PlayerListPacket.Action.ADD);
-        entry.setEntityId(this.getUniqueId());
-        entry.setName(this.getName());
-        entry.setSkin(skin);
-        entry.setXuid("");
-        entry.setPlatformChatId("");
-        entry.setColor(skin.getColor());
-
-        PlayerListPacket packet = new PlayerListPacket();
-        packet.getEntries().add(entry);
-        return packet;
+    private PlayerListPacket createPairingListEntry(@Nullable CloudPlayer sessionPlayer, SerializedSkin skin) {
+        String name = sessionPlayer == null ? this.getName() : BedrockLegacyTextSerializer.getInstance().serialize(sessionPlayer.displayName());
+        String xuid = sessionPlayer == null ? "" : sessionPlayer.getXuid();
+        return PlayerListPackets.additions(List.of(new PlayerListPackets.Profile(this.getServerId(), this.getUniqueId(), name, skin, xuid)));
     }
 
     private void sendVehicleLink(CloudPlayer player) {
