@@ -148,7 +148,7 @@ public class BigDripleafBlockHandlers {
         BlockState grown = head.getState().withTrait(BlockTraits.DRIPLEAF_HEAD, true)
                 .withTrait(BlockTraits.DRIPLEAF_TILT, DripleafTilt.NONE)
                 .withTrait(BlockTraits.CARDINAL_DIRECTION, block.getState().ensureTrait(BlockTraits.CARDINAL_DIRECTION));
-        return new FertilizationResult(List.of(new BlockChange(head, stem(grown)), new BlockChange(above, grown)), List.of());
+        return new FertilizationResult(List.of(new BlockCapture(head, stem(grown)), new BlockCapture(above, grown)), List.of());
     };
 
     public static final BlockLootHandler GET_LOOT = (block, context) -> List.of(ItemStack.from(ItemTypes.BIG_DRIPLEAF));

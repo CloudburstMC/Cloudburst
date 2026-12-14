@@ -72,14 +72,18 @@ public class DoorBlockHandlers {
     public static final BlockLootHandler GET_LOOT = (block, context) ->
             isUpper(block.getState()) ? List.of() : DefaultBlockHandlers.GET_LOOT.execute(block, context);
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
+    public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
         BlockState state = block.getState();
-        if (isUpper(state) && cause instanceof Player player && player.isCreative()) {
+        if (isUpper(state) && context.entity() instanceof Player player && player.isCreative()) {
             removeLowerWithoutDrops(block);
         }
 
-        DefaultBlockHandlers.ON_DESTROY.execute(block, cause);
+        DefaultBlockHandlers.ON_DESTROY.execute(block, context);
     };
+
+    static boolean isDoor(BlockState state) {
+        return state.getType().is(BlockTags.DOOR);
+    }
 
     private static void removeLowerWithoutDrops(Block block) {
         Level level = block.getLevel();
@@ -94,10 +98,6 @@ public class DoorBlockHandlers {
             Vector3f center = below.toFloat().add(0.5f, 0.5f, 0.5f);
             cloudLevel.addChunkPacket(center, LevelEffectPacketFactory.blockDestruction(center, belowState, true));
         }
-    }
-
-    static boolean isDoor(BlockState state) {
-        return state.getType().is(BlockTags.DOOR);
     }
 
     private static boolean isUpper(BlockState state) {

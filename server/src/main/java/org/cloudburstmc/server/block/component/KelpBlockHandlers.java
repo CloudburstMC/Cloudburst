@@ -81,7 +81,7 @@ public class KelpBlockHandlers {
             }
 
             if (above.getState().getType() != BlockTypes.KELP) {
-                return canGrowInto(above) ? new FertilizationResult(List.of(new BlockChange(above, nextTip(tip.getState()))), List.of()) : FertilizationResult.none();
+                return canGrowInto(above) ? new FertilizationResult(List.of(new BlockCapture(above, nextTip(tip.getState()))), List.of()) : FertilizationResult.none();
             }
 
             tip = above;

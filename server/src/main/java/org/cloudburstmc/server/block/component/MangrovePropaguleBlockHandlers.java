@@ -3,17 +3,11 @@ package org.cloudburstmc.server.block.component;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
-import org.cloudburstmc.api.event.block.BlockGrowEvent;
-import org.cloudburstmc.api.event.level.StructureGrowEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
-import org.cloudburstmc.api.level.Level;
-import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.util.Direction;
-import org.cloudburstmc.server.level.feature.tree.MangroveTreeGenerator;
 
 import java.util.List;
-import java.util.random.RandomGenerator;
 
 @UtilityClass
 public class MangrovePropaguleBlockHandlers {
@@ -39,7 +33,7 @@ public class MangrovePropaguleBlockHandlers {
 
         if (!state.ensureTrait(BlockTraits.IS_HANGING)) {
             if (random.nextInt(7) == 0) {
-                growTree(block, random);
+                SaplingBlockHandlers.advance(block, random);
             }
 
             return;
@@ -49,11 +43,7 @@ public class MangrovePropaguleBlockHandlers {
             return;
         }
 
-        BlockGrowEvent event = new BlockGrowEvent(block, state.incrementTrait(BlockTraits.PROPAGULE_STAGE));
-        block.getLevel().getServer().getEventManager().fire(event);
-        if (!event.cancellation().isCancelled() && block.getLevel().getBlockState(block.getPosition()) == state) {
-            block.set(event.getNewState());
-        }
+        block.set(state.incrementTrait(BlockTraits.PROPAGULE_STAGE));
     };
 
     public static final FertilizeBlockHandler FERTILIZE = (block, player, random) -> {
@@ -63,19 +53,14 @@ public class MangrovePropaguleBlockHandlers {
         }
 
         if (!state.ensureTrait(BlockTraits.IS_HANGING)) {
-            if (random.nextFloat() >= 0.45f) {
-                return FertilizationResult.unchanged();
-            }
-
-            MangroveTreeGenerator.Plan plan = MangroveTreeGenerator.generate(block, random);
-            return plan == null ? FertilizationResult.unchanged() : new FertilizationResult(plan.blocks(), List.of(), true, plan.type());
+            return SaplingBlockHandlers.fertilize(block, random);
         }
 
         if (state.ensureTrait(BlockTraits.PROPAGULE_STAGE) >= MAX_AGE) {
             return FertilizationResult.none();
         }
 
-        return new FertilizationResult(List.of(new BlockChange(block, state.incrementTrait(BlockTraits.PROPAGULE_STAGE))), List.of());
+        return new FertilizationResult(List.of(new BlockCapture(block, state.incrementTrait(BlockTraits.PROPAGULE_STAGE))), List.of());
     };
 
     public static final FertilizeBlockHandler FERTILIZE_LEAVES = (block, player, random) -> {
@@ -89,39 +74,11 @@ public class MangrovePropaguleBlockHandlers {
         }
 
         BlockState propagule = BlockStates.MANGROVE_PROPAGULE.withTrait(BlockTraits.IS_HANGING, true).withTrait(BlockTraits.PROPAGULE_STAGE, 0);
-        return new FertilizationResult(List.of(new BlockChange(below, propagule)), List.of());
+        return new FertilizationResult(List.of(new BlockCapture(below, propagule)), List.of());
     };
 
     public static final BlockLootHandler GET_LOOT = (block, context) ->
             block.getState().ensureTrait(BlockTraits.PROPAGULE_STAGE) == MAX_AGE ? List.of(ItemStack.from(ItemTypes.MANGROVE_PROPAGULE)) : List.of();
 
     public static final PickBlockHandler GET_PICK_BLOCK = block -> ItemStack.from(ItemTypes.MANGROVE_PROPAGULE);
-
-    private static void growTree(Block block, RandomGenerator random) {
-        MangroveTreeGenerator.Plan plan = MangroveTreeGenerator.generate(block, random);
-        if (plan == null) {
-            return;
-        }
-
-        Level level = block.getLevel();
-        StructureGrowEvent event = new StructureGrowEvent(Location.from(block.getPosition(), level), plan.type(), false, null, plan.blocks());
-        level.getServer().getEventManager().fire(event);
-        if (event.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != block.getState()) {
-            return;
-        }
-
-        for (BlockChange change : event.getBlocks()) {
-            Block current = level.getLoadedBlock(change.block().getPosition());
-            if (change.block().getLevel() != level || current == null || current.getState() != change.block().getState()
-                    || current.getSecondaryState() != change.block().getSecondaryState()) {
-                return;
-            }
-        }
-
-        level.batchBlockUpdates(() -> {
-            for (BlockChange change : event.getBlocks()) {
-                change.block().set(change.newState());
-            }
-        });
-    }
 }

@@ -1332,10 +1332,10 @@ public class CloudLevel implements Level, BlockStateRegion {
         return this.setBlockStateSynced(position, replacement, entity, BlockSyncType.CREATE);
     }
 
-    public boolean placeBlocksFromFallingEntity(List<BlockChange> changes, EntityFallingBlock entity) {
+    public boolean placeBlocksFromFallingEntity(List<BlockCapture> changes, EntityFallingBlock entity) {
         Set<Vector3i> positions = new HashSet<>();
-        for (BlockChange change : changes) {
-            Block target = change.block();
+        for (BlockCapture change : changes) {
+            Block target = change.getBlock();
             Vector3i position = target.getPosition();
             if (target.getLevel() != this || this.isOutsideBuildHeight(position.getY()) || !positions.add(position)) {
                 return false;
@@ -1348,14 +1348,14 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         return this.blockUpdates.batch(() -> {
-            BlockChange landing = changes.getFirst();
-            if (!this.setBlockStateSynced(landing.block().getPosition(), landing.newState(), entity, BlockSyncType.DESTROY)) {
+            BlockCapture landing = changes.getFirst();
+            if (!this.setBlockStateSynced(landing.getBlock().getPosition(), landing.getState(), entity, BlockSyncType.DESTROY)) {
                 return false;
             }
 
             for (int index = 1; index < changes.size(); index++) {
-                BlockChange change = changes.get(index);
-                this.setBlockState(change.block().getPosition(), change.newState());
+                BlockCapture change = changes.get(index);
+                this.setBlockState(change.getBlock().getPosition(), change.getState());
             }
 
             return true;
@@ -1956,7 +1956,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             }
 
             this.sendGameEvent(GameEvents.BLOCK_DESTROY, target.getPosition(), GameEventContext.of(player, target.getState()));
-            targetBehaviors.require(BlockComponents.ON_DESTROY).execute(target, player);
+            targetBehaviors.require(BlockComponents.ON_DESTROY).execute(target, lootContext);
 
             ComponentMap itemBehaviors = item.isEmpty() ? null : this.itemRegistry.requireComponents(item.getType());
             if (itemBehaviors != null && player != null && !player.isCreative()) {

@@ -25,7 +25,7 @@ public class EndPortalBlockHandlers {
         }
     };
 
-    public static final BlockDestroyHandler DESTROY_FRAME = (block, cause) -> {
+    public static final BlockDestroyHandler DESTROY_FRAME = (block, context) -> {
         CloudLevel level = (CloudLevel) block.getLevel();
         EndPortalFrame frame = EndPortalFrame.find(level, block.getPosition());
         if (frame != null) {

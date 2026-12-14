@@ -78,13 +78,13 @@ class DryVegetationTest {
         world.setState(west, BlockTypes.DEADBUSH.getDefaultState());
 
         FertilizationResult growth = fertilize(world.block(POSITION));
-        assertSame(BlockTypes.TALL_DRY_GRASS, growth.changes().getFirst().newState().getType());
+        assertSame(BlockTypes.TALL_DRY_GRASS, growth.changes().getFirst().getState().getType());
 
-        world.setState(POSITION, growth.changes().getFirst().newState());
+        world.setState(POSITION, growth.changes().getFirst().getState());
         FertilizationResult spread = fertilize(world.block(POSITION));
         assertEquals(1, spread.changes().size());
-        assertEquals(east, spread.changes().getFirst().block().getPosition());
-        assertSame(BlockTypes.SHORT_DRY_GRASS, spread.changes().getFirst().newState().getType());
+        assertEquals(east, spread.changes().getFirst().getBlock().getPosition());
+        assertSame(BlockTypes.SHORT_DRY_GRASS, spread.changes().getFirst().getState().getType());
 
         world.setState(east, BlockTypes.WATER.getDefaultState());
         assertFalse(fertilize(world.block(POSITION)).succeeded());

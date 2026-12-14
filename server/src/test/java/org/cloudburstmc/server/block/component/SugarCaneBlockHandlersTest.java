@@ -257,8 +257,8 @@ class SugarCaneBlockHandlersTest {
         FertilizationResult result = SugarCaneBlockHandlers.FERTILIZE.execute(world.block(POSITION), null, new Random(1));
 
         assertEquals(List.of(POSITION.add(0, 1, 0), POSITION.add(0, 2, 0)),
-                result.changes().stream().map(change -> change.block().getPosition()).toList());
-        assertTrue(result.changes().stream().allMatch(change -> change.newState() == CANE));
+                result.changes().stream().map(change -> change.getBlock().getPosition()).toList());
+        assertTrue(result.changes().stream().allMatch(change -> change.getState() == CANE));
         assertTrue(result.drops().isEmpty());
         assertSame(BlockStates.AIR, world.state(POSITION.add(0, 1, 0)));
 
@@ -266,7 +266,7 @@ class SugarCaneBlockHandlersTest {
         FertilizationResult fromUpper = SugarCaneBlockHandlers.FERTILIZE.execute(world.block(POSITION.add(0, 1, 0)), null, new Random(1));
 
         assertEquals(1, fromUpper.changes().size());
-        assertEquals(POSITION.add(0, 2, 0), fromUpper.changes().getFirst().block().getPosition());
+        assertEquals(POSITION.add(0, 2, 0), fromUpper.changes().getFirst().getBlock().getPosition());
 
         world.setState(POSITION.add(0, 2, 0), CANE);
 

@@ -19,7 +19,7 @@ public class EnchantingTableBlockEntity extends BaseBlockEntity implements Encha
     }
 
     @Override
-    public void applyPlacementItem(ItemStack item) {
+    protected void applyCustomPlacementItem(ItemStack item) {
         String name = item.get(ItemDataComponents.CUSTOM_NAME);
         if (name != null && !name.isEmpty()) {
             this.setCustomName(name);

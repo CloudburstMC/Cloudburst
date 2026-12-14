@@ -20,6 +20,7 @@ public class VanillaBlockEntityBlocks {
     private static final Set<BlockType> BARRELS = Set.of(BARREL);
     private static final Set<BlockType> BEACONS = Set.of(BEACON);
     private static final Set<BlockType> BEDS = Set.of(BED, STRAW_BED);
+    private static final Set<BlockType> BEEHIVES = Set.of(BEEHIVE, BEE_NEST);
     private static final Set<BlockType> BELLS = Set.of(BELL);
     private static final Set<BlockType> BLAST_FURNACES = Set.of(BLAST_FURNACE, LIT_BLAST_FURNACE);
     private static final Set<BlockType> BREWING_STANDS = Set.of(BREWING_STAND);
@@ -109,6 +110,7 @@ public class VanillaBlockEntityBlocks {
         index.put(BlockEntityTypes.BARREL, BARRELS);
         index.put(BlockEntityTypes.BEACON, BEACONS);
         index.put(BlockEntityTypes.BED, BEDS);
+        index.put(BlockEntityTypes.BEEHIVE, BEEHIVES);
         index.put(BlockEntityTypes.BELL, BELLS);
         index.put(BlockEntityTypes.BLAST_FURNACE, BLAST_FURNACES);
         index.put(BlockEntityTypes.BREWING_STAND, BREWING_STANDS);

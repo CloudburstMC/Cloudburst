@@ -252,11 +252,11 @@ class CoralBlockHandlersTest {
         FertilizationResult result = UnderwaterPlantBlockHandlers.spread(world.block(POSITION), Direction.UP, new Random(1));
 
         assertTrue(result.succeeded());
-        assertEquals(result.changes().size(), result.changes().stream().map(change -> change.block().getPosition()).distinct().count());
+        assertEquals(result.changes().size(), result.changes().stream().map(change -> change.getBlock().getPosition()).distinct().count());
 
-        for (BlockChange change : result.changes()) {
-            assertTrue(change.newState().is(BlockTags.UNDERWATER_BONEMEALS));
-            assertSame(BlockStates.WATER, world.state(change.block().getPosition()));
+        for (BlockCapture change : result.changes()) {
+            assertTrue(change.getState().is(BlockTags.UNDERWATER_BONEMEALS));
+            assertSame(BlockStates.WATER, world.state(change.getBlock().getPosition()));
         }
     }
 
@@ -282,7 +282,7 @@ class CoralBlockHandlersTest {
         FertilizationResult result = UnderwaterPlantBlockHandlers.spread(world.block(POSITION), Direction.UP, random);
         assertTrue(result.succeeded());
         assertEquals(1, result.changes().size());
-        assertSame(BlockTypes.BRAIN_CORAL.getDefaultState(), result.changes().getFirst().newState());
+        assertSame(BlockTypes.BRAIN_CORAL.getDefaultState(), result.changes().getFirst().getState());
         assertSame(BlockStates.WATER, world.state(POSITION));
     }
 
@@ -303,8 +303,8 @@ class CoralBlockHandlersTest {
         FertilizationResult result = UnderwaterPlantBlockHandlers.FERTILIZE.execute(world.block(POSITION), null, new Random(0));
 
         assertEquals(2, result.changes().size());
-        assertEquals(SeaGrassType.DOUBLE_BOTTOM, result.changes().getFirst().newState().ensureTrait(BlockTraits.SEA_GRASS_TYPE));
-        assertEquals(SeaGrassType.DOUBLE_TOP, result.changes().getLast().newState().ensureTrait(BlockTraits.SEA_GRASS_TYPE));
+        assertEquals(SeaGrassType.DOUBLE_BOTTOM, result.changes().getFirst().getState().ensureTrait(BlockTraits.SEA_GRASS_TYPE));
+        assertEquals(SeaGrassType.DOUBLE_TOP, result.changes().getLast().getState().ensureTrait(BlockTraits.SEA_GRASS_TYPE));
     }
 
     @Test
@@ -321,7 +321,7 @@ class CoralBlockHandlersTest {
             BlockLootContext shears = new BlockLootContext(ItemStack.from(ItemTypes.SHEARS), null, new Random(0));
 
             List<ItemStack> drops = UnderwaterPlantBlockHandlers.GET_LOOT.execute(broken, shears);
-            UnderwaterPlantBlockHandlers.ON_DESTROY.execute(broken, null);
+            UnderwaterPlantBlockHandlers.ON_DESTROY.execute(broken, BlockLootContext.empty(new java.util.Random(0)));
 
             assertEquals(1, drops.size());
             assertEquals(2, drops.getFirst().getCount());
@@ -340,7 +340,7 @@ class CoralBlockHandlersTest {
         world.setState(POSITION, BlockTypes.SEAGRASS.getDefaultState().withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_BOTTOM));
         world.setState(top, BlockTypes.STONE.getDefaultState());
 
-        UnderwaterPlantBlockHandlers.ON_DESTROY.execute(world.block(POSITION), null);
+        UnderwaterPlantBlockHandlers.ON_DESTROY.execute(world.block(POSITION), BlockLootContext.empty(new java.util.Random(0)));
 
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertSame(BlockTypes.STONE.getDefaultState(), world.state(top));
@@ -359,7 +359,7 @@ class CoralBlockHandlersTest {
             Vector3i partnerPosition = upper ? POSITION : top;
             BlockState partnerState = world.state(partnerPosition);
 
-            VegetationBlockHandlers.DOUBLE_PLANT_DESTROY.execute(world.block(brokenPosition), null);
+            VegetationBlockHandlers.DOUBLE_PLANT_DESTROY.execute(world.block(brokenPosition), BlockLootContext.empty(new java.util.Random(0)));
 
             assertSame(BlockStates.AIR, world.state(POSITION));
             assertSame(BlockStates.AIR, world.state(top));

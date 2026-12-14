@@ -44,8 +44,8 @@ public class UnderwaterPlantBlockHandlers {
         }
 
         return new FertilizationResult(List.of(
-                new BlockChange(block, block.getState().withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_BOTTOM)),
-                new BlockChange(above, block.getState().withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_TOP))
+                new BlockCapture(block, block.getState().withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_BOTTOM)),
+                new BlockCapture(above, block.getState().withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_TOP))
         ), List.of());
     };
 
@@ -62,7 +62,7 @@ public class UnderwaterPlantBlockHandlers {
         }
     };
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
+    public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
         SeaGrassType type = block.getState().ensureTrait(BlockTraits.SEA_GRASS_TYPE);
         if (type == SeaGrassType.DEFAULT) {
             BlockDestruction.removePair(block, null);
@@ -91,7 +91,7 @@ public class UnderwaterPlantBlockHandlers {
         Level level = origin.getLevel();
         List<BlockType> plants = growthCandidates(level, BlockTags.UNDERWATER_BONEMEALS);
         List<BlockType> wallCorals = growthCandidates(level, BlockTags.WALL_CORALS);
-        Map<Vector3i, BlockChange> changes = new LinkedHashMap<>();
+        Map<Vector3i, BlockCapture> changes = new LinkedHashMap<>();
 
         for (int attempt = 0; attempt < 128; attempt++) {
             Block target = findTarget(origin, attempt / 16, random);
@@ -100,8 +100,8 @@ public class UnderwaterPlantBlockHandlers {
             }
 
             Vector3i position = target.getPosition();
-            BlockChange previous = changes.get(position);
-            BlockState current = previous == null ? target.getState() : previous.newState();
+            BlockCapture previous = changes.get(position);
+            BlockState current = previous == null ? target.getState() : previous.getState();
             if (current.getType() == BlockTypes.SEAGRASS) {
                 if (current.ensureTrait(BlockTraits.SEA_GRASS_TYPE) == SeaGrassType.DEFAULT && random.nextInt(10) == 0) {
                     growTall(target, current, changes);
@@ -128,7 +128,7 @@ public class UnderwaterPlantBlockHandlers {
             }
 
             if (canGrowOn(level, position, grown)) {
-                changes.put(position, new BlockChange(target, grown));
+                changes.put(position, new BlockCapture(target, grown));
             }
         }
 
@@ -155,14 +155,14 @@ public class UnderwaterPlantBlockHandlers {
         return target;
     }
 
-    private static void growTall(Block target, BlockState state, Map<Vector3i, BlockChange> changes) {
+    private static void growTall(Block target, BlockState state, Map<Vector3i, BlockCapture> changes) {
         Block above = target.getLevel().getLoadedBlock(target.getPosition().add(0, 1, 0));
         if (above == null || cannotGrowIn(above) || changes.containsKey(above.getPosition())) {
             return;
         }
 
-        changes.put(target.getPosition(), new BlockChange(target, state.withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_BOTTOM)));
-        changes.put(above.getPosition(), new BlockChange(above, state.withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_TOP)));
+        changes.put(target.getPosition(), new BlockCapture(target, state.withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_BOTTOM)));
+        changes.put(above.getPosition(), new BlockCapture(above, state.withTrait(BlockTraits.SEA_GRASS_TYPE, SeaGrassType.DOUBLE_TOP)));
     }
 
     private static boolean canGrowOn(Level level, Vector3i position, BlockState state) {

@@ -6,7 +6,9 @@ import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.blockentity.BlockEntity;
+import org.cloudburstmc.api.blockentity.BlockEntitySnapshot;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
+import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.persistence.PersistentDataContainer;
@@ -27,6 +29,7 @@ import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
@@ -172,7 +175,16 @@ public abstract class BaseBlockEntity implements BlockEntity {
         }
     }
 
-    public void applyPlacementItem(ItemStack item) {
+    public final void applyPlacementItem(ItemStack item) {
+        BlockEntitySnapshot snapshot = item.get(ItemDataComponents.BLOCK_ENTITY_DATA);
+        if (snapshot != null) {
+            snapshot.applyTo(this);
+        } else {
+            this.applyCustomPlacementItem(item);
+        }
+    }
+
+    protected void applyCustomPlacementItem(ItemStack item) {
     }
 
     /**
@@ -181,12 +193,6 @@ public abstract class BaseBlockEntity implements BlockEntity {
      * @param player the player who placed the block
      */
     public void placedBy(Player player) {
-    }
-
-    /**
-     * Called after the level sends this block entity's data to the players viewing it.
-     */
-    public void afterClientSync() {
     }
 
     @Override
@@ -257,16 +263,29 @@ public abstract class BaseBlockEntity implements BlockEntity {
         return packet;
     }
 
+    /**
+     * Called after the level sends this block entity's data to the players viewing it.
+     */
+    public void afterClientSync() {
+    }
+
+    public final boolean updateFromClient(NbtMap tag, CloudPlayer player) {
+        return !this.closed
+                && CloudBlockEntityRegistry.get().getPersistentId(this.type).equals(tag.getString("id"))
+                && this.applyClientUpdate(tag, player);
+    }
+
+    @Override
+    public Optional<BlockEntitySnapshot> createSnapshot() {
+        return this.closed ? Optional.empty() : Optional.of(new CloudBlockEntitySnapshot(this.type, this.snapshotContents()));
+    }
+
     public final void loadAdditionalData(NbtMap tag) {
-        this.loadedTag = checkNotNull(tag, "tag");
-        this.loading = true;
-        try {
-            this.persistentData.load(tag);
-            ServerNbt.MAPPER.readInto(tag, this.data);
-            this.loadCustom(tag);
-        } finally {
-            this.loading = false;
-        }
+        this.readData(tag, false);
+    }
+
+    final void restoreSnapshotData(NbtMap tag) {
+        this.readData(this.snapshotContentsAtDestination(tag), true);
     }
 
     public final NbtMap getServerTag() {
@@ -309,6 +328,20 @@ public abstract class BaseBlockEntity implements BlockEntity {
         }
     }
 
+    /**
+     * Returns persistent contents that can be copied to another block entity.
+     */
+    protected NbtMap snapshotContents() {
+        return this.getServerTag();
+    }
+
+    /**
+     * Preserves destination-specific state when applying copied contents.
+     */
+    protected NbtMap snapshotContentsAtDestination(NbtMap contents) {
+        return contents;
+    }
+
     protected void loadCustom(NbtMap tag) {
     }
 
@@ -322,14 +355,24 @@ public abstract class BaseBlockEntity implements BlockEntity {
         return Set.of();
     }
 
-    public final boolean updateFromClient(NbtMap tag, CloudPlayer player) {
-        return !this.closed
-                && CloudBlockEntityRegistry.get().getPersistentId(this.type).equals(tag.getString("id"))
-                && this.applyClientUpdate(tag, player);
-    }
-
     protected boolean applyClientUpdate(NbtMap tag, CloudPlayer player) {
         return false;
+    }
+
+    private void readData(NbtMap tag, boolean replace) {
+        this.loadedTag = checkNotNull(tag, "tag");
+        this.loading = true;
+        try {
+            this.persistentData.load(tag);
+            if (replace) {
+                ServerNbt.MAPPER.replaceInto(tag, this.data);
+            } else {
+                ServerNbt.MAPPER.readInto(tag, this.data);
+            }
+            this.loadCustom(tag);
+        } finally {
+            this.loading = false;
+        }
     }
 
     private NbtMapBuilder newTypedTag() {

@@ -12,6 +12,7 @@ public class BlockEntityTypes {
     public static final BlockEntityType<Barrel> BARREL = type("barrel", Barrel.class);
     public static final BlockEntityType<Beacon> BEACON = type("beacon", Beacon.class);
     public static final BlockEntityType<Bed> BED = type("bed", Bed.class);
+    public static final BlockEntityType<Beehive> BEEHIVE = type("beehive", Beehive.class);
     public static final BlockEntityType<Bell> BELL = type("bell", Bell.class);
     public static final BlockEntityType<BlastFurnace> BLAST_FURNACE = type("blast_furnace", BlastFurnace.class);
     public static final BlockEntityType<BrewingStand> BREWING_STAND = type("brewing_stand", BrewingStand.class);

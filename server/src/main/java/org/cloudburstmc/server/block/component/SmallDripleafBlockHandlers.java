@@ -133,9 +133,9 @@ public class SmallDripleafBlockHandlers {
         BlockState leaf = BlockTypes.BIG_DRIPLEAF.getDefaultState().withTrait(BlockTraits.DRIPLEAF_HEAD, true)
                 .withTrait(BlockTraits.DRIPLEAF_TILT, DripleafTilt.NONE)
                 .withTrait(BlockTraits.CARDINAL_DIRECTION, bottom.getState().ensureTrait(BlockTraits.CARDINAL_DIRECTION));
-        List<BlockChange> changes = new ArrayList<>();
+        List<BlockCapture> changes = new ArrayList<>();
         for (int i = 0; i < column.size(); i++) {
-            changes.add(new BlockChange(column.get(i), i == column.size() - 1 ? leaf : BigDripleafBlockHandlers.stem(leaf)));
+            changes.add(new BlockCapture(column.get(i), i == column.size() - 1 ? leaf : BigDripleafBlockHandlers.stem(leaf)));
         }
 
         return new FertilizationResult(changes, List.of());

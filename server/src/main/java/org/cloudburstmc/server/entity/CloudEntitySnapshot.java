@@ -6,10 +6,9 @@ import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.EntityTypes;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Player;
-import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
-import org.cloudburstmc.nbt.NbtUtils;
+import org.cloudburstmc.server.nbt.NbtCopies;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
 import java.util.Objects;
@@ -40,7 +39,7 @@ public class CloudEntitySnapshot implements EntitySnapshot {
         NbtMapBuilder persistentData = NbtMap.builder();
         data.forEach((key, value) -> {
             if (!NON_TRANSFERABLE_KEYS.contains(key)) {
-                persistentData.put(key, copyValue(value));
+                persistentData.put(key, NbtCopies.value(value));
             }
         });
 
@@ -59,7 +58,7 @@ public class CloudEntitySnapshot implements EntitySnapshot {
     }
 
     public NbtMap copyData() {
-        return copyCompound(this.data);
+        return NbtCopies.compound(this.data);
     }
 
     @Override
@@ -76,23 +75,4 @@ public class CloudEntitySnapshot implements EntitySnapshot {
         return entity;
     }
 
-    private static NbtMap copyCompound(NbtMap data) {
-        NbtMapBuilder copy = NbtMap.builder();
-        data.forEach((key, value) -> copy.put(key, copyValue(value)));
-        return copy.build();
-    }
-
-    private static Object copyValue(Object value) {
-        return switch (value) {
-            case NbtMap compound -> copyCompound(compound);
-            case NbtList<?> list -> copyList(list);
-            default -> NbtUtils.copy(value);
-        };
-    }
-
-    private static <T> NbtList<T> copyList(NbtList<T> list) {
-        return new NbtList<>(list.getType(), list.stream()
-                .map(value -> list.getType().getTagClass().cast(copyValue(value)))
-                .toList());
-    }
 }

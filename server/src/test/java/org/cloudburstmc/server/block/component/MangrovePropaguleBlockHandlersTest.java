@@ -57,7 +57,7 @@ class MangrovePropaguleBlockHandlersTest {
     }
 
     @Test
-    void hangingGrowthStopsAtMaturityAndHonorsEvents() {
+    void hangingMaturationStopsAtMaturityWithoutAPlantGrowthEvent() {
         BlockTestWorld world = hangingWorld();
         assertTrue(REGISTRY.requireComponent(BlockTypes.MANGROVE_PROPAGULE, BlockComponents.CAN_RANDOM_TICK));
 
@@ -67,21 +67,7 @@ class MangrovePropaguleBlockHandlersTest {
         }
 
         tick(world);
-        assertEquals(4, world.getEvents(BlockGrowEvent.class).size());
-
-        world.setState(POSITION, HANGING);
-        world.onEvent(BlockGrowEvent.class, event -> event.cancellation().cancel());
-        tick(world);
-        assertSame(HANGING, world.state(POSITION));
-
-        world.onEvent(BlockGrowEvent.class, event -> event.setNewState(BlockStates.STONE));
-        tick(world);
-        assertSame(BlockStates.STONE, world.state(POSITION));
-
-        world.setState(POSITION, HANGING);
-        world.onEvent(BlockGrowEvent.class, event -> world.setState(POSITION, BlockStates.AIR));
-        tick(world);
-        assertSame(BlockStates.AIR, world.state(POSITION));
+        assertTrue(world.getEvents(BlockGrowEvent.class).isEmpty());
     }
 
     @Test
@@ -93,8 +79,8 @@ class MangrovePropaguleBlockHandlersTest {
                 .execute(leaves, null, RANDOM);
 
         assertEquals(1, creation.changes().size());
-        assertEquals(POSITION, creation.changes().getFirst().block().getPosition());
-        assertSame(HANGING, creation.changes().getFirst().newState());
+        assertEquals(POSITION, creation.changes().getFirst().getBlock().getPosition());
+        assertSame(HANGING, creation.changes().getFirst().getState());
         assertSame(BlockStates.AIR, world.state(POSITION));
 
         world.setState(POSITION, HANGING);
@@ -105,7 +91,7 @@ class MangrovePropaguleBlockHandlersTest {
             assertEquals(age - 1, world.state(POSITION).ensureTrait(BlockTraits.PROPAGULE_STAGE));
             assertEquals(1, growth.changes().size());
 
-            BlockState next = growth.changes().getFirst().newState();
+            BlockState next = growth.changes().getFirst().getState();
             assertEquals(age, next.ensureTrait(BlockTraits.PROPAGULE_STAGE));
             world.setState(POSITION, next);
         }

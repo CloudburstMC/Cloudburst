@@ -346,7 +346,7 @@ class DripleafBlockHandlersTest {
 
         assertTrue(REGISTRY.requireComponent(BlockTypes.SMALL_DRIPLEAF_BLOCK, BlockComponents.GET_LOOT).execute(world.block(POSITION), bare).isEmpty());
         assertEquals(1, REGISTRY.requireComponent(BlockTypes.SMALL_DRIPLEAF_BLOCK, BlockComponents.GET_LOOT).execute(world.block(POSITION), shears).size());
-        SmallDripleafBlockHandlers.ON_DESTROY.execute(world.block(POSITION), null);
+        SmallDripleafBlockHandlers.ON_DESTROY.execute(world.block(POSITION), BlockLootContext.empty(new java.util.Random(0)));
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertSame(BlockStates.AIR, world.state(POSITION.add(0, 1, 0)));
         assertEquals(1, world.getBlockEffects().size());

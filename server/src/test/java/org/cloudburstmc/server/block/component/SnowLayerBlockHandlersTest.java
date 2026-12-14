@@ -207,11 +207,12 @@ class SnowLayerBlockHandlersTest {
             world.setState(POSITION, BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, height));
             Block target = world.block(POSITION);
 
-            List<BlockChange> changes = target.requireComponent(BlockComponents.RESOLVE_FALLING_PLACEMENT)
+            List<BlockCapture> changes = target.requireComponent(BlockComponents.RESOLVE_FALLING_PLACEMENT)
                     .execute(BlockStates.SNOW_LAYER, target);
 
-            assertEquals(List.of(new BlockChange(target, BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, height + 1))),
-                    changes);
+            assertEquals(1, changes.size());
+            assertEquals(target.getPosition(), changes.getFirst().getBlock().getPosition());
+            assertSame(BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, height + 1), changes.getFirst().getState());
         }
     }
 
@@ -223,14 +224,14 @@ class SnowLayerBlockHandlersTest {
         Block target = world.block(POSITION);
         BlockState falling = BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, 2);
 
-        List<BlockChange> changes = target.requireComponent(BlockComponents.RESOLVE_FALLING_PLACEMENT)
+        List<BlockCapture> changes = target.requireComponent(BlockComponents.RESOLVE_FALLING_PLACEMENT)
                 .execute(falling, target);
 
         assertEquals(2, changes.size());
-        assertEquals(POSITION, changes.getFirst().block().getPosition());
-        assertSame(BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, 7), changes.getFirst().newState());
-        assertEquals(POSITION.add(0, 1, 0), changes.getLast().block().getPosition());
-        assertSame(BlockStates.SNOW_LAYER, changes.getLast().newState());
+        assertEquals(POSITION, changes.getFirst().getBlock().getPosition());
+        assertSame(BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, 7), changes.getFirst().getState());
+        assertEquals(POSITION.add(0, 1, 0), changes.getLast().getBlock().getPosition());
+        assertSame(BlockStates.SNOW_LAYER, changes.getLast().getState());
     }
 
     @Test
@@ -239,11 +240,13 @@ class SnowLayerBlockHandlersTest {
         world.setState(BELOW, BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, 7));
         Block target = world.block(POSITION);
 
-        List<BlockChange> changes = BlockTestRegistry.get()
+        List<BlockCapture> changes = BlockTestRegistry.get()
                 .requireComponent(BlockStates.SNOW_LAYER.getType(), BlockComponents.RESOLVE_FALLING_PLACEMENT)
                 .execute(BlockStates.SNOW_LAYER, target);
 
-        assertEquals(List.of(new BlockChange(target, BlockStates.SNOW_LAYER)), changes);
+        assertEquals(1, changes.size());
+        assertEquals(target.getPosition(), changes.getFirst().getBlock().getPosition());
+        assertSame(BlockStates.SNOW_LAYER, changes.getFirst().getState());
     }
 
     @Test
@@ -255,7 +258,7 @@ class SnowLayerBlockHandlersTest {
         Block target = world.block(POSITION);
         BlockState falling = BlockStates.SNOW_LAYER.withTrait(BlockTraits.HEIGHT, 1);
 
-        List<BlockChange> changes = target.requireComponent(BlockComponents.RESOLVE_FALLING_PLACEMENT)
+        List<BlockCapture> changes = target.requireComponent(BlockComponents.RESOLVE_FALLING_PLACEMENT)
                 .execute(falling, target);
 
         assertTrue(changes.isEmpty());

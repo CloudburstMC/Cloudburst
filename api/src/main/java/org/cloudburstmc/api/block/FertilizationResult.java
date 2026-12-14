@@ -16,7 +16,7 @@ import java.util.Objects;
  * @param succeeded whether fertilizer is accepted, including attempts without block changes
  * @param treeType  the proposed tree form, or {@code null} for other fertilization
  */
-public record FertilizationResult(List<BlockChange> changes, List<ItemStack> drops, boolean succeeded, @Nullable TreeType treeType) {
+public record FertilizationResult(List<BlockCapture> changes, List<ItemStack> drops, boolean succeeded, @Nullable TreeType treeType) {
 
     private static final FertilizationResult NONE = new FertilizationResult(List.of(), List.of(), false, null);
     private static final FertilizationResult UNCHANGED = new FertilizationResult(List.of(), List.of(), true, null);
@@ -39,7 +39,7 @@ public record FertilizationResult(List<BlockChange> changes, List<ItemStack> dro
      * @param changes proposed block changes
      * @param drops   items to drop
      */
-    public FertilizationResult(List<BlockChange> changes, List<ItemStack> drops) {
+    public FertilizationResult(List<BlockCapture> changes, List<ItemStack> drops) {
         this(changes, drops, !changes.isEmpty() || !drops.isEmpty(), null);
     }
 

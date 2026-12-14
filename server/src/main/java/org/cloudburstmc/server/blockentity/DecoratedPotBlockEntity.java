@@ -113,29 +113,10 @@ public class DecoratedPotBlockEntity extends BaseBlockEntity implements Decorate
         this.queueClientUpdate();
     }
 
-    @Override
-    public void applyPlacementItem(ItemStack item) {
-        PotDecorations decorations = item.get(ItemDataComponents.POT_DECORATIONS);
-        if (decorations != null && !decorations.isEmpty()) {
-            this.data().setSherds(PotDecorationsSerializer.write(decorations));
-            this.setDirty();
-            this.queueClientUpdate();
-        }
-    }
-
     public ItemStack asItem() {
         PotDecorations decorations = this.getDecorations();
         ItemStack item = ItemStack.from(ItemTypes.DECORATED_POT);
         return decorations.isEmpty() ? item : item.toBuilder().setData(ItemDataComponents.POT_DECORATIONS, decorations).build();
-    }
-
-    private static @Nullable ItemType side(PotDecorations decorations, DecoratedPotSide side) {
-        return switch (side) {
-            case BACK -> decorations.back();
-            case LEFT -> decorations.left();
-            case RIGHT -> decorations.right();
-            case FRONT -> decorations.front();
-        };
     }
 
     public void crack() {
@@ -165,16 +146,6 @@ public class DecoratedPotBlockEntity extends BaseBlockEntity implements Decorate
     }
 
     @Override
-    protected void saveCustomClient(NbtMapBuilder tag) {
-        tag.putByte("animation", this.animation);
-        tag.putCompound("item", ItemStackNbtCodec.serializeItem(this.getStoredItem()));
-        List<String> sherds = this.data().getSherds();
-        if (sherds != null) {
-            tag.putList("sherds", NbtType.STRING, sherds);
-        }
-    }
-
-    @Override
     public void onBreak() {
         this.dropItemOnBreak(this.getStoredItem());
         this.data().setItem(null);
@@ -184,4 +155,33 @@ public class DecoratedPotBlockEntity extends BaseBlockEntity implements Decorate
     public boolean isSpawnable() {
         return true;
     }
+    @Override
+    protected void applyCustomPlacementItem(ItemStack item) {
+        PotDecorations decorations = item.get(ItemDataComponents.POT_DECORATIONS);
+        if (decorations != null && !decorations.isEmpty()) {
+            this.data().setSherds(PotDecorationsSerializer.write(decorations));
+            this.setDirty();
+            this.queueClientUpdate();
+        }
+    }
+
+    @Override
+    protected void saveCustomClient(NbtMapBuilder tag) {
+        tag.putByte("animation", this.animation);
+        tag.putCompound("item", ItemStackNbtCodec.serializeItem(this.getStoredItem()));
+        List<String> sherds = this.data().getSherds();
+        if (sherds != null) {
+            tag.putList("sherds", NbtType.STRING, sherds);
+        }
+    }
+
+    private static @Nullable ItemType side(PotDecorations decorations, DecoratedPotSide side) {
+        return switch (side) {
+            case BACK -> decorations.back();
+            case LEFT -> decorations.left();
+            case RIGHT -> decorations.right();
+            case FRONT -> decorations.front();
+        };
+    }
+
 }

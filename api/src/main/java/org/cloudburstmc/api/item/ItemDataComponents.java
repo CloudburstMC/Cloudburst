@@ -3,6 +3,7 @@ package org.cloudburstmc.api.item;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockType;
+import org.cloudburstmc.api.blockentity.BlockEntitySnapshot;
 import org.cloudburstmc.api.enchantment.Enchantment;
 import org.cloudburstmc.api.enchantment.EnchantmentType;
 import org.cloudburstmc.api.entity.EntitySnapshot;
@@ -33,6 +34,11 @@ public class ItemDataComponents {
      * Banner base color and patterns.
      */
     public static final ItemDataComponentType<BannerData> BANNER_DATA = value("banner_data", BannerData.class);
+
+    /**
+     * Persistent block entity contents carried by a block item.
+     */
+    public static final ItemDataComponentType<BlockEntitySnapshot> BLOCK_ENTITY_DATA = value("block_entity_data", BlockEntitySnapshot.class);
 
     /**
      * Block state represented by a block item.

@@ -164,65 +164,6 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
         return FUEL_USES;
     }
 
-    @Override
-    public boolean isSpawnable() {
-        return true;
-    }
-
-    @Override
-    protected void loadCustom(NbtMap tag) {
-
-        int savedDuration = readNumber(tag, "BrewDuration");
-        this.brewDuration = savedDuration > 0 ? savedDuration : BREW_TICKS;
-        this.data().setCookTime(Math.clamp(this.data().getCookTime(), 0, this.brewDuration));
-        this.data().setFuelAmount(readNumber(tag, "FuelAmount"));
-        this.data().setFuelTotal(Math.max(this.data().getFuelAmount(), readNumber(tag, "FuelTotal")));
-        this.brewingIngredient = this.data().getCookTime() > 0 ? this.getIngredient().getType() : null;
-    }
-
-    @Override
-    protected void saveCustom(NbtMapBuilder tag) {
-        writeNumber(tag, "CookTime", this.data().getCookTime());
-        tag.putInt("BrewDuration", this.brewDuration);
-        writeNumber(tag, "FuelAmount", this.data().getFuelAmount());
-        writeNumber(tag, "FuelTotal", this.data().getFuelTotal());
-    }
-
-    @Override
-    protected void saveCustomClient(NbtMapBuilder tag) {
-        super.saveCustomClient(tag);
-        writeNumber(tag, "FuelAmount", this.data().getFuelAmount());
-        writeNumber(tag, "FuelTotal", this.data().getFuelTotal());
-    }
-
-    @Override
-    public void applyPlacementItem(ItemStack item) {
-        String name = item.get(ItemDataComponents.CUSTOM_NAME);
-        if (name != null && !name.isEmpty()) {
-            this.setCustomName(name);
-            this.setDirty();
-        }
-    }
-
-    @Override
-    public void close() {
-        if (!this.isClosed()) {
-            for (InventoryListener listener : List.copyOf(this.getInventoryStorage().getListeners())) {
-                if (listener instanceof CloudPlayer player) {
-                    player.closeInventory();
-                }
-            }
-            super.close();
-        }
-    }
-
-    @Override
-    public void onBreak() {
-        for (ItemStack content : this.getInventoryStorage().getContents()) {
-            this.dropItemOnBreak(content);
-        }
-    }
-
     public boolean acceptsItem(int slot, ItemStack item) {
         if (item.isEmpty()) {
             return true;
@@ -252,6 +193,36 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
     @Override
     public boolean canTakeItem(Inventory into, int slot, ItemStack item, Direction face) {
         return slot != INGREDIENT_SLOT || item.getType() == ItemTypes.GLASS_BOTTLE;
+    }
+
+    public void sendProgress(InventoryListener listener) {
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_FUEL_TOTAL, this.data().getFuelTotal());
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_FUEL_AMOUNT, this.data().getFuelAmount());
+        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_BREW_TIME, this.displayBrewTime());
+    }
+
+    @Override
+    public boolean isSpawnable() {
+        return true;
+    }
+
+    @Override
+    public void close() {
+        if (!this.isClosed()) {
+            for (InventoryListener listener : List.copyOf(this.getInventoryStorage().getListeners())) {
+                if (listener instanceof CloudPlayer player) {
+                    player.closeInventory();
+                }
+            }
+            super.close();
+        }
+    }
+
+    @Override
+    public void onBreak() {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
+            this.dropItemOnBreak(content);
+        }
     }
 
     @Override
@@ -305,6 +276,40 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
         }
 
         return false;
+    }
+
+    @Override
+    protected void loadCustom(NbtMap tag) {
+        int savedDuration = readNumber(tag, "BrewDuration");
+        this.brewDuration = savedDuration > 0 ? savedDuration : BREW_TICKS;
+        this.data().setCookTime(Math.clamp(this.data().getCookTime(), 0, this.brewDuration));
+        this.data().setFuelAmount(readNumber(tag, "FuelAmount"));
+        this.data().setFuelTotal(Math.max(this.data().getFuelAmount(), readNumber(tag, "FuelTotal")));
+        this.brewingIngredient = this.data().getCookTime() > 0 ? this.getIngredient().getType() : null;
+    }
+
+    @Override
+    protected void saveCustom(NbtMapBuilder tag) {
+        writeNumber(tag, "CookTime", this.data().getCookTime());
+        tag.putInt("BrewDuration", this.brewDuration);
+        writeNumber(tag, "FuelAmount", this.data().getFuelAmount());
+        writeNumber(tag, "FuelTotal", this.data().getFuelTotal());
+    }
+
+    @Override
+    protected void saveCustomClient(NbtMapBuilder tag) {
+        super.saveCustomClient(tag);
+        writeNumber(tag, "FuelAmount", this.data().getFuelAmount());
+        writeNumber(tag, "FuelTotal", this.data().getFuelTotal());
+    }
+
+    @Override
+    protected void applyCustomPlacementItem(ItemStack item) {
+        String name = item.get(ItemDataComponents.CUSTOM_NAME);
+        if (name != null && !name.isEmpty()) {
+            this.setCustomName(name);
+            this.setDirty();
+        }
     }
 
     private void refuel() {
@@ -425,12 +430,6 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
         if (!updated.equals(state)) {
             this.getLevel().setBlockState(this.getPosition(), updated, BlockUpdateFlags.KNOWN_SHAPE);
         }
-    }
-
-    public void sendProgress(InventoryListener listener) {
-        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_FUEL_TOTAL, this.data().getFuelTotal());
-        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_FUEL_AMOUNT, this.data().getFuelAmount());
-        listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.BREWING_STAND_BREW_TIME, this.displayBrewTime());
     }
 
     private void broadcastFuel() {

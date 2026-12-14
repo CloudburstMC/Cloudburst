@@ -91,12 +91,12 @@ public class TurtleEggBlockHandlers {
         return true;
     };
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
-        if (cause instanceof Player player && !player.isCreative()) {
+    public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
+        if (context.entity() instanceof Player player && !player.isCreative()) {
             decreaseEggs(block, false);
         } else {
-            if (block.getLevel().setBlockState(block.getPosition(), BlockStates.AIR) && cause instanceof Player) {
-                playSound(block, SoundTypes.BLOCK_TURTLE_EGG_BREAK, ThreadLocalRandom.current());
+            if (block.getLevel().setBlockState(block.getPosition(), BlockStates.AIR) && context.entity() instanceof Player) {
+                playSound(block, SoundTypes.BLOCK_TURTLE_EGG_BREAK, context.random());
             }
         }
     };

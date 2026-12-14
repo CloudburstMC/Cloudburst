@@ -1,7 +1,7 @@
 package org.cloudburstmc.server.entity.misc;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.block.BlockChange;
+import org.cloudburstmc.api.block.BlockCapture;
 import org.cloudburstmc.api.block.BlockComponents;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.component.FallingBlockDropHandler;
@@ -364,7 +364,7 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
             return;
         }
 
-        List<BlockChange> changes = List.copyOf(this.level.getServer().getBlockRegistry()
+        List<BlockCapture> changes = List.copyOf(this.level.getServer().getBlockRegistry()
                 .requireComponent(this.data().getBlockState().getType(), BlockComponents.RESOLVE_FALLING_PLACEMENT)
                 .execute(this.data().getBlockState(), target));
         if (changes.isEmpty()) {
@@ -373,8 +373,8 @@ public class EntityFallingBlock extends CloudEntity implements FallingBlock {
             return;
         }
 
-        for (BlockChange change : changes) {
-            EntityChangeBlockEvent event = new EntityChangeBlockEvent(this, change.block(), change.newState());
+        for (BlockCapture change : changes) {
+            EntityChangeBlockEvent event = new EntityChangeBlockEvent(this, change.getBlock(), change.getState());
             this.server.getEventManager().fire(event);
             if (event.cancellation().isCancelled()) {
                 this.remove(EntityRemoveCause.DISCARD);

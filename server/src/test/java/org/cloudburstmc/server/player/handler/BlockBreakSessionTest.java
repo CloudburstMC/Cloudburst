@@ -1,9 +1,6 @@
 package org.cloudburstmc.server.player.handler;
 
-import org.cloudburstmc.api.block.BlockComponents;
-import org.cloudburstmc.api.block.BlockStates;
-import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
@@ -71,7 +68,8 @@ class BlockBreakSessionTest {
             assertEquals(1, session.progress(), 1e-6);
             assertSame(world.state(POSITION), session.state());
 
-            REGISTRY.requireComponent(BlockTypes.TURTLE_EGG, BlockComponents.ON_DESTROY).execute(world.block(POSITION), player);
+            REGISTRY.requireComponent(BlockTypes.TURTLE_EGG, BlockComponents.ON_DESTROY)
+                    .execute(world.block(POSITION), new BlockLootContext(ItemStack.EMPTY, player, new java.util.Random(0)));
             session = session.continueAfterBreak(world.state(POSITION), ItemStack.EMPTY);
             if (remaining > 0) {
                 assertNotNull(session);

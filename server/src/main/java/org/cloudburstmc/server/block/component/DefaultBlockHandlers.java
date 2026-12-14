@@ -109,7 +109,7 @@ public class DefaultBlockHandlers {
     public static final BlockAddedHandler ON_ADDED = (block, oldState, movedByPiston) -> {
     };
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
+    public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
         block.set(BlockStates.AIR);
     };
 

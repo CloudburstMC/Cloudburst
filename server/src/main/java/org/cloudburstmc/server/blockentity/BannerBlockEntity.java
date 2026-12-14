@@ -51,22 +51,6 @@ public class BannerBlockEntity extends BaseBlockEntity implements Banner {
         }
     }
 
-    @Override
-    public void applyPlacementItem(ItemStack item) {
-        BannerData supplied = item.get(ItemDataComponents.BANNER_DATA);
-        BannerData design = supplied != null ? supplied : BannerData.of(0, item.getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK), List.of());
-        this.storeDesign(design);
-        this.setCustomName(item.get(ItemDataComponents.CUSTOM_NAME));
-        this.setDirty();
-        this.queueClientUpdate();
-    }
-
-    private void storeDesign(BannerData design) {
-        this.data().setBase(design.getBase());
-        this.data().setType(design.getType());
-        this.data().setPatterns(design.getPatterns().isEmpty() ? null : design.getPatterns());
-    }
-
     public ItemStack asItem(boolean includeDesign) {
         BannerData design = this.getBannerData();
         ItemStackBuilder builder = ItemStack.from(ItemTypes.BANNER).toBuilder().setData(ItemDataComponents.COLOR, design.getBase());
@@ -89,6 +73,16 @@ public class BannerBlockEntity extends BaseBlockEntity implements Banner {
     }
 
     @Override
+    protected void applyCustomPlacementItem(ItemStack item) {
+        BannerData supplied = item.get(ItemDataComponents.BANNER_DATA);
+        BannerData design = supplied != null ? supplied : BannerData.of(0, item.getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK), List.of());
+        this.storeDesign(design);
+        this.setCustomName(item.get(ItemDataComponents.CUSTOM_NAME));
+        this.setDirty();
+        this.queueClientUpdate();
+    }
+
+    @Override
     protected void saveCustomClient(NbtMapBuilder tag) {
         BannerDataSerializer.write(tag, this.getBannerData());
         if (this.hasCustomName()) {
@@ -97,4 +91,10 @@ public class BannerBlockEntity extends BaseBlockEntity implements Banner {
             tag.remove("CustomName");
         }
     }
+    private void storeDesign(BannerData design) {
+        this.data().setBase(design.getBase());
+        this.data().setType(design.getType());
+        this.data().setPatterns(design.getPatterns().isEmpty() ? null : design.getPatterns());
+    }
+
 }

@@ -16,6 +16,7 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.block.BlockPalette;
+import org.cloudburstmc.server.block.BlockShearing;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
@@ -32,12 +33,25 @@ public class BlockTransformationItemHandlers {
     }
 
     public static UseOnHandler useOn(BlockTransformation.Resolver resolver, Predicate<Block> canApply) {
+        return useOn(resolver, canApply, false);
+    }
+
+    public static UseOnHandler shearOn(BlockTransformation.Resolver resolver, Predicate<Block> canApply) {
+        return useOn(resolver, canApply, true);
+    }
+
+    public static @Nullable BlockTransformation transform(CloudLevel level, Vector3i position, Direction face, BlockTransformation.Resolver resolver, Predicate<Block> canApply, @Nullable Entity entity) {
+        return applyTransform(level, position, face, resolver, canApply, entity, null);
+    }
+
+    private static UseOnHandler useOn(BlockTransformation.Resolver resolver, Predicate<Block> canApply, boolean shearing) {
         return (item, entity, position, face, click) -> {
             if (!(entity instanceof CloudPlayer player)) {
                 return item;
             }
 
-            BlockTransformation rule = transform(player.getLevel(), position, face, resolver, canApply, player);
+            Direction effectiveFace = shearing && face.getAxis().isVertical() ? player.getHorizontalDirection().getOpposite() : face;
+            BlockTransformation rule = applyTransform(player.getLevel(), position, effectiveFace, resolver, canApply, player, shearing ? item : null);
             if (rule == null || player.isCreative()) {
                 return item;
             }
@@ -46,7 +60,7 @@ public class BlockTransformationItemHandlers {
         };
     }
 
-    public static @Nullable BlockTransformation transform(CloudLevel level, Vector3i position, Direction face, BlockTransformation.Resolver resolver, Predicate<Block> canApply, @Nullable Entity entity) {
+    private static @Nullable BlockTransformation applyTransform(CloudLevel level, Vector3i position, Direction face, BlockTransformation.Resolver resolver, Predicate<Block> canApply, @Nullable Entity entity, @Nullable ItemStack shears) {
         Block block = level.getBlock(position);
         boolean airAbove = level.getBlockState(position.add(0, 1, 0)).getType() == BlockTypes.AIR;
         BlockTransformation rule = resolver.resolve(block.getState(), face, airAbove);
@@ -54,19 +68,27 @@ public class BlockTransformationItemHandlers {
             return null;
         }
 
-        List<BlockChange> changes = relatedChanges(level, block, rule.state());
-        if (entity != null) {
-            for (BlockChange change : changes) {
-                EntityChangeBlockEvent event = new EntityChangeBlockEvent(entity, change.block(), change.newState());
+        List<BlockCapture> changes = relatedChanges(level, block, rule.state());
+        List<ItemStack> drops = rule.drops();
+
+        if (shears != null && entity instanceof CloudPlayer player) {
+            drops = BlockShearing.prepare(block, player, shears, drops);
+            if (drops == null) {
+                return null;
+            }
+        } else if (entity != null) {
+            for (BlockCapture change : changes) {
+                EntityChangeBlockEvent event = new EntityChangeBlockEvent(entity, change.getBlock(), change.getState());
                 level.getServer().getEventManager().fire(event);
+
                 if (event.cancellation().isCancelled()) {
                     return null;
                 }
             }
         }
 
-        for (BlockChange change : changes) {
-            if (level.isOutsideBuildHeight(change.block().getPosition().getY()) || !level.getBlockState(change.block().getPosition()).equals(change.block().getState())) {
+        for (BlockCapture change : changes) {
+            if (level.isOutsideBuildHeight(change.getBlock().getPosition().getY()) || !level.getBlockState(change.getBlock().getPosition()).equals(change.getBlock().getState())) {
                 return null;
             }
         }
@@ -77,51 +99,70 @@ public class BlockTransformationItemHandlers {
         }
 
         level.batchBlockUpdates(() -> {
-            for (BlockChange change : changes) {
-                level.setBlockState(change.block().getPosition(), change.newState());
+            for (BlockCapture change : changes) {
+                level.setBlockState(change.getBlock().getPosition(), change.getState());
             }
         });
 
         playEffects(level, rule, changes);
-        if (rule.drop() != null && level.getGameRules().get(GameRules.DO_TILE_DROPS)) {
-            Vector3f dropPosition = position.toFloat().add(0.5f, 0.5f, 0.5f).add(face.relative(Vector3i.ZERO).toFloat().mul(0.65f));
-            level.dropItem(dropPosition, ItemStack.from(rule.drop()));
+
+        if (level.getGameRules().get(GameRules.DO_TILE_DROPS)) {
+            Vector3f offset = rule.dropOffset() == null ? Vector3f.from(0.5f, 0.5f, 0.5f).add(face.relative(Vector3i.ZERO).toFloat().mul(0.65f)) : rule.dropOffset();
+            Vector3f dropPosition = position.toFloat().add(offset);
+
+            for (ItemStack drop : drops) {
+                if (!drop.isEmpty()) {
+                    Vector3f motion = rule.dropMotion();
+                    if (motion != null && rule.dropMotionSpread() > 0) {
+                        motion = motion.add(
+                                level.getRandom().nextFloat() * rule.dropMotionSpread(), 0,
+                                level.getRandom().nextFloat() * rule.dropMotionSpread()
+                        );
+                    }
+
+                    level.dropItem(dropPosition, drop, motion, false, 10);
+                }
+            }
+        }
+
+        if (rule.gameEvent() != null) {
+            level.sendGameEvent(entity, rule.gameEvent(), position);
         }
 
         return rule;
     }
 
-    private static List<BlockChange> relatedChanges(CloudLevel level, Block block, BlockState replacement) {
-        List<BlockChange> changes = new ArrayList<>();
-        changes.add(new BlockChange(block, replacement));
+    private static List<BlockCapture> relatedChanges(CloudLevel level, Block block, BlockState replacement) {
+        List<BlockCapture> changes = new ArrayList<>();
+        changes.add(new BlockCapture(block, replacement));
 
         if (block.getState().getTraits().containsKey(BlockTraits.IS_UPPER_BLOCK)) {
             Vector3i partnerPosition = block.getPosition().add(0, block.getState().ensureTrait(BlockTraits.IS_UPPER_BLOCK) ? -1 : 1, 0);
             Block partner = level.getBlock(partnerPosition);
             if (partner.getState().getType() == block.getState().getType() && partner.getState().ensureTrait(BlockTraits.IS_UPPER_BLOCK) != block.getState().ensureTrait(BlockTraits.IS_UPPER_BLOCK)) {
-                changes.add(new BlockChange(partner, replacement.getType().getDefaultState().copyTraits(partner.getState())));
+                changes.add(new BlockCapture(partner, replacement.getType().getDefaultState().copyTraits(partner.getState())));
             }
         } else if (level.getLoadedBlockEntity(block.getPosition()) instanceof Chest chest) {
             Chest partner = chest.getPair();
             if (partner != null && partner.getBlockState().getType() == block.getState().getType()) {
-                changes.add(new BlockChange(level.getBlock(partner.getPosition()), replacement.getType().getDefaultState().copyTraits(partner.getBlockState())));
+                changes.add(new BlockCapture(level.getBlock(partner.getPosition()), replacement.getType().getDefaultState().copyTraits(partner.getBlockState())));
             }
         }
 
         return changes;
     }
 
-    private static void playEffects(CloudLevel level, BlockTransformation rule, List<BlockChange> changes) {
-        BlockChange clicked = changes.getFirst();
+    private static void playEffects(CloudLevel level, BlockTransformation rule, List<BlockCapture> changes) {
+        BlockCapture clicked = changes.getFirst();
         if (rule.soundOverride() != null) {
-            level.playSound(clicked.block().getPosition(), rule.soundOverride());
+            level.playSound(clicked.getBlock().getPosition(), rule.soundOverride());
         } else {
-            int soundData = rule.sound() == SoundEvent.ITEM_USE_ON ? BlockPalette.INSTANCE.network().getDefinition(clicked.newState()).getRuntimeId() : -1;
-            level.addLevelSoundEvent(clicked.block().getPosition(), rule.sound(), soundData);
+            int soundData = rule.sound() == SoundEvent.ITEM_USE_ON ? BlockPalette.INSTANCE.network().getDefinition(clicked.getState()).getRuntimeId() : -1;
+            level.addLevelSoundEvent(clicked.getBlock().getPosition(), rule.sound(), soundData);
         }
 
-        for (BlockChange change : changes) {
-            Vector3f center = change.block().getPosition().toFloat().add(0.5f, 0.5f, 0.5f);
+        for (BlockCapture change : changes) {
+            Vector3f center = change.getBlock().getPosition().toFloat().add(0.5f, 0.5f, 0.5f);
             if (rule.particle() != null) {
                 level.addLevelEvent(center, rule.particle(), 0);
             }

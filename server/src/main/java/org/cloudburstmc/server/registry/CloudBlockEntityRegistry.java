@@ -6,19 +6,18 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockType;
-import org.cloudburstmc.api.blockentity.BlockEntity;
-import org.cloudburstmc.api.blockentity.BlockEntityFactory;
-import org.cloudburstmc.api.blockentity.BlockEntityType;
-import org.cloudburstmc.api.blockentity.BlockEntityTypes;
+import org.cloudburstmc.api.blockentity.*;
 import org.cloudburstmc.api.registry.BlockEntityRegistry;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.blockentity.*;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiFunction;
 
 import static com.google.common.base.Preconditions.*;
 
@@ -32,6 +31,7 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
     private static final RegistryServiceProvider<BlockEntityFactory<?>> UNKNOWN_PROVIDER = new RegistryServiceProvider<>(new RegistryProvider<>(UnknownBlockEntity::new, null, 1000));
 
     private final Map<BlockEntityType<?>, RegistryServiceProvider<BlockEntityFactory<?>>> providers = new IdentityHashMap<>();
+    private final Map<BlockEntityType<?>, BiFunction<BlockEntityType<?>, NbtMap, BlockEntityState>> stateFactories = new IdentityHashMap<>();
     private final BiMap<BlockEntityType<?>, String> persistentMap = HashBiMap.create();
     private final Map<BlockEntityType<?>, Set<BlockType>> validBlocks = new IdentityHashMap<>();
     private final Map<BlockType, BlockEntityType<?>> createdByBlock = new IdentityHashMap<>();
@@ -47,26 +47,6 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
 
     public static CloudBlockEntityRegistry get() {
         return INSTANCE;
-    }
-
-    private <T extends BlockEntity> void registerVanilla(BlockEntityType<T> type, BlockEntityFactory<? extends T> factory, String persistentId) {
-        checkNotNull(type, "type");
-        checkNotNull(factory, "factory");
-        checkNotNull(persistentId, "persistentId");
-
-        this.persistentMap.put(type, persistentId);
-        this.providers.put(type, new RegistryServiceProvider<>(new RegistryProvider<>(factory, null, 1000)));
-        this.validBlocks.put(type, VanillaBlockEntityBlocks.get(type));
-        if (VanillaBlockEntityBlocks.createdWithBlock(type)) {
-            this.indexCreatedBy(type, VanillaBlockEntityBlocks.get(type));
-        }
-    }
-
-    private void indexCreatedBy(BlockEntityType<?> type, Set<BlockType> blocks) {
-        for (BlockType block : blocks) {
-            BlockEntityType<?> existing = this.createdByBlock.putIfAbsent(block, type);
-            checkArgument(existing == null, "%s already creates %s", block, existing);
-        }
     }
 
     @Override
@@ -141,6 +121,15 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
         return Optional.ofNullable(this.createdByBlock.get(blockType));
     }
 
+    @Override
+    public Optional<BlockEntityState> createState(BlockState state) {
+        return this.forBlock(state.getType()).map(type -> this.newState(type, NbtMap.EMPTY));
+    }
+
+    public BlockEntityState newState(BlockEntityType<?> type, NbtMap contents) {
+        return this.stateFactories.getOrDefault(type, CloudBlockEntityState::new).apply(type, contents);
+    }
+
     public <T extends BlockEntity> T newEntity(BlockEntityType<T> type, Block block) {
         return newEntity(type, (CloudChunk) block.getChunk(), block.getPosition());
     }
@@ -161,19 +150,6 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
         checkNotNull(position, "position");
         BlockEntityFactory<T> factory = getServiceProvider(type).getProvider().getValue();
         return factory.create(type, chunk, position);
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private <T extends BlockEntity> RegistryServiceProvider<BlockEntityFactory<T>> getServiceProvider(BlockEntityType<T> type) {
-        RegistryServiceProvider<BlockEntityFactory<T>> service = (RegistryServiceProvider) this.providers.get(type);
-        if (service == null) {
-            if (type.getBlockEntityClass() != UnknownBlockEntity.class) {
-                throw new RegistryException(type.getId() + " is not a registered entity");
-            }
-
-            service = (RegistryServiceProvider) UNKNOWN_PROVIDER;
-        }
-        return service;
     }
 
     @Override
@@ -198,6 +174,46 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
         return closed;
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private <T extends BlockEntity> RegistryServiceProvider<BlockEntityFactory<T>> getServiceProvider(BlockEntityType<T> type) {
+        RegistryServiceProvider<BlockEntityFactory<T>> service = (RegistryServiceProvider) this.providers.get(type);
+        if (service == null) {
+            if (type.getBlockEntityClass() != UnknownBlockEntity.class) {
+                throw new RegistryException(type.getId() + " is not a registered entity");
+            }
+
+            service = (RegistryServiceProvider) UNKNOWN_PROVIDER;
+        }
+
+        return service;
+    }
+
+    private <T extends BlockEntity> void registerVanilla(BlockEntityType<T> type, BlockEntityFactory<? extends T> factory, String persistentId) {
+        this.registerVanilla(type, factory, persistentId, CloudBlockEntityState::new);
+    }
+
+    private <T extends BlockEntity> void registerVanilla(BlockEntityType<T> type, BlockEntityFactory<? extends T> factory, String persistentId, BiFunction<BlockEntityType<?>, NbtMap, BlockEntityState> stateFactory) {
+        checkNotNull(type, "type");
+        checkNotNull(factory, "factory");
+        checkNotNull(persistentId, "persistentId");
+
+        this.persistentMap.put(type, persistentId);
+        this.stateFactories.put(type, stateFactory);
+        this.providers.put(type, new RegistryServiceProvider<>(new RegistryProvider<>(factory, null, 1000)));
+        this.validBlocks.put(type, VanillaBlockEntityBlocks.get(type));
+
+        if (VanillaBlockEntityBlocks.createdWithBlock(type)) {
+            this.indexCreatedBy(type, VanillaBlockEntityBlocks.get(type));
+        }
+    }
+
+    private void indexCreatedBy(BlockEntityType<?> type, Set<BlockType> blocks) {
+        for (BlockType block : blocks) {
+            BlockEntityType<?> existing = this.createdByBlock.putIfAbsent(block, type);
+            checkArgument(existing == null, "%s already creates %s", block, existing);
+        }
+    }
+
     private void checkClosed() {
         checkState(!closed, "Registration is already closed");
     }
@@ -207,6 +223,7 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
         registerVanilla(BlockEntityTypes.BARREL, BarrelBlockEntity::new, "Barrel");
         registerVanilla(BlockEntityTypes.BEACON, BeaconBlockEntity::new, "Beacon");
         registerVanilla(BlockEntityTypes.BED, BedBlockEntity::new, "Bed");
+        registerVanilla(BlockEntityTypes.BEEHIVE, BeehiveBlockEntity::new, "Beehive", CloudBeehiveState::new);
         registerVanilla(BlockEntityTypes.BELL, BellBlockEntity::new, "Bell");
         registerVanilla(BlockEntityTypes.BLAST_FURNACE, BlastFurnaceBlockEntity::new, "BlastFurnace");
         registerVanilla(BlockEntityTypes.BREWING_STAND, BrewingStandBlockEntity::new, "BrewingStand");

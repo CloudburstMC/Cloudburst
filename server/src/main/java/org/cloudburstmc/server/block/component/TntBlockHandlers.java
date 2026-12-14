@@ -54,22 +54,16 @@ public class TntBlockHandlers {
         }
     };
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
-        if (cause instanceof Player player && !player.isCreative() && block.getState().ensureTrait(BlockTraits.EXPLODE)
+    public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
+        if (context.entity() instanceof Player player && !player.isCreative() && block.getState().ensureTrait(BlockTraits.EXPLODE)
                 && block.getLevel().getGameRules().get(GameRules.TNT_EXPLODES)
                 && spawnPrimed(block, block.getPosition().toFloat().add(0.5f, 0, 0.5f), player, null, null,
                 TntPrimeCause.BLOCK_BREAK, false)) {
             block.getLevel().sendGameEvent((Entity) null, GameEvents.PRIME_FUSE, block.getPosition());
         }
 
-        DefaultBlockHandlers.ON_DESTROY.execute(block, cause);
+        DefaultBlockHandlers.ON_DESTROY.execute(block, context);
     };
-
-    private static void primeIfPowered(Block block) {
-        if (block.getLevel().hasNeighborSignal(block.getPosition())) {
-            prime(block, null, null, TntPrimeCause.REDSTONE);
-        }
-    }
 
     public static boolean prime(Block block, @Nullable Entity source, @Nullable Block sourceBlock, TntPrimeCause cause) {
         if (!isTnt(block)) {
@@ -105,6 +99,12 @@ public class TntBlockHandlers {
 
     public static boolean isTnt(Block block) {
         return block.getState().getType().getTraits().contains(BlockTraits.EXPLODE);
+    }
+
+    private static void primeIfPowered(Block block) {
+        if (block.getLevel().hasNeighborSignal(block.getPosition())) {
+            prime(block, null, null, TntPrimeCause.REDSTONE);
+        }
     }
 
     private static boolean isIgnitionItem(ItemStack item) {

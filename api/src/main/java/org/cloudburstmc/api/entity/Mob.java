@@ -29,6 +29,8 @@ public interface Mob extends LivingEntity {
     /**
      * Sets the current behavior target, or clears it with {@code null}.
      * Setting a target does not move the mob or attack the target.
+     * Fires {@link org.cloudburstmc.api.event.entity.EntityTargetLivingEntityEvent}
+     * with the custom reason. Listeners may cancel or replace the target.
      *
      * @throws IllegalArgumentException if the mob cannot target the given entity,
      *                                  such as itself, an entity in another level,

@@ -37,11 +37,10 @@ class BlockEntityRegistryTest {
         assertSame(BlockEntityTypes.GLOW_ITEM_FRAME, this.registry.getBlockEntityType("GlowItemFrame"));
     }
 
-    private record ValidBlockFamily(BlockEntityType<?> type, BlockType block) {
-    }
-
     private static ValidBlockFamily[] validBlockFamilies() {
         return new ValidBlockFamily[]{
+                new ValidBlockFamily(BlockEntityTypes.BEEHIVE, BlockTypes.BEEHIVE),
+                new ValidBlockFamily(BlockEntityTypes.BEEHIVE, BlockTypes.BEE_NEST),
                 new ValidBlockFamily(BlockEntityTypes.SHULKER_BOX, BlockTypes.UNDYED_SHULKER_BOX),
                 new ValidBlockFamily(BlockEntityTypes.SHULKER_BOX, BlockTypes.RED_SHULKER_BOX),
                 new ValidBlockFamily(BlockEntityTypes.SIGN, BlockTypes.PALE_OAK_STANDING_SIGN),
@@ -50,5 +49,8 @@ class BlockEntityRegistryTest {
                 new ValidBlockFamily(BlockEntityTypes.ITEM_FRAME, BlockTypes.FRAME),
                 new ValidBlockFamily(BlockEntityTypes.GLOW_ITEM_FRAME, BlockTypes.GLOW_FRAME)
         };
+    }
+
+    private record ValidBlockFamily(BlockEntityType<?> type, BlockType block) {
     }
 }

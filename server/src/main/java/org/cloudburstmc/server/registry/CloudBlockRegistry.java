@@ -413,6 +413,7 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.START_FALLING, (block) -> {});
         this.registerComponent(BlockComponents.SUFFOCATING, DefaultBlockHandlers.SUFFOCATING);
         this.registerComponent(BlockComponents.SUPPORTS_REDSTONE_WIRE, false);
+        this.registerComponent(BlockComponents.TREE_GROWER);
         this.registerComponent(BlockComponents.UPDATE_INDIRECT_NEIGHBOUR_SHAPES, (block, flags, limit) -> {});
         this.registerComponent(BlockComponents.UPDATE_SHAPE, (block, direction, neighbor) -> block.getState());
         this.registerComponent(BlockComponents.USE, (block, player, direction, clickPosition, item) -> UseResult.PASS);

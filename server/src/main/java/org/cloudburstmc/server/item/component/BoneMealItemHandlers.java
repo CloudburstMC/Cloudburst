@@ -3,18 +3,16 @@ package org.cloudburstmc.server.item.component;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.block.BlockChange;
-import org.cloudburstmc.api.block.BlockComponents;
-import org.cloudburstmc.api.block.FertilizationResult;
+import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.event.block.BlockFertilizeEvent;
 import org.cloudburstmc.api.event.level.StructureGrowEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.component.UseOnHandler;
 import org.cloudburstmc.api.level.Level;
-import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.player.Player;
+import org.cloudburstmc.server.block.BlockCaptures;
+import org.cloudburstmc.server.block.BlockGrowth;
 import org.cloudburstmc.server.block.component.UnderwaterPlantBlockHandlers;
 import org.cloudburstmc.server.block.util.BlockSupport;
 import org.cloudburstmc.server.level.CloudLevel;
@@ -22,7 +20,6 @@ import org.cloudburstmc.server.network.LevelEffectPacketFactory;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class BoneMealItemHandlers {
@@ -34,11 +31,11 @@ public class BoneMealItemHandlers {
 
         CloudLevel level = player.getLevel();
         Block block = level.getBlock(position);
-        FertilizationResult result = block.requireComponent(BlockComponents.FERTILIZE).execute(block, player, ThreadLocalRandom.current());
+        FertilizationResult result = block.requireComponent(BlockComponents.FERTILIZE).execute(block, player, level.getRandom());
         if (!result.succeeded() && BlockSupport.isFaceSturdy(level, position, face)) {
             Block water = level.getLoadedBlock(face.relative(position));
             if (water != null) {
-                result = UnderwaterPlantBlockHandlers.spread(water, face, ThreadLocalRandom.current());
+                result = UnderwaterPlantBlockHandlers.spread(water, face, level.getRandom());
                 if (result.succeeded()) {
                     block = water;
                 }
@@ -64,11 +61,10 @@ public class BoneMealItemHandlers {
         }
 
         Level level = block.getLevel();
-        List<BlockChange> changes = result.changes();
+        List<BlockCapture> changes = result.changes();
         boolean cancelled = false;
         if (result.treeType() != null) {
-            StructureGrowEvent growth = new StructureGrowEvent(Location.from(block.getPosition(), level), result.treeType(), true, player, changes);
-            level.getServer().getEventManager().fire(growth);
+            StructureGrowEvent growth = BlockGrowth.treeEvent(block, player, true, new TreeGrowthResult(result.treeType(), changes));
             changes = growth.getBlocks();
             cancelled = growth.cancellation().isCancelled();
         }
@@ -80,23 +76,9 @@ public class BoneMealItemHandlers {
             event.cancellation().allow();
         }
         level.getServer().getEventManager().fire(event);
-        if (event.cancellation().isCancelled() || level.getBlockState(block.getPosition()) != block.getState()) {
+        if (event.cancellation().isCancelled() || !BlockCaptures.apply(block, event.getBlocks())) {
             return false;
         }
-
-        for (BlockChange change : event.getBlocks()) {
-            Block current = level.getLoadedBlock(change.block().getPosition());
-            if (change.block().getLevel() != level || current == null || current.getState() != change.block().getState()
-                    || current.getSecondaryState() != change.block().getSecondaryState()) {
-                return false;
-            }
-        }
-
-        level.batchBlockUpdates(() -> {
-            for (BlockChange change : event.getBlocks()) {
-                change.block().set(change.newState());
-            }
-        });
 
         for (ItemStack drop : result.drops()) {
             level.dropItem(block.getPosition().toFloat().add(0.5f, 0.5f, 0.5f), drop);

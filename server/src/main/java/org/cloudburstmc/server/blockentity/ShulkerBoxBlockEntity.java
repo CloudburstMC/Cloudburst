@@ -77,33 +77,9 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
         return SlotGroupTypes.SHULKER_BOX;
     }
 
-    @Override
-    protected void loadCustom(NbtMap tag) {
-        if (!tag.containsKey("facing")) {
-            this.data().setFacing(Direction.DOWN);
-        }
-    }
-
-    @Override
-    protected void saveCustomClient(NbtMapBuilder tag) {
-        super.saveCustomClient(tag);
-        this.saveFacing(tag);
-    }
-
-    private void saveFacing(NbtMapBuilder tag) {
-        tag.putByte("facing", (byte) this.data().getFacing().getIndex());
-    }
-
-    @Override
-    public void applyPlacementItem(ItemStack item) {
-        super.applyPlacementItem(item);
-        this.setCustomName(item.get(ItemDataComponents.CUSTOM_NAME));
-        this.restoreContents(item.getOrDefault(ItemDataComponents.SHULKER_BOX_CONTENTS, new ShulkerBoxContents(Map.of())));
-    }
-
     public ItemStack asItem() {
         ItemStackBuilder item = ItemStack.from(this.getBlock().getState().getType().getDefaultState()).toBuilder();
-        ShulkerBoxContents contents = this.snapshotContents();
+        ShulkerBoxContents contents = this.snapshotItemContents();
         if (!contents.items().isEmpty()) {
             item.setData(ItemDataComponents.SHULKER_BOX_CONTENTS, contents);
         }
@@ -113,23 +89,6 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
         }
 
         return item.build();
-    }
-
-    private ShulkerBoxContents snapshotContents() {
-        Map<Integer, ItemStack> items = new LinkedHashMap<>();
-        this.getInventoryStorage().forEachSlot((item, slot) -> {
-            if (!item.isEmpty()) {
-                items.put(slot, item);
-            }
-        });
-        return new ShulkerBoxContents(items);
-    }
-
-    private void restoreContents(ShulkerBoxContents contents) {
-        for (int slot = 0; slot < this.getInventoryStorage().size(); slot++) {
-            ItemStack item = contents.items().getOrDefault(slot, ItemStack.EMPTY);
-            this.getInventoryStorage().setItem(slot, ShulkerBoxItems.accepts(item) ? item : ItemStack.EMPTY);
-        }
     }
 
     @Override
@@ -240,6 +199,65 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
         return this.animationState != ShulkerBoxAnimationState.CLOSED;
     }
 
+    @Override
+    public void close() {
+        if (!this.isClosed()) {
+            for (InventoryListener listener : new HashSet<>(this.getInventoryStorage().getListeners())) {
+                if (listener instanceof CloudPlayer) {
+                    ((CloudPlayer) listener).closeInventory();
+                }
+            }
+
+            super.close();
+        }
+    }
+
+    @Override
+    public boolean isSpawnable() {
+        return true;
+    }
+
+    @Override
+    protected void loadCustom(NbtMap tag) {
+        if (!tag.containsKey("facing")) {
+            this.data().setFacing(Direction.DOWN);
+        }
+    }
+
+    @Override
+    protected void saveCustomClient(NbtMapBuilder tag) {
+        super.saveCustomClient(tag);
+        this.saveFacing(tag);
+    }
+
+    @Override
+    protected void applyCustomPlacementItem(ItemStack item) {
+        super.applyCustomPlacementItem(item);
+        this.setCustomName(item.get(ItemDataComponents.CUSTOM_NAME));
+        this.restoreContents(item.getOrDefault(ItemDataComponents.SHULKER_BOX_CONTENTS, new ShulkerBoxContents(Map.of())));
+    }
+
+    private void saveFacing(NbtMapBuilder tag) {
+        tag.putByte("facing", (byte) this.data().getFacing().getIndex());
+    }
+
+    private ShulkerBoxContents snapshotItemContents() {
+        Map<Integer, ItemStack> items = new LinkedHashMap<>();
+        this.getInventoryStorage().forEachSlot((item, slot) -> {
+            if (!item.isEmpty()) {
+                items.put(slot, item);
+            }
+        });
+        return new ShulkerBoxContents(items);
+    }
+
+    private void restoreContents(ShulkerBoxContents contents) {
+        for (int slot = 0; slot < this.getInventoryStorage().size(); slot++) {
+            ItemStack item = contents.items().getOrDefault(slot, ItemStack.EMPTY);
+            this.getInventoryStorage().setItem(slot, ShulkerBoxItems.accepts(item) ? item : ItemStack.EMPTY);
+        }
+    }
+
     private void doNeighborUpdates() {
         BlockState state = this.getBlockState();
         this.getLevel().updateNeighbourShapes(this.getPosition(), state, BlockUpdateFlags.DEFAULT);
@@ -278,24 +296,6 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity implements Shulk
 
     private static float randomPitch() {
         return ThreadLocalRandom.current().nextFloat(0.9f, 1.0f);
-    }
-
-    @Override
-    public void close() {
-        if (!this.isClosed()) {
-            for (InventoryListener listener : new HashSet<>(this.getInventoryStorage().getListeners())) {
-                if (listener instanceof CloudPlayer) {
-                    ((CloudPlayer) listener).closeInventory();
-                }
-            }
-
-            super.close();
-        }
-    }
-
-    @Override
-    public boolean isSpawnable() {
-        return true;
     }
 
     private static class BoxStorage extends BlockEntityStorage {

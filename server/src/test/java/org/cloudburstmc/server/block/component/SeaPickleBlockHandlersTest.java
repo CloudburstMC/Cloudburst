@@ -146,25 +146,25 @@ class SeaPickleBlockHandlersTest {
         assertEquals(13, result.changes().size());
         assertTrue(result.drops().isEmpty());
 
-        for (BlockChange change : result.changes()) {
-            Vector3i offset = change.block().getPosition().sub(ORIGIN);
+        for (BlockCapture change : result.changes()) {
+            Vector3i offset = change.getBlock().getPosition().sub(ORIGIN);
 
             assertTrue(Math.abs(offset.getX()) + Math.abs(offset.getZ()) <= 2);
             assertTrue(offset.getY() == -1 || offset.getY() == 0);
-            assertSame(BlockTypes.SEA_PICKLE, change.newState().getType());
+            assertSame(BlockTypes.SEA_PICKLE, change.getState().getType());
         }
 
-        BlockChange flowingWaterGrowth = result.changes().stream()
-                .filter(change -> change.block().getPosition().equals(ORIGIN.add(1, -1, 0)))
+        BlockCapture flowingWaterGrowth = result.changes().stream()
+                .filter(change -> change.getBlock().getPosition().equals(ORIGIN.add(1, -1, 0)))
                 .findFirst().orElseThrow();
         BlockLayers grown = Objects.requireNonNull(BlockLayerRules.resolveReplacement(
-                new BlockLayers(flowingWaterGrowth.block().getState(), BlockStates.AIR),
-                BlockLayer.PRIMARY, flowingWaterGrowth.newState()));
+                new BlockLayers(flowingWaterGrowth.getBlock().getState(), BlockStates.AIR),
+                BlockLayer.PRIMARY, flowingWaterGrowth.getState()));
 
         assertSame(BlockStates.WATER, grown.secondary());
         assertFalse(grown.primary().ensureTrait(BlockTraits.IS_DEAD));
-        assertSame(source, result.changes().getLast().block());
-        assertEquals(3, result.changes().getLast().newState().ensureTrait(BlockTraits.CLUSTER_COUNT));
+        assertSame(source, result.changes().getLast().getBlock());
+        assertEquals(3, result.changes().getLast().getState().ensureTrait(BlockTraits.CLUSTER_COUNT));
         assertEquals(0, source.getState().ensureTrait(BlockTraits.CLUSTER_COUNT));
     }
 
@@ -186,8 +186,8 @@ class SeaPickleBlockHandlersTest {
             FertilizationResult result = SeaPickleBlockHandlers.FERTILIZE.execute(source, null, new SuccessfulGrowthRandom());
 
             assertEquals(1, result.changes().size());
-            assertSame(source, result.changes().getFirst().block());
-            assertEquals(3, result.changes().getFirst().newState().ensureTrait(BlockTraits.CLUSTER_COUNT));
+            assertSame(source, result.changes().getFirst().getBlock());
+            assertEquals(3, result.changes().getFirst().getState().ensureTrait(BlockTraits.CLUSTER_COUNT));
         }
     }
 

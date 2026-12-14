@@ -8,9 +8,7 @@ hs_err_pid*.log
 replay_pid*.log
 
 # IntelliJ IDEA
-/.idea/*
-!/.idea/codeStyles/
-!/.idea/runConfigurations/
+/.idea/
 *.iml
 *.iws
 /out/

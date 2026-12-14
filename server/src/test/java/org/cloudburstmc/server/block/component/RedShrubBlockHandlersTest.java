@@ -26,8 +26,8 @@ class RedShrubBlockHandlersTest {
                 .execute(shrub, null, new Random(0));
 
         assertEquals(1, result.changes().size());
-        assertEquals(east, result.changes().getFirst().block().getPosition());
-        assertSame(BlockTypes.RED_SHRUB.getDefaultState(), result.changes().getFirst().newState());
+        assertEquals(east, result.changes().getFirst().getBlock().getPosition());
+        assertSame(BlockTypes.RED_SHRUB.getDefaultState(), result.changes().getFirst().getState());
         assertTrue(result.drops().isEmpty());
     }
 

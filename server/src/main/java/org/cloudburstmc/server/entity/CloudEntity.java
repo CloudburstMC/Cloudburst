@@ -3180,6 +3180,13 @@ public abstract class CloudEntity implements Entity {
         }
     }
 
+    protected final void setBooleanProperty(String name, boolean value) {
+        IntEntityProperty property = VanillaEntityProperties.booleanValue(this.type, name, value);
+        if (!property.equals(this.networkProperties.put(property.getIndex(), property))) {
+            this.networkPropertiesDirty = true;
+        }
+    }
+
     public void despawnFrom(CloudPlayer player) {
         if (this.stopTracking(player)) {
             this.sendRemoval(player);

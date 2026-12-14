@@ -24,9 +24,24 @@ public class BlockTags {
     public static final BlockTagKey BEDS = tag("beds");
 
     /**
+     * Ground that a large conifer can replace with podzol.
+     */
+    public static final BlockTagKey BENEATH_TREE_PODZOL_REPLACEABLE = tag("beneath_tree_podzol_replaceable");
+
+    /**
      * Blocks that are buttons.
      */
     public static final BlockTagKey BUTTON = tag("button");
+
+    /**
+     * Campfires that can supply smoke to nearby blocks.
+     */
+    public static final BlockTagKey CAMPFIRES = tag("campfires");
+
+    /**
+     * Ground exempt from a tree's default dirt replacement beneath its trunk.
+     */
+    public static final BlockTagKey CANNOT_REPLACE_BELOW_TREE_TRUNK = tag("cannot_replace_below_tree_trunk");
 
     /**
      * Blocks that cannot support kelp even when their upper face is sturdy.
@@ -134,6 +149,11 @@ public class BlockTags {
     public static final BlockTagKey FIRE = tag("fire");
 
     /**
+     * Flowers that encourage bee nests when nearby saplings grow.
+     */
+    public static final BlockTagKey FLOWERS = tag("flowers");
+
+    /**
      * Glass panes that connect to bars, other panes, and walls.
      */
     public static final BlockTagKey GLASS_PANES = tag("glass_panes");
@@ -199,7 +219,7 @@ public class BlockTags {
     public static final BlockTagKey LIQUID = tag("liquid");
 
     /**
-     * Blocks that are logs or stems.
+     * Logs, wood, stems and hyphae.
      */
     public static final BlockTagKey LOG = tag("log");
 
@@ -352,6 +372,11 @@ public class BlockTags {
      * Blocks that are mushroom stems or plant stems.
      */
     public static final BlockTagKey STEM = tag("stem");
+
+    /**
+     * Ground on which azaleas may survive.
+     */
+    public static final BlockTagKey SUPPORTS_AZALEA = tag("supports_azalea");
 
     /**
      * Ground blocks that support a big dripleaf or its stem.

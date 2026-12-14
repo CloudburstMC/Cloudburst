@@ -158,6 +158,36 @@ class NbtMapperReadIntoTest {
         assertTrue(hasCause(thrown, ArrayIndexOutOfBoundsException.class));
     }
 
+    @Test
+    void replacementRestoresFinalArraysInPlace() {
+        ReplacementArrays dto = new ReplacementArrays();
+        byte[] bytes = dto.bytes;
+        int[] integers = dto.integers;
+        long[] longs = dto.longs;
+        boolean[] flags = dto.flags;
+        String[] names = dto.names;
+
+        Arrays.fill(bytes, (byte) 9);
+        Arrays.fill(integers, 9);
+        Arrays.fill(longs, 9L);
+        Arrays.fill(flags, true);
+        Arrays.fill(names, "changed");
+
+        mapper.replaceInto(NbtMap.EMPTY, dto);
+
+        assertSame(bytes, dto.bytes);
+        assertSame(integers, dto.integers);
+        assertSame(longs, dto.longs);
+        assertSame(flags, dto.flags);
+        assertSame(names, dto.names);
+
+        assertArrayEquals(new byte[]{1, 2}, bytes);
+        assertArrayEquals(new int[]{3, 4}, integers);
+        assertArrayEquals(new long[]{5, 6}, longs);
+        assertArrayEquals(new boolean[]{true, false}, flags);
+        assertArrayEquals(new String[]{"default"}, names);
+    }
+
     private static NbtMap chestTag() {
         return NbtMap.builder()
                 .putList("Items", NbtType.COMPOUND, List.of(slot(1, 5), slot(2, 2)))
@@ -213,6 +243,16 @@ class NbtMapperReadIntoTest {
         int value;
         @JsonProperty("other")
         int other = 1;
+    }
+
+    @JsonAutoDetect(fieldVisibility = ANY, getterVisibility = NONE, isGetterVisibility = NONE, setterVisibility = NONE)
+    static class ReplacementArrays {
+
+        final byte[] bytes = {1, 2};
+        final int[] integers = {3, 4};
+        final long[] longs = {5, 6};
+        final boolean[] flags = {true, false};
+        final String[] names = {"default"};
     }
 
     /**

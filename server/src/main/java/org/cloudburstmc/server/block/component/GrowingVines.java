@@ -170,11 +170,11 @@ public enum GrowingVines {
 
         Block next = tip.getSide(this.growthDirection);
         int age = this.age(tip.getState());
-        List<BlockChange> changes = new ArrayList<>();
+        List<BlockCapture> changes = new ArrayList<>();
 
         for (double chance = 1; VineBlockHandlers.isEmpty(next) && random.nextDouble() < chance; chance *= 0.826) {
             age = Math.min(MAX_AGE, age + 1);
-            changes.add(new BlockChange(next, this.state(age, false, true)));
+            changes.add(new BlockCapture(next, this.state(age, false, true)));
             next = next.getSide(this.growthDirection);
         }
 
@@ -188,7 +188,7 @@ public enum GrowingVines {
         }
 
         BlockState berries = CAVE.state(CAVE.age(state), true, CAVE.isTip(block));
-        return new FertilizationResult(List.of(new BlockChange(block, berries)), List.of());
+        return new FertilizationResult(List.of(new BlockCapture(block, berries)), List.of());
     }
 
     private BlockState state(int age, boolean berries, boolean tip) {

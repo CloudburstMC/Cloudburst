@@ -46,7 +46,7 @@ public class FallingBlockHandlers {
             return List.of();
         }
 
-        return List.of(new BlockChange(target, state));
+        return List.of(new BlockCapture(target, state));
     };
 
     public static final FallingLandBlockHandler ANVIL_LAND = (entity, target, fallDistance) -> {

@@ -113,7 +113,7 @@ public class BedBlockHandlers {
         return builder.build();
     };
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
+    public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
         Vector3i partnerPos = resolvePartnerPos(block);
         BlockType bedType = block.getState().getType();
         CloudLevel level = (CloudLevel) block.getLevel();

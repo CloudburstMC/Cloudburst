@@ -21,6 +21,7 @@ import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.block.BlockCaptures;
 import org.cloudburstmc.server.block.util.BlockSupport;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.level.chunk.CloudChunk;
@@ -61,10 +62,11 @@ public class NetherPortals {
 
     public static boolean ignite(CloudLevel level, PortalFrame frame, @Nullable Entity ignitingEntity) {
         BlockState portal = frame.portalState();
-        List<BlockChange> interior = frame.interiorPositions().stream()
-                .map(position -> new BlockChange(level.getBlock(position), portal))
+        List<BlockCapture> interior = frame.interiorPositions().stream()
+                .map(position -> new BlockCapture(level.getBlock(position), portal))
                 .toList();
-        if (ignitingEntity instanceof CloudPlayer player && interior.stream().anyMatch(change -> level.isUnderSpawnProtection(change.block().getPosition(), player))) {
+        if (ignitingEntity instanceof CloudPlayer player
+                && interior.stream().anyMatch(change -> level.isUnderSpawnProtection(change.getBlock().getPosition(), player))) {
             return false;
         }
 
@@ -74,8 +76,7 @@ public class NetherPortals {
             return false;
         }
 
-        frame.fill(level);
-        return true;
+        return BlockCaptures.apply(interior.getFirst().getBlock(), event.getBlocks(), NetherPortals::placePortalBlock);
     }
 
     private static Optional<PortalFrame> detectAxis(CloudLevel level, Vector3i pos, Direction.Axis axis) {
@@ -256,8 +257,8 @@ public class NetherPortals {
 
     private static boolean createDestinationPortal(CloudLevel level, Vector3i origin, Direction.Axis axis, Entity traveler) {
         Map<Vector3i, BlockState> blocks = destinationBlocks(origin, axis);
-        List<BlockChange> affected = blocks.entrySet().stream()
-                .map(entry -> new BlockChange(level.getBlock(entry.getKey()), entry.getValue()))
+        List<BlockCapture> affected = blocks.entrySet().stream()
+                .map(entry -> new BlockCapture(level.getBlock(entry.getKey()), entry.getValue()))
                 .toList();
         PortalCreateEvent event = new PortalCreateEvent(level, affected, traveler, PortalCreateReason.NETHER_PAIR);
         level.getServer().getEventManager().fire(event);
@@ -265,15 +266,11 @@ public class NetherPortals {
             return false;
         }
 
-        blocks.forEach((position, state) -> {
-            if (state.getType() == BlockTypes.PORTAL) {
-                level.setBlockState(position, BlockLayer.PRIMARY, state, BlockUpdateFlags.KNOWN_SHAPE);
-            } else {
-                level.setBlockState(position, state);
-            }
-        });
+        return BlockCaptures.apply(affected.getFirst().getBlock(), event.getBlocks(), NetherPortals::placePortalBlock);
+    }
 
-        return true;
+    private static void placePortalBlock(Block block, BlockState state) {
+        block.set(state, state.getType() == BlockTypes.PORTAL ? BlockUpdateFlags.KNOWN_SHAPE : BlockUpdateFlags.DEFAULT);
     }
 
     private static Map<Vector3i, BlockState> destinationBlocks(Vector3i origin, Direction.Axis axis) {

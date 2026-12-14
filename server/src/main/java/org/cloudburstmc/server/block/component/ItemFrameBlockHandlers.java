@@ -143,7 +143,7 @@ public class ItemFrameBlockHandlers {
         return drops;
     };
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
+    public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
         block.getLevel().playSound(block.getPosition(), SoundTypes.BLOCK_ITEMFRAME_BREAK, 1, 1);
         block.set(BlockStates.AIR);
     };

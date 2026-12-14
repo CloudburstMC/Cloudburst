@@ -50,9 +50,6 @@ class GoldenWholeTagTest {
      */
     private static final Map<String, Map<String, Allowlisted>> ALLOWLIST = Map.of();
 
-    private record Allowlisted(Object expectedHead, String ruling) {
-    }
-
     private final List<String> failures = new ArrayList<>();
     private final List<String> allowlisted = new ArrayList<>();
 
@@ -67,7 +64,7 @@ class GoldenWholeTagTest {
             }
 
             String dir = "/golden/blockentity/" + safe(id) + "/";
-            NbtMap input = id.equals("Bell") ? NbtMap.EMPTY : read(dir + "input.nbt", "blockentity " + id);
+            NbtMap input = id.equals("Bell") || id.equals("Beehive") ? NbtMap.EMPTY : read(dir + "input.nbt", "blockentity " + id);
             if (input == null) {
                 continue;
             }
@@ -79,10 +76,14 @@ class GoldenWholeTagTest {
                 NbtMap server = id.equals("Bell")
                         ? NbtMap.builder().putString("id", "Bell").putInt("x", 10).putInt("y", 64)
                                 .putInt("z", -5).putBoolean("isMovable", true).build()
+                        : id.equals("Beehive") ? NbtMap.builder().putString("id", "Beehive").putInt("x", 10).putInt("y", 64)
+                                .putInt("z", -5).putBoolean("isMovable", true).putInt("Cloudburst.MaxEntities", 3)
+                                .putList("Occupants", NbtType.COMPOUND, List.of()).build()
                         : read(dir + "server.nbt", "blockentity " + id);
                 NbtMap client = id.equals("Bell")
                         ? NbtMap.builder().putString("id", "Bell").putInt("Direction", 0)
                                 .putBoolean("Ringing", false).putInt("Ticks", 0).build()
+                        : id.equals("Beehive") ? NbtMap.builder().putString("id", "Beehive").build()
                         : read(dir + "client.nbt", "blockentity " + id);
                 compare("blockentity " + id + " server", blockEntityGolden(id, false, input, server),
                         entity.getServerTag(), "blockentity/" + id);
@@ -235,6 +236,13 @@ class GoldenWholeTagTest {
         }
 
         return switch (id) {
+            case "minecraft:bee" -> golden.toBuilder()
+                    .putInt("Age", golden.getInt("Age", 0))
+                    .putBoolean("HasStung", golden.getBoolean("HasStung"))
+                    .putInt("CannotEnterHiveTicks", golden.getInt("CannotEnterHiveTicks", 0))
+                    .putCompound("properties", golden.getCompound("properties").toBuilder()
+                            .putBoolean("minecraft:has_nectar", golden.getCompound("properties").getBoolean("minecraft:has_nectar")).build())
+                    .build();
             case "minecraft:armor_stand" -> golden.toBuilder()
                     .putCompound("Equipment", NbtMap.EMPTY).putFloat("Health", 6f).putInt("PoseIndex", 0).build();
             case "minecraft:cat", "minecraft:parrot", "minecraft:wolf" -> {
@@ -438,5 +446,8 @@ class GoldenWholeTagTest {
 
         assertTrue(failures.isEmpty(), "Whole-tag golden differences: " + failures.size()
                 + " (see test stdout for the full diff)");
+    }
+
+    private record Allowlisted(Object expectedHead, String ruling) {
     }
 }

@@ -3,6 +3,7 @@ package org.cloudburstmc.server.item;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.server.item.component.BlockTransformation;
 import org.cloudburstmc.server.registry.VanillaBlockTransformations;
@@ -14,6 +15,20 @@ import static org.cloudburstmc.server.registry.VanillaBlockTransformations.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BlockTransformationTest {
+
+    @Test
+    void carvingUsesTheClickedDirectionAndProducesFourSeeds() {
+        BlockTransformation carving = SHEARS.resolve(PUMPKIN.getDefaultState(), WEST, false);
+        assertNotNull(carving);
+        assertSame(CARVED_PUMPKIN, carving.state().getType());
+        assertSame(WEST.getCardinalDirection(), carving.state().ensureTrait(BlockTraits.CARDINAL_DIRECTION));
+        assertEquals(1, carving.drops().size());
+        assertSame(ItemTypes.PUMPKIN_SEEDS, carving.drops().getFirst().getType());
+        assertEquals(4, carving.drops().getFirst().getCount());
+        assertSame(GameEvents.SHEAR, carving.gameEvent());
+        assertNotNull(carving.dropOffset());
+        assertEquals(0.1f, carving.dropOffset().getY());
+    }
 
     @Test
     void tillingRequiresHeadroomAndAnAllowedFace() {
@@ -50,7 +65,7 @@ class BlockTransformationTest {
         BlockTransformation till = HOE.resolve(DIRT_WITH_ROOTS.getDefaultState(), DOWN, false);
         assertNotNull(till);
         assertSame(DIRT.getDefaultState(), till.state());
-        assertSame(ItemTypes.HANGING_ROOTS, till.drop());
+        assertSame(ItemTypes.HANGING_ROOTS, till.drops().getFirst().getType());
     }
 
     @Test

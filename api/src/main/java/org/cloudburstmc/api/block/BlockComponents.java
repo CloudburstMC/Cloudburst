@@ -469,6 +469,11 @@ public class BlockComponents {
     public static final ComponentType<Boolean> SUPPORTS_REDSTONE_WIRE = ComponentType.of("supports_redstone_wire", Boolean.class);
 
     /**
+     * Selects and plans trees grown from this block. Absent on blocks that cannot grow trees.
+     */
+    public static final ComponentType<TreeGrower> TREE_GROWER = ComponentType.of("tree_grower", TreeGrower.class);
+
+    /**
      * Updates the shapes of blocks the block reaches without touching them, after it was placed
      * or removed. Defaults to doing nothing.
      */

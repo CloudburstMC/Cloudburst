@@ -24,7 +24,7 @@ public class ShelfMushroomBlockHandlers {
         }
 
         BlockState grown = state.withTrait(BlockTraits.SHELF_MUSHROOM_GROWTH, 1);
-        return new FertilizationResult(List.of(new BlockChange(block, grown)), List.of());
+        return new FertilizationResult(List.of(new BlockCapture(block, grown)), List.of());
     };
 
     public static final BlockLootHandler GET_LOOT = (block, _) ->

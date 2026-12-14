@@ -118,7 +118,7 @@ public class SnowLayerBlockHandlers {
     public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) ->
             direction == Direction.DOWN ? withCoveredState(block) : block.getState();
 
-    private static List<BlockChange> resolveFallingPlacement(BlockState falling, Block target) {
+    private static List<BlockCapture> resolveFallingPlacement(BlockState falling, Block target) {
         BlockState existing = target.getState();
         if (existing.getType() != falling.getType()) {
             return FallingBlockHandlers.RESOLVE_PLACEMENT.execute(falling, target);
@@ -149,7 +149,7 @@ public class SnowLayerBlockHandlers {
             return List.of();
         }
 
-        BlockChange stack = new BlockChange(target, combined);
+        BlockCapture stack = new BlockCapture(target, combined);
         if (fallingLayers <= availableLayers) {
             return List.of(stack);
         }
@@ -164,7 +164,7 @@ public class SnowLayerBlockHandlers {
         }
 
         BlockState overflow = falling.withTrait(BlockTraits.HEIGHT, fallingLayers - availableLayers - 1);
-        return List.of(stack, new BlockChange(above, overflow));
+        return List.of(stack, new BlockCapture(above, overflow));
     }
 
     private static boolean isSingleLayer(BlockState state) {

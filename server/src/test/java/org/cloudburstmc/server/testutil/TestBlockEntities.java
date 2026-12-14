@@ -5,9 +5,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
-import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.level.chunk.Chunk;
+import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
@@ -16,6 +17,7 @@ import org.cloudburstmc.server.blockentity.ChestBlockEntity;
 import org.cloudburstmc.server.blockentity.data.CloudBlockEntityData;
 import org.cloudburstmc.server.nbt.client.NbtClient;
 
+import java.util.Map;
 import java.util.Set;
 
 import static com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility.ANY;
@@ -35,11 +37,15 @@ public final class TestBlockEntities {
 
     public static void registerAll(org.cloudburstmc.server.registry.CloudBlockEntityRegistry registry) {
         registry.register(MIGRATED_TYPE, MigratedBlockEntity::new, "TestMigrated",
-                Set.of(BlockTypes.DIRT));
+                Set.of(block("test:migrated_block")));
         registry.register(LEGACY_TYPE, LegacyBlockEntity::new, "TestLegacy",
-                Set.of(BlockTypes.GRAVEL));
+                Set.of(block("test:legacy_block")));
         registry.register(PLUGIN_CHEST_TYPE, PluginChestBlockEntity::new, "TestPluginChest",
-                Set.of(BlockTypes.SAND));
+                Set.of(block("test:plugin_chest_block")));
+    }
+
+    private static BlockType block(String id) {
+        return InterfaceProxy.create(BlockType.class, Map.of("getId", Identifier.parse(id)));
     }
 
     @Getter

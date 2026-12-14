@@ -81,7 +81,7 @@ public class SugarCaneBlockHandlers {
             return FertilizationResult.none();
         }
 
-        List<BlockChange> changes = new ArrayList<>(MAX_HEIGHT - 1);
+        List<BlockCapture> changes = new ArrayList<>(MAX_HEIGHT - 1);
         for (int height = 1; height < MAX_HEIGHT; height++) {
             Vector3i position = base.getPosition().add(0, height, 0);
             if (position.getY() >= level.getMaxHeight()) {
@@ -101,7 +101,7 @@ public class SugarCaneBlockHandlers {
                 break;
             }
 
-            changes.add(new BlockChange(target, BlockTypes.REEDS.getDefaultState()));
+            changes.add(new BlockCapture(target, BlockTypes.REEDS.getDefaultState()));
         }
 
         return changes.isEmpty() ? FertilizationResult.none() : new FertilizationResult(changes, List.of());

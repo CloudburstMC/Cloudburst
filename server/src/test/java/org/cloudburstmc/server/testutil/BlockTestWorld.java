@@ -6,12 +6,14 @@ import org.cloudburstmc.api.Server;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.BlockShapeContext;
 import org.cloudburstmc.api.blockentity.BlockEntity;
+import org.cloudburstmc.api.blockentity.BlockEntityTypes;
 import org.cloudburstmc.api.event.Event;
 import org.cloudburstmc.api.event.EventManager;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.BlockEffect;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.level.gameevent.GameEvent;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.particle.ParticleEmission;
@@ -29,7 +31,9 @@ import org.cloudburstmc.server.block.BlockLayerRules;
 import org.cloudburstmc.server.block.BlockLayers;
 import org.cloudburstmc.server.block.CloudLiquidState;
 import org.cloudburstmc.server.block.util.BlockSupport;
+import org.cloudburstmc.server.blockentity.BeehiveBlockEntity;
 import org.cloudburstmc.server.level.gamerule.CloudGameRules;
+import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 
 import java.lang.reflect.InvocationHandler;
 import java.util.*;
@@ -66,7 +70,7 @@ public class BlockTestWorld {
     private final List<Vector3i> neighborUpdates = new ArrayList<>();
     private final CloudGameRules gameRules = new CloudGameRules();
 
-    private Consumer<Event> eventListener = event -> {};
+    private final Map<Class<? extends Event>, Consumer<Event>> eventListeners = new LinkedHashMap<>();
     @Setter
     private int biomeId = -1;
     @Setter
@@ -86,12 +90,13 @@ public class BlockTestWorld {
 
             Event event = (Event) arguments[0];
             this.events.add(event);
-            this.eventListener.accept(event);
+            List.copyOf(this.eventListeners.values()).forEach(listener -> listener.accept(event));
             return null;
         });
 
         this.server = InterfaceProxy.create(Server.class,
-                Map.of("getBlockRegistry", registry, "getEventManager", eventManager));
+                Map.of("getBlockRegistry", registry, "getEventManager", eventManager,
+                        "getBlockEntityRegistry", CloudBlockEntityRegistry.get()));
 
         this.level = InterfaceProxy.create(Level.class, (proxy, method, arguments) -> switch (method.getName()) {
             case "getServer" -> this.server;
@@ -100,6 +105,7 @@ public class BlockTestWorld {
             case "getSeaLevel" -> 63;
             case "getMinHeight" -> -64;
             case "getMaxHeight" -> 320;
+            case "getFullLight" -> this.blockLight;
             case "getDefaultClock" -> null;
             case "getBlockState" -> this.state(position(arguments));
             case "getBlock" -> this.block(position(arguments));
@@ -201,7 +207,15 @@ public class BlockTestWorld {
     }
 
     public void setState(Vector3i position, BlockState state) {
+        BlockState previous = this.state(position);
         this.states.put(position, state);
+        boolean hive = state.getType() == BlockTypes.BEEHIVE || state.getType() == BlockTypes.BEE_NEST;
+        if (hive && !this.blockEntities.containsKey(position)) {
+            Chunk chunk = InterfaceProxy.create(Chunk.class, Map.of("getLevel", this.level));
+            this.blockEntities.put(position, new BeehiveBlockEntity(BlockEntityTypes.BEEHIVE, chunk, position));
+        } else if (!hive && (previous.getType() == BlockTypes.BEEHIVE || previous.getType() == BlockTypes.BEE_NEST)) {
+            this.blockEntities.remove(position);
+        }
     }
 
     public void setBlockEntity(Vector3i position, BlockEntity entity) {
@@ -224,12 +238,13 @@ public class BlockTestWorld {
         this.neighborUpdateTypes.addAll(List.of(types));
     }
 
+    /** Registers a callback, replacing only the previous callback for the same event type. */
     public <E extends Event> void onEvent(Class<E> eventType, Consumer<E> listener) {
-        this.eventListener = event -> {
+        this.eventListeners.put(eventType, event -> {
             if (eventType.isInstance(event)) {
                 listener.accept(eventType.cast(event));
             }
-        };
+        });
     }
 
     public BlockState state(Vector3i position) {

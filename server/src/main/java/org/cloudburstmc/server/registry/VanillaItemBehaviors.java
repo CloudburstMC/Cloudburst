@@ -297,7 +297,7 @@ public final class VanillaItemBehaviors {
         configureSpawnEgg(registry, ItemTypes.SALMON_SPAWN_EGG, EntityTypes.SALMON);
         configureTool(registry, SHEARS, VanillaTools.shears(), 238, 1, 0, repairWith());
         registry.configure(SHEARS).set(ItemBehaviors.USE_ON,
-                BlockTransformationItemHandlers.useOn(VanillaBlockTransformations.SHEARS, GrowingVines::canPrune));
+                BlockTransformationItemHandlers.shearOn(VanillaBlockTransformations.SHEARS, GrowingVines::canPrune));
         configureSpawnEgg(registry, ItemTypes.SHEEP_SPAWN_EGG, EntityTypes.SHEEP);
         configureDamageableEnchantable(registry, ItemTypes.SHIELD, 336, repairWith(ItemTags.WOODEN_TOOL_MATERIALS), EnchantmentTarget.BREAKABLE, EnchantmentTarget.VANISHABLE);
         registry.configure(ItemTypes.SHIELD)

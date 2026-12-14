@@ -51,7 +51,7 @@ public class VegetationBlockHandlers {
 
     public static final SurviveBlockHandler CENTER_SUPPORTED = block -> PlacementSupport.hasCenterFaceSupport(block.getLevel(), block.getPosition(), Direction.UP);
 
-    public static final BlockDestroyHandler DOUBLE_PLANT_DESTROY = (block, cause) -> {
+    public static final BlockDestroyHandler DOUBLE_PLANT_DESTROY = (block, context) -> {
         BlockState state = block.getState();
         boolean upper = isUpperHalf(state);
         Block partner = block.getRelative(0, upper ? -1 : 1, 0);
@@ -162,7 +162,7 @@ public class VegetationBlockHandlers {
             BlockState state = block.getState();
             int amount = state.ensureTrait(BlockTraits.GROWTH);
             if (amount < 3) {
-                return new FertilizationResult(List.of(new BlockChange(block, state.withTrait(BlockTraits.GROWTH, amount + 1))), List.of());
+                return new FertilizationResult(List.of(new BlockCapture(block, state.withTrait(BlockTraits.GROWTH, amount + 1))), List.of());
             }
 
             return new FertilizationResult(List.of(), List.of(ItemStack.from(type.getDefaultState())));
@@ -177,7 +177,7 @@ public class VegetationBlockHandlers {
                 return FertilizationResult.none();
             }
 
-            return new FertilizationResult(List.of(new BlockChange(block, state.withTrait(BlockTraits.GROWTH, age + 1))), List.of());
+            return new FertilizationResult(List.of(new BlockCapture(block, state.withTrait(BlockTraits.GROWTH, age + 1))), List.of());
         };
     }
 
@@ -189,17 +189,19 @@ public class VegetationBlockHandlers {
                 return FertilizationResult.none();
             }
 
-            return new FertilizationResult(List.of(new BlockChange(block, lowerHalf(grown)), new BlockChange(above, upperHalf(grown))), List.of());
+            return new FertilizationResult(
+                    List.of(new BlockCapture(block, lowerHalf(grown)), new BlockCapture(above, upperHalf(grown))),
+                    List.of());
         };
     }
 
     public static FertilizeBlockHandler replaceWith(BlockType type) {
-        return (block, player, random) -> new FertilizationResult(List.of(new BlockChange(block, type.getDefaultState())), List.of());
+        return (block, player, random) -> new FertilizationResult(List.of(new BlockCapture(block, type.getDefaultState())), List.of());
     }
 
     public static FertilizeBlockHandler spreadGroundCover() {
         return (block, player, random) -> {
-            Map<Vector3i, BlockChange> changes = new LinkedHashMap<>();
+            Map<Vector3i, BlockCapture> changes = new LinkedHashMap<>();
             Vector3i origin = block.getPosition().add(0, 1, 0);
             CloudLevel level = (CloudLevel) block.getLevel();
 
@@ -224,14 +226,14 @@ public class VegetationBlockHandlers {
                     Vector3i abovePosition = targetPosition.add(0, 1, 0);
                     if (proposedState(level, changes, abovePosition).isReplaceable()) {
                         BlockState tallGrass = BlockStates.TALL_GRASS;
-                        changes.put(targetPosition, new BlockChange(target, lowerHalf(tallGrass)));
-                        changes.put(abovePosition, new BlockChange(level.getBlock(abovePosition), upperHalf(tallGrass)));
+                        changes.put(targetPosition, new BlockCapture(target, lowerHalf(tallGrass)));
+                        changes.put(abovePosition, new BlockCapture(level.getBlock(abovePosition), upperHalf(tallGrass)));
                     }
                 } else if (targetState.getType() == BlockTypes.AIR) {
                     BlockState vegetation = random.nextInt(8) == 0
                             ? BiomeBoneMealVegetation.select(level, targetPosition, random).getDefaultState()
                             : BlockStates.SHORT_GRASS;
-                    changes.put(targetPosition, new BlockChange(target, vegetation));
+                    changes.put(targetPosition, new BlockCapture(target, vegetation));
                 }
             }
 
@@ -254,7 +256,7 @@ public class VegetationBlockHandlers {
                 return FertilizationResult.none();
             }
 
-            BlockChange growth = new BlockChange(candidates[random.nextInt(count)], type.getDefaultState());
+            BlockCapture growth = new BlockCapture(candidates[random.nextInt(count)], type.getDefaultState());
             return new FertilizationResult(List.of(growth), List.of());
         };
     }
@@ -279,9 +281,9 @@ public class VegetationBlockHandlers {
         return !(entity instanceof Player player) || (!player.isCreative() && !player.isSpectator());
     }
 
-    private static BlockState proposedState(CloudLevel level, Map<Vector3i, BlockChange> changes, Vector3i position) {
-        BlockChange change = changes.get(position);
-        return change == null ? level.getBlockState(position) : change.newState();
+    private static BlockState proposedState(CloudLevel level, Map<Vector3i, BlockCapture> changes, Vector3i position) {
+        BlockCapture change = changes.get(position);
+        return change == null ? level.getBlockState(position) : change.getState();
     }
 
     private static void breakNaturally(Block block) {

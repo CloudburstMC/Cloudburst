@@ -156,18 +156,20 @@ class TurtleEggBlockHandlersTest {
                 .withTrait(BlockTraits.CRACKED_STATE, CrackedState.CRACKED));
         Player survival = InterfaceProxy.create(Player.class, Map.of("isCreative", false));
 
+        BlockLootContext survivalContext = new BlockLootContext(ItemStack.EMPTY, survival, new java.util.Random(0));
+
         for (TurtleEggCount remaining : List.of(TurtleEggCount.THREE_EGG, TurtleEggCount.TWO_EGG, TurtleEggCount.ONE_EGG)) {
-            TurtleEggBlockHandlers.ON_DESTROY.execute(world.block(POSITION), survival);
+            TurtleEggBlockHandlers.ON_DESTROY.execute(world.block(POSITION), survivalContext);
             assertEquals(remaining, world.state(POSITION).ensureTrait(BlockTraits.TURTLE_EGG_COUNT));
             assertEquals(CrackedState.CRACKED, world.state(POSITION).ensureTrait(BlockTraits.CRACKED_STATE));
         }
 
-        TurtleEggBlockHandlers.ON_DESTROY.execute(world.block(POSITION), survival);
+        TurtleEggBlockHandlers.ON_DESTROY.execute(world.block(POSITION), survivalContext);
         assertSame(BlockStates.AIR, world.state(POSITION));
 
         world.setState(POSITION, EGG.withTrait(BlockTraits.TURTLE_EGG_COUNT, TurtleEggCount.FOUR_EGG));
         Player creative = InterfaceProxy.create(Player.class, Map.of("isCreative", true));
-        TurtleEggBlockHandlers.ON_DESTROY.execute(world.block(POSITION), creative);
+        TurtleEggBlockHandlers.ON_DESTROY.execute(world.block(POSITION), new BlockLootContext(ItemStack.EMPTY, creative, new java.util.Random(0)));
         assertSame(BlockStates.AIR, world.state(POSITION));
         assertEquals(5, world.getSounds().size());
         assertTrue(world.getSounds().stream().allMatch(sound -> sound == SoundTypes.BLOCK_TURTLE_EGG_BREAK));

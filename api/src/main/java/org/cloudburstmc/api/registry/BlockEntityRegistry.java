@@ -4,6 +4,7 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.blockentity.BlockEntityFactory;
+import org.cloudburstmc.api.blockentity.BlockEntityState;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.event.server.ServerInitializationEvent;
 import org.cloudburstmc.api.util.Identifier;
@@ -37,6 +38,14 @@ public interface BlockEntityRegistry extends KeyedRegistry<BlockEntityType<?>> {
      * @return the type its block entity has
      */
     Optional<BlockEntityType<?>> forBlock(BlockType blockType);
+
+    /**
+     * Creates editable default contents without placing a block or creating a live block entity.
+     *
+     * @param state the proposed block state
+     * @return captured contents, or empty if the block has no block entity
+     */
+    Optional<BlockEntityState> createState(BlockState state);
 
     /**
      * Registers a custom block-entity type. Plugins should register types while handling

@@ -2,6 +2,7 @@ package org.cloudburstmc.server.nbt;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.nbt.annotation.NbtCodec;
@@ -13,6 +14,7 @@ import org.cloudburstmc.server.nbt.internal.NbtSerializerModifier;
 import tools.jackson.databind.*;
 import tools.jackson.databind.cfg.CoercionAction;
 import tools.jackson.databind.cfg.CoercionInputShape;
+import tools.jackson.databind.introspect.AnnotatedField;
 import tools.jackson.databind.introspect.BeanPropertyDefinition;
 import tools.jackson.databind.introspect.ClassIntrospector;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,6 +22,7 @@ import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.type.LogicalType;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -158,6 +161,53 @@ public class NbtMapper {
     }
 
     /**
+     * Replaces an object's mapped state, restoring absent properties to their defaults.
+     * Existing inventories remain attached to their views and are refilled in place.
+     *
+     * @param tag    the complete replacement compound
+     * @param target the mutable data object
+     */
+    public void replaceInto(NbtMap tag, Object target) {
+        Objects.requireNonNull(tag, "tag");
+        Objects.requireNonNull(target, "target");
+
+        Object defaults = this.read(NbtMap.EMPTY, target.getClass());
+        SerializationConfig config = this.mapper.serializationConfig();
+        ClassIntrospector introspector = config.classIntrospectorInstance();
+        JavaType type = config.constructType(target.getClass());
+        BeanDescription description = introspector.introspectForSerialization(type, introspector.introspectClassAnnotations(type));
+
+        for (BeanPropertyDefinition property : description.findProperties()) {
+            if (!property.couldSerialize()) {
+                continue;
+            }
+
+            AnnotatedField field = property.getField();
+            if (field == null) {
+                throw new IllegalArgumentException("Replacement NBT properties require a field: " + property.getName());
+            }
+
+            field.fixAccess(true);
+            Object current = field.getValue(target);
+            Object initial = field.getValue(defaults);
+
+            if (current instanceof Inventory inventory) {
+                if (initial instanceof Inventory empty) {
+                    inventory.setContents(empty.getContents());
+                } else {
+                    inventory.clear();
+                }
+            } else if (Modifier.isFinal(field.getModifiers())) {
+                resetContainer(current, initial);
+            } else {
+                field.setValue(target, initial);
+            }
+        }
+
+        this.readInto(tag, target);
+    }
+
+    /**
      * Returns the NBT keys of the type's writable properties, including inherited properties.
      *
      * @param type the data type
@@ -183,6 +233,44 @@ public class NbtMapper {
                 keys.add(property.getName());
             }
         }
+
         return Collections.unmodifiableSet(keys);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void resetContainer(Object target, Object defaults) {
+        if (target instanceof Collection<?> values && defaults instanceof Collection<?> initial) {
+            Collection<Object> writable = (Collection<Object>) values;
+            writable.clear();
+            writable.addAll(initial);
+        } else if (target instanceof Map<?, ?> values && defaults instanceof Map<?, ?> initial) {
+            Map<Object, Object> writable = (Map<Object, Object>) values;
+            writable.clear();
+            writable.putAll(initial);
+        } else if (target != null && defaults != null && target.getClass().isArray() && defaults.getClass().isArray()) {
+            resetArray(target, defaults);
+        } else if (!Objects.equals(target, defaults)) {
+            throw new IllegalArgumentException("Replacement NBT properties must be mutable");
+        }
+    }
+
+    private static void resetArray(Object target, Object defaults) {
+        int length = java.lang.reflect.Array.getLength(target);
+        if (length != java.lang.reflect.Array.getLength(defaults)) {
+            throw new IllegalArgumentException("Replacement NBT array sizes differ");
+        }
+
+        switch (target) {
+            case boolean[] values when defaults instanceof boolean[] initial -> System.arraycopy(initial, 0, values, 0, length);
+            case byte[] values when defaults instanceof byte[] initial -> System.arraycopy(initial, 0, values, 0, length);
+            case char[] values when defaults instanceof char[] initial -> System.arraycopy(initial, 0, values, 0, length);
+            case double[] values when defaults instanceof double[] initial -> System.arraycopy(initial, 0, values, 0, length);
+            case float[] values when defaults instanceof float[] initial -> System.arraycopy(initial, 0, values, 0, length);
+            case int[] values when defaults instanceof int[] initial -> System.arraycopy(initial, 0, values, 0, length);
+            case long[] values when defaults instanceof long[] initial -> System.arraycopy(initial, 0, values, 0, length);
+            case short[] values when defaults instanceof short[] initial -> System.arraycopy(initial, 0, values, 0, length);
+            case Object[] values when defaults instanceof Object[] initial && values.getClass() == initial.getClass() -> System.arraycopy(initial, 0, values, 0, length);
+            default -> throw new IllegalArgumentException("Replacement NBT arrays must have matching types");
+        }
     }
 }

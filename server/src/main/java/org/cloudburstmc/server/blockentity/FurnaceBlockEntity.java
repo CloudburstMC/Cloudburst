@@ -68,12 +68,6 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     }
 
     @Override
-    protected void contentsChanged() {
-        super.contentsChanged();
-        this.scheduleUpdate();
-    }
-
-    @Override
     protected CloudFurnaceData data() {
         return this.persistenceState;
     }
@@ -91,121 +85,6 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
     @Override
     public Furnace getBlockEntity() {
         return this;
-    }
-
-    @Override
-    protected void loadCustom(NbtMap tag) {
-
-
-        this.data().setBurnTime(readTicks(tag, "BurnTime"));
-        this.data().setBurnDuration(Math.max(this.data().getBurnTime(), readTicks(tag, "BurnDuration")));
-        this.cookDuration = readTicks(tag, "CookDuration");
-        this.data().setCookTime(readTicks(tag, "CookTime"));
-        String recipe = tag.getString("ActiveRecipe", "");
-        this.activeRecipe = recipe.isEmpty() ? null : Identifier.parse(recipe);
-
-        this.importedExperience = readTicks(tag, "StoredXPInt");
-        this.recipesUsed.clear();
-        tag.getCompound("RecipesUsed").forEach((id, value) -> {
-            if (value instanceof Integer count && count > 0) {
-                this.recipesUsed.put(Identifier.parse(id), count);
-            }
-        });
-    }
-
-    @Override
-    protected void saveCustom(NbtMapBuilder tag) {
-
-        writeTicks(tag, "BurnTime", this.data().getBurnTime());
-        writeTicks(tag, "BurnDuration", this.data().getBurnDuration());
-        writeTicks(tag, "CookTime", this.data().getCookTime());
-        tag.putInt("CookDuration", this.cookDuration);
-        tag.putInt("StoredXPInt", this.importedExperience);
-        NbtMapBuilder recipes = NbtMap.builder();
-        this.recipesUsed.forEach((id, count) -> recipes.putInt(id.toString(), count));
-        tag.putCompound("RecipesUsed", recipes.build());
-        tag.remove("ActiveRecipe");
-        if (this.activeRecipe != null) {
-            tag.putString("ActiveRecipe", this.activeRecipe.toString());
-        }
-
-    }
-
-    @Override
-    protected void saveCustomClient(NbtMapBuilder tag) {
-        super.saveCustomClient(tag);
-        String name = this.getCustomName();
-        if (name != null) {
-            tag.putString("CustomName", name);
-        }
-    }
-
-    @Override
-    public boolean isSpawnable() {
-        return true;
-    }
-
-    @Override
-    public void applyPlacementItem(ItemStack item) {
-        String name = item.get(ItemDataComponents.CUSTOM_NAME);
-        if (name != null && !name.isEmpty()) {
-            this.setCustomName(name);
-            this.setDirty();
-        }
-    }
-
-    @Override
-    public void close() {
-        if (!this.isClosed()) {
-            for (InventoryListener listener : List.copyOf(this.getInventoryStorage().getListeners())) {
-                if (listener instanceof CloudPlayer player) {
-                    player.closeInventory();
-                }
-            }
-            super.close();
-        }
-    }
-
-    @Override
-    public void onBreak() {
-        for (ItemStack content : this.getInventoryStorage().getContents()) {
-            this.dropItemOnBreak(content);
-        }
-        this.getLevel().dropExpOrb(this.getPosition(), this.takeExperience());
-    }
-
-    @Override
-    public boolean onUpdate() {
-        if (this.isClosed() || !this.isValid()) {
-            return false;
-        }
-        super.onUpdate();
-
-        int previousBurnTime = this.data().getBurnTime();
-        int previousBurnDuration = this.data().getBurnDuration();
-        int previousCookTime = this.data().getCookTime();
-        int previousCookDuration = this.cookDuration;
-
-        if (this.data().getBurnTime() > 0) {
-            this.data().setBurnTime(this.data().getBurnTime() - 1);
-        }
-
-        this.tickCooking();
-        if (this.isClosed() || !this.isValid()) {
-            return false;
-        }
-
-        this.updateLitState();
-        if (this.data().getBurnTime() > 0 && this.getLevel().getRandom().nextInt(AVERAGE_AMBIENT_SOUND_INTERVAL) == 0) {
-            this.getLevel().addLevelSoundEvent(this.getPosition(), this.getAmbientSound());
-        }
-
-        if (this.data().getBurnTime() != previousBurnTime || this.data().getBurnDuration() != previousBurnDuration || this.data().getCookTime() != previousCookTime || this.cookDuration != previousCookDuration) {
-            this.setDirty();
-            this.sendProgressChanges(previousBurnTime, previousBurnDuration, this.displayCookTime(previousCookTime, previousCookDuration));
-        }
-
-        return this.data().getBurnTime() > 0 || this.data().getCookTime() > 0;
     }
 
     @Override
@@ -329,6 +208,126 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
         listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.FURNACE_LIT_DURATION, this.data().getBurnDuration());
         listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.FURNACE_LIT_TIME, this.data().getBurnTime());
         listener.onInventoryDataChange(this.getInventoryStorage(), ContainerSetDataPacket.FURNACE_TICK_COUNT, this.displayCookTime(this.data().getCookTime(), this.cookDuration));
+    }
+
+    @Override
+    public boolean isSpawnable() {
+        return true;
+    }
+
+    @Override
+    public void close() {
+        if (!this.isClosed()) {
+            for (InventoryListener listener : List.copyOf(this.getInventoryStorage().getListeners())) {
+                if (listener instanceof CloudPlayer player) {
+                    player.closeInventory();
+                }
+            }
+            super.close();
+        }
+    }
+
+    @Override
+    public void onBreak() {
+        for (ItemStack content : this.getInventoryStorage().getContents()) {
+            this.dropItemOnBreak(content);
+        }
+        this.getLevel().dropExpOrb(this.getPosition(), this.takeExperience());
+    }
+
+    @Override
+    public boolean onUpdate() {
+        if (this.isClosed() || !this.isValid()) {
+            return false;
+        }
+        super.onUpdate();
+
+        int previousBurnTime = this.data().getBurnTime();
+        int previousBurnDuration = this.data().getBurnDuration();
+        int previousCookTime = this.data().getCookTime();
+        int previousCookDuration = this.cookDuration;
+
+        if (this.data().getBurnTime() > 0) {
+            this.data().setBurnTime(this.data().getBurnTime() - 1);
+        }
+
+        this.tickCooking();
+        if (this.isClosed() || !this.isValid()) {
+            return false;
+        }
+
+        this.updateLitState();
+        if (this.data().getBurnTime() > 0 && this.getLevel().getRandom().nextInt(AVERAGE_AMBIENT_SOUND_INTERVAL) == 0) {
+            this.getLevel().addLevelSoundEvent(this.getPosition(), this.getAmbientSound());
+        }
+
+        if (this.data().getBurnTime() != previousBurnTime
+                || this.data().getBurnDuration() != previousBurnDuration
+                || this.data().getCookTime() != previousCookTime
+                || this.cookDuration != previousCookDuration) {
+            this.setDirty();
+            this.sendProgressChanges(previousBurnTime, previousBurnDuration, this.displayCookTime(previousCookTime, previousCookDuration));
+        }
+
+        return this.data().getBurnTime() > 0 || this.data().getCookTime() > 0;
+    }
+
+    @Override
+    protected void contentsChanged() {
+        super.contentsChanged();
+        this.scheduleUpdate();
+    }
+
+    @Override
+    protected void loadCustom(NbtMap tag) {
+        this.data().setBurnTime(readTicks(tag, "BurnTime"));
+        this.data().setBurnDuration(Math.max(this.data().getBurnTime(), readTicks(tag, "BurnDuration")));
+        this.cookDuration = readTicks(tag, "CookDuration");
+        this.data().setCookTime(readTicks(tag, "CookTime"));
+        String recipe = tag.getString("ActiveRecipe", "");
+        this.activeRecipe = recipe.isEmpty() ? null : Identifier.parse(recipe);
+
+        this.importedExperience = readTicks(tag, "StoredXPInt");
+        this.recipesUsed.clear();
+        tag.getCompound("RecipesUsed").forEach((id, value) -> {
+            if (value instanceof Integer count && count > 0) {
+                this.recipesUsed.put(Identifier.parse(id), count);
+            }
+        });
+    }
+
+    @Override
+    protected void saveCustom(NbtMapBuilder tag) {
+        writeTicks(tag, "BurnTime", this.data().getBurnTime());
+        writeTicks(tag, "BurnDuration", this.data().getBurnDuration());
+        writeTicks(tag, "CookTime", this.data().getCookTime());
+        tag.putInt("CookDuration", this.cookDuration);
+        tag.putInt("StoredXPInt", this.importedExperience);
+        NbtMapBuilder recipes = NbtMap.builder();
+        this.recipesUsed.forEach((id, count) -> recipes.putInt(id.toString(), count));
+        tag.putCompound("RecipesUsed", recipes.build());
+        tag.remove("ActiveRecipe");
+        if (this.activeRecipe != null) {
+            tag.putString("ActiveRecipe", this.activeRecipe.toString());
+        }
+    }
+
+    @Override
+    protected void saveCustomClient(NbtMapBuilder tag) {
+        super.saveCustomClient(tag);
+        String name = this.getCustomName();
+        if (name != null) {
+            tag.putString("CustomName", name);
+        }
+    }
+
+    @Override
+    protected void applyCustomPlacementItem(ItemStack item) {
+        String name = item.get(ItemDataComponents.CUSTOM_NAME);
+        if (name != null && !name.isEmpty()) {
+            this.setCustomName(name);
+            this.setDirty();
+        }
     }
 
     protected int standardCookTime() {
@@ -472,9 +471,6 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
         return this.recipeLookup.recipe();
     }
 
-    private record RecipeLookup(ItemStack ingredient, @Nullable CloudCookingRecipe recipe) {
-    }
-
     private void updateLitState() {
         BlockState current = this.getBlockState();
         BlockType target = this.data().getBurnTime() > 0 ? this.getLitType() : this.getUnlitType();
@@ -550,5 +546,8 @@ public class FurnaceBlockEntity extends ContainerBlockEntity implements Furnace 
         } else {
             tag.putInt(name, ticks);
         }
+    }
+
+    private record RecipeLookup(ItemStack ingredient, @Nullable CloudCookingRecipe recipe) {
     }
 }

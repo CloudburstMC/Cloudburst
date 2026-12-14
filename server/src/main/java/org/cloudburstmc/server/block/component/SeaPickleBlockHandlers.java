@@ -40,7 +40,7 @@ public class SeaPickleBlockHandlers {
             return FertilizationResult.none();
         }
 
-        List<BlockChange> changes = new ArrayList<>();
+        List<BlockCapture> changes = new ArrayList<>();
         Vector3i origin = block.getPosition();
 
         for (int x = -2; x <= 2; x++) {
@@ -63,12 +63,12 @@ public class SeaPickleBlockHandlers {
                     BlockState grown = BlockTypes.SEA_PICKLE.getDefaultState()
                             .withTrait(BlockTraits.CLUSTER_COUNT, random.nextInt(4))
                             .withTrait(BlockTraits.IS_DEAD, false);
-                    changes.add(new BlockChange(target, grown));
+                    changes.add(new BlockCapture(target, grown));
                 }
             }
         }
 
-        changes.add(new BlockChange(block, block.getState().withTrait(BlockTraits.CLUSTER_COUNT, 3)));
+        changes.add(new BlockCapture(block, block.getState().withTrait(BlockTraits.CLUSTER_COUNT, 3)));
         return new FertilizationResult(changes, List.of());
     };
 }

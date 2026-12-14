@@ -74,13 +74,12 @@ public class PistonHeadBlockHandlers {
     }
 
     public static BlockDestroyHandler destroy(Pistons pistons) {
-        return (block, cause) -> {
+        return (block, context) -> {
             Vector3i basePosition = basePosition(block);
-            if (cause instanceof Player player && player.isCreative()
-                    && isFittingBase(pistons, block, basePosition) && block.getLevel() instanceof CloudLevel level) {
+            if (context.entity() instanceof Player player && player.isCreative() && isFittingBase(pistons, block, basePosition) && block.getLevel() instanceof CloudLevel level) {
                 level.destroyBlock(basePosition, false);
             }
-            DefaultBlockHandlers.ON_DESTROY.execute(block, cause);
+            DefaultBlockHandlers.ON_DESTROY.execute(block, context);
         };
     }
 

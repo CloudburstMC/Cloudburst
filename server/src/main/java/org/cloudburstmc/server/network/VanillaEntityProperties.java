@@ -27,6 +27,25 @@ public class VanillaEntityProperties {
         }).toList();
     }
 
+    public static IntEntityProperty booleanValue(EntityType<?> type, String property, boolean value) {
+        int index = 0;
+        for (NbtMap definition : DEFINITIONS.getCompound(type.getId().toString()).getList("properties", NbtType.COMPOUND)) {
+            if (definition.getString("name").equals(property)) {
+                if (definition.getInt("type") != 2) {
+                    throw new IllegalArgumentException("Entity property is not boolean: " + property);
+                }
+
+                return new IntEntityProperty(index, value ? 1 : 0);
+            }
+
+            if (definition.getInt("type") != 1) {
+                index++;
+            }
+        }
+
+        throw new IllegalArgumentException("Unknown entity property " + property + " for " + type.getId());
+    }
+
     public static IntEntityProperty enumValue(EntityType<?> type, String property, String value) {
         int index = 0;
         for (NbtMap definition : DEFINITIONS.getCompound(type.getId().toString()).getList("properties", NbtType.COMPOUND)) {

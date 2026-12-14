@@ -43,6 +43,16 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
     }
 
     @Override
+    protected CloudChestData data() {
+        return this.persistenceState;
+    }
+
+    @Override
+    protected Inventory items() {
+        return this.data().getItems();
+    }
+
+    @Override
     public BlockState getBlockState() {
         Vector3i pos = this.getPosition();
         return this.getChunk().getBlockState(pos.getX() & 15, pos.getY(), pos.getZ() & 15, BlockLayer.PRIMARY);
@@ -71,15 +81,6 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
         }
 
         return this.pairedInventory;
-    }
-
-    @Override
-    protected Inventory items() {
-        return this.data().getItems();
-    }
-
-    private ChestStorage storage() {
-        return (ChestStorage) this.items();
     }
 
     public boolean isPaired() {
@@ -151,6 +152,134 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
         }
     }
 
+    @Override
+    public boolean isBlocked() {
+        ChestBlockEntity pair = this.getPair();
+        return ChestBlockHandlers.isBlocked(this.getBlock()) || pair != null && ChestBlockHandlers.isBlocked(pair.getBlock());
+    }
+
+    @Override
+    public boolean isLidOpen() {
+        return this.lid.isOpen();
+    }
+
+    @Override
+    public void setLidOpen(boolean open) {
+        this.lid.setOpen(open);
+    }
+
+    public int getRedstoneSignal() {
+        return this.lid.signal();
+    }
+
+    public boolean hasViewers() {
+        return this.lid.hasViewers();
+    }
+
+    public void startOpen(CloudPlayer player) {
+        this.lid.startOpen(player);
+    }
+
+    public void stopOpen(CloudPlayer player) {
+        this.lid.stopOpen(player);
+    }
+
+    public boolean isFindable() {
+        return this.data().isFindable();
+    }
+
+    public @Nullable String getLootTable() {
+        return this.data().getLootTable();
+    }
+
+    public @Nullable Integer getLootTableSeed() {
+        return this.data().getLootTableSeed();
+    }
+
+    @Override
+    public boolean isSpawnable() {
+        return true;
+    }
+
+    @Override
+    public void onBreak() {
+        this.unpair();
+        this.lid.closeViewers();
+        CloudInventory inventory = this.getBlockInventory();
+        for (ItemStack item : inventory.getContents()) {
+            this.dropItemOnBreak(item);
+        }
+        inventory.clear();
+    }
+
+    @Override
+    public void close() {
+        if (!this.isClosed()) {
+            ChestBlockEntity pair = this.getPair();
+            this.lid.closeViewers();
+            this.pairedInventory = null;
+            if (pair != null) {
+                pair.pairedInventory = null;
+            }
+            super.close();
+        }
+    }
+
+    @Override
+    protected void applyCustomPlacementItem(ItemStack item) {
+        this.setCustomName(item.get(ItemDataComponents.CUSTOM_NAME));
+    }
+
+    @Override
+    protected void loadCustom(NbtMap tag) {
+        if (tag.containsKey(PAIR_X) && tag.containsKey(PAIR_Z)) {
+            Vector3i position = Vector3i.from(tag.getInt(PAIR_X), this.getPosition().getY(), tag.getInt(PAIR_Z));
+            this.data().setPairPosition(position);
+            this.data().setPairLead(tag.getBoolean(PAIR_LEAD));
+        } else {
+            this.clearPair();
+        }
+        this.pairedInventory = null;
+    }
+
+    @Override
+    protected void saveCustom(NbtMapBuilder tag) {
+        this.writePair(tag, true);
+    }
+
+    @Override
+    protected void saveCustomClient(NbtMapBuilder tag) {
+        this.writePair(tag, false);
+        String name = this.getCustomName();
+        if (name != null) {
+            tag.putString("CustomName", name);
+        }
+    }
+
+    @Override
+    protected Set<String> customKeys() {
+        return PAIR_KEYS;
+    }
+
+    @Override
+    protected NbtMap snapshotContents() {
+        NbtMapBuilder contents = super.snapshotContents().toBuilder();
+        PAIR_KEYS.forEach(contents::remove);
+        return contents.build();
+    }
+
+    @Override
+    protected NbtMap snapshotContentsAtDestination(NbtMap contents) {
+        NbtMapBuilder restored = contents.toBuilder();
+        PAIR_KEYS.forEach(restored::remove);
+        this.writePair(restored, true);
+        return restored.build();
+    }
+
+    private ChestStorage storage() {
+        return (ChestStorage) this.items();
+    }
+
     private boolean cannotFormPair(ChestBlockEntity other) {
         return this.isClosed() || other.isClosed() || this.isPaired() || other.isPaired() || this.isIncompatiblePartner(other);
     }
@@ -167,7 +296,8 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
 
         Direction facing = state.ensureTrait(BlockTraits.CARDINAL_DIRECTION).toDirection();
         Vector3i pos = this.getPosition();
-        return !facing.rotateClockwise().relative(pos).equals(other.getPosition()) && !facing.rotateCounterClockwise().relative(pos).equals(other.getPosition());
+        return !facing.rotateClockwise().relative(pos).equals(other.getPosition())
+                && !facing.rotateCounterClockwise().relative(pos).equals(other.getPosition());
     }
 
     private @Nullable ChestBlockEntity findPairedEntity() {
@@ -228,120 +358,6 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
         if (this.getLevel() != null && !this.isClosed()) {
             this.getLevel().updateNeighbourForOutputSignal(this.getPosition(), this.getBlockState().getType());
         }
-    }
-
-    @Override
-    public boolean isBlocked() {
-        ChestBlockEntity pair = this.getPair();
-        return ChestBlockHandlers.isBlocked(this.getBlock()) || pair != null && ChestBlockHandlers.isBlocked(pair.getBlock());
-    }
-
-    @Override
-    public boolean isLidOpen() {
-        return this.lid.isOpen();
-    }
-
-    @Override
-    public void setLidOpen(boolean open) {
-        this.lid.setOpen(open);
-    }
-
-    public int getRedstoneSignal() {
-        return this.lid.signal();
-    }
-
-    public boolean hasViewers() {
-        return this.lid.hasViewers();
-    }
-
-    public void startOpen(CloudPlayer player) {
-        this.lid.startOpen(player);
-    }
-
-    public void stopOpen(CloudPlayer player) {
-        this.lid.stopOpen(player);
-    }
-
-    @Override
-    public boolean isSpawnable() {
-        return true;
-    }
-
-    @Override
-    public void applyPlacementItem(ItemStack item) {
-        this.setCustomName(item.get(ItemDataComponents.CUSTOM_NAME));
-    }
-
-    @Override
-    public void onBreak() {
-        this.unpair();
-        this.lid.closeViewers();
-        CloudInventory inventory = this.getBlockInventory();
-        for (ItemStack item : inventory.getContents()) {
-            this.dropItemOnBreak(item);
-        }
-        inventory.clear();
-    }
-
-    @Override
-    public void close() {
-        if (!this.isClosed()) {
-            ChestBlockEntity pair = this.getPair();
-            this.lid.closeViewers();
-            this.pairedInventory = null;
-            if (pair != null) {
-                pair.pairedInventory = null;
-            }
-            super.close();
-        }
-    }
-
-    public boolean isFindable() {
-        return this.data().isFindable();
-    }
-
-    public @Nullable String getLootTable() {
-        return this.data().getLootTable();
-    }
-
-    public @Nullable Integer getLootTableSeed() {
-        return this.data().getLootTableSeed();
-    }
-
-    @Override
-    protected CloudChestData data() {
-        return this.persistenceState;
-    }
-
-    @Override
-    protected void loadCustom(NbtMap tag) {
-        if (tag.containsKey(PAIR_X) && tag.containsKey(PAIR_Z)) {
-            Vector3i position = Vector3i.from(tag.getInt(PAIR_X), this.getPosition().getY(), tag.getInt(PAIR_Z));
-            this.data().setPairPosition(position);
-            this.data().setPairLead(tag.getBoolean(PAIR_LEAD));
-        } else {
-            this.clearPair();
-        }
-        this.pairedInventory = null;
-    }
-
-    @Override
-    protected void saveCustom(NbtMapBuilder tag) {
-        this.writePair(tag, true);
-    }
-
-    @Override
-    protected void saveCustomClient(NbtMapBuilder tag) {
-        this.writePair(tag, false);
-        String name = this.getCustomName();
-        if (name != null) {
-            tag.putString("CustomName", name);
-        }
-    }
-
-    @Override
-    protected Set<String> customKeys() {
-        return PAIR_KEYS;
     }
 
     private void writePair(NbtMapBuilder tag, boolean includeNonLeadFlag) {

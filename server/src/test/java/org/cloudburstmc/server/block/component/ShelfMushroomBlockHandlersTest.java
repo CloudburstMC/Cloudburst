@@ -63,7 +63,7 @@ class ShelfMushroomBlockHandlersTest {
                 .execute(mushroom, null, new Random(0));
 
         assertEquals(1, result.changes().size());
-        BlockState large = result.changes().getFirst().newState();
+        BlockState large = result.changes().getFirst().getState();
         assertEquals(1, large.ensureTrait(BlockTraits.SHELF_MUSHROOM_GROWTH).intValue());
         assertSame(small.ensureTrait(BlockTraits.CARDINAL_DIRECTION), large.ensureTrait(BlockTraits.CARDINAL_DIRECTION));
 

@@ -1,7 +1,7 @@
 package org.cloudburstmc.api.block.component;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.block.BlockChange;
+import org.cloudburstmc.api.block.BlockCapture;
 import org.cloudburstmc.api.block.BlockState;
 
 import java.util.List;
@@ -20,5 +20,5 @@ public interface FallingBlockPlacementHandler {
      * @param target the block at the landing position
      * @return the proposed changes in placement order, or an empty list if the block cannot settle
      */
-    List<BlockChange> execute(BlockState state, Block target);
+    List<BlockCapture> execute(BlockState state, Block target);
 }

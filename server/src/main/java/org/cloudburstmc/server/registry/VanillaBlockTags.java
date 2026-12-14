@@ -27,6 +27,7 @@ class VanillaBlockTags {
         tag(BEACON_BASE_BLOCKS, IRON_BLOCK, GOLD_BLOCK, EMERALD_BLOCK, DIAMOND_BLOCK, NETHERITE_BLOCK);
         tag(CONVERTIBLE_TO_MUD, DIRT, COARSE_DIRT, DIRT_WITH_ROOTS);
         tag(DOES_NOT_BLOCK_HOPPERS, BEE_NEST, BEEHIVE);
+        tag(CAMPFIRES, CAMPFIRE, SOUL_CAMPFIRE);
         initReplaceable();
         initSnowloggable();
         initSolid();
@@ -67,6 +68,14 @@ class VanillaBlockTags {
         initToolTierRequirements();
         initBlockFamilies();
 
+        tag(FLOWERS, ALLIUM, AZURE_BLUET, BLUE_ORCHID, CACTUS_FLOWER, CHERRY_LEAVES, CHORUS_FLOWER, CLOSED_EYEBLOSSOM, CORNFLOWER,
+                DANDELION, FLOWERING_AZALEA, AZALEA_LEAVES_FLOWERED, GOLDEN_DANDELION, LILAC,
+                LILY_OF_THE_VALLEY, MANGROVE_PROPAGULE, OPEN_EYEBLOSSOM, ORANGE_TULIP, OXEYE_DAISY, PEONY, PINK_PETALS,
+                PINK_TULIP, PITCHER_PLANT, POPPY, RED_TULIP, ROSE_BUSH, SPORE_BLOSSOM, SUNFLOWER, TORCHFLOWER,
+                WHITE_TULIP, WILDFLOWERS, WITHER_ROSE);
+        tag(BENEATH_TREE_PODZOL_REPLACEABLE, COARSE_DIRT, DIRT, DIRT_WITH_ROOTS, GRASS_BLOCK, MOSS_BLOCK,
+                MUD, MUDDY_MANGROVE_ROOTS, MYCELIUM, PALE_MOSS_BLOCK, PODZOL);
+
         tag(LIGHTNING_RODS, LIGHTNING_ROD, EXPOSED_LIGHTNING_ROD, WEATHERED_LIGHTNING_ROD,
                 OXIDIZED_LIGHTNING_ROD, WAXED_LIGHTNING_ROD, WAXED_EXPOSED_LIGHTNING_ROD,
                 WAXED_WEATHERED_LIGHTNING_ROD, WAXED_OXIDIZED_LIGHTNING_ROD);
@@ -82,6 +91,8 @@ class VanillaBlockTags {
         tag(CONDUIT_EFFECT_BLOCK, PRISMARINE, PRISMARINE_BRICKS, DARK_PRISMARINE, SEA_LANTERN);
         tag(CANNOT_SUPPORT_SEAGRASS, MAGMA);
         tag(CANNOT_SUPPORT_KELP, MAGMA);
+        tag(CANNOT_REPLACE_BELOW_TREE_TRUNK, COARSE_DIRT, DIRT, DIRT_WITH_ROOTS, MOSS_BLOCK,
+                MUD, MUDDY_MANGROVE_ROOTS, PALE_MOSS_BLOCK, PODZOL);
         tag(CANNOT_SUPPORT_SNOW_LAYER, ICE, BARRIER);
         tag(SUPPORT_OVERRIDE_SNOW_LAYER, HONEY_BLOCK, SOUL_SAND, MUD);
         tag(WATER_SOURCE_PLANTS, KELP, SEAGRASS);
@@ -99,7 +110,10 @@ class VanillaBlockTags {
         tag(UNDERWATER_BONEMEALS, SEAGRASS);
         inherit(UNDERWATER_BONEMEALS, CORALS, WALL_CORALS);
         tag(SUPPORTS_CHORUS_PLANT, END_STONE);
-        tag(SUPPORTS_VEGETATION, DIRT, COARSE_DIRT, DIRT_WITH_ROOTS, FARMLAND, GRASS_BLOCK, MOSS_BLOCK, MUD, MYCELIUM, PALE_MOSS_BLOCK, PODZOL);
+        tag(SUPPORTS_VEGETATION, DIRT, COARSE_DIRT, DIRT_WITH_ROOTS, FARMLAND, GRASS_BLOCK, MOSS_BLOCK,
+                MUD, MUDDY_MANGROVE_ROOTS, MYCELIUM, PALE_MOSS_BLOCK, PODZOL);
+        inherit(SUPPORTS_AZALEA, SUPPORTS_VEGETATION);
+        tag(SUPPORTS_AZALEA, CLAY);
         inherit(SUPPORTS_MANGROVE_PROPAGULE, SUPPORTS_VEGETATION);
         tag(SUPPORTS_MANGROVE_PROPAGULE, CLAY);
         tag(SUPPORTS_HANGING_MANGROVE_PROPAGULE, MANGROVE_LEAVES);
@@ -168,6 +182,27 @@ class VanillaBlockTags {
         }
     }
 
+    static void freeze() {
+        for (BlockTagKey key : keys()) {
+            RESOLVED.put(key, new ResolvedBlockTag(key, values(key)));
+        }
+    }
+
+    static BlockTag resolve(BlockTagKey key) {
+        BlockTag tag = RESOLVED.get(key);
+        if (tag == null) {
+            throw new IllegalArgumentException("Unknown block tag: " + key);
+        }
+
+        return tag;
+    }
+
+    static Set<BlockType> values(BlockTagKey tag) {
+        Set<BlockType> values = Collections.newSetFromMap(new IdentityHashMap<>());
+        collect(tag, Collections.newSetFromMap(new IdentityHashMap<>()), values);
+        return Collections.unmodifiableSet(values);
+    }
+
     private static void includeWithParents(BlockTagKey tag, Set<BlockTagKey> bound) {
         if (!bound.add(tag)) {
             return;
@@ -180,9 +215,14 @@ class VanillaBlockTags {
         });
     }
 
-    static void freeze() {
-        for (BlockTagKey key : keys()) {
-            RESOLVED.put(key, new ResolvedBlockTag(key, values(key)));
+    private static void collect(BlockTagKey tag, Set<BlockTagKey> visited, Set<BlockType> values) {
+        if (!visited.add(tag)) {
+            return;
+        }
+
+        values.addAll(DIRECT.getOrDefault(tag, Set.of()));
+        for (BlockTagKey included : INCLUDES.getOrDefault(tag, Set.of())) {
+            collect(included, visited, values);
         }
     }
 
@@ -201,49 +241,6 @@ class VanillaBlockTags {
     private static void inherit(BlockTagKey target, BlockTagKey... sources) {
         Collections.addAll(INCLUDES.computeIfAbsent(target,
                 ignored -> Collections.newSetFromMap(new IdentityHashMap<>())), sources);
-    }
-
-    static BlockTag resolve(BlockTagKey key) {
-        BlockTag tag = RESOLVED.get(key);
-        if (tag == null) {
-            throw new IllegalArgumentException("Unknown block tag: " + key);
-        }
-
-        return tag;
-    }
-
-    static Set<BlockType> values(BlockTagKey tag) {
-        Set<BlockType> values = Collections.newSetFromMap(new IdentityHashMap<>());
-        collect(tag, Collections.newSetFromMap(new IdentityHashMap<>()), values);
-        return Collections.unmodifiableSet(values);
-    }
-
-    private static void collect(BlockTagKey tag, Set<BlockTagKey> visited, Set<BlockType> values) {
-        if (!visited.add(tag)) {
-            return;
-        }
-
-        values.addAll(DIRECT.getOrDefault(tag, Set.of()));
-        for (BlockTagKey included : INCLUDES.getOrDefault(tag, Set.of())) {
-            collect(included, visited, values);
-        }
-    }
-
-    private record ResolvedBlockTag(BlockTagKey key, Set<BlockType> values) implements BlockTag {
-        @Override
-        public BlockTagKey getKey() {
-            return this.key;
-        }
-
-        @Override
-        public boolean isTagged(BlockType type) {
-            return this.values.contains(type);
-        }
-
-        @Override
-        public Set<BlockType> getValues() {
-            return this.values;
-        }
     }
 
     private static void initReplaceable() {
@@ -1662,28 +1659,52 @@ class VanillaBlockTags {
     private static void initLog() {
         tag(LOG,
                 ACACIA_LOG,
+                ACACIA_WOOD,
                 BIRCH_LOG,
+                BIRCH_WOOD,
                 CHERRY_LOG,
+                CHERRY_WOOD,
+                CRIMSON_HYPHAE,
                 CRIMSON_STEM,
                 DARK_OAK_LOG,
+                DARK_OAK_WOOD,
                 JUNGLE_LOG,
+                JUNGLE_WOOD,
                 MANGROVE_LOG,
+                MANGROVE_WOOD,
                 OAK_LOG,
+                OAK_WOOD,
                 PALE_OAK_LOG,
+                PALE_OAK_WOOD,
                 POPLAR_LOG,
+                POPLAR_WOOD,
                 SPRUCE_LOG,
+                SPRUCE_WOOD,
                 STRIPPED_ACACIA_LOG,
+                STRIPPED_ACACIA_WOOD,
                 STRIPPED_BIRCH_LOG,
+                STRIPPED_BIRCH_WOOD,
                 STRIPPED_CHERRY_LOG,
+                STRIPPED_CHERRY_WOOD,
+                STRIPPED_CRIMSON_HYPHAE,
                 STRIPPED_CRIMSON_STEM,
                 STRIPPED_DARK_OAK_LOG,
+                STRIPPED_DARK_OAK_WOOD,
                 STRIPPED_JUNGLE_LOG,
+                STRIPPED_JUNGLE_WOOD,
                 STRIPPED_MANGROVE_LOG,
+                STRIPPED_MANGROVE_WOOD,
                 STRIPPED_OAK_LOG,
+                STRIPPED_OAK_WOOD,
                 STRIPPED_PALE_OAK_LOG,
+                STRIPPED_PALE_OAK_WOOD,
                 STRIPPED_POPLAR_LOG,
+                STRIPPED_POPLAR_WOOD,
                 STRIPPED_SPRUCE_LOG,
+                STRIPPED_SPRUCE_WOOD,
+                STRIPPED_WARPED_HYPHAE,
                 STRIPPED_WARPED_STEM,
+                WARPED_HYPHAE,
                 WARPED_STEM
         );
     }
@@ -2005,5 +2026,22 @@ class VanillaBlockTags {
                 RED_SHULKER_BOX,
                 BLACK_SHULKER_BOX
         );
+    }
+
+    private record ResolvedBlockTag(BlockTagKey key, Set<BlockType> values) implements BlockTag {
+        @Override
+        public BlockTagKey getKey() {
+            return this.key;
+        }
+
+        @Override
+        public boolean isTagged(BlockType type) {
+            return this.values.contains(type);
+        }
+
+        @Override
+        public Set<BlockType> getValues() {
+            return this.values;
+        }
     }
 }

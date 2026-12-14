@@ -155,8 +155,8 @@ class KelpBlockHandlersTest {
         FertilizationResult result = KelpBlockHandlers.FERTILIZE.execute(world.block(POSITION), null, new Random(0));
 
         assertEquals(1, result.changes().size());
-        assertEquals(above, result.changes().getFirst().block().getPosition());
-        assertSame(kelp(25), result.changes().getFirst().newState());
+        assertEquals(above, result.changes().getFirst().getBlock().getPosition());
+        assertSame(kelp(25), result.changes().getFirst().getState());
         assertSame(BlockStates.WATER, world.state(above));
         assertSame(KelpBlockHandlers.FERTILIZE, REGISTRY.requireComponent(BlockTypes.KELP, BlockComponents.FERTILIZE));
     }

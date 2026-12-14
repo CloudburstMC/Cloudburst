@@ -70,12 +70,12 @@ public class TripwireBlockHandlers {
         };
     }
 
-    public static final BlockDestroyHandler ON_DESTROY = (block, cause) -> {
-        if (cause instanceof Player player && player.getInventory().getSelectedItem().getType() == ItemTypes.SHEARS) {
+    public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
+        if (context.tool().getType() == ItemTypes.SHEARS) {
             block.set(block.getState().withTrait(BlockTraits.IS_DISARMED, true), BlockUpdateFlags.NONE);
         }
 
-        DefaultBlockHandlers.ON_DESTROY.execute(block, cause);
+        DefaultBlockHandlers.ON_DESTROY.execute(block, context);
     };
 
     public static EntityInsideBlockHandler entityInside(TripwireCalculator tripwire) {
