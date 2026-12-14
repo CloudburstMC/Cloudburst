@@ -1,15 +1,21 @@
 package org.cloudburstmc.server.network;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
+import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.data.BuildPlatform;
+import org.cloudburstmc.protocol.bedrock.data.skin.ImageData;
 import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin;
 import org.cloudburstmc.protocol.bedrock.packet.PlayerListPacket;
 import org.junit.jupiter.api.Test;
 
-import java.awt.*;
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PlayerListPacketsTest {
@@ -46,7 +52,6 @@ class PlayerListPacketsTest {
             assertEquals(expected.name(), entry.getName());
             assertEquals(expected.xuid(), entry.getXuid());
             assertSame(expected.skin(), entry.getSkin());
-            assertEquals(expected.skin().isTrusted(), entry.isTrustedSkin());
             assertEquals(expected.skin().getColor(), entry.getColor());
             assertEquals("", entry.getPlatformChatId());
             assertEquals(BuildPlatform.UNKNOWN, entry.getBuildPlatform());
@@ -58,6 +63,27 @@ class PlayerListPacketsTest {
         packet.getEntries().clear();
         assertEquals(1, PlayerListPackets.additions(List.of(first)).getEntries().size());
         assertTrue(PlayerListPackets.additions(List.of()).getEntries().isEmpty());
+    }
+
+    @Test
+    void additionsPreserveSkinTrustOnTheWire() {
+        BedrockCodec codec = ProtocolInfo.getDefaultPacketCodec();
+        BedrockCodecHelper helper = codec.createHelper();
+        int packetId = requireNonNull(codec.getPacketDefinition(PlayerListPacket.class)).getId();
+        PlayerListPacket outgoing = PlayerListPackets.additions(List.of(profile(SELF), profile(VISIBLE)));
+        ByteBuf buffer = Unpooled.buffer();
+
+        try {
+            codec.tryEncode(helper, buffer, outgoing);
+            PlayerListPacket incoming = assertInstanceOf(
+                    PlayerListPacket.class, codec.tryDecode(helper, buffer, packetId));
+
+            assertEquals(2, incoming.getEntries().size());
+            assertTrue(incoming.getEntries().getFirst().getSkin().isTrusted());
+            assertFalse(incoming.getEntries().getLast().getSkin().isTrusted());
+        } finally {
+            buffer.release();
+        }
     }
 
     @Test
@@ -91,6 +117,9 @@ class PlayerListPacketsTest {
     private static PlayerListPackets.Profile profile(UUID id) {
         SerializedSkin skin = SerializedSkin.builder()
                 .skinId("skin-" + id)
+                .geometryName("geometry.humanoid.custom")
+                .skinData(ImageData.of(64, 64, new byte[SerializedSkin.DOUBLE_SKIN_SIZE]))
+                .geometryData("")
                 .color(new Color(20, 40, 60, 80))
                 .trusted(id.equals(SELF))
                 .build();
