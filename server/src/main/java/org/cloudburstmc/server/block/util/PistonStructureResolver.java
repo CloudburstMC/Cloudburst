@@ -53,7 +53,7 @@ public class PistonStructureResolver {
     public boolean resolve() {
         this.toPush.clear();
         this.toDestroy.clear();
-        BlockState next = this.level.getBlockState(this.startPosition);
+        BlockState next = this.stateAt(this.startPosition);
         if (!this.pistons.isPushable(next, this.level, this.startPosition, this.pushDirection, false, this.pistonDirection)) {
             if (this.extending && Pistons.pushReaction(next) == PushReaction.POPPED) {
                 this.toDestroy.add(this.startPosition);
@@ -68,7 +68,7 @@ public class PistonStructureResolver {
 
         for (int i = 0; i < this.toPush.size(); i++) {
             Vector3i position = this.toPush.get(i);
-            if (this.pistons.isSticky(this.level.getBlockState(position)) && this.failsToAddBranchingBlocks(position)) {
+            if (this.pistons.isSticky(this.stateAt(position)) && this.failsToAddBranchingBlocks(position)) {
                 return false;
             }
         }
@@ -77,7 +77,7 @@ public class PistonStructureResolver {
     }
 
     private boolean failsToAddBlockLine(Vector3i start, Direction direction) {
-        BlockState next = this.level.getBlockState(start);
+        BlockState next = this.stateAt(start);
         if (isAir(next)
                 || !this.pistons.isPushable(next, this.level, start, this.pushDirection, false, direction)
                 || start.equals(this.pistonPosition)
@@ -94,7 +94,7 @@ public class PistonStructureResolver {
         while (this.pistons.isSticky(next)) {
             Vector3i position = pull.relative(start, blockCount);
             BlockState previous = next;
-            next = this.level.getBlockState(position);
+            next = this.stateAt(position);
             if (isAir(next)
                     || !this.pistons.canStickToEachOther(previous, next)
                     || !this.pistons.isPushable(next, this.level, position, this.pushDirection, false, pull)
@@ -120,14 +120,14 @@ public class PistonStructureResolver {
                 this.reorderListAtCollision(blocksAdded, collision);
                 for (int j = 0; j <= collision + blocksAdded; j++) {
                     Vector3i moved = this.toPush.get(j);
-                    if (this.pistons.isSticky(this.level.getBlockState(moved)) && this.failsToAddBranchingBlocks(moved)) {
+                    if (this.pistons.isSticky(this.stateAt(moved)) && this.failsToAddBranchingBlocks(moved)) {
                         return true;
                     }
                 }
                 return false;
             }
 
-            next = this.level.getBlockState(position);
+            next = this.stateAt(position);
             if (isAir(next)) {
                 return false;
             }
@@ -162,17 +162,25 @@ public class PistonStructureResolver {
     }
 
     private boolean failsToAddBranchingBlocks(Vector3i from) {
-        BlockState fromState = this.level.getBlockState(from);
+        BlockState fromState = this.stateAt(from);
         for (Direction direction : Direction.values()) {
             if (direction.getAxis() != this.pushDirection.getAxis()) {
                 Vector3i neighbor = direction.relative(from);
-                BlockState neighborState = this.level.getBlockState(neighbor);
+                BlockState neighborState = this.stateAt(neighbor);
                 if (this.pistons.canStickToEachOther(neighborState, fromState) && this.failsToAddBlockLine(neighbor, direction)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    private BlockState stateAt(Vector3i position) {
+        BlockState state = this.level.getBlockState(position);
+        if (!this.extending && this.pistonDirection.relative(this.pistonPosition).equals(position) && this.pistons.byHead(state.getType()) != null) {
+            return BlockTypes.AIR.getDefaultState();
+        }
+        return state;
     }
 
     private static boolean isAir(BlockState state) {

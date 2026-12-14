@@ -1,5 +1,6 @@
 package org.cloudburstmc.server.block.util;
 
+import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -35,5 +36,22 @@ class PistonStructureResolverTest {
         assertTrue(resolver.resolve());
         assertEquals(List.of(slime, stone, sideSlime, sideStone), resolver.getToPush());
         assertEquals(List.of(), resolver.getToDestroy());
+    }
+
+    @Test
+    void retractionPlansAroundTheHeadWithoutRemovingIt() {
+        BlockTestWorld world = new BlockTestWorld(BlockTestRegistry.get());
+        Vector3i head = Direction.EAST.relative(PISTON);
+        Vector3i pulled = Direction.EAST.relative(PISTON, 2);
+        BlockState headState = BlockTypes.STICKY_PISTON_ARM_COLLISION.getDefaultState();
+        world.setState(head, headState);
+        world.setState(pulled, BlockTypes.STONE.getDefaultState());
+
+        PistonStructureResolver resolver = new PistonStructureResolver(
+                VanillaBlockBehaviors.PISTONS, world.block(PISTON).getLevel(), PISTON, Direction.EAST, false);
+
+        assertTrue(resolver.resolve());
+        assertEquals(List.of(pulled), resolver.getToPush());
+        assertEquals(headState, world.block(head).getState());
     }
 }

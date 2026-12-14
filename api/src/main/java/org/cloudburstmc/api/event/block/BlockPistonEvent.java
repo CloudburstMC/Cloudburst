@@ -27,7 +27,8 @@ public abstract class BlockPistonEvent extends CancellableBlockEvent {
     }
 
     /**
-     * Gets the direction the piston moves blocks in.
+     * Gets the direction the piston moves blocks in, or the piston facing direction
+     * when it retracts without pulling any blocks.
      *
      * @return the direction of the move
      */

@@ -190,15 +190,16 @@ public class PistonBlockHandlers {
             return extend && extend(pistons, piston, level, position, state, direction);
         }
 
-        return retract(pistons, piston, block, level, state, direction, event, data);
+        return retract(pistons, piston, block, level, direction, event, data);
     }
 
     private static boolean extend(Pistons pistons, Pistons.PistonType piston, CloudLevel level, Vector3i position, BlockState state, Direction direction) {
-        List<Vector3i> moved = moveBlocks(pistons, piston, level, position, direction, true);
-        if (moved == null) {
+        PistonStructureResolver movement = new PistonStructureResolver(pistons, level, position, direction, true);
+        if (!movement.resolve() || isPistonEventCancelled(level, new BlockPistonExtendEvent(level.getBlock(position), affectedBlocks(level, movement), direction, piston.sticky()))) {
             return false;
         }
 
+        List<Vector3i> moved = moveBlocks(pistons, piston, level, position, direction, true, movement);
         PistonBlockEntity arm = arm(level, position);
         if (arm != null) {
             arm.startExtending(moved);
@@ -210,15 +211,22 @@ public class PistonBlockHandlers {
         return true;
     }
 
-    private static boolean retract(Pistons pistons, Pistons.PistonType piston, Block block, CloudLevel level, BlockState state, Direction direction, int event, int data) {
+    private static boolean retract(Pistons pistons, Pistons.PistonType piston, Block block, CloudLevel level, Direction direction, int event, int data) {
         Vector3i position = block.getPosition();
         Vector3i headPosition = direction.relative(position);
-        if (level.getBlockEntity(headPosition) instanceof MovingBlockEntity moving) {
-            moving.finalTick();
+        Vector3i pulledPosition = direction.relative(position, 2);
+        MovingBlockEntity extending = piston.sticky() ? extendingBlock(pistons, level, pulledPosition, direction) : null;
+        PistonStructureResolver movement = null;
+        if (piston.sticky() && event == TRIGGER_CONTRACT && extending == null) {
+            movement = resolvePull(pistons, level, position, direction, pulledPosition);
         }
 
-        if (!piston.sticky() && isPistonEventCancelled(level, new BlockPistonRetractEvent(block, List.of(), direction, false))) {
+        if (isPistonEventCancelled(level, new BlockPistonRetractEvent(block, affectedBlocks(level, movement), movement == null ? direction : movement.getPushDirection(), piston.sticky()))) {
             return false;
+        }
+
+        if (level.getBlockEntity(headPosition) instanceof MovingBlockEntity moving) {
+            moving.finalTick();
         }
 
         BlockState movingState = pistons.movingBlock().getDefaultState();
@@ -229,49 +237,44 @@ public class PistonBlockHandlers {
         level.updateNeighborsAt(position, movingState.getType());
         level.updateNeighbourShapes(position, movingState, BlockUpdateFlags.NONE);
 
-        if (!piston.sticky()) {
+        if (extending != null) {
+            extending.finalTick();
+        } else if (movement != null) {
+            List<Vector3i> pulled = moveBlocks(pistons, piston, level, position, direction, false, movement);
+            if (level.getBlockEntity(position) instanceof MovingBlockEntity base) {
+                base.setPulledBlocks(pulled);
+            }
+        } else {
             removeHead(level, headPosition);
-        } else if (!pull(pistons, piston, level, position, direction, event)) {
-            return false;
         }
 
-        playSound(level, position, state, SoundEvent.PISTON_IN);
+        playSound(level, position, block.getState(), SoundEvent.PISTON_IN);
         level.sendGameEvent(GameEvents.BLOCK_DEACTIVATE, position, GameEventContext.of(movingState));
         return true;
     }
 
-    private static boolean pull(Pistons pistons, Pistons.PistonType piston, CloudLevel level, Vector3i position, Direction direction, int event) {
-        Vector3i pulledPosition = direction.relative(position, 2);
+    private static @Nullable MovingBlockEntity extendingBlock(Pistons pistons, CloudLevel level, Vector3i position, Direction direction) {
+        if (pistons.isMovingBlock(level.getBlockState(position)) && level.getBlockEntity(position) instanceof MovingBlockEntity moving && moving.getDirection() == direction && moving.isExtending()) {
+            return moving;
+        }
+
+        return null;
+    }
+
+    private static @Nullable PistonStructureResolver resolvePull(Pistons pistons, CloudLevel level, Vector3i position, Direction direction, Vector3i pulledPosition) {
         BlockState pulled = level.getBlockState(pulledPosition);
-        if (pistons.isMovingBlock(pulled)
-                && level.getBlockEntity(pulledPosition) instanceof MovingBlockEntity moving
-                && moving.getDirection() == direction
-                && moving.isExtending()) {
-            moving.finalTick();
-            return true;
+        if (pulled.getType() == BlockTypes.AIR
+                || !pistons.isPushable(pulled, level, pulledPosition, direction.getOpposite(), false, direction)
+                || (Pistons.pushReaction(pulled) != PushReaction.PUSH_PULL && pistons.byBase(pulled.getType()) == null)) {
+            return null;
         }
 
-        boolean air = pulled.getType() == BlockTypes.AIR;
-        boolean canPull = event == TRIGGER_CONTRACT
-                && !air
-                && pistons.isPushable(pulled, level, pulledPosition, direction.getOpposite(), false, direction)
-                && (Pistons.pushReaction(pulled) == PushReaction.PUSH_PULL || pistons.byBase(pulled.getType()) != null);
+        PistonStructureResolver movement = new PistonStructureResolver(pistons, level, position, direction, false);
+        return movement.resolve() ? movement : null;
+    }
 
-        if (canPull) {
-            List<Vector3i> pulledBlocks = moveBlocks(pistons, piston, level, position, direction, false);
-            if (pulledBlocks != null && level.getBlockEntity(position) instanceof MovingBlockEntity base) {
-                base.setPulledBlocks(pulledBlocks);
-            }
-
-            return true;
-        }
-
-        if (event == TRIGGER_CONTRACT && air && isPistonEventCancelled(level, new BlockPistonRetractEvent(level.getBlock(position), List.of(), direction, true))) {
-            return false;
-        }
-
-        removeHead(level, direction.relative(position));
-        return true;
+    private static List<Block> affectedBlocks(CloudLevel level, @Nullable PistonStructureResolver movement) {
+        return movement == null ? List.of() : Stream.concat(movement.getToPush().stream(), movement.getToDestroy().stream()).map(level::getBlock).toList();
     }
 
     private static boolean isPistonEventCancelled(CloudLevel level, BlockPistonEvent event) {
@@ -279,29 +282,15 @@ public class PistonBlockHandlers {
         return event.cancellation().isCancelled();
     }
 
-    private static @Nullable List<Vector3i> moveBlocks(Pistons pistons, Pistons.PistonType piston, CloudLevel level, Vector3i pistonPosition, Direction direction, boolean extending) {
+    private static List<Vector3i> moveBlocks(Pistons pistons, Pistons.PistonType piston, CloudLevel level, Vector3i pistonPosition, Direction direction, boolean extending, PistonStructureResolver movement) {
         Vector3i headPosition = direction.relative(pistonPosition);
         if (!extending && pistons.byHead(level.getBlockState(headPosition).getType()) != null) {
             level.setBlockState(headPosition, BlockStates.AIR, QUIET_REMOVE_FLAGS);
         }
 
-        PistonStructureResolver resolver = new PistonStructureResolver(pistons, level, pistonPosition, direction, extending);
-        if (!resolver.resolve()) {
-            return null;
-        }
-
-        List<Vector3i> toPush = resolver.getToPush();
-        List<Vector3i> toDestroy = resolver.getToDestroy();
-        Direction pushDirection = extending ? direction : direction.getOpposite();
-
-        List<Block> affected = Stream.concat(toPush.stream(), toDestroy.stream()).map(level::getBlock).toList();
-        Block pistonBlock = level.getBlock(pistonPosition);
-        BlockPistonEvent event = extending
-                ? new BlockPistonExtendEvent(pistonBlock, affected, pushDirection, piston.sticky())
-                : new BlockPistonRetractEvent(pistonBlock, affected, pushDirection, piston.sticky());
-        if (isPistonEventCancelled(level, event)) {
-            return null;
-        }
+        List<Vector3i> toPush = movement.getToPush();
+        List<Vector3i> toDestroy = movement.getToDestroy();
+        Direction pushDirection = movement.getPushDirection();
 
         Map<PositionKey, BlockState> deleteAfterMove = new HashMap<>();
         List<BlockState> toPushStates = new ArrayList<>(toPush.size());
