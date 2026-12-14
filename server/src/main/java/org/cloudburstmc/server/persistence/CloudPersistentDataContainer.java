@@ -92,6 +92,12 @@ public class CloudPersistentDataContainer implements PersistentDataContainer {
         }
     }
 
+    public void copyTo(CloudPersistentDataContainer destination) {
+        Objects.requireNonNull(destination, "destination");
+        destination.values = this.values;
+        destination.onChange.run();
+    }
+
     public void load(NbtMap tag) {
         this.values = tag.getCompound(STORAGE_KEY, NbtMap.EMPTY);
     }

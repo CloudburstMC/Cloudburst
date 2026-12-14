@@ -13,11 +13,6 @@ public class EntityZombifiedPiglin extends EntityZombie implements ZombifiedPigl
     }
 
     @Override
-    protected boolean convertsWhenFreezing() {
-        return false;
-    }
-
-    @Override
     protected void initEntity() {
         super.initEntity();
         this.fireProof = true;

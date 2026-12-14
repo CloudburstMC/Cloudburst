@@ -84,6 +84,11 @@ public class EntityComponents {
     public static final ComponentType<DamageTypeEntityHandler> GET_PROJECTILE_DAMAGE_TYPE = ComponentType.of("entity_get_projectile_damage_type", DamageTypeEntityHandler.class);
 
     /**
+     * Resolves the initial item for a mob's empty main hand before its spawn event.
+     */
+    public static final ComponentType<SpawnMainHandHandler> GET_SPAWN_MAIN_HAND_ITEM = ComponentType.of("entity_get_spawn_main_hand_item", SpawnMainHandHandler.class);
+
+    /**
      * Whether an entity is undead for potion effects and combat.
      */
     public static final ComponentType<BooleanEntityHandler> IS_UNDEAD = ComponentType.of("entity_is_undead", BooleanEntityHandler.class);
@@ -97,6 +102,17 @@ public class EntityComponents {
      * Optional behavior run after a live entity's normal tick.
      */
     public static final ComponentType<TickEntityHandler> ON_TICK = ComponentType.of("entity_on_tick", TickEntityHandler.class);
+
+    /**
+     * Conversion properties for zombie types exposed to powder snow.
+     * Without this component, the type does not convert from powder snow.
+     */
+    public static final ComponentType<ZombieConversionProperties> POWDER_SNOW_CONVERSION = ComponentType.of("entity_powder_snow_conversion", ZombieConversionProperties.class);
+
+    /**
+     * Whether this entity prevents a nearby player from resting.
+     */
+    public static final ComponentType<RestPreventionHandler> PREVENTS_PLAYER_REST = ComponentType.of("entity_prevents_player_rest", RestPreventionHandler.class);
 
     /**
      * Whether Bane of Arthropods deals bonus damage and applies slowness to this entity type.

@@ -25,6 +25,7 @@ public interface Damageable extends Entity {
 
     /**
      * Applies damage attributed directly to an entity.
+     * Uses the source's main-hand item as the weapon when it has equipment.
      *
      * @param amount the finite, non-negative damage amount
      * @param source the entity responsible for the damage
@@ -36,7 +37,7 @@ public interface Damageable extends Entity {
         DamageSource damageSource = DamageSource.builder(attacker instanceof Player ? DamageTypes.PLAYER_ATTACK : DamageTypes.MOB_ATTACK)
                 .directEntity(attacker)
                 .causingEntity(attacker)
-                .weaponItem(attacker instanceof HumanEntity human ? human.getMainHandItem() : ItemStack.EMPTY)
+                .weaponItem(attacker instanceof EquippedEntity equipped ? equipped.getMainHandItem() : ItemStack.EMPTY)
                 .build();
         return this.damage(amount, damageSource);
     }

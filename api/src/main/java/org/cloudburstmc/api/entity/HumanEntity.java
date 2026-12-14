@@ -2,8 +2,6 @@ package org.cloudburstmc.api.entity;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.inventory.Inventory;
-import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
-import org.cloudburstmc.api.inventory.slot.OffhandSlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.skin.Skin;
 
@@ -12,7 +10,7 @@ import java.util.UUID;
 /**
  * A player or standalone human with a skin and main inventory.
  */
-public interface HumanEntity extends LivingEntity {
+public interface HumanEntity extends EquippedEntity {
 
     /**
      * Returns this human's UUID, distinct from its numeric entity ID.
@@ -51,6 +49,7 @@ public interface HumanEntity extends LivingEntity {
     /**
      * Returns the item in the selected hotbar slot.
      */
+    @Override
     default ItemStack getMainHandItem() {
         return this.getInventory().getItem(this.getSelectedHotbarSlot());
     }
@@ -58,19 +57,10 @@ public interface HumanEntity extends LivingEntity {
     /**
      * Replaces the item in the selected hotbar slot. Use {@link ItemStack#EMPTY} to clear it.
      */
+    @Override
     default void setMainHandItem(ItemStack item) {
         this.getInventory().setItem(this.getSelectedHotbarSlot(), item);
     }
-
-    /**
-     * Returns the live view of this human's armor slots.
-     */
-    ArmorSlotGroup getArmor();
-
-    /**
-     * Returns the live view of this human's offhand slot.
-     */
-    OffhandSlotGroup getOffhand();
 
     /**
      * Returns whether this human is sprinting.

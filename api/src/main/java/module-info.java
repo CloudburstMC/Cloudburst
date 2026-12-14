@@ -26,6 +26,7 @@ open module org.cloudburstmc.api {
     exports org.cloudburstmc.api;
     exports org.cloudburstmc.api.ban;
     exports org.cloudburstmc.api.block;
+    exports org.cloudburstmc.api.block.bed;
     exports org.cloudburstmc.api.block.component;
     exports org.cloudburstmc.api.block.data;
     exports org.cloudburstmc.api.block.material;

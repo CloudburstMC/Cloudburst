@@ -8,6 +8,8 @@ import org.cloudburstmc.api.entity.LivingEntity;
 import org.cloudburstmc.api.entity.hostile.Frostbite;
 import org.cloudburstmc.api.entity.projectile.IceBall;
 import org.cloudburstmc.api.event.entity.CreatureSpawnReason;
+import org.cloudburstmc.api.event.entity.EntityTransformReason;
+import org.cloudburstmc.api.event.entity.PotionEffectCause;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
@@ -17,6 +19,7 @@ import org.cloudburstmc.api.potion.EffectTypes;
 import org.cloudburstmc.api.potion.PotionEffect;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.packet.AnimatePacket;
+import org.cloudburstmc.server.entity.CloudLivingEntity;
 import org.cloudburstmc.server.entity.data.CloudFrostbiteData;
 
 import java.util.ArrayList;
@@ -53,9 +56,6 @@ public class EntityFrostbite extends EntityZombie implements Frostbite {
         super.initEntity();
         this.setDefaultMaxHealth(24);
         this.setHealth(24);
-        if (ThreadLocalRandom.current().nextFloat() > 0.75f) {
-            this.getOffhand().setOffhandItem(ItemStack.from(ItemTypes.ICE_BALL));
-        }
     }
 
     @Override
@@ -83,15 +83,10 @@ public class EntityFrostbite extends EntityZombie implements Frostbite {
     }
 
     @Override
-    protected boolean convertsWhenFreezing() {
-        return false;
-    }
-
-    @Override
     public boolean attack(Entity target) {
         boolean hit = super.attack(target);
-        if (hit && target instanceof LivingEntity living) {
-            living.addPotionEffect(new PotionEffect(EffectTypes.FREEZING, FREEZING_DURATION, 1));
+        if (hit && target instanceof CloudLivingEntity living) {
+            living.addPotionEffect(new PotionEffect(EffectTypes.FREEZING, FREEZING_DURATION, 0), this, PotionEffectCause.ATTACK);
         }
         return hit;
     }
@@ -161,7 +156,7 @@ public class EntityFrostbite extends EntityZombie implements Frostbite {
         this.visibleTargetTicks = Math.min(10, this.visibleTargetTicks + tickDiff);
 
         float distance = this.getPosition().distanceSquared(target.getPosition());
-        boolean armed = this.getOffhand().getOffhandItem().getType() == ItemTypes.ICE_BALL;
+        boolean armed = this.getMainHandItem().getType() == ItemTypes.ICE_BALL;
         this.ranged = armed && distance <= MAX_ATTACK_DISTANCE_SQUARED && distance >= (this.ranged ? 9 : 25);
         if (this.attackDelay > 0) {
             return updated;
@@ -207,7 +202,7 @@ public class EntityFrostbite extends EntityZombie implements Frostbite {
     }
 
     private void convertToZombie() {
-        if (this.convertTo(EntityTypes.ZOMBIE, CreatureSpawnReason.DROWNED, SoundTypes.MOB_FROSTBITE_CONVERTED_TO_ZOMBIE)) {
+        if (this.convertTo(EntityTypes.ZOMBIE, EntityTransformReason.DROWNED, CreatureSpawnReason.DROWNED, SoundTypes.MOB_FROSTBITE_CONVERTED_TO_ZOMBIE)) {
             return;
         }
 

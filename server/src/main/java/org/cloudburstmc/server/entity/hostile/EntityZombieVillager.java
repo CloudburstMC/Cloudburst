@@ -11,11 +11,6 @@ public class EntityZombieVillager extends EntityZombie implements ZombieVillager
     }
 
     @Override
-    protected boolean convertsWhenFreezing() {
-        return false;
-    }
-
-    @Override
     protected String getDefaultName() {
         return "Zombie Villager";
     }

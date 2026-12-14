@@ -5,6 +5,8 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.definitions.BlockDefinition;
+import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
+import org.cloudburstmc.protocol.bedrock.packet.BlockEntityDataPacket;
 import org.cloudburstmc.protocol.bedrock.packet.UpdateBlockPacket;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +19,24 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BlockUpdateBatchTest {
+
+    @Test
+    void blockEntityDataImmediatelyFollowsItsBlockLayers() {
+        BlockEntityDataPacket data = new BlockEntityDataPacket();
+        data.setBlockPosition(Vector3i.ZERO);
+        BlockUpdateBatch batch = BlockUpdateBatch.capture(
+                new Block[]{block(Vector3i.ZERO, null, null)}, Block::getState, _ -> null, _ -> data
+        );
+        Player player = stub(Player.class, name -> name.equals("isConnected"));
+        List<BedrockPacket> sent = new ArrayList<>();
+
+        batch.deliver(new Player[]{player}, (_, packet) -> sent.add(packet));
+
+        assertEquals(3, sent.size());
+        assertEquals(0, assertInstanceOf(UpdateBlockPacket.class, sent.get(0)).getDataLayer());
+        assertEquals(1, assertInstanceOf(UpdateBlockPacket.class, sent.get(1)).getDataLayer());
+        assertSame(data, sent.get(2));
+    }
 
     @Test
     void batchKeepsLayerAndBlockOrderForEachConnectedTarget() {
@@ -32,14 +52,14 @@ class BlockUpdateBatchTest {
         Vector3i secondPosition = Vector3i.from(16, 2, -1);
         BlockUpdateBatch batch = BlockUpdateBatch.capture(new Block[]{
                 block(firstPosition, primary, secondary), block(secondPosition, primary, secondary)}, Block::getState,
-                state -> state == primary ? firstDefinition : secondDefinition);
+                state -> state == primary ? firstDefinition : secondDefinition, _ -> null);
 
         Player connected = stub(Player.class, name -> name.equals("isConnected"));
         Player offline = stub(Player.class, name -> false);
         List<UpdateBlockPacket> sent = new ArrayList<>();
         batch.deliver(new Player[]{connected, offline, connected}, (recipient, packet) -> {
             assertSame(connected, recipient);
-            sent.add(packet);
+            sent.add((UpdateBlockPacket) packet);
         });
         assertEquals(8, sent.size());
         for (int index = 0; index < sent.size(); index++) {
@@ -60,13 +80,13 @@ class BlockUpdateBatchTest {
                 Block::getState, state -> {
                     fail("Resolve only after validation");
                     return null;
-                }));
-        BlockUpdateBatch.capture(new Block[]{valid}, Block::getState, state -> null);
+                }, _ -> null));
+        BlockUpdateBatch.capture(new Block[]{valid}, Block::getState, state -> null, _ -> null);
 
         Player unexpectedRecipient = stub(Player.class, name -> {
             throw new AssertionError(name);
         });
-        BlockUpdateBatch.capture(new Block[0], Block::getState, state -> null)
+        BlockUpdateBatch.capture(new Block[0], Block::getState, state -> null, _ -> null)
                 .deliver(new Player[]{unexpectedRecipient}, (recipient, packet) -> fail("Empty batches must not send"));
     }
 

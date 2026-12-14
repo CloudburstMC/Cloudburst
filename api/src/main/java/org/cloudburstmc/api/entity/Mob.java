@@ -1,23 +1,11 @@
 package org.cloudburstmc.api.entity;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
-import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
-import org.cloudburstmc.api.inventory.slot.OffhandSlotGroup;
 
 /**
  * A living entity with autonomous behavior, such as an animal or a monster.
  */
-public interface Mob extends LivingEntity {
-
-    /**
-     * Returns the live view of this mob's armor slots.
-     */
-    ArmorSlotGroup getArmor();
-
-    /**
-     * Returns the live view of this mob's offhand slot.
-     */
-    OffhandSlotGroup getOffhand();
+public interface Mob extends EquippedEntity {
 
     /**
      * Returns the current behavior target, or {@code null} if there is no

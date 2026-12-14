@@ -27,7 +27,6 @@ import org.cloudburstmc.protocol.bedrock.data.PlayerPermission;
 import org.cloudburstmc.protocol.bedrock.data.command.CommandPermission;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityLinkData;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerId;
-import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.server.entity.data.CloudEquipmentData;
@@ -38,6 +37,7 @@ import org.cloudburstmc.server.inventory.InventoryStorage;
 import org.cloudburstmc.server.inventory.slot.CloudEntityStorageSlotGroup;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
+import org.cloudburstmc.server.network.EntityEquipmentPackets;
 import org.cloudburstmc.server.network.PlayerListPackets;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.player.CloudPlayerAbilities;
@@ -546,14 +546,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
     }
 
     private MobArmorEquipmentPacket createArmorPacket() {
-        MobArmorEquipmentPacket packet = new MobArmorEquipmentPacket();
-        packet.setRuntimeEntityId(this.getRuntimeId());
-        packet.setHelmet(ItemStackPacketCodec.toNetwork(this.armor.getHelmet()));
-        packet.setChestplate(ItemStackPacketCodec.toNetwork(this.armor.getChestplate()));
-        packet.setLeggings(ItemStackPacketCodec.toNetwork(this.armor.getLeggings()));
-        packet.setBoots(ItemStackPacketCodec.toNetwork(this.armor.getBoots()));
-        packet.setBody(ItemData.AIR);
-        return packet;
+        return EntityEquipmentPackets.armor(this);
     }
 
     private MobEquipmentPacket createOffhandPacket() {
@@ -566,13 +559,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
     }
 
     private MobEquipmentPacket createEquipmentPacket(ItemStack item, int containerId, int slot, int hotbarSlot) {
-        MobEquipmentPacket packet = new MobEquipmentPacket();
-        packet.setRuntimeEntityId(this.getRuntimeId());
-        packet.setItem(ItemStackPacketCodec.toNetwork(item));
-        packet.setContainerId(containerId);
-        packet.setInventorySlot(slot);
-        packet.setHotbarSlot(hotbarSlot);
-        return packet;
+        return EntityEquipmentPackets.hand(this, item, containerId, slot, hotbarSlot);
     }
 
     private final class StandaloneState implements InventoryListener {

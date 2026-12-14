@@ -11,6 +11,24 @@ import static org.junit.jupiter.api.Assertions.*;
 class ActivePotionEffectStackingTest {
 
     @Test
+    void copiesIncludeIndependentSuppressedEffects() {
+        ActivePotionEffect original = effect(100, 0);
+        original.update(new PotionEffect(EffectTypes.SPEED, 40, 1));
+
+        ActivePotionEffect copy = original.copy();
+
+        assertNotSame(original, copy);
+        assertEquals(original.save(), copy.save());
+
+        copy.decreaseDuration(40);
+
+        assertEquals(0, copy.getAmplifier());
+        assertEquals(60, copy.getDuration());
+        assertEquals(1, original.getAmplifier());
+        assertEquals(40, original.getDuration());
+    }
+
+    @Test
     void weakerLongerEffectResumesWithItsRemainingDuration() {
         ActivePotionEffect effect = effect(200, 0);
         assertTrue(effect.update(new PotionEffect(EffectTypes.SPEED, 40, 1)));

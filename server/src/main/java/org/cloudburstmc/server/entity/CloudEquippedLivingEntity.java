@@ -3,6 +3,7 @@ package org.cloudburstmc.server.entity;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
+import org.cloudburstmc.api.entity.EquippedEntity;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageTypeTags;
 import org.cloudburstmc.api.inventory.slot.ArmorSlotGroup;
@@ -27,7 +28,7 @@ import java.util.function.DoubleUnaryOperator;
 /**
  * Shared armor and offhand behavior for living entities that carry equipment.
  */
-public abstract class CloudEquippedLivingEntity extends CloudLivingEntity {
+public abstract class CloudEquippedLivingEntity extends CloudLivingEntity implements EquippedEntity {
 
     protected final CloudArmorSlotGroup armor = new CloudArmorSlotGroup(this, new CloudInventory(4));
     protected final CloudOffhandSlotGroup offhand = new CloudOffhandSlotGroup(this, new CloudInventory(1));
@@ -46,6 +47,15 @@ public abstract class CloudEquippedLivingEntity extends CloudLivingEntity {
 
     public OffhandSlotGroup getOffhand() {
         return this.offhand;
+    }
+
+    @Override
+    protected void copyConversionStateTo(CloudEntity destination) {
+        super.copyConversionStateTo(destination);
+        if (destination instanceof CloudEquippedLivingEntity equipped) {
+            equipped.armor.setContents(this.armor.getContents());
+            equipped.offhand.setContents(this.offhand.getContents());
+        }
     }
 
     @Override

@@ -700,12 +700,18 @@ public class CloudLevel implements Level, BlockStateRegion {
     public void sendBlocks(Player[] target, Block[] blocks) {
         BlockUpdateBatch batch;
         try {
-            batch = BlockUpdateBatch.capture(blocks, this::getClientBlockState, BlockPalette.INSTANCE.network()::getDefinition);
+            batch = BlockUpdateBatch.capture(blocks, this::getClientBlockState, BlockPalette.INSTANCE.network()::getDefinition, this::getClientBlockEntityUpdate);
         } catch (RegistryException exception) {
             throw new IllegalStateException("Unable to create block updates in " + getName(), exception);
         }
 
         batch.deliver(target, (recipient, packet) -> ((CloudPlayer) recipient).sendPacket(packet));
+    }
+
+    private @Nullable BlockEntityDataPacket getClientBlockEntityUpdate(Block block) {
+        return this.getLoadedBlockEntity(block.getPosition()) instanceof BaseBlockEntity entity
+                && !entity.isClosed() && entity.isValid() && entity.isSpawnable()
+                ? entity.createUpdatePacket() : null;
     }
 
     /**

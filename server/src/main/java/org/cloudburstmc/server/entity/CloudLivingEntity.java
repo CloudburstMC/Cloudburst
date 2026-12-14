@@ -424,7 +424,7 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
         DamageSource source = DamageSource.builder(this instanceof CloudPlayer ? DamageTypes.PLAYER_ATTACK : DamageTypes.MOB_ATTACK)
                 .directEntity(this)
                 .causingEntity(this)
-                .weaponItem(this instanceof HumanEntity human ? human.getMainHandItem() : ItemStack.EMPTY)
+                .weaponItem(this instanceof EquippedEntity equipped ? equipped.getMainHandItem() : ItemStack.EMPTY)
                 .build();
         return CloudEntity.applyDamage(target, damage, source);
     }

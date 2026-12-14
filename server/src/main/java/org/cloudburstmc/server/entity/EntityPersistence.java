@@ -55,4 +55,8 @@ public class EntityPersistence {
     public void writePluginData(NbtMapBuilder tag) {
         this.pluginData.save(tag);
     }
+
+    public void copyPluginDataTo(EntityPersistence destination) {
+        this.pluginData.copyTo(destination.pluginData);
+    }
 }

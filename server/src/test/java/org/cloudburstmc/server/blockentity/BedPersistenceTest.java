@@ -1,6 +1,9 @@
 package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.blockentity.BlockEntityTypes;
+import org.cloudburstmc.api.item.ItemDataComponents;
+import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.util.data.DyeColor;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
@@ -18,17 +21,17 @@ class BedPersistenceTest {
 
     private static final Vector3i POSITION = Vector3i.from(10, 64, -5);
 
-    private static NbtMap bedTag() {
-        return NbtMap.builder()
-                .putString("id", "Bed")
-                .putInt("x", 10)
-                .putInt("y", 64)
-                .putInt("z", -5)
-                .putBoolean("isMovable", true)
-                .putString("CustomName", "Bed")
-                .putByte("color", (byte) DyeColor.YELLOW.getId())
-                .putInt("Mystery", 7)
+    @Test
+    void placementInitializesColorFromTheSuppliedItem() {
+        BedBlockEntity entity = (BedBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.BED, POSITION);
+        ItemStack item = ItemStack.from(ItemTypes.BED).toBuilder()
+                .setData(ItemDataComponents.COLOR, DyeColor.BLUE)
                 .build();
+
+        entity.applyPlacementItem(item);
+
+        assertEquals(DyeColor.BLUE, entity.getColor());
+        assertEquals((byte) DyeColor.BLUE.getId(), entity.getClientTag().getByte("color"));
     }
 
     @Test
@@ -80,5 +83,18 @@ class BedPersistenceTest {
     @Test
     void bedBlockEntityKeepsNoDuplicateState() {
         DtoStateChecks.assertKeepsNoDuplicateState(BedBlockEntity.class, CloudBedData.class);
+    }
+
+    private static NbtMap bedTag() {
+        return NbtMap.builder()
+                .putString("id", "Bed")
+                .putInt("x", 10)
+                .putInt("y", 64)
+                .putInt("z", -5)
+                .putBoolean("isMovable", true)
+                .putString("CustomName", "Bed")
+                .putByte("color", (byte) DyeColor.YELLOW.getId())
+                .putInt("Mystery", 7)
+                .build();
     }
 }

@@ -74,6 +74,11 @@ public class BlockTags {
     public static final BlockTagKey CONDUIT_EFFECT_BLOCK = tag("conduit_effect_block");
 
     /**
+     * Blocks that prevent consumable teleports from landing on or inside them.
+     */
+    public static final BlockTagKey CONSUMABLE_DOES_NOT_TELEPORT_TO = tag("consumable_does_not_teleport_to");
+
+    /**
      * Blocks that can be turned into mud with a water potion.
      */
     public static final BlockTagKey CONVERTIBLE_TO_MUD = tag("convertible_to_mud");

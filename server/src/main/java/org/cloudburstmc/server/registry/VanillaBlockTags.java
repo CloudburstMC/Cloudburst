@@ -20,6 +20,7 @@ class VanillaBlockTags {
     private static final Map<BlockTagKey, BlockTag> RESOLVED = new IdentityHashMap<>();
 
     static {
+        tag(CONSUMABLE_DOES_NOT_TELEPORT_TO);
         tag(CUSHION_USES_COLLISION_SHAPE, CAULDRON, HOPPER, COMPOSTER);
         tag(LANTERNS, LANTERN, SOUL_LANTERN);
         tag(LANTERNS, VanillaCopperBlocks.family(COPPER_LANTERN).toArray(BlockType[]::new));

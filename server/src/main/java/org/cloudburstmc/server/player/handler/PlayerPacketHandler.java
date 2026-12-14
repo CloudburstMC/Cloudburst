@@ -634,10 +634,6 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         }
 
         player.getLevel().sendBlocks(new CloudPlayer[]{player}, new Block[]{target});
-
-        if (player.getLevel().getLoadedBlockEntity(blockPos) instanceof BaseBlockEntity blockEntity && blockEntity.isSpawnable()) {
-            player.getLevel().sendBlockEntityUpdate(blockEntity, player);
-        }
     }
 
     private @Nullable Block getLoadedMiningBlock(Vector3i blockPos) {
@@ -702,6 +698,10 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
     }
 
     private void handleItemUse(ItemInteraction interaction) {
+        if (!player.canUseItems()) {
+            return;
+        }
+
         if (player.isSpectator() && interaction.actionType() != 0) {
             return;
         }
@@ -1184,7 +1184,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         player.closeInventory(InventoryCloseReason.DEATH);
         resetInteractionState();
-        player.stopSleep();
+        player.handleSleepStop();
 
         Location respawnLocation = player.findRespawnPosition();
         boolean bedSpawn = false;
@@ -1289,7 +1289,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             case DROP_ITEM:
                 break; //TODO
             case STOP_SLEEP:
-                player.stopSleep();
+                player.handleSleepStop();
                 break;
             case RESPAWN:
                 completeRespawnHandshake();
@@ -1756,6 +1756,10 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 player.getInventoryRequestQueue().acknowledgeLegacyTransaction(packet.getLegacyRequestId(), packet.getLegacySlots());
                 return PacketSignal.HANDLED;
             case ITEM_USE_ON_ENTITY: {
+                if (!player.canUseItems()) {
+                    return PacketSignal.HANDLED;
+                }
+
                 ItemStack heldItem = player.getInventory().getSelectedItem();
                 if (!heldItem.isEmpty() && CloudItemRegistry.get().getComponent(heldItem.getType(), ItemBehaviors.STAB) != null) {
                     break;

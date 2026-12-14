@@ -17,6 +17,8 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.ban.BanEntry;
 import org.cloudburstmc.api.block.*;
+import org.cloudburstmc.api.block.bed.BedEnterAction;
+import org.cloudburstmc.api.block.bed.BedRuleResult;
 import org.cloudburstmc.api.block.component.BedProperties;
 import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.blockentity.BlockEntity;
@@ -31,6 +33,7 @@ import org.cloudburstmc.api.entity.projectile.AbstractArrow;
 import org.cloudburstmc.api.entity.projectile.Arrow;
 import org.cloudburstmc.api.entity.projectile.FishingHook;
 import org.cloudburstmc.api.entity.projectile.ThrownTrident;
+import org.cloudburstmc.api.event.EventResult;
 import org.cloudburstmc.api.event.entity.EntityDamageEvent;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.event.entity.PotionEffectCause;
@@ -86,6 +89,7 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.server.CloudServer;
+import org.cloudburstmc.server.block.BedSleepRules;
 import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.block.component.BedBlockHandlers;
 import org.cloudburstmc.server.block.component.RespawnAnchorBlockHandlers;
@@ -141,6 +145,7 @@ import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.USING_ITE
 @Log4j2
 public class CloudPlayer extends CloudHumanEntity implements Player, InventoryListener {
 
+    private static final int CHORUS_FRUIT_TELEPORT_SOURCE_TYPE = 1;
     private static final float DEFAULT_MOVEMENT_SPEED = 0.1f;
     private static final int BEDROCK_FIREWORK_GLIDE_BOOST_DURATION = 1_000_000;
     private static final float TELEPORT_ACK_DISTANCE_TOLERANCE = 1.0f;
@@ -261,8 +266,11 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     protected Location spawnLocation;
     protected RespawnConfig respawnConfig;
     private @Nullable Location respawnTarget;
-    protected Vector3i sleeping;
+    private @Nullable Vector3i sleeping;
+    private SleepPhase sleepPhase = SleepPhase.AWAKE;
     private long sleepStartedAt;
+    private boolean deepSleepEvaluated;
+    private boolean deepSleepAllowed;
 
     private final PlayerSaveData saveData = new PlayerSaveData();
 
@@ -1309,7 +1317,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
     private void setSpawnFromBed(Vector3i blockPos, Location location) {
         Location previous = this.spawnLocation;
-        PlayerSetSpawnEvent event = new PlayerSetSpawnEvent(this, PlayerSetSpawnCause.BED, previous, location, false, true, Component.translatable("tile.bed.respawnSet"));
+        boolean changed = this.respawnConfig == null || this.respawnConfig.level() != location.getLevel() || !this.respawnConfig.pos().equals(blockPos);
+        PlayerSetSpawnEvent event = new PlayerSetSpawnEvent(this, PlayerSetSpawnCause.BED, previous, location, false, changed, Component.translatable("tile.bed.respawnSet").color(NamedTextColor.GRAY));
         this.server.getEventManager().fire(event);
         if (event.cancellation().isCancelled()) {
             return;
@@ -1368,123 +1377,155 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     public boolean sleepOn(Vector3i pos) {
-        if (!this.isOnline()) {
+        if (!this.isOnline() || !this.isAlive() || this.sleepPhase != SleepPhase.AWAKE) {
             return false;
         }
 
         CloudLevel level = this.getLevel();
-        int dim = level.getDimension();
-        Block bedBlock = level.getBlock(pos);
-        if (!bedBlock.getState().is(BlockTags.BEDS)) {
+        Block bed = level.getBlock(pos);
+        if (!bed.getState().is(BlockTags.BEDS)) {
             return false;
         }
 
-        BedProperties bedProperties = bedBlock.requireComponent(BlockComponents.BED_PROPERTIES);
+        BedProperties properties = bed.requireComponent(BlockComponents.BED_PROPERTIES);
+        BedEnterAction action = BedSleepRules.evaluate(this, bed, properties);
+        PlayerBedEnterEvent event = new PlayerBedEnterEvent(this, bed, action);
+        this.server.getEventManager().fire(event);
 
-        if (dim != CloudLevel.DIMENSION_OVERWORLD) {
-            if (!bedProperties.explodesWhenUnavailable()) {
-                BedBlockHandlers.consume(bedBlock);
-                return true;
-            }
-
-            BlockState headState = level.getBlockState(pos.getX(), pos.getY(), pos.getZ());
-            Direction facing = BedBlockHandlers.getFacing(headState);
-
-            Vector3i footPos = Vector3i.from(
-                    pos.getX() - facing.getStepX(),
-                    pos.getY(),
-                    pos.getZ() - facing.getStepZ()
-            );
-
-            Block sourceBlock = level.getBlock(pos);
-            level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), BlockStates.AIR);
-            BlockState footState = level.getBlockState(footPos.getX(), footPos.getY(), footPos.getZ());
-            if (footState.getType() == headState.getType()) {
-                level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockStates.AIR);
-            }
-
-            level.explode(Vector3f.from(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f),
-                    new ExplosionSettings(5, ExplosionBlockInteraction.DESTROY_WITH_DECAY, true, null, sourceBlock));
-            return true;
-        }
-
-        boolean canSleep = level.isNightTime();
-        if (!canSleep) {
-            sendMessage(Component.translatable("tile.bed.noSleep"));
-            return true;
-        }
-
-        if (bedBlock.getState().ensureTrait(BlockTraits.IS_OCCUPIED)) {
-            sendMessage(Component.translatable("tile.bed.occupied"));
-            return true;
-        }
-
-        for (Entity p : level.getNearbyEntities(this, this.boundingBox.inflate(2, 1, 2))) {
-            if (p instanceof CloudPlayer) {
-                if (((CloudPlayer) p).sleeping != null && pos.distance(((CloudPlayer) p).sleeping) <= 0.1) {
-                    return false;
-                }
-            }
-        }
-
-        PlayerBedEnterEvent ev;
-        this.server.getEventManager().fire(ev = new PlayerBedEnterEvent(this, level.getBlock(pos)));
-        if (ev.cancellation().isCancelled()) {
+        if (this.getLevel() != level || !this.isAlive() || !this.isOnline() || level.getBlockState(pos) != bed.getState() || event.getUseBed() == EventResult.DENY) {
             return false;
         }
 
-        if (level.getBlockState(pos) != bedBlock.getState()) {
+        boolean forced = event.getUseBed() == EventResult.ALLOW;
+        if (action.problem() == null && action.canSetSpawn() == BedRuleResult.ALLOWED) {
+            this.setSpawnFromBed(pos, Location.from(pos.toFloat(), this.getYaw(), 0f, level));
+        }
+
+        if (!forced && (action.problem() != null || action.canSleep() != BedRuleResult.ALLOWED)) {
+            BedSleepRules.handleFailure(this, bed, properties, action);
             return false;
         }
 
-        BlockState occupied = bedBlock.getState().withTrait(BlockTraits.IS_OCCUPIED, true);
-        level.setBlockState(pos.getX(), pos.getY(), pos.getZ(), occupied);
+        Block foot = level.getBlock(BedBlockHandlers.getFacing(bed.getState()).getOpposite().relative(pos));
+        if (foot.getState().getType() != bed.getState().getType() || foot.getState().ensureTrait(BlockTraits.IS_HEAD_PIECE)) {
+            return false;
+        }
 
-        this.sleeping = pos.clone();
+        VoxelShape shape = foot.getOutlineShape();
+        if (shape.isEmpty()) {
+            return false;
+        }
+
+        if (this.getVehicle() != null && !this.dismount(this.getVehicle())) {
+            return false;
+        }
+
+        if (this.getLevel() != level || level.getBlockState(pos) != bed.getState() || !this.isAlive()) {
+            return false;
+        }
+
+        Vector3f enterPosition = this.getPosition().add(0, this.getBaseOffset(), 0);
+        level.setBlockState(pos, bed.getState().withTrait(BlockTraits.IS_OCCUPIED, true));
+        this.sleeping = pos;
+        this.sleepPhase = SleepPhase.SLEEPING;
+        this.newPosition = null;
         this.sleepStartedAt = level.getGameTime();
-        this.teleportWithoutEvent(Location.from(pos.toFloat().add(0.5, 0.5, 0.5), this.getYaw(), this.getPitch(), level));
+        this.deepSleepEvaluated = false;
+        this.deepSleepAllowed = false;
+        this.setMotion(Vector3f.ZERO);
+        this.setPosition(pos.toFloat().add(0.5f, shape.bounds().getMaxY() + 0.125f, 0.5f));
+        this.data.set(BED_ENTER_POSITION, enterPosition);
         this.data.set(BED_POSITION, pos);
-
-        if (bedProperties.setsRespawn()) {
-            Location bedSpawnLoc = Location.from(pos.toFloat(), this.getYaw(), 0f, level);
-            setSpawnFromBed(pos, bedSpawnLoc);
-        }
+        this.data.set(PLAYER_FLAGS, (byte) 2);
+        this.data.setFlag(EntityFlag.SLEEPING, true);
 
         return true;
     }
 
     public void stopSleep() {
         if (this.sleeping != null) {
-            Block bedBlock = this.getLevel().getBlock(this.sleeping);
-            this.server.getEventManager().fire(new PlayerBedLeaveEvent(this, bedBlock));
+            CloudLevel level = this.getLevel();
+            Block bedBlock = level.getBlock(this.sleeping);
+            Vector3i previousBed = this.sleeping;
+            PlayerBedLeaveEvent event = new PlayerBedLeaveEvent(this, bedBlock);
+            this.server.getEventManager().fire(event);
+
+            if (event.cancellation().isCancelled() || this.getLevel() != level || !Objects.equals(this.sleeping, previousBed)) {
+                return;
+            }
+
             bedBlock = bedBlock.refresh();
+            Vector3f standUpPosition = null;
+            if (bedBlock.getState().is(BlockTags.BEDS)) {
+                standUpPosition = BedBlockHandlers.findStandUpPosition(
+                        level, previousBed, BedBlockHandlers.getFacing(bedBlock.getState()), this.getYaw()
+                );
+            }
 
             if (bedBlock.getState().is(BlockTags.BEDS) && bedBlock.requireComponent(BlockComponents.BED_PROPERTIES).consumedOnLeave()) {
                 BedBlockHandlers.consume(bedBlock);
             } else if (bedBlock.getState().is(BlockTags.BEDS)) {
                 BlockState clearedState = bedBlock.getState().withTrait(BlockTraits.IS_OCCUPIED, false);
-                this.getLevel().setBlockState(
-                        this.sleeping.getX(), this.sleeping.getY(), this.sleeping.getZ(),
-                        BlockLayer.PRIMARY, clearedState);
+                this.getLevel().setBlockState(this.sleeping.getX(), this.sleeping.getY(), this.sleeping.getZ(), BlockLayer.PRIMARY, clearedState);
             }
 
             this.sleeping = null;
-            this.recalculateBoundingBox();
-            this.data.set(BED_POSITION, Vector3i.ZERO);
+            this.sleepPhase = SleepPhase.WAKING;
+            this.newPosition = null;
+            this.deepSleepEvaluated = false;
+            this.deepSleepAllowed = false;
+            this.data.set(PLAYER_FLAGS, (byte) 0);
+            this.data.setFlag(EntityFlag.SLEEPING, false);
+
+            if (standUpPosition == null) {
+                standUpPosition = previousBed.toFloat().add(0.5f, 1.1f, 0.5f);
+            }
+
+            Vector3f lookDirection = previousBed.toFloat().add(0.5f, 0, 0.5f).sub(standUpPosition);
+            float yaw = (float) Math.toDegrees(Math.atan2(lookDirection.getZ(), lookDirection.getX())) - 90;
+            this.setPositionAndRotation(standUpPosition, yaw, 0);
 
             AnimatePacket pk = new AnimatePacket();
             pk.setRuntimeEntityId(this.getRuntimeId());
             pk.setAction(AnimatePacket.Action.WAKE_UP);
             this.sendPacket(pk);
+            this.broadcastToViewers(pk);
+            this.flushEntityData();
+        }
+    }
+
+    public void handleSleepStop() {
+        this.stopSleep();
+        if (!this.isSleeping()) {
+            this.sleepPhase = SleepPhase.AWAKE;
+            this.newPosition = null;
         }
     }
 
     public boolean isSleeping() {
-        return this.sleeping != null;
+        return this.sleepPhase == SleepPhase.SLEEPING;
     }
 
     public boolean isSleepingLongEnough() {
-        return this.isSleeping() && this.getLevel().getGameTime() - this.sleepStartedAt >= 100;
+        if (!this.isSleeping() || this.getLevel().getGameTime() - this.sleepStartedAt < 100) {
+            return false;
+        }
+
+        if (!this.deepSleepEvaluated) {
+            this.deepSleepEvaluated = true;
+            Vector3i bed = this.sleeping;
+            long startedAt = this.sleepStartedAt;
+            PlayerDeepSleepEvent event = new PlayerDeepSleepEvent(this);
+            this.server.getEventManager().fire(event);
+
+            if (!Objects.equals(this.sleeping, bed) || this.sleepStartedAt != startedAt) {
+                return false;
+            }
+
+            this.deepSleepAllowed = !event.cancellation().isCancelled();
+        }
+
+        return this.isSleeping() && this.deepSleepAllowed;
     }
 
     public boolean beginEndCredits() {
@@ -1704,8 +1745,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     public void applyInputMovement() {
-        if (!this.isAlive() || !this.spawned || this.getVehicle() != null || this.newPosition == null
-                || this.teleportPosition != null || this.isSleeping()) {
+        if (!this.isAlive() || !this.spawned || this.getVehicle() != null || this.newPosition == null || this.teleportPosition != null || this.sleepPhase != SleepPhase.AWAKE) {
             return;
         }
 
@@ -2030,6 +2070,10 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     public void sendPosition(Vector3f pos, double yaw, double pitch, MovePlayerPacket.Mode mode) {
+        this.sendPosition(pos, yaw, pitch, mode, TeleportCause.UNKNOWN);
+    }
+
+    private void sendPosition(Vector3f pos, double yaw, double pitch, MovePlayerPacket.Mode mode, TeleportCause cause) {
         MovePlayerPacket packet = new MovePlayerPacket();
         packet.setRuntimeEntityId(this.getRuntimeId());
         packet.setPosition(pos.add(0, getBaseOffset(), 0));
@@ -2037,8 +2081,18 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         packet.setOnGround(this.isNetworkOnGround());
         packet.setMode(mode);
         packet.setTick(this.clientTick);
+
         if (mode == MovePlayerPacket.Mode.TELEPORT) {
-            packet.setTeleportationCause(MovePlayerPacket.TeleportationCause.BEHAVIOR);
+            packet.setTeleportationCause(switch (cause) {
+                case CHORUS_FRUIT -> MovePlayerPacket.TeleportationCause.CHORUS_FRUIT;
+                case COMMAND -> MovePlayerPacket.TeleportationCause.COMMAND;
+                case ENDER_PEARL -> MovePlayerPacket.TeleportationCause.PROJECTILE;
+                default -> MovePlayerPacket.TeleportationCause.BEHAVIOR;
+            });
+
+            if (cause == TeleportCause.CHORUS_FRUIT) {
+                packet.setEntityType(CHORUS_FRUIT_TELEPORT_SOURCE_TYPE);
+            }
         }
 
         this.sendPacket(packet);
@@ -2222,13 +2276,13 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     @Override
-    public boolean teleportWithoutEvent(Location location) {
+    protected boolean applyTeleport(Location location, TeleportCause cause) {
         Objects.requireNonNull(location, "location");
         if (this.isTeleportBlocked(location)) {
             return false;
         }
 
-        if (!super.teleportWithoutEvent(location)) {
+        if (!super.applyTeleport(location, cause)) {
             return false;
         }
 
@@ -2240,7 +2294,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.teleportPosition = this.getPosition();
         this.awaitingTeleportAcknowledgement = true;
         this.getChunkManager().queueNewChunks(this.teleportPosition);
-        this.sendPosition(this.getPosition(), this.getYaw(), this.getPitch(), MovePlayerPacket.Mode.TELEPORT);
+        this.sendPosition(this.getPosition(), this.getYaw(), this.getPitch(), MovePlayerPacket.Mode.TELEPORT, cause);
 
         this.resetFallDistance();
         this.newPosition = null;
@@ -2260,7 +2314,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.respawnTarget = location;
         boolean teleported;
         try {
-            teleported = super.teleportWithoutEvent(location);
+            teleported = super.applyTeleport(location, TeleportCause.UNKNOWN);
         } finally {
             this.respawnTarget = null;
         }
@@ -2929,8 +2983,12 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         return this.packetHandler.isBreakingBlock();
     }
 
+    public boolean canUseItems() {
+        return this.isAlive() && this.sleepPhase == SleepPhase.AWAKE;
+    }
+
     public boolean canInteractWithBlock(Vector3i position) {
-        return this.isWithinInteractionReach(position.toFloat().add(0.5f, 0.5f, 0.5f));
+        return this.canUseItems() && this.isWithinInteractionReach(position.toFloat().add(0.5f, 0.5f, 0.5f));
     }
 
     public boolean isEntityOutOfReach(Entity entity) {

@@ -13,11 +13,13 @@ import org.cloudburstmc.api.block.LiquidTypes;
 import org.cloudburstmc.api.entity.*;
 import org.cloudburstmc.api.entity.component.Buoyancy;
 import org.cloudburstmc.api.entity.component.InteractEntityHandler;
+import org.cloudburstmc.api.entity.component.ZombieConversionProperties;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.entity.misc.Cushion;
 import org.cloudburstmc.api.item.*;
 import org.cloudburstmc.api.item.component.SpawnEggComponent;
 import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.registry.EntityRegistry;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.Identifier;
@@ -35,6 +37,7 @@ import org.cloudburstmc.server.entity.misc.*;
 import org.cloudburstmc.server.entity.passive.*;
 import org.cloudburstmc.server.entity.projectile.*;
 import org.cloudburstmc.server.entity.vehicle.*;
+import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.registry.component.CloudComponentMap;
 import tools.jackson.core.type.TypeReference;
 
@@ -109,6 +112,7 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         this.registerVanillaEntityComponents();
         this.registerVanillaEntities();
         this.registerAttackDamageComponents();
+        this.registerSpawnEquipment();
         this.registerBoardingCooldowns();
         this.registerBuoyancyComponents();
         this.registerInteractionPromptComponents();
@@ -340,10 +344,15 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         this.registerComponent(EntityComponents.GET_PICK_ITEM, (_, _) -> ItemStack.EMPTY);
         this.registerComponent(EntityComponents.GET_PROJECTILE_BASE_DAMAGE, _ -> 0f);
         this.registerComponent(EntityComponents.GET_PROJECTILE_DAMAGE_TYPE, _ -> DamageTypes.MOB_PROJECTILE);
+        this.registerComponent(EntityComponents.GET_SPAWN_MAIN_HAND_ITEM, (_, _) -> ItemStack.EMPTY);
 
         this.registerComponent(EntityComponents.IS_UNDEAD, _ -> false);
         this.registerComponent(EntityComponents.ON_INTERACT, (_, _, _, _) -> false);
         this.registerComponent(EntityComponents.ON_TICK);
+        this.registerComponent(EntityComponents.POWDER_SNOW_CONVERSION);
+        this.registerComponent(EntityComponents.PREVENTS_PLAYER_REST,
+                (entity, player) -> entity instanceof org.cloudburstmc.api.entity.hostile.Enemy
+                        && (entity.getType() != ZOMBIFIED_PIGLIN || entity instanceof Mob mob && mob.getTarget() == player));
         this.registerComponent(EntityComponents.SENSITIVE_TO_BANE_OF_ARTHROPODS, _ -> false);
     }
 
@@ -495,6 +504,15 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
         this.configure(FROSTBITE).set(EntityComponents.GET_ATTACK_DAMAGE, _ -> 3f);
     }
 
+    private void registerSpawnEquipment() {
+        this.configure(FROSTBITE).set(EntityComponents.GET_SPAWN_MAIN_HAND_ITEM, (mob, reason) -> switch (reason) {
+            case COMMAND, CUSTOM, DEFAULT, DISPENSE_EGG, NATURAL, SPAWNER, SPAWNER_EGG ->
+                    ((CloudLevel) mob.getLevel()).getRandom().nextFloat() > 0.75f
+                            ? ItemStack.from(ItemTypes.ICE_BALL) : ItemStack.EMPTY;
+            default -> ItemStack.EMPTY;
+        });
+    }
+
     private void registerBoardingCooldowns() {
         this.configure(PLAYER).set(EntityComponents.BOARDING_COOLDOWN, 0);
     }
@@ -591,6 +609,19 @@ public class CloudEntityRegistry extends CloudComponentRegistry<EntityType<?>> i
     }
 
     private void registerPowderSnowProperties() {
+        this.configure(ZOMBIE).set(EntityComponents.POWDER_SNOW_CONVERSION,
+                new ZombieConversionProperties(
+                        FROSTBITE, 140, 300, SoundTypes.MOB_ZOMBIE_CONVERTED_TO_FROSTBITE
+                ));
+        this.configure(HUSK).set(EntityComponents.POWDER_SNOW_CONVERSION,
+                new ZombieConversionProperties(
+                        ZOMBIE, 140, 300, SoundTypes.MOB_HUSK_CONVERT_TO_ZOMBIE
+                ));
+        this.configure(DROWNED).set(EntityComponents.POWDER_SNOW_CONVERSION,
+                new ZombieConversionProperties(
+                        ZOMBIE, 140, 300, SoundTypes.MOB_DROWNED_CONVERTED_TO_ZOMBIE
+                ));
+
         this.configure(FROSTBITE).set(EntityComponents.CAN_BE_SLOWED_BY_POWDER_SNOW, _ -> false);
 
         for (EntityType<?> type : List.of(STRAY, FROSTBITE)) {

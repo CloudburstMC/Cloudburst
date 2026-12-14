@@ -3,6 +3,7 @@ package org.cloudburstmc.server.entity.hostile;
 import org.cloudburstmc.api.entity.EntityComponents;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.EntityTypes;
+import org.cloudburstmc.api.event.entity.CreatureSpawnReason;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.nbt.NbtMap;
@@ -16,6 +17,28 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FrostbiteTest {
+
+    @Test
+    void constructionAndLoadingDoNotRollSpawnEquipment() {
+        EntityFrostbite frostbite = frostbite();
+
+        assertTrue(frostbite.getMainHandItem().isEmpty());
+
+        frostbite.loadAdditionalData(NbtMap.EMPTY);
+
+        assertTrue(frostbite.getMainHandItem().isEmpty());
+    }
+
+    @Test
+    void conversionDoesNotGrantFreshSpawnEquipment() {
+        EntityFrostbite frostbite = frostbite();
+
+        ItemStack item = CloudEntityRegistry.get()
+                .requireComponent(EntityTypes.FROSTBITE, EntityComponents.GET_SPAWN_MAIN_HAND_ITEM)
+                .execute(frostbite, CreatureSpawnReason.FROZEN);
+
+        assertTrue(item.isEmpty());
+    }
 
     @Test
     void initializesWithTwentyFourHealth() {
@@ -64,14 +87,15 @@ class FrostbiteTest {
     @Test
     void keepsItsRangedEquipmentAcrossSaves() {
         EntityFrostbite original = frostbite();
-        original.getOffhand().setOffhandItem(ItemStack.from(ItemTypes.ICE_BALL));
+        original.setMainHandItem(ItemStack.from(ItemTypes.ICE_BALL));
         NbtMapBuilder saved = NbtMap.builder();
         original.saveAdditionalData(saved);
         EntityFrostbite loaded = frostbite();
 
         loaded.loadAdditionalData(saved.build());
 
-        assertSame(ItemTypes.ICE_BALL, loaded.getOffhand().getOffhandItem().getType());
+        assertSame(ItemTypes.ICE_BALL, loaded.getMainHandItem().getType());
+        assertTrue(loaded.getOffhand().getOffhandItem().isEmpty());
     }
 
     @Test

@@ -50,7 +50,8 @@ public class BedBlockHandlers {
         }
 
         Vector3i headPos = resolveHeadPos(block);
-        return cloudPlayer.sleepOn(headPos) ? UseResult.CONSUME : UseResult.PASS;
+        cloudPlayer.sleepOn(headPos);
+        return UseResult.CONSUME;
     };
 
     public static final BlockLootHandler GET_LOOT = (block, context) -> {
@@ -129,7 +130,7 @@ public class BedBlockHandlers {
     };
 
     public static final PlaceBlockHandler PLACE = (blockState, block, player, face, clickPosition) -> {
-        if (!(player instanceof CloudPlayer cloudPlayer)) {
+        if (player == null) {
             return false;
         }
 
@@ -164,19 +165,14 @@ public class BedBlockHandlers {
             return false;
         }
 
-        if (!level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockLayer.PRIMARY, footState, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
+        if (!level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockLayer.PRIMARY, footState, BlockUpdateFlags.DEFAULT)) {
             return false;
         }
 
-        if (!level.setBlockState(headPos.getX(), headPos.getY(), headPos.getZ(), BlockLayer.PRIMARY, headState, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE)) {
-            level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockLayer.PRIMARY, footExisting, BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);
+        if (!level.setBlockState(headPos.getX(), headPos.getY(), headPos.getZ(), BlockLayer.PRIMARY, headState, BlockUpdateFlags.DEFAULT)) {
+            level.setBlockState(footPos.getX(), footPos.getY(), footPos.getZ(), BlockLayer.PRIMARY, footExisting, BlockUpdateFlags.DEFAULT);
             return false;
         }
-
-        DyeColor color = DyeColor.byId(cloudPlayer.getInventory().getSelectedItem().getDamage());
-
-        setColor(level, footPos, color);
-        setColor(level, headPos, color);
 
         return true;
     };
@@ -202,17 +198,6 @@ public class BedBlockHandlers {
         }
     }
 
-    public static @Nullable Vector3f findStandUpPosition(CloudLevel level, Vector3i position, Direction forward, float yaw) {
-        Direction right = forward.rotateClockwise();
-        Direction side = right.isFacing(yaw) ? right.getOpposite() : right;
-        if (level.getBlockState(position.sub(0, 1, 0)).is(BlockTags.BEDS)) {
-            return findBunkBedStandUpPosition(level, position, forward, side);
-        }
-
-        Vector3f safePosition = findBedStandUpPosition(level, position, forward, side, true);
-        return safePosition != null ? safePosition : findBedStandUpPosition(level, position, forward, side, false);
-    }
-
     public static Direction getFacing(BlockState state) {
         if (state.getType().getTraits().contains(BlockTraits.DIRECTION)) {
             return state.ensureTrait(BlockTraits.DIRECTION);
@@ -224,6 +209,17 @@ public class BedBlockHandlers {
         }
 
         throw new IllegalArgumentException("Block state does not define a bed facing direction: " + state);
+    }
+
+    public static @Nullable Vector3f findStandUpPosition(CloudLevel level, Vector3i position, Direction forward, float yaw) {
+        Direction right = forward.rotateClockwise();
+        Direction side = right.isFacing(yaw) ? right.getOpposite() : right;
+        if (level.getBlockState(position.sub(0, 1, 0)).is(BlockTags.BEDS)) {
+            return findBunkBedStandUpPosition(level, position, forward, side);
+        }
+
+        Vector3f safePosition = findBedStandUpPosition(level, position, forward, side, true);
+        return safePosition != null ? safePosition : findBedStandUpPosition(level, position, forward, side, false);
     }
 
     private static @Nullable Vector3f findBunkBedStandUpPosition(CloudLevel level, Vector3i position, Direction forward, Direction side) {
@@ -270,12 +266,6 @@ public class BedBlockHandlers {
         }
 
         return null;
-    }
-
-    private static void setColor(CloudLevel level, Vector3i pos, DyeColor color) {
-        if (level.getBlockEntity(pos) instanceof Bed bed) {
-            bed.setColor(color);
-        }
     }
 
     private static Vector3i resolveHeadPos(Block block) {

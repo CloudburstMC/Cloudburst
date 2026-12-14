@@ -40,6 +40,21 @@ public class InventorySerializer extends StdSerializer<Inventory> {
     }
 
     @Override
+    public boolean isEmpty(SerializationContext provider, Inventory value) {
+        if (value == null) {
+            return true;
+        }
+
+        for (int slot = 0; slot < value.size(); slot++) {
+            if (!value.getItem(slot).isEmpty()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    @Override
     public void serialize(Inventory value, JsonGenerator gen, SerializationContext provider) {
         List<NbtMap> items = new ArrayList<>(value.size());
         for (int slot = 0; slot < value.size(); slot++) {

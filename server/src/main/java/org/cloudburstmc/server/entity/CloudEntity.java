@@ -52,6 +52,7 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.protocol.adventure.BedrockLegacyTextSerializer;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataMap;
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityLinkData;
 import org.cloudburstmc.protocol.bedrock.data.entity.IntEntityProperty;
 import org.cloudburstmc.protocol.bedrock.packet.*;
@@ -271,6 +272,35 @@ public abstract class CloudEntity implements Entity {
         if (this.isAlive() && this.getHealth() != maxHealth) {
             this.setHealth(maxHealth);
         }
+    }
+
+    protected void copyConversionStateTo(CloudEntity destination) {
+        destination.setMotion(this.getMotion());
+        destination.setFallDistance(this.getFallDistance());
+        destination.setOnGround(this.isOnGround());
+        destination.fireTicks = this.fireTicks;
+        destination.portalCooldownTicks = this.portalCooldownTicks;
+        destination.setAbsorption(this.getAbsorption());
+        destination.setNoDamageTicks(this.getNoDamageTicks());
+        destination.setInvulnerable(this.isInvulnerable());
+        destination.customName(this.customName());
+        destination.setCustomNameVisible(this.isCustomNameVisible());
+        destination.setCustomNameAlwaysVisible(this.isCustomNameAlwaysVisible());
+
+        for (EntityFlag flag : List.of(EntityFlag.BABY, EntityFlag.NO_AI, EntityFlag.SILENT, EntityFlag.GLIDING)) {
+            destination.data.setFlag(flag, this.data.getFlag(flag));
+        }
+
+        for (String tag : this.getScoreboardTags()) {
+            destination.addScoreboardTag(tag);
+        }
+
+        for (ActivePotionEffect effect : List.copyOf(this.effects.values())) {
+            destination.addPotionEffect(effect, this, PotionEffectCause.UNKNOWN);
+        }
+
+        this.persistence.copyPluginDataTo(destination.persistence);
+        destination.recalculateBoundingBox();
     }
 
     @Override
@@ -2032,7 +2062,7 @@ public abstract class CloudEntity implements Entity {
             return false;
         }
 
-        return this.teleportWithoutEvent(result.destination());
+        return this.applyTeleport(result.destination(), cause);
     }
 
     protected final @Nullable TeleportRequestResult resolveTeleportDestination(Location location, TeleportCause cause) {
@@ -2071,7 +2101,11 @@ public abstract class CloudEntity implements Entity {
     protected void onTeleportCancelled(Location location) {
     }
 
-    public boolean teleportWithoutEvent(Location location) {
+    public final boolean teleportWithoutEvent(Location location) {
+        return this.applyTeleport(location, TeleportCause.UNKNOWN);
+    }
+
+    protected boolean applyTeleport(Location location, TeleportCause cause) {
         Objects.requireNonNull(location, "location");
         if (this.isTeleportBlocked(location)) {
             return false;
@@ -2909,7 +2943,11 @@ public abstract class CloudEntity implements Entity {
     }
 
     public boolean addPotionEffect(PotionEffect effect, @Nullable Entity source, PotionEffectCause cause) {
-        checkNotNull(effect, "effect");
+        return this.addPotionEffect(ActivePotionEffect.from(effect), source, cause);
+    }
+
+    private boolean addPotionEffect(ActivePotionEffect incoming, @Nullable Entity source, PotionEffectCause cause) {
+        PotionEffect effect = incoming.snapshot();
         checkNotNull(cause, "cause");
         checkState(this instanceof LivingEntity, "Potion effects can only be applied to living entities");
 
@@ -2937,7 +2975,7 @@ public abstract class CloudEntity implements Entity {
             return false;
         }
 
-        ActivePotionEffect newEffect = oldEffect == null ? ActivePotionEffect.from(effect) : oldEffect;
+        ActivePotionEffect newEffect = oldEffect == null ? incoming.copy() : oldEffect;
         if (oldEffect != null) {
             newEffect.update(effect);
         }

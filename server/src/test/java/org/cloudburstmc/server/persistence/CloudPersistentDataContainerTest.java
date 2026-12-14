@@ -14,6 +14,24 @@ import static org.junit.jupiter.api.Assertions.*;
 class CloudPersistentDataContainerTest {
 
     @Test
+    void copiedDataCanBeChangedIndependently() {
+        Identifier key = Identifier.parse("plugin:score");
+        CloudPersistentDataContainer source = new CloudPersistentDataContainer(() -> {});
+        CloudPersistentDataContainer destination = new CloudPersistentDataContainer(() -> {});
+        source.set(key, PersistentDataType.INTEGER, 42);
+
+        source.copyTo(destination);
+        destination.set(key, PersistentDataType.INTEGER, 7);
+
+        assertEquals(42, source.get(key, PersistentDataType.INTEGER).orElseThrow().intValue());
+        assertEquals(7, destination.get(key, PersistentDataType.INTEGER).orElseThrow().intValue());
+
+        source.remove(key);
+
+        assertEquals(7, destination.get(key, PersistentDataType.INTEGER).orElseThrow().intValue());
+    }
+
+    @Test
     void roundTripsNamespacedValuesAndOnlyMarksChangesDirty() {
         Identifier first = Identifier.parse("first:score");
         Identifier second = Identifier.parse("second:score");
