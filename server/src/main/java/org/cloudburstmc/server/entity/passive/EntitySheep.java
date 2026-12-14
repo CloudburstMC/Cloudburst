@@ -29,6 +29,16 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
     }
 
     @Override
+    protected void initEntity() {
+        super.initEntity();
+        this.setDefaultMaxHealth(8);
+        this.setColor(FarmAnimalSpawnRules.sheepColor(
+                FarmAnimalSpawnRules.climateAt(this.level, this.chunk, this.position),
+                ThreadLocalRandom.current().nextInt(100_000)
+        ));
+    }
+
+    @Override
     public float getWidth() {
         if (this.isBaby()) {
             return 0.45f;
@@ -47,13 +57,6 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
     @Override
     protected String getDefaultName() {
         return "Sheep";
-    }
-
-    @Override
-    protected void initEntity() {
-        super.initEntity();
-        this.setDefaultMaxHealth(8);
-        this.data.set(COLOR, (byte) naturalColor().getId());
     }
 
     @Override
@@ -80,78 +83,6 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
         keys.add("Color");
         keys.add("Sheared");
         return Set.copyOf(keys);
-    }
-
-    @Override
-    protected boolean interactDefault(Player player, ItemStack item, Vector3f clickedPos) {
-        if (item.has(ItemDataComponents.COLOR)) {
-            this.setColor(item.get(ItemDataComponents.COLOR));
-            return true;
-        }
-
-        return PlayerShearing.tryShear(this, player, item, this::createShearingDrops, this::applyShearing)
-                || super.interactDefault(player, item, clickedPos);
-    }
-
-    @Override
-    public boolean readyForShearing() {
-        return this.isAlive() && !this.isBaby() && !this.isSheared();
-    }
-
-    @Override
-    public boolean shear() {
-        if (!this.readyForShearing()) {
-            return false;
-        }
-
-        this.applyShearing(this.createShearingDrops());
-        return true;
-    }
-
-    private List<ItemStack> createShearingDrops() {
-        return List.of(ItemStack.builder(getWoolState(this.getColor()))
-                .amount(ThreadLocalRandom.current().nextInt(1, 4))
-                .build());
-    }
-
-    private void applyShearing(List<ItemStack> drops) {
-        this.setSheared(true);
-        this.level.playSound(this.getPosition(), SoundTypes.MOB_SHEEP_SHEAR);
-        for (ItemStack drop : drops) {
-            this.level.dropItem(this.getPosition(), drop);
-        }
-    }
-
-    @Override
-    public ItemStack[] getDrops() {
-        if (!this.isSheared() && this.lastDamageCause != null
-                && this.lastDamageCause.getDamageSource().getCausingEntity() != null) {
-            return new ItemStack[]{ItemStack.builder(getWoolState(getColor()))
-                    .amount(1)
-                    .build()};
-        }
-        return new ItemStack[0];
-    }
-
-    private static BlockState getWoolState(DyeColor color) {
-        return switch (color) {
-            case WHITE -> BlockStates.WHITE_WOOL;
-            case ORANGE -> BlockStates.ORANGE_WOOL;
-            case MAGENTA -> BlockStates.MAGENTA_WOOL;
-            case LIGHT_BLUE -> BlockStates.LIGHT_BLUE_WOOL;
-            case YELLOW -> BlockStates.YELLOW_WOOL;
-            case LIME -> BlockStates.LIME_WOOL;
-            case PINK -> BlockStates.PINK_WOOL;
-            case GRAY -> BlockStates.GRAY_WOOL;
-            case LIGHT_GRAY -> BlockStates.LIGHT_GRAY_WOOL;
-            case CYAN -> BlockStates.CYAN_WOOL;
-            case PURPLE -> BlockStates.PURPLE_WOOL;
-            case BLUE -> BlockStates.BLUE_WOOL;
-            case BROWN -> BlockStates.BROWN_WOOL;
-            case GREEN -> BlockStates.GREEN_WOOL;
-            case RED -> BlockStates.RED_WOOL;
-            case BLACK -> BlockStates.BLACK_WOOL;
-        };
     }
 
     @Override
@@ -186,22 +117,73 @@ public class EntitySheep extends EntityBreedableAnimal implements Sheep {
         }
     }
 
-    /**
-     * The fleece colour of a newly spawned sheep. A roll up to 0.164 in 100 gives pink. Any other roll up to 15 gives
-     * black half the time and gray or light gray a quarter of the time each. Anything above 15 gives white.
-     */
-    private static DyeColor naturalColor() {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        double roll = random.nextDouble(100);
-        if (roll > 15) {
-            return DyeColor.WHITE;
+    @Override
+    protected boolean interactDefault(Player player, ItemStack item, Vector3f clickedPos) {
+        DyeColor color = item.get(ItemDataComponents.COLOR);
+        if (color != null) {
+            this.setColor(color);
+            return true;
         }
-        if (roll <= 0.164) {
-            return DyeColor.PINK;
+
+        return PlayerShearing.tryShear(this, player, item, this::createShearingDrops, this::applyShearing) || super.interactDefault(player, item, clickedPos);
+    }
+
+    @Override
+    public boolean readyForShearing() {
+        return this.isAlive() && !this.isBaby() && !this.isSheared();
+    }
+
+    @Override
+    public boolean shear() {
+        if (!this.readyForShearing()) {
+            return false;
         }
-        if (random.nextBoolean()) {
-            return DyeColor.BLACK;
+
+        this.applyShearing(this.createShearingDrops());
+        return true;
+    }
+
+    @Override
+    public ItemStack[] getDrops() {
+        if (!this.isSheared() && this.lastDamageCause != null && this.lastDamageCause.getDamageSource().getCausingEntity() != null) {
+            return new ItemStack[]{ItemStack.builder(getWoolState(getColor())).amount(1).build()};
         }
-        return random.nextBoolean() ? DyeColor.GRAY : DyeColor.LIGHT_GRAY;
+
+        return new ItemStack[0];
+    }
+
+    private List<ItemStack> createShearingDrops() {
+        return List.of(ItemStack.builder(getWoolState(this.getColor()))
+                .amount(ThreadLocalRandom.current().nextInt(1, 4))
+                .build());
+    }
+
+    private void applyShearing(List<ItemStack> drops) {
+        this.setSheared(true);
+        this.level.playSound(this.getPosition(), SoundTypes.MOB_SHEEP_SHEAR);
+        for (ItemStack drop : drops) {
+            this.spawnItemDrop(drop);
+        }
+    }
+
+    private static BlockState getWoolState(DyeColor color) {
+        return switch (color) {
+            case WHITE -> BlockStates.WHITE_WOOL;
+            case ORANGE -> BlockStates.ORANGE_WOOL;
+            case MAGENTA -> BlockStates.MAGENTA_WOOL;
+            case LIGHT_BLUE -> BlockStates.LIGHT_BLUE_WOOL;
+            case YELLOW -> BlockStates.YELLOW_WOOL;
+            case LIME -> BlockStates.LIME_WOOL;
+            case PINK -> BlockStates.PINK_WOOL;
+            case GRAY -> BlockStates.GRAY_WOOL;
+            case LIGHT_GRAY -> BlockStates.LIGHT_GRAY_WOOL;
+            case CYAN -> BlockStates.CYAN_WOOL;
+            case PURPLE -> BlockStates.PURPLE_WOOL;
+            case BLUE -> BlockStates.BLUE_WOOL;
+            case BROWN -> BlockStates.BROWN_WOOL;
+            case GREEN -> BlockStates.GREEN_WOOL;
+            case RED -> BlockStates.RED_WOOL;
+            case BLACK -> BlockStates.BLACK_WOOL;
+        };
     }
 }

@@ -19,7 +19,11 @@ public abstract class EntityBreedableAnimal extends EntityAgeableAnimal implemen
     private final AnimalBreeding breeding = new AnimalBreeding(this, value -> this.data.setFlag(IN_LOVE, value), this::spawn);
 
     protected EntityBreedableAnimal(EntityType<?> type, Location location) {
-        super(type, location, new CloudAgeableMobData(), false);
+        this(type, location, new CloudAgeableMobData());
+    }
+
+    protected EntityBreedableAnimal(EntityType<?> type, Location location, CloudAgeableMobData data) {
+        super(type, location, data, false);
     }
 
     @Override

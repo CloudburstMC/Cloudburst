@@ -401,6 +401,18 @@ public abstract class CloudEntity implements Entity {
         });
     }
 
+    protected boolean spawnItemDrop(ItemStack item) {
+        DroppedItem drop = this.level.createDroppedItem(this.position, item, null, false, 10);
+        EntityDropItemEvent event = new EntityDropItemEvent(this, drop);
+        this.server.getEventManager().fire(event);
+        if (event.cancellation().isCancelled()) {
+            drop.close();
+            return false;
+        }
+
+        return drop.spawn();
+    }
+
     @Override
     public void close() {
         this.remove(EntityRemoveCause.PLUGIN);

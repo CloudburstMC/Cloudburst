@@ -5,11 +5,16 @@ import org.cloudburstmc.api.entity.passive.AbstractCow;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.server.entity.data.CloudAgeableMobData;
 
 public abstract class EntityAbstractCow extends EntityBreedableAnimal implements AbstractCow {
 
     protected EntityAbstractCow(EntityType<? extends AbstractCow> type, Location location) {
         super(type, location);
+    }
+
+    protected EntityAbstractCow(EntityType<? extends AbstractCow> type, Location location, CloudAgeableMobData data) {
+        super(type, location, data);
     }
 
     @Override

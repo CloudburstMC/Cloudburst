@@ -10,6 +10,7 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 import org.cloudburstmc.server.CloudServer;
+import org.cloudburstmc.server.entity.data.CloudMobData;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -29,6 +30,10 @@ public abstract class EntityTameable extends Animal implements Tameable {
 
     protected EntityTameable(EntityType<? extends Tameable> type, Location location) {
         super(type, location);
+    }
+
+    protected EntityTameable(EntityType<? extends Tameable> type, Location location, CloudMobData data) {
+        super(type, location, data);
     }
 
     @Override

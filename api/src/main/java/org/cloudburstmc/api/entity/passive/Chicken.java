@@ -1,23 +1,21 @@
 package org.cloudburstmc.api.entity.passive;
 
-import org.cloudburstmc.api.entity.Mob;
+import org.cloudburstmc.api.entity.Breedable;
 
 /**
  * The egg-laying livestock bird.
  */
-public interface Chicken extends Mob {
+public interface Chicken extends Breedable {
 
     /**
-     * Returns the chicken's climate variant.
-     *
-     * @return the variant
+     * Returns this chicken's variant.
      */
     ChickenVariant getVariant();
 
     /**
-     * Changes the chicken's climate variant.
+     * Changes this chicken's variant.
      *
-     * @param variant the variant
+     * @param variant the new variant
      */
     void setVariant(ChickenVariant variant);
 }

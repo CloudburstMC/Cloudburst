@@ -13,6 +13,7 @@ import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static java.util.Objects.requireNonNull;
@@ -113,9 +114,19 @@ public class VanillaBlockLoot {
         };
     }
 
-    public static BlockLootHandler flowerBed(BlockType type) {
+    public static BlockLootHandler segmentedGroundCover(BlockType type) {
         requireNonNull(type, "type");
-        return (block, context) -> List.of(ItemStack.from(type.getDefaultState(), block.getState().ensureTrait(BlockTraits.GROWTH) + 1));
+        return (block, context) -> List.of(ItemStack.from(
+                type.getDefaultState(),
+                block.getState().ensureTrait(BlockTraits.GROWTH) + 1
+        ));
+    }
+
+    public static BlockLootHandler leafLitter() {
+        return (block, context) -> Collections.nCopies(
+                block.getState().ensureTrait(BlockTraits.GROWTH) + 1,
+                ItemStack.from(BlockTypes.LEAF_LITTER.getDefaultState())
+        );
     }
 
     public static BlockLootHandler silkTouchWithUniformBonus(BlockType silkTouchDrop, ItemType normalDrop, int minCount, int maxCount, int limit) {

@@ -1484,11 +1484,15 @@ public class VanillaBlockBehaviors {
 
     private void configureFlowerBed(CloudBlockRegistry registry, BlockType type) {
         configureSinglePlant(registry, type);
-        registry.configure(type)
-                .set(BlockComponents.CAN_BE_REPLACED, VegetationBlockHandlers.FLOWER_BED_REPLACEABLE)
-                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, VegetationBlockHandlers.FLOWER_BED_PLACEMENT)
+        configureSegmentedGroundCover(registry, type)
                 .set(BlockComponents.FERTILIZE, VegetationBlockHandlers.growFlowerBed(type))
-                .set(BlockComponents.GET_LOOT, VanillaBlockLoot.flowerBed(type));
+                .set(BlockComponents.GET_LOOT, VanillaBlockLoot.segmentedGroundCover(type));
+    }
+
+    private ComponentBuilder configureSegmentedGroundCover(CloudBlockRegistry registry, BlockType type) {
+        return registry.configure(type)
+                .set(BlockComponents.CAN_BE_REPLACED, VegetationBlockHandlers.SEGMENTED_COVER_REPLACEABLE)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, VegetationBlockHandlers.SEGMENTED_COVER_PLACEMENT);
     }
 
     private void configureFurnace(CloudBlockRegistry registry, BlockType type, UseBlockHandler use) {
@@ -1899,6 +1903,11 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.ON_ENTITY_INSIDE, VegetationBlockHandlers.EYEBLOSSOM_ENTITY_INSIDE);
         configureFlowerBed(registry, PINK_PETALS);
         configureFlowerBed(registry, WILDFLOWERS);
+        configureSegmentedGroundCover(registry, LEAF_LITTER)
+                .set(BlockComponents.CAN_SURVIVE, VegetationBlockHandlers.LEAF_LITTER_CAN_SURVIVE)
+                .set(BlockComponents.GET_LOOT, VanillaBlockLoot.leafLitter())
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED,
+                        VegetationBlockHandlers.checkSurvival(VegetationBlockHandlers.LEAF_LITTER_CAN_SURVIVE));
         registry.configure(GRASS_BLOCK)
                 .set(BlockComponents.FERTILIZE, VegetationBlockHandlers.spreadGroundCover());
 

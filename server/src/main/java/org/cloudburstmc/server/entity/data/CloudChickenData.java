@@ -4,12 +4,18 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import org.cloudburstmc.api.entity.passive.ChickenVariant;
 
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-public class CloudChickenData extends CloudMobData {
+public class CloudChickenData extends CloudAgeableMobData {
 
-    @JsonProperty("Cloudburst.ClimateVariant")
-    private String climateVariant;
+    public static final String VARIANT_KEY = "variant";
+
+    @JsonProperty(VARIANT_KEY)
+    private ChickenVariant variant;
+
+    @JsonProperty("EggLayTime")
+    private Integer eggLayTime;
 }

@@ -51,6 +51,8 @@ public class VegetationBlockHandlers {
 
     public static final SurviveBlockHandler CENTER_SUPPORTED = block -> PlacementSupport.hasCenterFaceSupport(block.getLevel(), block.getPosition(), Direction.UP);
 
+    public static final SurviveBlockHandler LEAF_LITTER_CAN_SURVIVE = block -> block.getSide(Direction.DOWN).isFaceSturdy(Direction.UP, SupportType.FULL);
+
     public static final BlockDestroyHandler DOUBLE_PLANT_DESTROY = (block, context) -> {
         BlockState state = block.getState();
         boolean upper = isUpperHalf(state);
@@ -83,7 +85,7 @@ public class VegetationBlockHandlers {
         }
     };
 
-    public static final PlacementStateHandler FLOWER_BED_PLACEMENT = (state, block, player, face, click) -> {
+    public static final PlacementStateHandler SEGMENTED_COVER_PLACEMENT = (state, block, player, face, click) -> {
         BlockState current = block.getState();
         if (current.getType() == state.getType()) {
             return current.withTrait(BlockTraits.GROWTH, current.ensureTrait(BlockTraits.GROWTH) + 1);
@@ -92,7 +94,7 @@ public class VegetationBlockHandlers {
         return DefaultPlacementStateHandler.INSTANCE.execute(state, block, player, face, click);
     };
 
-    public static final ReplaceBlockHandler FLOWER_BED_REPLACEABLE = (block, replacement, context) ->
+    public static final ReplaceBlockHandler SEGMENTED_COVER_REPLACEABLE = (block, replacement, context) ->
             block.getState().getType() == replacement.getType() && block.getState().ensureTrait(BlockTraits.GROWTH) < 3;
 
     public static final NeighborBlockHandler NEIGHBOUR_CHANGED = checkSurvival(CAN_SURVIVE);

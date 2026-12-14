@@ -3,6 +3,10 @@ package org.cloudburstmc.server.entity.passive;
 import lombok.Getter;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.entity.passive.Chicken;
+import org.cloudburstmc.api.entity.passive.Cow;
+import org.cloudburstmc.api.entity.passive.Pig;
+import org.cloudburstmc.api.entity.passive.Sheep;
 import org.cloudburstmc.api.event.entity.*;
 import org.cloudburstmc.api.inventory.slot.PlayerInventorySlotGroup;
 import org.cloudburstmc.api.item.ItemStack;
@@ -234,10 +238,8 @@ public class AnimalBreeding {
         AnimalBreeding offspring = of(entity);
         if (offspring != null && offspring.animal.getType() == this.animal.getType()) {
             offspring.animal.setAge(BABY_AGE);
-            if (offspring.animal instanceof EntitySheep lamb && this.animal instanceof EntitySheep first && partner.animal instanceof EntitySheep second) {
-                lamb.setColor((ThreadLocalRandom.current().nextBoolean() ? first : second).getColor());
-            }
-
+            EntityBreedableAnimal parent = ThreadLocalRandom.current().nextBoolean() ? this.animal : partner.animal;
+            inheritAppearance(offspring.animal, parent);
             return offspring;
         }
 
@@ -246,6 +248,18 @@ public class AnimalBreeding {
         }
 
         return null;
+    }
+
+    private static void inheritAppearance(EntityBreedableAnimal offspring, EntityBreedableAnimal parent) {
+        if (offspring instanceof Sheep lamb && parent instanceof Sheep sheep) {
+            lamb.setColor(sheep.getColor());
+        } else if (offspring instanceof Chicken chick && parent instanceof Chicken chicken) {
+            chick.setVariant(chicken.getVariant());
+        } else if (offspring instanceof Cow calf && parent instanceof Cow cow) {
+            calf.setVariant(cow.getVariant());
+        } else if (offspring instanceof Pig piglet && parent instanceof Pig pig) {
+            piglet.setVariant(pig.getVariant());
+        }
     }
 
     private @Nullable Player findBreeder(CloudLevel level) {

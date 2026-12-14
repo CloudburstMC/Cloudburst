@@ -7,15 +7,16 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.api.level.gamerule.GameRules;
+import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.entity.data.CloudChickenData;
 
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 
-import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.BABY;
-
-public class EntityChicken extends Animal implements Chicken {
+public class EntityChicken extends EntityBreedableAnimal implements Chicken {
 
     public EntityChicken(EntityType<Chicken> type, Location location) {
         super(type, location, new CloudChickenData());
@@ -27,29 +28,35 @@ public class EntityChicken extends Animal implements Chicken {
     }
 
     @Override
-    public ChickenVariant getVariant() {
-        String value = this.data().getClimateVariant();
-        return value == null ? ChickenVariant.TEMPERATE : ChickenVariant.valueOf(value.toUpperCase(Locale.ROOT));
-    }
-
-    @Override
-    public void setVariant(ChickenVariant variant) {
-        Objects.requireNonNull(variant, "variant");
-        String value = variant.name().toLowerCase(Locale.ROOT);
-        this.setEnumProperty("minecraft:climate_variant", value);
-        this.data().setClimateVariant(variant == ChickenVariant.TEMPERATE ? null : value);
+    protected void initEntity() {
+        super.initEntity();
+        this.setDefaultMaxHealth(4);
+        this.setEnumProperty("minecraft:sound_variant", "default");
+        this.setVariant(switch (FarmAnimalSpawnRules.climateAt(this.level, this.chunk, this.position)) {
+            case TEMPERATE -> ChickenVariant.TEMPERATE;
+            case WARM -> ChickenVariant.WARM;
+            case COLD -> ChickenVariant.COLD;
+        });
     }
 
     @Override
     protected void loadCustom(NbtMap tag) {
         super.loadCustom(tag);
-        this.setVariant(this.getVariant());
+        this.setVariant(tag.containsKey(CloudChickenData.VARIANT_KEY) ? this.getVariant() : ChickenVariant.TEMPERATE);
     }
 
-    public void setBaby(boolean baby) {
-        if (this.isBaby() != baby) {
-            this.data.setFlag(BABY, baby);
-            this.recalculateBoundingBox();
+    @Override
+    public ChickenVariant getVariant() {
+        return Objects.requireNonNullElse(this.data().getVariant(), ChickenVariant.TEMPERATE);
+    }
+
+    @Override
+    public void setVariant(ChickenVariant variant) {
+        Objects.requireNonNull(variant, "variant");
+        this.setEnumProperty("minecraft:climate_variant", variant.name().toLowerCase(Locale.ROOT));
+        this.data().setVariant(variant == ChickenVariant.TEMPERATE ? null : variant);
+        if (this.isValid()) {
+            this.markChunkDirty();
         }
     }
 
@@ -83,19 +90,52 @@ public class EntityChicken extends Animal implements Chicken {
     }
 
     @Override
-    protected void initEntity() {
-        super.initEntity();
-        this.setDefaultMaxHealth(4);
-        this.setVariant(this.getVariant());
-        this.setEnumProperty("minecraft:sound_variant", "default");
-    }
-
-    @Override
     public boolean isBreedingItem(ItemStack item) {
         ItemType itemType = item.getType();
 
         return itemType == ItemTypes.WHEAT_SEEDS || itemType == ItemTypes.MELON_SEEDS
                 || itemType == ItemTypes.PUMPKIN_SEEDS || itemType == ItemTypes.BEETROOT_SEEDS
                 || itemType == ItemTypes.TORCHFLOWER_SEEDS || itemType == ItemTypes.PITCHER_POD;
+    }
+
+    @Override
+    public boolean entityBaseTick(int elapsedTicks) {
+        boolean updated = super.entityBaseTick(elapsedTicks);
+        if (!this.isValid() || this.isBaby() || elapsedTicks <= 0) {
+            return updated;
+        }
+
+        Integer remaining = this.data().getEggLayTime();
+        if (remaining == null) {
+            this.resetEggTimer();
+        } else if (remaining > elapsedTicks) {
+            this.data().setEggLayTime(remaining - elapsedTicks);
+        } else {
+            this.resetEggTimer();
+            this.layEgg();
+        }
+
+        return true;
+    }
+
+    private void resetEggTimer() {
+        this.data().setEggLayTime(ThreadLocalRandom.current().nextInt(6_000, 12_000));
+        this.markChunkDirty();
+    }
+
+    private void layEgg() {
+        if (!this.level.getGameRules().get(GameRules.DO_MOB_LOOT)) {
+            return;
+        }
+
+        ItemType egg = switch (this.getVariant()) {
+            case TEMPERATE -> ItemTypes.EGG;
+            case WARM -> ItemTypes.BROWN_EGG;
+            case COLD -> ItemTypes.BLUE_EGG;
+        };
+
+        if (this.spawnItemDrop(ItemStack.from(egg))) {
+            this.level.playSound(this.getPosition(), SoundTypes.MOB_CHICKEN_PLOP);
+        }
     }
 }
