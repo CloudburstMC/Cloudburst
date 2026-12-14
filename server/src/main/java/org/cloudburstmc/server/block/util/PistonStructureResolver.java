@@ -7,6 +7,7 @@ import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.PushReaction;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.blockentity.MovingBlockEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -177,10 +178,14 @@ public class PistonStructureResolver {
 
     private BlockState stateAt(Vector3i position) {
         BlockState state = this.level.getBlockState(position);
-        if (!this.extending && this.pistonDirection.relative(this.pistonPosition).equals(position) && this.pistons.byHead(state.getType()) != null) {
+        if (!this.extending && this.pistonDirection.relative(this.pistonPosition).equals(position) && (this.pistons.byHead(state.getType()) != null || this.isExtendingHead(position, state))) {
             return BlockTypes.AIR.getDefaultState();
         }
         return state;
+    }
+
+    private boolean isExtendingHead(Vector3i position, BlockState state) {
+        return this.pistons.isMovingBlock(state) && this.level.getBlockEntity(position) instanceof MovingBlockEntity moving && moving.isSourcePiston() && moving.isExtending() && moving.getDirection() == this.pistonDirection;
     }
 
     private static boolean isAir(BlockState state) {
