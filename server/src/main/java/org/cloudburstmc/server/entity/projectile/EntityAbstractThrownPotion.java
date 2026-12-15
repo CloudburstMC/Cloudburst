@@ -21,14 +21,20 @@ import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.AUX_
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.ENCHANTED;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.LINGERING;
 
-public abstract class EntityAbstractThrownPotion extends EntityProjectile implements ThrownPotion {
+public abstract class EntityAbstractThrownPotion extends EntityThrowableItemProjectile implements ThrownPotion {
 
     private final CloudThrownPotionData persistenceState;
+    private boolean resolvingImpact;
 
     protected EntityAbstractThrownPotion(EntityType<? extends ThrownPotion> type, Location location) {
         CloudThrownPotionData state = new CloudThrownPotionData();
         super(type, location, state);
         this.persistenceState = state;
+    }
+
+    @Override
+    protected CloudThrownPotionData data() {
+        return this.persistenceState;
     }
 
     @Override
@@ -39,72 +45,14 @@ public abstract class EntityAbstractThrownPotion extends EntityProjectile implem
     }
 
     @Override
-    public float getWidth() {
-        return 0.25f;
-    }
-
-    @Override
-    public float getLength() {
-        return 0.25f;
-    }
-
-    @Override
-    public float getHeight() {
-        return 0.25f;
-    }
-
-    @Override
-    public float getGravity() {
-        return 0.05f;
-    }
-
-    @Override
-    public float getDrag() {
-        return 0.01f;
-    }
-
-    @Override
-    protected void onCollideWithEntity(Entity entity) {
-        this.splash(entity);
-    }
-
-    protected void splash(Entity collidedWith) {
-        if (this.isClosed()) {
-            return;
+    protected void loadCustom(NbtMap tag) {
+        if (tag.containsKey("PotionId")) {
+            PotionType potionId = this.data().getPotionId();
+            if (potionId != null) {
+                this.setPotionType(potionId);
+            }
         }
-
-        try {
-            this.applyPotionImpact(collidedWith);
-            int color = CloudPotionColor.calculateEffects(this.getPotionType().getEffects()).orElse(0x2828ff);
-            this.getLevel().addChunkPacket(this.getPosition(), LevelEffectPacketFactory.event(this.getPosition(), LevelEvent.PARTICLE_POTION_SPLASH, 0xff000000 | color));
-            this.getLevel().addLevelSoundEvent(this.getPosition(), SoundEvent.GLASS);
-        } finally {
-            this.remove(EntityRemoveCause.HIT);
-        }
-    }
-
-    protected abstract void applyPotionImpact(Entity collidedWith);
-
-    @Override
-    protected boolean tickEntity(int currentTick, int elapsedTicks) {
-        if (this.isClosed()) {
-            return false;
-        }
-
-        boolean hasUpdate = super.tickEntity(currentTick, elapsedTicks);
-        if (this.isClosed()) {
-            return hasUpdate;
-        }
-
-        if (this.age > 1200) {
-            this.remove(EntityRemoveCause.DESPAWN);
-            hasUpdate = true;
-        } else if (this.hasBlockImpact()) {
-            this.splash(null);
-            hasUpdate = true;
-        }
-
-        return hasUpdate;
+        super.loadCustom(tag);
     }
 
     @Override
@@ -122,18 +70,47 @@ public abstract class EntityAbstractThrownPotion extends EntityProjectile implem
     }
 
     @Override
-    protected CloudThrownPotionData data() {
-        return this.persistenceState;
+    public float getGravity() {
+        return 0.05f;
     }
 
     @Override
-    protected void loadCustom(NbtMap tag) {
-        if (tag.containsKey("PotionId")) {
-            PotionType potionId = this.data().getPotionId();
-            if (potionId != null) {
-                this.setPotionType(potionId);
-            }
-        }
-        super.loadCustom(tag);
+    protected float getThrowSoundVerticalOffset() {
+        return -0.3f;
     }
+
+    @Override
+    protected boolean damageEntity(Entity entity) {
+        return false;
+    }
+
+    @Override
+    protected void onImpact() {
+        this.splash(null);
+    }
+
+    @Override
+    protected void onEntityImpact(Entity entity) {
+        this.splash(entity);
+    }
+
+    protected void splash(Entity collidedWith) {
+        if (this.isClosed() || this.resolvingImpact) {
+            return;
+        }
+
+        this.resolvingImpact = true;
+        try {
+            this.revealLaunch();
+            this.applyPotionImpact(collidedWith);
+            int color = CloudPotionColor.calculateEffects(this.getPotionType().getEffects()).orElse(0x2828ff);
+            this.getLevel().addChunkPacket(this.getPosition(), LevelEffectPacketFactory.event(this.getPosition(), LevelEvent.PARTICLE_POTION_SPLASH, 0xff000000 | color));
+            this.playProjectileSound(SoundEvent.LAND);
+        } finally {
+            this.remove(EntityRemoveCause.HIT);
+            this.resolvingImpact = false;
+        }
+    }
+
+    protected abstract void applyPotionImpact(Entity collidedWith);
 }

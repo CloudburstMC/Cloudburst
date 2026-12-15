@@ -17,16 +17,25 @@ import static org.junit.jupiter.api.Assertions.*;
 class ThrownItemLifecycleTest {
 
     @Test
-    void allFourThrowableTypesShareTheHiddenLaunchAndRevealSequence() {
+    void throwableItemsRemainHiddenForOneTickAndRevealOnTheSecond() {
         CloudLevel level = HeadlessServer.level();
         level.getChunk(0, 0);
-        for (EntityType<?> type : List.of(EntityTypes.EGG, EntityTypes.SNOWBALL, EntityTypes.ENDER_PEARL, EntityTypes.ICE_BALL)) {
-            EntityAbstractThrownItem projectile = (EntityAbstractThrownItem) CloudEntityRegistry.get().create(type,
+        List<EntityType<?>> types = List.of(
+                EntityTypes.EGG, EntityTypes.SNOWBALL, EntityTypes.ENDER_PEARL, EntityTypes.ICE_BALL,
+                EntityTypes.THROWN_EXPERIENCE_BOTTLE, EntityTypes.SPLASH_POTION, EntityTypes.LINGERING_POTION);
+
+        for (EntityType<?> type : types) {
+            EntityThrowableItemProjectile projectile = (EntityThrowableItemProjectile) CloudEntityRegistry.get().create(type,
                     Location.from(Vector3f.from(2.5f, 120, 2.5f), level));
             try {
                 assertTrue(projectile.getData().getFlag(EntityFlag.INVISIBLE), type.toString());
 
                 projectile.tickEntity(level.getServer().getTick() + 1, 1);
+
+                assertTrue(projectile.getData().getFlag(EntityFlag.INVISIBLE), type.toString());
+                assertFalse(projectile.getData().getFlag(EntityFlag.MOVING), type.toString());
+
+                projectile.tickEntity(level.getServer().getTick() + 2, 1);
 
                 assertFalse(projectile.getData().getFlag(EntityFlag.INVISIBLE), type.toString());
                 assertTrue(projectile.getData().getFlag(EntityFlag.MOVING), type.toString());

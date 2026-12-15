@@ -5,10 +5,12 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.projectile.Egg;
 import org.cloudburstmc.api.entity.projectile.Projectile;
+import org.cloudburstmc.api.entity.projectile.ThrownExperienceBottle;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.component.UseHandler;
 import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.util.Identifier;
+import org.cloudburstmc.math.vector.Vector3d;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.server.player.CloudPlayer;
@@ -29,22 +31,6 @@ public class ThrowableItemHandlers {
         };
     }
 
-    public static <T extends Projectile> UseHandler throwProjectile(EntityType<T> type, float speed, float pitchOffset, SoundEvent sound) {
-        return (item, entity) -> {
-            if (!(entity instanceof CloudPlayer player)) {
-                return item;
-            }
-
-            T projectile = launch(type, item, player, speed, pitchOffset);
-            if (projectile == null) {
-                return item;
-            }
-
-            playThrowSound(player, sound);
-            return player.isCreative() ? item : item.decreaseCount();
-        };
-    }
-
     public static void playThrowSound(CloudPlayer player, SoundEvent sound) {
         player.getLevel().addLevelSoundEvent(player.getPosition(), sound, -1, Identifier.parse("minecraft:player"), false, false);
     }
@@ -57,29 +43,33 @@ public class ThrowableItemHandlers {
     public static Vector3f launchMotion(CloudPlayer player, float speed, float pitchOffset) {
         double pitch = Math.toRadians(player.getPitch());
         double yaw = Math.toRadians(player.getYaw());
-        float spread = 0.0172275f;
+        double spread = 0.0172275;
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        Vector3f direction = Vector3f.from(
+        Vector3d direction = Vector3d.from(
                 -Math.cos(pitch) * Math.sin(yaw),
                 -Math.sin(Math.toRadians(player.getPitch() + pitchOffset)),
                 Math.cos(pitch) * Math.cos(yaw)
         ).normalize();
 
-        Vector3f motion = direction.add(
-                (random.nextFloat() - random.nextFloat()) * spread,
-                (random.nextFloat() - random.nextFloat()) * spread,
-                (random.nextFloat() - random.nextFloat()) * spread
+        Vector3d motion = direction.add(
+                (random.nextDouble() - random.nextDouble()) * spread,
+                (random.nextDouble() - random.nextDouble()) * spread,
+                (random.nextDouble() - random.nextDouble()) * spread
         ).mul(speed);
 
-        Vector3f movement = player.getVehicle() == null ? player.getMotion() : player.getVehicle().getMotion();
-        return motion.add(movement.getX(), player.isOnGround() ? 0 : movement.getY(), movement.getZ());
+        var vehicle = player.getVehicle();
+        Vector3f movement = vehicle != null && vehicle.getControllingPassenger() != player
+                ? vehicle.getMotion() : player.getMotion();
+        return motion.add(movement.getX(), player.isOnGround() ? 0 : movement.getY(), movement.getZ()).toFloat();
     }
 
     private static <T extends Projectile> @Nullable T launch(EntityType<T> type, ItemStack item, CloudPlayer player, float speed, float pitchOffset) {
         return player.launchProjectile(type, launchMotion(player, speed, pitchOffset), projectile -> {
             if (projectile instanceof Egg egg) {
                 egg.setItemStack(item);
+            } else if (projectile instanceof ThrownExperienceBottle) {
+                projectile.setPosition(projectile.getPosition().add(0, 0.1f, 0));
             }
         });
     }

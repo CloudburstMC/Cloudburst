@@ -66,18 +66,27 @@ class ThrownPotionImpactLifecycleTest {
     }
 
     @Test
-    void removalDuringBaseTickDoesNotSplashStaleCollisionContact() {
+    void blockImpactSplashesOnceAndClosesThePotion() {
         BlockImpactPotion potion = new BlockImpactPotion();
 
         assertTrue(potion.tickEntity(1, 1));
-        assertEquals(1, potion.splashes);
-        assertFalse(potion.isClosed());
-
-        potion.closeOnBaseTick = true;
-        potion.tickEntity(2, 1);
-
         assertTrue(potion.isClosed());
         assertEquals(1, potion.splashes);
+
+        potion.tickEntity(2, 1);
+
+        assertEquals(1, potion.splashes);
+    }
+
+    @Test
+    void removalDuringBaseTickDoesNotSplash() {
+        BlockImpactPotion potion = new BlockImpactPotion();
+        potion.closeOnBaseTick = true;
+
+        potion.tickEntity(1, 1);
+
+        assertTrue(potion.isClosed());
+        assertEquals(0, potion.splashes);
     }
 
     private static List<EntityAbstractThrownPotion> potions() {

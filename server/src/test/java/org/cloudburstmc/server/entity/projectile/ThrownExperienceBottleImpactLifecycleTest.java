@@ -38,7 +38,7 @@ class ThrownExperienceBottleImpactLifecycleTest {
     }
 
     @Test
-    void closesBeforeEffectsAndRejectsReentrantAndLateImpacts() {
+    void closesAfterEffectsAndRejectsReentrantAndLateImpacts() {
         int[] effectBoundaryVisits = {0};
         IllegalStateException boundary = new IllegalStateException("Effect boundary reached");
         EntityThrownExperienceBottle bottle = new EntityThrownExperienceBottle(
@@ -47,7 +47,7 @@ class ThrownExperienceBottleImpactLifecycleTest {
             @Override
             public CloudLevel getLevel() {
                 effectBoundaryVisits[0]++;
-                assertTrue(this.isClosed());
+                assertFalse(this.isClosed());
                 this.onCollideWithEntity(InterfaceProxy.create(Entity.class));
                 this.onBlockCollision(hit(Direction.UP));
                 throw boundary;

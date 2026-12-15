@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class EntityEgg extends EntityAbstractThrownItem implements Egg {
+public class EntityEgg extends EntityThrowableItemProjectile implements Egg {
 
     private static final Map<ItemType, ChickenVariant> VARIANTS = Map.of(
             ItemTypes.EGG, ChickenVariant.TEMPERATE,

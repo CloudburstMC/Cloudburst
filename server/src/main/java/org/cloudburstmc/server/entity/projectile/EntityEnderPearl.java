@@ -21,7 +21,7 @@ import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-public class EntityEnderPearl extends EntityAbstractThrownItem implements EnderPearl {
+public class EntityEnderPearl extends EntityThrowableItemProjectile implements EnderPearl {
 
     public EntityEnderPearl(EntityType<EnderPearl> type, Location location) {
         super(type, location);

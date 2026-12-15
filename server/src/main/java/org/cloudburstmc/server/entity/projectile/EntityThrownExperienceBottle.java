@@ -3,7 +3,6 @@ package org.cloudburstmc.server.entity.projectile;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.projectile.ThrownExperienceBottle;
-import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.particle.ParticleTypes;
 import org.cloudburstmc.api.util.BlockHitResult;
@@ -14,25 +13,10 @@ import org.cloudburstmc.server.entity.misc.EntityExperienceOrb;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-public class EntityThrownExperienceBottle extends EntityProjectile implements ThrownExperienceBottle {
+public class EntityThrownExperienceBottle extends EntityThrowableItemProjectile implements ThrownExperienceBottle {
 
     public EntityThrownExperienceBottle(EntityType<ThrownExperienceBottle> type, Location location) {
         super(type, location);
-    }
-
-    @Override
-    public float getWidth() {
-        return 0.25f;
-    }
-
-    @Override
-    public float getLength() {
-        return 0.25f;
-    }
-
-    @Override
-    public float getHeight() {
-        return 0.25f;
     }
 
     @Override
@@ -41,34 +25,29 @@ public class EntityThrownExperienceBottle extends EntityProjectile implements Th
     }
 
     @Override
-    public float getDrag() {
-        return 0.01f;
+    protected float getThrowSoundVerticalOffset() {
+        return -0.3f;
     }
 
     @Override
-    protected boolean tickEntity(int currentTick, int elapsedTicks) {
-        if (this.isClosed()) {
-            return false;
-        }
-
-        boolean hasUpdate = super.tickEntity(currentTick, elapsedTicks);
-        if (this.age > 1200) {
-            this.remove(EntityRemoveCause.DESPAWN);
-            hasUpdate = true;
-        }
-
-        return hasUpdate;
+    protected boolean damageEntity(Entity entity) {
+        return false;
     }
 
     @Override
-    protected void onCollideWithEntity(Entity entity) {
+    protected void onImpact() {
         this.dropXp(this.getMotion().mul(-1));
     }
 
     @Override
-    protected void onBlockCollision(BlockHitResult hit) {
+    protected void onBlockImpact(BlockHitResult hit) {
         Direction face = hit.face();
         this.dropXp(face == null ? this.getMotion().mul(-1) : face.getUnitVector().toFloat());
+    }
+
+    @Override
+    protected SoundEvent getImpactSound() {
+        return SoundEvent.LAND;
     }
 
     private void dropXp(Vector3f outward) {
@@ -76,9 +55,7 @@ public class EntityThrownExperienceBottle extends EntityProjectile implements Th
             return;
         }
 
-        this.remove(EntityRemoveCause.HIT);
         this.getLevel().spawnParticle(ParticleTypes.MOB_SPELL, this.getPosition());
-        this.getLevel().addLevelSoundEvent(this.getPosition(), SoundEvent.GLASS);
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int experience = 3 + random.nextInt(5) + random.nextInt(5);
         EntityExperienceOrb.forEachOrbValue(experience, value -> {

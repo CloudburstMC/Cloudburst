@@ -72,6 +72,7 @@ import org.cloudburstmc.api.potion.PotionEffect;
 import org.cloudburstmc.api.util.*;
 import org.cloudburstmc.math.GenericMath;
 import org.cloudburstmc.math.vector.Vector2f;
+import org.cloudburstmc.math.vector.Vector3d;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
@@ -3059,7 +3060,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         this.fishingHook = fishingHook;
-        this.getLevel().addLevelSoundEvent(this.getPosition(), SoundEvent.THROW, -1, Identifier.parse("minecraft:player"), false, false);
         return 0;
     }
 
@@ -3086,7 +3086,11 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         float yaw = (float) Math.toRadians(-this.getYaw()) - (float) Math.PI;
         float yawSin = (float) Math.sin(yaw);
         float yawCos = (float) Math.cos(yaw);
-        return Vector3f.from(this.getX() - yawSin * 0.3f, this.getY() + this.getEyeHeight(), this.getZ() - yawCos * 0.3f);
+        return Vector3f.from(
+                this.getX() - yawSin * 0.3,
+                this.getY() + this.getEyeHeight(),
+                this.getZ() - yawCos * 0.3
+        );
     }
 
     private Vector3f fishingHookCastMotion() {
@@ -3099,19 +3103,19 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         float pitchSin = (float) Math.sin(pitch);
         float pitchCos = -(float) Math.cos(pitch);
 
-        Vector3f direction = Vector3f.from(-yawSin, Math.clamp(-(pitchSin / pitchCos), -5, 5), -yawCos);
-        float normalizedScale = 0.6f / direction.length();
+        Vector3d direction = Vector3d.from(-yawSin, Math.clamp(-(pitchSin / pitchCos), -5, 5), -yawCos);
+        double normalizedScale = 0.6 / direction.length();
         ThreadLocalRandom random = ThreadLocalRandom.current();
 
-        return Vector3f.from(
+        return Vector3d.from(
                 direction.getX() * (normalizedScale + sampleFishingCastNoise(random)),
                 direction.getY() * (normalizedScale + sampleFishingCastNoise(random)),
                 direction.getZ() * (normalizedScale + sampleFishingCastNoise(random))
-        );
+        ).toFloat();
     }
 
-    private static float sampleFishingCastNoise(ThreadLocalRandom random) {
-        return 0.5f + 0.0103365f * (random.nextFloat() - random.nextFloat());
+    private static double sampleFishingCastNoise(ThreadLocalRandom random) {
+        return 0.5 + 0.0103365 * (random.nextDouble() - random.nextDouble());
     }
 
     public @Nullable Runnable prepareInventoryDrop(ItemStack item) {

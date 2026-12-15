@@ -10,7 +10,7 @@ import org.cloudburstmc.api.level.particle.ParticleTypes;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.server.entity.CloudEntity;
 
-public class EntitySnowball extends EntityAbstractThrownItem implements Snowball {
+public class EntitySnowball extends EntityThrowableItemProjectile implements Snowball {
 
     public EntitySnowball(EntityType<Snowball> type, Location location) {
         super(type, location);

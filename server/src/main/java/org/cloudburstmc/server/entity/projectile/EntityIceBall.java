@@ -8,7 +8,7 @@ import org.cloudburstmc.api.level.particle.ParticleTypes;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 
-public class EntityIceBall extends EntityAbstractThrownItem implements IceBall {
+public class EntityIceBall extends EntityThrowableItemProjectile implements IceBall {
 
     public EntityIceBall(EntityType<IceBall> type, Location location) {
         super(type, location);

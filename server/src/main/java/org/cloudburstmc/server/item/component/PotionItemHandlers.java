@@ -20,7 +20,6 @@ import org.cloudburstmc.api.item.component.UseHandler;
 import org.cloudburstmc.api.item.component.UseOnHandler;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.particle.ParticleTypes;
-import org.cloudburstmc.api.level.sound.SoundType;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.potion.PotionType;
 import org.cloudburstmc.api.potion.PotionTypes;
@@ -49,9 +48,9 @@ public class PotionItemHandlers {
         return ConsumableItemHandlers.afterConsumption(item, player);
     };
 
-    public static final UseHandler THROW_SPLASH = (item, entity) -> throwPotion(item, entity, EntityTypes.SPLASH_POTION, SoundTypes.ENTITY_SPLASH_POTION_THROW);
+    public static final UseHandler THROW_SPLASH = (item, entity) -> throwPotion(item, entity, EntityTypes.SPLASH_POTION);
 
-    public static final UseHandler THROW_LINGERING = (item, entity) -> throwPotion(item, entity, EntityTypes.LINGERING_POTION, SoundTypes.ENTITY_EGG_THROW);
+    public static final UseHandler THROW_LINGERING = (item, entity) -> throwPotion(item, entity, EntityTypes.LINGERING_POTION);
 
     public static final UseOnHandler POUR_WATER = (item, entity, position, face, _) -> {
         if (!(entity instanceof CloudPlayer player) || face == Direction.DOWN || item.getOrDefault(ItemDataComponents.POTION_TYPE, PotionTypes.WATER) != PotionTypes.WATER) {
@@ -91,19 +90,21 @@ public class PotionItemHandlers {
         }
     }
 
-    private static ItemStack throwPotion(ItemStack item, Entity entity, EntityType<? extends ThrownPotion> type, SoundType sound) {
+    private static ItemStack throwPotion(ItemStack item, Entity entity, EntityType<? extends ThrownPotion> type) {
         if (!(entity instanceof CloudPlayer player)) {
             return item;
         }
 
         PotionType potionType = item.getOrDefault(ItemDataComponents.POTION_TYPE, PotionTypes.WATER);
         ThrownPotion projectile = player.launchProjectile(type, ThrowableItemHandlers.launchMotion(player, 0.5f, -20),
-                potion -> potion.setPotionType(potionType));
+                potion -> {
+                    potion.setPosition(potion.getPosition().add(0, 0.1f, 0));
+                    potion.setPotionType(potionType);
+                });
         if (projectile == null) {
             return item;
         }
 
-        ThrowableItemHandlers.playThrowSound(player, sound);
         return player.isCreative() ? item : item.decreaseCount();
     }
 }

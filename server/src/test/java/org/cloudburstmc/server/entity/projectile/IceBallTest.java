@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class IceBallTest {
 
     @Test
-    void freshIceBallsAreHiddenUntilTheirFirstFlightUpdate() {
+    void freshIceBallsRemainHiddenForOneTickAndRevealOnTheSecond() {
         CloudLevel level = HeadlessServer.level();
         level.getChunk(0, 0);
         EntityIceBall ball = (EntityIceBall) CloudEntityRegistry.get().create(EntityTypes.ICE_BALL,
@@ -30,6 +30,11 @@ class IceBallTest {
             assertTrue(ball.getData().getFlag(EntityFlag.HAS_GRAVITY));
 
             ball.tickEntity(level.getServer().getTick() + 1, 1);
+
+            assertTrue(ball.getData().getFlag(EntityFlag.INVISIBLE));
+            assertFalse(ball.getData().getFlag(EntityFlag.MOVING));
+
+            ball.tickEntity(level.getServer().getTick() + 2, 1);
 
             assertFalse(ball.getData().getFlag(EntityFlag.INVISIBLE));
             assertTrue(ball.getData().getFlag(EntityFlag.MOVING));

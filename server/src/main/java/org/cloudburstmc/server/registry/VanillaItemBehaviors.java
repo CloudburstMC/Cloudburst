@@ -159,7 +159,7 @@ public final class VanillaItemBehaviors {
         configureSpawnEgg(registry, ItemTypes.ENDERMITE_SPAWN_EGG, EntityTypes.ENDERMITE);
         configureSpawnEgg(registry, ItemTypes.EVOKER_SPAWN_EGG, EntityTypes.EVOKER);
         registry.configure(ItemTypes.EXPERIENCE_BOTTLE).set(ItemBehaviors.USE,
-                ThrowableItemHandlers.throwProjectile(EntityTypes.THROWN_EXPERIENCE_BOTTLE, 0.7f, -20, SoundEvent.THROW));
+                ThrowableItemHandlers.throwProjectile(EntityTypes.THROWN_EXPERIENCE_BOTTLE, 0.7f, -20));
         registry.configure(ItemTypes.FILLED_MAP, new FilledMapItemSerializer());
         registry.configure(ItemTypes.FIRE_CHARGE).set(ItemBehaviors.USE_ON, IgnitionItemHandlers.FIRE_CHARGE_USE_ON);
         registry.configure(ItemTypes.FIREWORK_ROCKET, new FireworkRocketSerializer())

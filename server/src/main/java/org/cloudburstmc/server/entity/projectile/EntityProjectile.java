@@ -23,16 +23,23 @@ import org.cloudburstmc.api.level.RayTraceContext;
 import org.cloudburstmc.api.util.*;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.nbt.NbtMap;
+import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.entity.CloudLivingEntity;
 import org.cloudburstmc.server.entity.data.CloudProjectileData;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
+import org.cloudburstmc.server.network.SoundPacketFactory;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
 public abstract class EntityProjectile extends CloudEntity implements Projectile {
 
+    private static final int LAUNCH_REVEAL_AGE = 2;
+    private static final float THROW_SOUND_FORWARD_OFFSET = 0.15f;
+
     protected boolean hadCollision;
+    private boolean launchHidden;
     private boolean blockImpact;
     private boolean leftShooter;
     private @Nullable ProjectileSource nonEntityShooter;
@@ -170,6 +177,68 @@ public abstract class EntityProjectile extends CloudEntity implements Projectile
                 .requireComponent(this.getType(), EntityComponents.GET_PROJECTILE_BASE_DAMAGE).execute(this));
         this.setDefaultMaxHealth(1);
         this.setHealth(1);
+    }
+
+    protected final void initializeLaunchPresentation() {
+        this.launchHidden = true;
+        this.data.setFlag(EntityFlag.INVISIBLE, true);
+        this.data.setFlag(EntityFlag.MOVING, false);
+        this.data.setFlag(EntityFlag.HAS_GRAVITY, true);
+    }
+
+    protected final void tickLaunchPresentation() {
+        if (!this.isClosed() && this.age >= LAUNCH_REVEAL_AGE) {
+            this.revealLaunch();
+        }
+    }
+
+    @Override
+    public void spawnTo(CloudPlayer player) {
+        boolean tracked = this.hasViewer(player);
+        super.spawnTo(player);
+
+        if (!tracked && this.hasViewer(player) && this.launchHidden) {
+            player.sendPacket(SoundPacketFactory.entityEvent(this, this.getDisappearSoundPosition(), SoundEvent.DISAPPEARED));
+            player.sendPacket(SoundPacketFactory.entityEvent(this, this.getThrowSoundPosition(), SoundEvent.THROW));
+        }
+    }
+
+    protected Vector3f getDisappearSoundPosition() {
+        return this.getPosition().add(0, this.getHeight() / 2, 0);
+    }
+
+    protected float getThrowSoundVerticalOffset() {
+        return -0.2f;
+    }
+
+    protected Vector3f getThrowSoundPosition() {
+        Vector3f motion = this.getMotion();
+        double horizontalSpeed = Math.hypot(motion.getX(), motion.getZ());
+        if (horizontalSpeed == 0) {
+            return this.getPosition().add(0, this.getThrowSoundVerticalOffset(), 0);
+        }
+
+        return this.getPosition().add(
+                motion.getX() / horizontalSpeed * THROW_SOUND_FORWARD_OFFSET,
+                this.getThrowSoundVerticalOffset(),
+                motion.getZ() / horizontalSpeed * THROW_SOUND_FORWARD_OFFSET
+        );
+    }
+
+    protected final void revealLaunch() {
+        if (!this.launchHidden || this.isClosed()) {
+            return;
+        }
+
+        this.launchHidden = false;
+        this.data.setFlag(EntityFlag.INVISIBLE, false);
+        this.data.setFlag(EntityFlag.MOVING, true);
+        this.flushEntityData();
+        this.playProjectileSound(SoundEvent.REAPPEARED);
+    }
+
+    protected final void playProjectileSound(SoundEvent sound) {
+        this.getLevel().addChunkPacket(this.getPosition(), SoundPacketFactory.entityEvent(this, this.getPosition(), sound));
     }
 
     @Override

@@ -20,6 +20,7 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.particle.ParticleTypes;
+import org.cloudburstmc.api.util.BlockHitResult;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -37,6 +38,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public final class EntityFishingHook extends EntityProjectile implements FishingHook {
 
+    private static final float DISAPPEAR_SOUND_HEIGHT = 0.9f;
+    private static final float THROW_SOUND_HEIGHT = 0.0784f;
     private static final int MIN_WAIT_TIME = 100;
     private static final int MAX_WAIT_TIME = 600;
     private static final int MAX_GROUND_TIME = 1200;
@@ -56,6 +59,12 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
 
     public EntityFishingHook(EntityType<FishingHook> entityType, Location location) {
         super(entityType, location);
+    }
+
+    @Override
+    protected void initEntity() {
+        super.initEntity();
+        this.initializeLaunchPresentation();
     }
 
     @Override
@@ -122,17 +131,17 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
 
     @Override
     public float getWidth() {
-        return 0.25f;
+        return 0.5f;
     }
 
     @Override
     public float getLength() {
-        return 0.25f;
+        return 0.5f;
     }
 
     @Override
     public float getHeight() {
-        return 0.25f;
+        return 0.5f;
     }
 
     @Override
@@ -143,6 +152,91 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
     @Override
     public float getDrag() {
         return 0.08f;
+    }
+
+    @Override
+    protected Vector3f getDisappearSoundPosition() {
+        return this.getPosition().add(0, DISAPPEAR_SOUND_HEIGHT, 0);
+    }
+
+    @Override
+    protected Vector3f getThrowSoundPosition() {
+        return this.getPosition().add(0, THROW_SOUND_HEIGHT, 0);
+    }
+
+    @Override
+    public boolean canCollideWith(Entity entity) {
+        return super.canCollideWith(entity) || entity instanceof DroppedItem && !this.isOnGround();
+    }
+
+    @Override
+    protected void onCollideWithEntity(Entity entity) {
+        this.revealLaunch();
+        setHookedEntity(entity);
+    }
+
+    @Override
+    protected void onBlockCollision(BlockHitResult hit) {
+        this.revealLaunch();
+    }
+
+    @Override
+    public int retrieve(ItemStack rod) {
+        CloudPlayer owner = playerOwner();
+        if (rod.getType() != ItemTypes.FISHING_ROD) {
+            throw new IllegalArgumentException("rod must be a fishing rod");
+        }
+
+        if (owner == null) {
+            throw new IllegalStateException("Fishing hook has no player owner");
+        }
+
+        if (shouldStopFishing(owner)) {
+            this.remove(EntityRemoveCause.DESPAWN);
+            return 0;
+        }
+
+        int damage = 0;
+        Entity caught = this.hookedEntity;
+        if (caught != null) {
+            PlayerFishEvent event = fire(owner, PlayerFishState.CAUGHT_ENTITY, caught);
+            if (event.cancellation().isCancelled() || this.isClosed() || this.hookedEntity != caught
+                    || caught.isClosed() || !caught.isAlive() || caught.getLevel() != this.getLevel()) {
+                return 0;
+            }
+
+            pull(caught, owner);
+            damage = caught instanceof DroppedItem ? 3 : 5;
+        } else if (this.biteTime > 0) {
+            ItemStack item = FishingLoot.select(this.luck, this.openWater);
+            DroppedItem dropped = createCaughtItem(item, owner);
+            PlayerFishEvent event = new PlayerFishEvent(owner, this, dropped, PlayerFishState.CAUGHT_ITEM);
+            event.setExperience(ThreadLocalRandom.current().nextInt(1, 7));
+            this.server.getEventManager().fire(event);
+            if (event.cancellation().isCancelled()) {
+                CloudEntity.remove(dropped, EntityRemoveCause.DISCARD);
+                return 0;
+            }
+
+            dropped.spawn();
+            if (event.getExperience() > 0) {
+                this.getLevel().spawnExperienceOrb(owner.getPosition().add(0, 0.5f, 0.5f), event.getExperience(), null, 0);
+            }
+
+            damage = 1;
+        } else {
+            PlayerFishState state = this.isOnGround() ? PlayerFishState.IN_GROUND : PlayerFishState.REEL_IN;
+            if (fire(owner, state, null).cancellation().isCancelled()) {
+                return 0;
+            }
+        }
+
+        if (this.isOnGround()) {
+            damage = 2;
+        }
+
+        this.remove(EntityRemoveCause.DESPAWN);
+        return damage;
     }
 
     @Override
@@ -178,6 +272,7 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
         }
 
         boolean updated = super.tickEntity(currentTick, elapsedTicks);
+        this.tickLaunchPresentation();
         if (this.isClosed()) {
             return false;
         }
@@ -194,6 +289,21 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
         this.motion = this.motion.mul(1 - this.getDrag());
         this.updateMovement();
         return updated;
+    }
+
+    @Override
+    public void remove(EntityRemoveCause cause) {
+        CloudPlayer owner = playerOwner();
+        if (owner != null) {
+            owner.clearFishingHook(this);
+        }
+
+        super.remove(cause);
+    }
+
+    @Override
+    protected boolean emitsMovementEvents() {
+        return false;
     }
 
     private void tickBobbing(boolean inWater, CloudPlayer owner) {
@@ -404,76 +514,6 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
         return liquid.getType().isSameFamily(LiquidTypes.WATER);
     }
 
-    @Override
-    public boolean canCollideWith(Entity entity) {
-        return super.canCollideWith(entity) || entity instanceof DroppedItem && !this.isOnGround();
-    }
-
-    @Override
-    protected void onCollideWithEntity(Entity entity) {
-        setHookedEntity(entity);
-    }
-
-    @Override
-    public int retrieve(ItemStack rod) {
-        CloudPlayer owner = playerOwner();
-        if (rod.getType() != ItemTypes.FISHING_ROD) {
-            throw new IllegalArgumentException("rod must be a fishing rod");
-        }
-
-        if (owner == null) {
-            throw new IllegalStateException("Fishing hook has no player owner");
-        }
-
-        if (shouldStopFishing(owner)) {
-            this.remove(EntityRemoveCause.DESPAWN);
-            return 0;
-        }
-
-        int damage = 0;
-        Entity caught = this.hookedEntity;
-        if (caught != null) {
-            PlayerFishEvent event = fire(owner, PlayerFishState.CAUGHT_ENTITY, caught);
-            if (event.cancellation().isCancelled() || this.isClosed() || this.hookedEntity != caught
-                    || caught.isClosed() || !caught.isAlive() || caught.getLevel() != this.getLevel()) {
-                return 0;
-            }
-
-            pull(caught, owner);
-            damage = caught instanceof DroppedItem ? 3 : 5;
-        } else if (this.biteTime > 0) {
-            ItemStack item = FishingLoot.select(this.luck, this.openWater);
-            DroppedItem dropped = createCaughtItem(item, owner);
-            PlayerFishEvent event = new PlayerFishEvent(owner, this, dropped, PlayerFishState.CAUGHT_ITEM);
-            event.setExperience(ThreadLocalRandom.current().nextInt(1, 7));
-            this.server.getEventManager().fire(event);
-            if (event.cancellation().isCancelled()) {
-                CloudEntity.remove(dropped, EntityRemoveCause.DISCARD);
-                return 0;
-            }
-
-            dropped.spawn();
-            if (event.getExperience() > 0) {
-                this.getLevel().spawnExperienceOrb(owner.getPosition().add(0, 0.5f, 0.5f),
-                        event.getExperience(), null, 0);
-            }
-
-            damage = 1;
-        } else {
-            PlayerFishState state = this.isOnGround() ? PlayerFishState.IN_GROUND : PlayerFishState.REEL_IN;
-            if (fire(owner, state, null).cancellation().isCancelled()) {
-                return 0;
-            }
-        }
-
-        if (this.isOnGround()) {
-            damage = 2;
-        }
-
-        this.remove(EntityRemoveCause.DESPAWN);
-        return damage;
-    }
-
     private DroppedItem createCaughtItem(ItemStack item, CloudPlayer owner) {
         Vector3f delta = owner.getPosition().sub(this.getPosition());
         Vector3f motion = delta.mul(0.1f).add(0, (float) Math.sqrt(Math.sqrt(delta.lengthSquared())) * 0.08f, 0);
@@ -522,21 +562,6 @@ public final class EntityFishingHook extends EntityProjectile implements Fishing
 
     private @Nullable CloudPlayer playerOwner() {
         return this.getOwner() instanceof CloudPlayer player ? player : null;
-    }
-
-    @Override
-    public void remove(EntityRemoveCause cause) {
-        CloudPlayer owner = playerOwner();
-        if (owner != null) {
-            owner.clearFishingHook(this);
-        }
-
-        super.remove(cause);
-    }
-
-    @Override
-    protected boolean emitsMovementEvents() {
-        return false;
     }
 
     private enum OpenWaterType {
