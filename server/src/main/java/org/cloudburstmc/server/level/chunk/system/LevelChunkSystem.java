@@ -295,25 +295,16 @@ public class LevelChunkSystem {
                 "Preload radius must be between 0 and %s: %s", MAX_PRELOAD_RADIUS, radius);
         Object identifier = this.nextRequestId.getAndIncrement();
         long[] keys = preloadArea(chunkX, chunkZ, radius);
-        long started = System.nanoTime();
-        int alreadyLoaded = 0;
         CompletableFuture<?>[] loads = new CompletableFuture<?>[keys.length];
         synchronized (this.lock) {
             for (int i = 0; i < keys.length; i++) {
-                if (this.isChunkLoaded(keys[i])) {
-                    alreadyLoaded++;
-                }
                 this.addTicket(keys[i], ChunkTicketType.PRELOAD, identifier, ChunkTicketType.PRELOAD.getPriority());
                 loads[i] = this.holders.get(keys[i]).future(ChunkStatus.FULL);
             }
         }
 
-        int loadedBefore = alreadyLoaded;
         CompletableFuture<Void> result = new CompletableFuture<>();
-        CompletableFuture.allOf(loads).whenComplete((ignored, failure) -> this.executeOnTick(() -> {
-            log.debug("Preloaded {} chunks around {}, {} in world '{}' in {} ms ({} were already loaded{})",
-                    keys.length, chunkX, chunkZ, this.level.getId(), (System.nanoTime() - started) / 1_000_000,
-                    loadedBefore, failure == null ? "" : ", failed: " + failure);
+        CompletableFuture.allOf(loads).whenComplete((_, failure) -> this.executeOnTick(() -> {
             this.preloads.add(new Preload(identifier, keys, this.ticks + PRELOAD_HOLD_TICKS));
             if (failure != null) {
                 result.completeExceptionally(failure);

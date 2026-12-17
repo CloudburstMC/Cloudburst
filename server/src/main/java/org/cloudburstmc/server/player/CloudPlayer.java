@@ -2411,16 +2411,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
         boolean loaded = this.clientInitialized && this.teleportPosition == null && this.activeLoadingScreenId == null && !this.getChunkLoader().isArriving();
         boolean timedOut = !loaded && this.spawned && ++this.arrivalTicks >= CLIENT_LOADED_TIMEOUT_TICKS;
-        if (timedOut) {
-            log.debug("{} did not finish loading in {} ticks: initialized {}, teleport confirmed {}, loading screen " + "closed {}, first chunks sent {}",
-                    this.getName(), this.arrivalTicks,
-                    this.clientInitialized, this.teleportPosition == null, this.activeLoadingScreenId == null,
-                    !this.getChunkLoader().isArriving()
-            );
-        } else if (loaded) {
-            log.debug("{} finished loading {} ticks after spawning", this.getName(), this.arrivalTicks);
-        }
-
         if (loaded || timedOut) {
             this.arriving = false;
             this.server.getEventManager().fire(new PlayerClientLoadedWorldEvent(this, timedOut));
