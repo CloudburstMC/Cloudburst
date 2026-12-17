@@ -1,6 +1,7 @@
+chunk-sending.arrival-chunks=Počet chunků odeslaných bez limitu na tik, když se hráč připojí, respawne, teleportuje nebo změní svět. Vyšší hodnoty ukážou při příchodu více terénu, ale přicházející hráči čekají déle
 chunk-sending.cache-chunks.1=Ukládat kopie chunků v paměti pro rychlejší odesílání
 chunk-sending.cache-chunks.2=Užitečné hlavně ve statických světech, kde se připojuje velké množství hráčů ve stejný čas
-chunk-sending.per-tick=Počet chunků odeslaný hráčům za tik
+chunk-sending.per-tick=Počet chunků odeslaných hráčům za tik
 chunk-ticking.per-tick=Maximální počet chunků zpracovaných za tik
 debug.commands=Povolí příkazy: /status /gc
 debug.level=Pokud > 1, zapne se výpis zpráv určených pro ladění
