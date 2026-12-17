@@ -7,6 +7,7 @@ cloudburst.command.clear.test.single=%1$2s passende Gegenstände bei Spieler %2$
 cloudburst.command.exception=Ein unerwarteter Fehler ist aufgetreten, während des Ausführens des Befehls '%1$2s' %2$2s: %3$2s
 cloudburst.command.plugins.description=Ruft eine Liste der auf dem Server laufenden Plugins ab
 cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
+cloudburst.command.teleport.failed=%1$2s konnte nicht teleportiert werden
 cloudburst.command.version.description=Zeigt die Version des Servers, inklusive aller installierten Plugins
 cloudburst.command.version.noSuchPlugin=Auf diesem Server läuft kein Plugin mit diesem Namen. Benutze /plugins um eine Liste aller Plugins zu erhalten.
 cloudburst.command.version.plugin=%1$2s läuft Version %1$2s
