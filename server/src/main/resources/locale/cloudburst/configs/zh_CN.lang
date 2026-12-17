@@ -1,3 +1,4 @@
+chunk-sending.arrival-chunks=玩家加入、重生、传送或切换世界时，不受每 tick 限制发送的区块数量。数值越高，到达时显示的地形越多，但到达的玩家需要等待更久
 chunk-sending.cache-chunks.1=将序列化的区块副本保存在内存中以便更快地发送
 chunk-sending.cache-chunks.2=在很多玩家同时加入的静态世界中很有用
 chunk-sending.per-tick=每 tick 发送给玩家的区块数量
