@@ -20,7 +20,7 @@ import org.cloudburstmc.protocol.bedrock.packet.BlockEntityDataPacket;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.blockentity.data.CloudBlockEntityData;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.nbt.ServerNbt;
 import org.cloudburstmc.server.nbt.client.ClientNbtWriter;
 import org.cloudburstmc.server.persistence.CloudPersistentDataContainer;
@@ -46,7 +46,7 @@ public abstract class BaseBlockEntity implements BlockEntity {
     @Getter
     private final Vector3i position;
     @Getter
-    private final CloudChunk chunk;
+    private final LevelChunk chunk;
     @Getter
     private final CloudLevel level;
     @Getter
@@ -71,7 +71,7 @@ public abstract class BaseBlockEntity implements BlockEntity {
         this.data = checkNotNull(state, "state");
 
         Chunk owner = checkNotNull(chunk, "chunk");
-        this.chunk = owner instanceof CloudChunk cloudChunk ? cloudChunk : null;
+        this.chunk = owner instanceof LevelChunk cloudChunk ? cloudChunk : null;
         this.level = owner.getLevel() instanceof CloudLevel cloudLevel ? cloudLevel : null;
         this.server = owner.getLevel().getServer() instanceof CloudServer cloudServer ? cloudServer : null;
 

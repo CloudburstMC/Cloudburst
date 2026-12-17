@@ -28,6 +28,7 @@ public class CloudBlockType implements BlockType {
     private volatile ItemType itemType;
     private volatile LiquidType liquidType;
     private volatile @Nullable SlabFamily slabFamily;
+    private volatile boolean randomlyTicking;
 
     public CloudBlockType(Identifier id, BlockTrait<?>... traits) {
         checkNotNull(id, "id");
@@ -119,6 +120,17 @@ public class CloudBlockType implements BlockType {
      */
     public @Nullable SlabFamily getSlabFamily() {
         return this.slabFamily;
+    }
+
+    /**
+     * Returns whether blocks of this type tick randomly, as cached when block registration closed.
+     */
+    public boolean isRandomlyTicking() {
+        return this.randomlyTicking;
+    }
+
+    public void setRandomlyTicking(boolean randomlyTicking) {
+        this.randomlyTicking = randomlyTicking;
     }
 
     @Override

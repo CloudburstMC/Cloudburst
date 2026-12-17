@@ -65,7 +65,7 @@ public class FrostedIceBlockHandlers {
 
     public static void tick(Block block, RandomGenerator random, int brightness, boolean waterEvaporates) {
         if ((random.nextInt(3) == 0 || hasFewerNeighbors(block, 4))
-                && brightness > 11 - block.getState().ensureTrait(BlockTraits.AGE) - block.getState().getLightDampening()
+                && brightness > 11 - block.getState().ensureTrait(BlockTraits.AGE_3) - block.getState().getLightDampening()
                 && slightlyMelt(block, waterEvaporates)) {
             for (Direction direction : Direction.values()) {
                 Block neighbor = block.getLevel().getLoadedBlock(direction.relative(block.getPosition()));
@@ -84,9 +84,9 @@ public class FrostedIceBlockHandlers {
     }
 
     private static boolean slightlyMelt(Block block, boolean waterEvaporates) {
-        int age = block.getState().ensureTrait(BlockTraits.AGE);
+        int age = block.getState().ensureTrait(BlockTraits.AGE_3);
         if (age < MAX_AGE) {
-            if (IceBlockHandlers.fade(block, block.getState().withTrait(BlockTraits.AGE, age + 1))) {
+            if (IceBlockHandlers.fade(block, block.getState().withTrait(BlockTraits.AGE_3, age + 1))) {
                 block.getLevel().sendGameEvent(GameEvents.BLOCK_CHANGE, block.getPosition(), GameEventContext.of(block.getState()));
             }
             return false;

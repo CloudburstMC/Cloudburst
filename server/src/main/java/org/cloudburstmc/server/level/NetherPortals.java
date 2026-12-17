@@ -24,7 +24,7 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.BlockCaptures;
 import org.cloudburstmc.server.block.util.BlockSupport;
 import org.cloudburstmc.server.entity.CloudEntity;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.*;
@@ -418,7 +418,7 @@ public class NetherPortals {
 
         int chunkX = scaledLoc.getChunkX();
         int chunkZ = scaledLoc.getChunkZ();
-        List<CompletableFuture<CloudChunk>> futures = new ArrayList<>();
+        List<CompletableFuture<LevelChunk>> futures = new ArrayList<>();
         for (int cx = -1; cx <= 1; cx++) {
             for (int cz = -1; cz <= 1; cz++) {
                 futures.add(targetLevel.getChunkFuture(chunkX + cx, chunkZ + cz));

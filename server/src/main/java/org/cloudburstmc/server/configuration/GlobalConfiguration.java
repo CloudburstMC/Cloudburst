@@ -47,9 +47,6 @@ public class GlobalConfiguration {
     private LevelStorage levelStorage = LevelStorage.defaults();
 
     @Builder.Default
-    private ChunkGeneration chunkGeneration = new ChunkGeneration();
-
-    @Builder.Default
     private ChunkSystem chunkSystem = new ChunkSystem();
 
     @Builder.Default
@@ -346,32 +343,6 @@ public class GlobalConfiguration {
             getterVisibility = JsonAutoDetect.Visibility.NONE,
             isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public static class ChunkGeneration {
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int loadConcurrency = 4;
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int generationConcurrency = 0;
-
-        @Builder.Default
-        @SettingConstraint(min = 0)
-        private int saveConcurrency = 8;
-    }
-
-    @Getter
-    @EqualsAndHashCode
-    @ToString
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonAutoDetect(
-            fieldVisibility = JsonAutoDetect.Visibility.ANY,
-            getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
-    @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
     public static class ChunkSystem {
 
         @Builder.Default
@@ -381,6 +352,10 @@ public class GlobalConfiguration {
         @Builder.Default
         @SettingConstraint(max = 32767)
         private int workerThreads = -1;
+
+        @Builder.Default
+        @SettingConstraint(min = 1)
+        private int saveConcurrency = 8;
 
         public int resolveIoThreads() {
             return Math.max(1, this.ioThreads);
@@ -395,12 +370,7 @@ public class GlobalConfiguration {
                 return this.workerThreads;
             }
 
-            int threads = availableProcessors / 2;
-            if (threads <= 4) {
-                return threads <= 3 ? 1 : 2;
-            }
-
-            return threads / 2;
+            return Math.max(1, availableProcessors / 2);
         }
     }
 

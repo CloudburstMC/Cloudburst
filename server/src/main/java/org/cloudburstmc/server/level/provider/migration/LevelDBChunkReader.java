@@ -7,11 +7,12 @@ import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.nbt.NbtMap;
-import org.cloudburstmc.server.level.chunk.BiomeStorage;
-import org.cloudburstmc.server.level.chunk.BlockStorage;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.CloudChunkSection;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkSection;
+import org.cloudburstmc.server.level.chunk.SectionBiomes;
+import org.cloudburstmc.server.level.chunk.SectionBlockLayer;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
+import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.iq80.leveldb.DB;
 
 import java.io.IOException;
@@ -42,7 +43,7 @@ public class LevelDBChunkReader {
      * Decodes the source chunk at the builder's coordinates within the destination height range.
      * The caller owns the returned chunk and must close it after saving or consuming it.
      */
-    public ImportedChunk read(CloudChunkBuilder builder) throws IOException {
+    public ImportedChunk read(LevelChunkBuilder builder) throws IOException {
         byte[] versionTag = get(builder, ',');
         if (versionTag == null) {
             versionTag = get(builder, 'v');
@@ -57,7 +58,7 @@ public class LevelDBChunkReader {
             throw new IOException("Unknown LevelDB chunk version: " + version);
         }
 
-        CloudChunkSection[] sections = new CloudChunkSection[builder.getLevel().getSectionsCount()];
+        LevelChunkSection[] sections = new LevelChunkSection[builder.getLevel().getSectionsCount()];
         int[] heightMap = new int[256];
         Arrays.fill(heightMap, builder.getLevel().getMinHeight());
         if (version < 3) {
@@ -79,11 +80,11 @@ public class LevelDBChunkReader {
         return new ImportedChunk(builder.build(), entities, blockEntities, pendingTicks);
     }
 
-    private byte @Nullable [] get(CloudChunkBuilder builder, int tag) {
+    private byte @Nullable [] get(LevelChunkBuilder builder, int tag) {
         return this.database.get(LevelDBImportKeys.key(builder.getX(), builder.getZ(), this.dimension, tag));
     }
 
-    private boolean readSections(CloudChunkBuilder builder, CloudChunkSection[] sections, int version) throws IOException {
+    private boolean readSections(LevelChunkBuilder builder, LevelChunkSection[] sections, int version) throws IOException {
         boolean hasLowerPadding = false;
         int minSectionY = builder.getLevel().getMinSectionY();
         boolean canHaveLowerPadding = this.dimension == 0 && this.codec instanceof BedrockLevelDBChunkCodec;
@@ -96,7 +97,7 @@ public class LevelDBChunkReader {
 
             int y = version >= 24 && version <= 26 ? keyY - 4 : keyY;
             if (canHaveLowerPadding && y == minSectionY - 1) {
-                for (BlockStorage layer : this.codec.readSection(data, y)) {
+                for (SectionBlockLayer layer : this.codec.readSection(data, y)) {
                     if (!layer.isEmpty()) {
                         throw new IOException("Imported section contains blocks outside the destination height: " + y);
                     }
@@ -107,20 +108,20 @@ public class LevelDBChunkReader {
             }
 
             int index = sectionIndex(builder, y);
-            sections[index] = new CloudChunkSection(builder.getLevel().getServer().getBlockRegistry(), this.codec.readSection(data, y));
+            sections[index] = new LevelChunkSection(CloudBlockRegistry.get(), this.codec.readSection(data, y));
         }
 
         return hasLowerPadding;
     }
 
-    private void readLegacyTerrain(CloudChunkBuilder builder, CloudChunkSection[] sections, int[] heights) throws IOException {
+    private void readLegacyTerrain(LevelChunkBuilder builder, LevelChunkSection[] sections, int[] heights) throws IOException {
         byte[] terrain = get(builder, '0');
         if (terrain == null || terrain.length != 83200) {
             throw new IOException("Invalid legacy whole-chunk terrain");
         }
 
         for (int y = 0; y < 128; y++) {
-            CloudChunkSection section = section(builder, sections, y >> 4);
+            LevelChunkSection section = section(builder, sections, y >> 4);
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     int index = x << 11 | z << 7 | y;
@@ -147,7 +148,7 @@ public class LevelDBChunkReader {
         }
     }
 
-    private void readBiomes(CloudChunkBuilder builder, CloudChunkSection[] sections, int[] heights, boolean hasLowerPadding) throws IOException {
+    private void readBiomes(LevelChunkBuilder builder, LevelChunkSection[] sections, int[] heights, boolean hasLowerPadding) throws IOException {
         byte[] data = get(builder, '+');
         boolean threeDimensional = data != null;
         if (data == null) {
@@ -169,10 +170,10 @@ public class LevelDBChunkReader {
             }
 
             if (threeDimensional) {
-                BiomeStorage previous = hasLowerPadding ? BiomeStorage.readFromDisk(input, null) : null;
+                SectionBiomes previous = hasLowerPadding ? SectionBiomes.readFromDisk(input, null) : null;
                 for (int i = 0; i < sections.length; i++) {
-                    previous = BiomeStorage.readFromDisk(input, previous);
-                    section(builder, sections, i + builder.getLevel().getMinSectionY()).setBiomeStorage(previous);
+                    previous = SectionBiomes.readFromDisk(input, previous);
+                    section(builder, sections, i + builder.getLevel().getMinSectionY()).setBiomes(previous);
                 }
             } else {
                 byte[] biomes = new byte[256];
@@ -190,7 +191,7 @@ public class LevelDBChunkReader {
         }
     }
 
-    private void readExtraBlocks(CloudChunkBuilder builder, CloudChunkSection[] sections, int version) throws IOException {
+    private void readExtraBlocks(LevelChunkBuilder builder, LevelChunkSection[] sections, int version) throws IOException {
         byte[] data = get(builder, '4');
         if (data == null || data.length == 0) {
             return;
@@ -212,7 +213,7 @@ public class LevelDBChunkReader {
                 int z = key >>> bits & 15;
                 int y = key & ((1 << bits) - 1);
 
-                CloudChunkSection section = section(builder, sections, y >> 4);
+                LevelChunkSection section = section(builder, sections, y >> 4);
                 BlockState state = this.codec.readLegacyBlock(value & 0xff, value >>> 8 & 15);
                 BlockState existing = section.getBlockState(x, y & 15, z, BlockLayer.SECONDARY);
                 if (existing.getType() != BlockTypes.AIR && existing != state) {
@@ -228,9 +229,9 @@ public class LevelDBChunkReader {
         }
     }
 
-    private void fillBiomes(CloudChunkBuilder builder, CloudChunkSection[] sections, byte[] biomes) throws IOException {
+    private void fillBiomes(LevelChunkBuilder builder, LevelChunkSection[] sections, byte[] biomes) throws IOException {
         for (int y = 0; y < sections.length; y++) {
-            CloudChunkSection section = section(builder, sections, y + builder.getLevel().getMinSectionY());
+            LevelChunkSection section = section(builder, sections, y + builder.getLevel().getMinSectionY());
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     section.fillColumnBiome(x, z, this.codec.readColumnBiome(biomes, x, z));
@@ -239,16 +240,16 @@ public class LevelDBChunkReader {
         }
     }
 
-    private static CloudChunkSection section(CloudChunkBuilder builder, CloudChunkSection[] sections, int y) throws IOException {
+    private static LevelChunkSection section(LevelChunkBuilder builder, LevelChunkSection[] sections, int y) throws IOException {
         int index = sectionIndex(builder, y);
         if (sections[index] == null) {
-            sections[index] = new CloudChunkSection(builder.getLevel().getServer().getBlockRegistry());
+            sections[index] = new LevelChunkSection(CloudBlockRegistry.get());
         }
 
         return sections[index];
     }
 
-    private static int sectionIndex(CloudChunkBuilder builder, int y) throws IOException {
+    private static int sectionIndex(LevelChunkBuilder builder, int y) throws IOException {
         int index = y - builder.getLevel().getMinSectionY();
         if (index < 0 || index >= builder.getLevel().getSectionsCount()) {
             throw new IOException("Imported section is outside the destination height: " + y);

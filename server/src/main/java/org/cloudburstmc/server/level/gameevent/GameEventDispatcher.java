@@ -6,7 +6,7 @@ import org.cloudburstmc.api.level.gameevent.GameEvent;
 import org.cloudburstmc.api.level.gameevent.GameEventContext;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -60,7 +60,7 @@ public class GameEventDispatcher {
 
         for (int chunkX = minSectionX; chunkX <= maxSectionX; chunkX++) {
             for (int chunkZ = minSectionZ; chunkZ <= maxSectionZ; chunkZ++) {
-                CloudChunk chunk = this.level.getLoadedChunk(chunkX, chunkZ);
+                LevelChunk chunk = this.level.getLoadedChunk(chunkX, chunkZ);
                 if (chunk == null) {
                     continue;
                 }

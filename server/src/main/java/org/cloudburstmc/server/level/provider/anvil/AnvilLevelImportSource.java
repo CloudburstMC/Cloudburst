@@ -3,8 +3,8 @@ package org.cloudburstmc.server.level.provider.anvil;
 import com.google.common.base.Preconditions;
 import io.netty.buffer.ByteBuf;
 import org.cloudburstmc.server.level.CloudLevelData;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilderFactory;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilderFactory;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
 import org.cloudburstmc.server.level.provider.LevelImportSource;
 import org.cloudburstmc.server.level.provider.migration.NukkitBlockStateConverter;
@@ -76,7 +76,7 @@ public class AnvilLevelImportSource implements LevelImportSource {
      * Each imported chunk is closed after the consumer returns.
      */
     @Override
-    public CompletableFuture<Void> visitChunks(CloudChunkBuilderFactory factory, Consumer<ImportedChunk> consumer) {
+    public CompletableFuture<Void> visitChunks(LevelChunkBuilderFactory factory, Consumer<ImportedChunk> consumer) {
         checkForClosed();
 
         List<Path> paths;
@@ -106,10 +106,10 @@ public class AnvilLevelImportSource implements LevelImportSource {
                             int chunkX = origin.x() + x;
                             int chunkZ = origin.z() + z;
 
-                            CloudChunkBuilder builder = factory.create(chunkX, chunkZ);
+                            LevelChunkBuilder builder = factory.create(chunkX, chunkZ);
                             ByteBuf buffer = regionFile.readChunk(x, z);
-                            try (ImportedChunk imported = NukkitAnvilConverter.convertToCloudburst(builder, buffer, this.blocks, this.items, pendingTicks)) {
-                                consumer.accept(imported);
+                            try {
+                                consumer.accept(NukkitAnvilConverter.convertToCloudburst(builder, buffer, this.blocks, this.items, pendingTicks));
                             } catch (IOException | RuntimeException failure) {
                                 throw new IOException("Unable to import Nukkit Anvil chunk (" + chunkX + ", " + chunkZ + ") from " + path.getFileName(), failure);
                             } finally {

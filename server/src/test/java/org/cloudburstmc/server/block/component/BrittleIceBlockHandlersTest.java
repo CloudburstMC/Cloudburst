@@ -31,7 +31,7 @@ class BrittleIceBlockHandlersTest {
 
         stand(world, EntityTypes.ZOMBIE);
 
-        assertEquals(1, world.state(POSITION).ensureTrait(BlockTraits.ICE_AGE));
+        assertEquals(1, world.state(POSITION).ensureTrait(BlockTraits.AGE_3));
     }
 
     @Test
@@ -41,7 +41,7 @@ class BrittleIceBlockHandlersTest {
         stand(world, EntityTypes.ZOMBIE);
         stand(world, EntityTypes.ZOMBIE);
 
-        assertEquals(1, world.state(POSITION).ensureTrait(BlockTraits.ICE_AGE));
+        assertEquals(1, world.state(POSITION).ensureTrait(BlockTraits.AGE_3));
         assertEquals(24, world.getScheduledUpdates().get(POSITION));
     }
 
@@ -118,14 +118,14 @@ class BrittleIceBlockHandlersTest {
 
         stand(world, EntityTypes.ZOMBIE);
 
-        assertEquals(1, world.state(neighbor).ensureTrait(BlockTraits.ICE_AGE));
+        assertEquals(1, world.state(neighbor).ensureTrait(BlockTraits.AGE_3));
         assertEquals(24, world.getScheduledUpdates().get(neighbor));
     }
 
     private static BlockTestWorld world(int age) {
         BlockTestWorld world = new BlockTestWorld(BlockTestRegistry.get());
         world.block(POSITION).getLevel().getGameRules().set(GameRules.MOB_GRIEFING, true);
-        world.setState(POSITION, BlockStates.BRITTLE_ICE.withTrait(BlockTraits.ICE_AGE, age));
+        world.setState(POSITION, BlockStates.BRITTLE_ICE.withTrait(BlockTraits.AGE_3, age));
         return world;
     }
 

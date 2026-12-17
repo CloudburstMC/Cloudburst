@@ -116,7 +116,7 @@ import org.cloudburstmc.server.item.component.ArmorItemHandlers;
 import org.cloudburstmc.server.item.component.ConsumableItemHandlers;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.EndPortals;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.network.*;
 import org.cloudburstmc.server.network.inventory.InventoryRequestQueue;
 import org.cloudburstmc.server.network.inventory.ItemStackNetworkIds;
@@ -127,17 +127,21 @@ import org.cloudburstmc.server.registry.CloudEnchantmentRegistry;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 
+import java.awt.*;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.*;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag.DAMAGE_NEARBY_MOBS;
@@ -152,6 +156,11 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     private static final float TELEPORT_ACK_DISTANCE_TOLERANCE = 1.0f;
     private static final float CLIENT_SUPPORT_SEARCH_DEPTH = 1.0E-3f;
     private static final float TELEPORT_ACK_DISTANCE_TOLERANCE_SQUARED = TELEPORT_ACK_DISTANCE_TOLERANCE * TELEPORT_ACK_DISTANCE_TOLERANCE;
+    /**
+     * How long, in ticks, an arriving player may take to load before {@link PlayerClientLoadedWorldEvent} fires
+     * anyway.
+     */
+    private static final int CLIENT_LOADED_TIMEOUT_TICKS = 100;
     /**
      * Squared distance, 1 cm, a player must travel before a move is accepted.
      */
@@ -190,6 +199,12 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
     @Getter
     private boolean clientInitialized;
+    /**
+     * Whether the player is still loading their surroundings after joining, respawning, a teleport or a change of
+     * level, and for how many ticks since spawning they have been.
+     */
+    private boolean arriving;
+    private int arrivalTicks;
 
     @Getter
     @Setter
@@ -213,7 +228,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     private boolean lastSentOperatorAbilities;
 
     @Getter
-    private final PlayerChunkManager chunkManager = new PlayerChunkManager(this);
+    private final PlayerChunkLoader chunkLoader = new PlayerChunkLoader(this);
     private final Map<UUID, Set<PluginContainer>> hiddenPlayers = new HashMap<>();
     private final Set<CloudBossBar> bossBars = new LinkedHashSet<>();
 
@@ -399,6 +414,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         this.loggedIn = true;
+        this.beginArrival();
 
         this.getLevel().sendTime(this);
 
@@ -451,7 +467,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.syncClientAuthorityState(false);
         this.sendPlayerSpawnStatus();
 
-        this.getChunkManager().pairReadyEntities();
+        this.getChunkLoader().pairReadyEntities();
 
         if (this.experience.points() != 0 || this.getExperienceLevel() != 0) {
             this.sendExperienceAttributes();
@@ -722,7 +738,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         if ((previous == ClientWeather.SNOW) != (current == ClientWeather.SNOW)) {
-            this.getChunkManager().prepareRegion(this.getPosition());
+            this.getChunkLoader().prepareRegion(this.getPosition());
         }
 
         this.getLevel().sendWeather(this);
@@ -1005,10 +1021,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             return;
         }
 
-        this.getChunkManager().sendQueued();
+        this.getChunkLoader().tick();
 
-        int spawnThreshold = this.getLevel().getConfiguration().getChunkSending().spawnThreshold();
-        if (!this.spawned && this.getChunkManager().getChunksSent() >= spawnThreshold) {
+        if (!this.spawned && !this.getChunkLoader().isArriving()) {
             this.completeInitialSpawn();
         }
     }
@@ -1111,7 +1126,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
             this.hiddenPlayers.clear();
 
-            this.getChunkManager().unpairReadyEntities();
+            this.getChunkLoader().unpairReadyEntities();
 
             super.remove(EntityRemoveCause.PLAYER_QUIT);
 
@@ -1143,7 +1158,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             this.perm = null;
         }
 
-        this.getChunkManager().clear();
+        this.getChunkLoader().clear();
 
         this.server.removePlayer(this);
     }
@@ -1598,7 +1613,12 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             return;
         }
 
-        this.beginWorldLoading(previousLevel.getDimension(), level.getDimension());
+        boolean sameDimension = previousLevel.getDimension() == level.getDimension() && this.respawnTarget == null;
+        if (sameDimension) {
+            this.switchLevelInDimension(level.getDimension());
+        } else {
+            this.beginWorldLoading(previousLevel.getDimension(), level.getDimension());
+        }
 
         SetSpawnPositionPacket spawnPosition = new SetSpawnPositionPacket();
         spawnPosition.setSpawnType(SetSpawnPositionPacket.Type.WORLD_SPAWN);
@@ -1606,12 +1626,25 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         spawnPosition.setBlockPosition(spawn.toInt());
         this.sendPacket(spawnPosition);
 
-        this.getChunkManager().prepareRegion(this.getPosition());
+        this.getChunkLoader().prepareRegion(this.getPosition());
+        this.beginArrival();
 
         this.sendPacket(LevelTimePacketFactory.gameRules(this));
         level.sendTime(this);
 
-        this.sendPacketInternal(WorldTransitionPackets.dimensionReady(this.getRuntimeId()));
+        if (!sameDimension) {
+            this.sendPacketInternal(WorldTransitionPackets.dimensionReady(this.getRuntimeId()));
+        }
+    }
+
+    /**
+     * Moves the client to another level of the same dimension without a dimension change or loading screen: every
+     * chunk of the old level is replaced with an empty one, so none of it stays on screen. Plugins that want to hide
+     * the switch cover it with {@link #fadeScreen}.
+     */
+    private void switchLevelInDimension(int dimension) {
+        this.sendPacketInternal(SoundPacketFactory.stopAll());
+        WorldTransitionPackets.sendEmptyChunks(dimension, this.getChunkLoader().getSentChunks(), this::sendPacketInternal);
     }
 
     private void beginWorldLoading(int currentDimension, int destinationDimension) {
@@ -1633,24 +1666,24 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     @Override
-    protected void onChunkChanged(CloudChunk destination) {
-        this.getChunkManager().pairReadyEntitiesIn(destination);
+    protected void onChunkChanged(LevelChunk destination) {
+        this.getChunkLoader().pairReadyEntitiesIn(destination);
     }
 
     public void setChunkRadius(int chunkRadius) {
-        this.getChunkManager().setChunkRadius(chunkRadius);
+        this.getChunkLoader().setChunkRadius(chunkRadius);
     }
 
     public void recordSubChunkServed(int chunkX, int chunkZ, int sectionsServed) {
-        this.getChunkManager().recordSubChunkServed(chunkX, chunkZ, sectionsServed);
+        this.getChunkLoader().recordSubChunkServed(chunkX, chunkZ, sectionsServed);
     }
 
     public boolean isChunkInView(int x, int z) {
-        return this.getChunkManager().isChunkInView(x, z);
+        return this.getChunkLoader().isChunkInView(x, z);
     }
 
     public boolean isChunkSent(int x, int z) {
-        return this.getChunkManager().isChunkSent(x, z);
+        return this.getChunkLoader().isChunkSent(x, z);
     }
 
     @Override
@@ -1681,7 +1714,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
                 this.stopSpinAttack();
             }
 
-            this.getChunkManager().queueNewChunks(this.getPosition());
+            this.getChunkLoader().queueNewChunks(this.getPosition());
 
             if (!this.isSpectator()) {
                 this.pickUpNearbyEntities();
@@ -1712,6 +1745,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         this.finishTeleportWhenReady();
+        this.tickArrival();
 
         if (currentTick % 10 == 0) {
             this.updateInteractionPrompt();
@@ -2272,7 +2306,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.teleportPosition = this.getPosition();
         this.awaitingTeleportAcknowledgement = true;
         this.newPosition = null;
-        this.getChunkManager().queueNewChunks(this.teleportPosition);
+        this.getChunkLoader().queueNewChunks(this.teleportPosition);
+        this.beginArrival();
         this.sendPosition(this.getPosition(), this.getYaw(), this.getPitch(), MovePlayerPacket.Mode.TELEPORT);
     }
 
@@ -2294,7 +2329,8 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.closeInventory(InventoryCloseReason.TELEPORT);
         this.teleportPosition = this.getPosition();
         this.awaitingTeleportAcknowledgement = true;
-        this.getChunkManager().queueNewChunks(this.teleportPosition);
+        this.getChunkLoader().queueNewChunks(this.teleportPosition);
+        this.beginArrival();
         this.sendPosition(this.getPosition(), this.getYaw(), this.getPitch(), MovePlayerPacket.Mode.TELEPORT, cause);
 
         this.resetFallDistance();
@@ -2311,7 +2347,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
             return false;
         }
 
-        this.getChunkManager().unpairReadyEntities();
+        this.getChunkLoader().unpairReadyEntities();
         this.respawnTarget = location;
         boolean teleported;
         try {
@@ -2321,7 +2357,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         if (!teleported) {
-            this.getChunkManager().pairReadyEntities();
+            this.getChunkLoader().pairReadyEntities();
             return false;
         }
 
@@ -2329,8 +2365,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.awaitingTeleportAcknowledgement = false;
         this.newPosition = null;
 
-        this.getChunkManager().queueNewChunks(this.getPosition());
-        this.getChunkManager().resendReadyEntities();
+        this.getChunkLoader().queueNewChunks(this.getPosition());
+        this.beginArrival();
+        this.getChunkLoader().resendReadyEntities();
         this.resetFallDistance();
         this.getLevel().sendWeather(this);
         this.getLevel().sendTime(this);
@@ -2352,6 +2389,44 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         return this.teleportPosition == null;
     }
 
+    /**
+     * Starts tracking the player's arrival somewhere new: the nearest chunks go out without the per-tick limit, and
+     * {@link PlayerClientLoadedWorldEvent} fires once the player has loaded them.
+     */
+    private void beginArrival() {
+        this.getChunkLoader().beginArrival();
+        this.arriving = true;
+        this.arrivalTicks = 0;
+    }
+
+    /**
+     * Fires {@link PlayerClientLoadedWorldEvent} once an arriving player has loaded: the client has initialized,
+     * confirmed its position and closed any loading screen, and the first chunks around it have gone out. The wait
+     * counts from spawning, so a slow join does not time out before the player is in the world.
+     */
+    private void tickArrival() {
+        if (!this.arriving) {
+            return;
+        }
+
+        boolean loaded = this.clientInitialized && this.teleportPosition == null && this.activeLoadingScreenId == null && !this.getChunkLoader().isArriving();
+        boolean timedOut = !loaded && this.spawned && ++this.arrivalTicks >= CLIENT_LOADED_TIMEOUT_TICKS;
+        if (timedOut) {
+            log.debug("{} did not finish loading in {} ticks: initialized {}, teleport confirmed {}, loading screen " + "closed {}, first chunks sent {}",
+                    this.getName(), this.arrivalTicks,
+                    this.clientInitialized, this.teleportPosition == null, this.activeLoadingScreenId == null,
+                    !this.getChunkLoader().isArriving()
+            );
+        } else if (loaded) {
+            log.debug("{} finished loading {} ticks after spawning", this.getName(), this.arrivalTicks);
+        }
+
+        if (loaded || timedOut) {
+            this.arriving = false;
+            this.server.getEventManager().fire(new PlayerClientLoadedWorldEvent(this, timedOut));
+        }
+    }
+
     private void finishTeleportWhenReady() {
         if (this.teleportPosition == null || this.awaitingTeleportAcknowledgement) {
             return;
@@ -2359,7 +2434,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
 
         int chunkX = this.teleportPosition.getFloorX() >> 4;
         int chunkZ = this.teleportPosition.getFloorZ() >> 4;
-        if (!this.getChunkManager().isChunkSent(chunkX, chunkZ)) {
+        if (!this.getChunkLoader().isChunkSent(chunkX, chunkZ)) {
             return;
         }
 
@@ -3832,6 +3907,25 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     @Override
     public void setTitleTimes(int fadeIn, int duration, int fadeOut) {
         this.sendTitlePacket(SetTitlePacket.Type.TIMES, Component.empty(), fadeIn, duration, fadeOut);
+    }
+
+    /**
+     * Loads and holds the chunks a player needs at a destination before moving there: the area their client is sent
+     * first.
+     */
+    @Override
+    protected CompletableFuture<Void> preloadDestination(Location location) {
+        CloudLevel level = (CloudLevel) location.getLevel();
+        Vector3f position = location.getPosition();
+        int radius = this.getChunkLoader().getArrivalRadius(level);
+        return level.preloadChunks(position.getFloorX() >> 4, position.getFloorZ() >> 4, radius);
+    }
+
+    @Override
+    public void fadeScreen(Color color, int fadeIn, int stay, int fadeOut) {
+        checkNotNull(color, "color");
+        checkArgument(fadeIn >= 0 && stay >= 0 && fadeOut >= 0, "Fade times must not be negative");
+        this.sendPacket(WorldTransitionPackets.screenFade(color, fadeIn / 20f, stay / 20f, fadeOut / 20f));
     }
 
     private void setTitle(Component text) {

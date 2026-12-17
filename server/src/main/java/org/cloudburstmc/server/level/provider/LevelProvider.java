@@ -2,8 +2,8 @@ package org.cloudburstmc.server.level.provider;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.server.level.CloudLevelData;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
 
 import java.io.Closeable;
 import java.util.Optional;
@@ -17,13 +17,14 @@ import java.util.concurrent.CompletableFuture;
 public interface LevelProvider extends PlayerDataProvider, Closeable {
 
     /**
-     * Loads a chunk using the supplied builder as its construction context.
+     * Loads a chunk using the supplied builder as its construction context. Chunk workers call this for different
+     * chunks at the same time, so it must allow concurrent reads.
      *
      * @param chunkBuilder identifies the chunk and receives its persisted state
      * @return the loaded chunk, or {@code null} when no chunk is stored at those coordinates
      */
     @Nullable
-    CloudChunk readChunk(CloudChunkBuilder chunkBuilder);
+    LevelChunk readChunk(LevelChunkBuilder chunkBuilder);
 
     /**
      * Reads the complete state of a chunk to save: its blocks, block entities, entities and
@@ -34,7 +35,7 @@ public interface LevelProvider extends PlayerDataProvider, Closeable {
      * @return the captured state, or {@code null} when the chunk has nothing to store
      */
     @Nullable
-    ChunkSave captureChunk(CloudChunk chunk);
+    ChunkSave captureChunk(LevelChunk chunk);
 
     /**
      * Writes a captured chunk asynchronously. The provider takes ownership of the capture and

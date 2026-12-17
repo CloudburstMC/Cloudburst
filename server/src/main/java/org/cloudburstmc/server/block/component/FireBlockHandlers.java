@@ -68,7 +68,7 @@ public class FireBlockHandlers {
         BlockState connected = placementState(block);
 
         if (connected.getType() == BlockTypes.FIRE) {
-            connected = connected.withTrait(BlockTraits.AGE, state.ensureTrait(BlockTraits.AGE));
+            connected = connected.withTrait(BlockTraits.AGE_15, state.ensureTrait(BlockTraits.AGE_15));
         }
 
         if (connected != state) {

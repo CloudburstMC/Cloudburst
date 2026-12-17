@@ -36,7 +36,7 @@ class BlockDataAccessTest {
         assertEquals(2, cocoa.getMaximumAge());
         assertThrows(IllegalArgumentException.class, () -> cocoa.withAge(3));
         assertThrows(IllegalArgumentException.class, () -> cocoa.withAge(-1));
-        assertSame(cocoa.getState().withTrait(BlockTraits.AGE, 2), cocoa.withAge(2));
+        assertSame(cocoa.getState().withTrait(BlockTraits.AGE_2, 2), cocoa.withAge(2));
     }
 
     @Test

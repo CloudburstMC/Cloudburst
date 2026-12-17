@@ -3,7 +3,8 @@ package org.cloudburstmc.server.level.generator;
 import org.cloudburstmc.api.level.chunk.Chunk;
 
 /**
- * A bounded set of locked chunks available to a generation stage.
+ * The chunks a generation step owns while it runs: its chunk and the chunks around it, which no other task touches
+ * until it finishes.
  *
  * <p>Coordinates are absolute. Access outside the region is rejected instead
  * of loading chunks recursively.

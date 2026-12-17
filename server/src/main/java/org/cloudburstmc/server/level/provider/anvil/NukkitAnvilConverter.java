@@ -7,12 +7,12 @@ import org.cloudburstmc.nbt.NBTInputStream;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.nbt.NbtUtils;
-import org.cloudburstmc.server.level.chunk.BlockStorage;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.CloudChunkSection;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkSection;
+import org.cloudburstmc.server.level.chunk.SectionBlockLayer;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
 import org.cloudburstmc.server.level.provider.migration.*;
-import org.cloudburstmc.server.utils.NibbleArray;
+import org.cloudburstmc.server.registry.CloudBlockRegistry;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -47,7 +47,7 @@ public class NukkitAnvilConverter {
      * Converts one chunk using previously collected scheduled ticks.
      * The caller owns both the input buffer and the returned chunk.
      */
-    public static ImportedChunk convertToCloudburst(CloudChunkBuilder chunkBuilder, ByteBuf chunkBuf,
+    public static ImportedChunk convertToCloudburst(LevelChunkBuilder chunkBuilder, ByteBuf chunkBuf,
                                                    NukkitBlockStateConverter blocks, NukkitItemDataConverter items,
                                                    NukkitAnvilPendingTicks pendingTicks) throws IOException {
         NbtMap tag = readChunk(chunkBuf);
@@ -57,7 +57,7 @@ public class NukkitAnvilConverter {
         }
 
         NukkitBlockStorageReader storage = new NukkitBlockStorageReader(blocks);
-        CloudChunkSection[] sections = new CloudChunkSection[chunkBuilder.getLevel().getSectionsCount()];
+        LevelChunkSection[] sections = new LevelChunkSection[chunkBuilder.getLevel().getSectionsCount()];
         for (NbtMap sectionTag : tag.getList("Sections", NbtType.COMPOUND)) {
             int y = sectionTag.getByte("Y");
             int sectionIndex = y - chunkBuilder.getLevel().getMinSectionY();
@@ -69,11 +69,8 @@ public class NukkitAnvilConverter {
                 throw new IOException("Duplicate imported section: " + y);
             }
 
-            BlockStorage[] layers = storage.readAnvilSection(sectionTag, version);
-            sections[sectionIndex] = new CloudChunkSection(
-                    chunkBuilder.getLevel().getServer().getBlockRegistry(),
-                    layers, readLight(sectionTag, "BlockLight"), readLight(sectionTag, "SkyLight")
-            );
+            SectionBlockLayer[] layers = storage.readAnvilSection(sectionTag, version);
+            sections[sectionIndex] = new LevelChunkSection(CloudBlockRegistry.get(), layers);
         }
 
         if (tag.containsKey("ExtraData") && !tag.containsKey("ExtraData", NbtType.BYTE_ARRAY)) {
@@ -81,7 +78,7 @@ public class NukkitAnvilConverter {
         }
 
         storage.readAnvilExtraData(tag.getByteArray("ExtraData"), sections,
-                chunkBuilder.getLevel().getMinSectionY(), chunkBuilder.getLevel().getServer().getBlockRegistry());
+                chunkBuilder.getLevel().getMinSectionY(), CloudBlockRegistry.get());
 
         byte[] biomes = new byte[256];
         if (tag.containsKey("BiomeColors")) {
@@ -105,9 +102,9 @@ public class NukkitAnvilConverter {
 
         if (biomes.length == 256) {
             for (int i = 0; i < sections.length; i++) {
-                CloudChunkSection section = sections[i];
+                LevelChunkSection section = sections[i];
                 if (section == null) {
-                    section = new CloudChunkSection(chunkBuilder.getLevel().getServer().getBlockRegistry());
+                    section = new LevelChunkSection(CloudBlockRegistry.get());
                     sections[i] = section;
                 }
 
@@ -142,28 +139,5 @@ public class NukkitAnvilConverter {
         NbtMap ticks = pendingTicks.take(chunkBuilder.getX(), chunkBuilder.getZ(), chunkBuilder.getLevel().getMinHeight(), chunkBuilder.getLevel().getMaxHeight(), tag);
 
         return new ImportedChunk(chunkBuilder.build(), entities, blockEntities, ticks);
-    }
-
-    private static byte[] readLight(NbtMap section, String name) throws IOException {
-        byte[] bytes = section.getByteArray(name);
-        if (bytes.length == 0 && !section.containsKey(name)) {
-            return new byte[2048];
-        }
-
-        if (bytes.length != 2048) {
-            throw new IOException("Invalid Nukkit Anvil " + name + " array in section " + section.getByte("Y"));
-        }
-
-        NibbleArray source = new NibbleArray(bytes);
-        NibbleArray target = new NibbleArray(4096);
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                for (int y = 0; y < 16; y++) {
-                    target.set(CloudChunkSection.blockIndex(x, y, z), source.get(y << 8 | z << 4 | x));
-                }
-            }
-        }
-
-        return target.getData();
     }
 }

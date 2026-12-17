@@ -8,6 +8,7 @@ import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.player.Player;
+import org.cloudburstmc.api.plugin.PluginContainer;
 
 import java.util.Set;
 
@@ -16,6 +17,10 @@ import java.util.Set;
  *
  * <p>Block coordinates are local to the chunk on the X and Z axes. Y
  * coordinates are absolute level coordinates unless stated otherwise.
+ *
+ * <p>A loaded chunk belongs to the server thread. Reading or changing it from any other thread throws
+ * {@link IllegalStateException}. To wait for a chunk without blocking, use
+ * {@link org.cloudburstmc.api.level.ChunkManager#getChunkFuture}, whose future completes on the server thread.
  */
 public interface Chunk extends Comparable<Chunk> {
 
@@ -61,6 +66,38 @@ public interface Chunk extends Comparable<Chunk> {
      * @return {@code true} when terrain has been generated
      */
     boolean isGenerated();
+
+    /**
+     * Keeps this chunk loaded for a plugin until the plugin removes the ticket.
+     *
+     * @param plugin the plugin holding the ticket
+     * @return true if the ticket was added, false if the plugin already held one for this chunk
+     * @see org.cloudburstmc.api.level.ChunkManager#addPluginChunkTicket(int, int, PluginContainer)
+     */
+    default boolean addPluginChunkTicket(PluginContainer plugin) {
+        return this.getLevel().addPluginChunkTicket(this.getX(), this.getZ(), plugin);
+    }
+
+    /**
+     * Removes a plugin's ticket for this chunk.
+     *
+     * @param plugin the plugin holding the ticket
+     * @return true if the plugin held a ticket for this chunk
+     * @see org.cloudburstmc.api.level.ChunkManager#removePluginChunkTicket(int, int, PluginContainer)
+     */
+    default boolean removePluginChunkTicket(PluginContainer plugin) {
+        return this.getLevel().removePluginChunkTicket(this.getX(), this.getZ(), plugin);
+    }
+
+    /**
+     * Returns the plugins holding a ticket for this chunk.
+     *
+     * @return an unmodifiable snapshot of the plugins
+     * @see org.cloudburstmc.api.level.ChunkManager#getPluginChunkTickets(int, int)
+     */
+    default Set<PluginContainer> getPluginChunkTickets() {
+        return this.getLevel().getPluginChunkTickets(this.getX(), this.getZ());
+    }
 
     /**
      * Returns a section by array index, creating it when absent.
@@ -175,6 +212,19 @@ public interface Chunk extends Comparable<Chunk> {
     }
 
     /**
+     * Sets the biome of every chunk-local XZ column throughout its height at once.
+     *
+     * @param biomeIds the 256 column biome IDs, indexed by {@code (x << 4) | z}
+     */
+    default void fillColumnBiomes(int[] biomeIds) {
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                this.fillColumnBiome(x, z, biomeIds[(x << 4) | z]);
+            }
+        }
+    }
+
+    /**
      * Sets a single biome throughout the chunk.
      *
      * @param biomeId the biome ID
@@ -198,16 +248,6 @@ public interface Chunk extends Comparable<Chunk> {
     int getSkyLight(int x, int y, int z);
 
     /**
-     * Sets the sky light level at chunk-local coordinates.
-     *
-     * @param x     the X coordinate from {@code 0} to {@code 15}
-     * @param y     the absolute Y coordinate
-     * @param z     the Z coordinate from {@code 0} to {@code 15}
-     * @param level the light level from {@code 0} to {@code 15}
-     */
-    void setSkyLight(int x, int y, int z, @NonNegative int level);
-
-    /**
      * Returns the block light level at chunk-local coordinates.
      *
      * @param x the X coordinate from {@code 0} to {@code 15}
@@ -216,16 +256,6 @@ public interface Chunk extends Comparable<Chunk> {
      * @return the light level from {@code 0} to {@code 15}
      */
     int getBlockLight(int x, int y, int z);
-
-    /**
-     * Sets the block light level at chunk-local coordinates.
-     *
-     * @param x     the X coordinate from {@code 0} to {@code 15}
-     * @param y     the absolute Y coordinate
-     * @param z     the Z coordinate from {@code 0} to {@code 15}
-     * @param level the light level from {@code 0} to {@code 15}
-     */
-    void setBlockLight(int x, int y, int z, @NonNegative int level);
 
     /**
      * Returns the highest non-air block in a chunk column.

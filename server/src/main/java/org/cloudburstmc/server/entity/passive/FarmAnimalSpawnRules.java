@@ -6,7 +6,7 @@ import org.cloudburstmc.api.level.biome.BiomeType;
 import org.cloudburstmc.api.util.data.DyeColor;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.registry.CloudBiomeRegistry;
 
 import java.util.Set;
@@ -34,7 +34,7 @@ public class FarmAnimalSpawnRules {
             SAVANNA_PLATEAU_MUTATED, SOULSAND_VALLEY, WARM_OCEAN, WARPED_FOREST
     );
 
-    public static FarmAnimalClimate climateAt(CloudLevel level, @Nullable CloudChunk chunk, Vector3f position) {
+    public static FarmAnimalClimate climateAt(CloudLevel level, @Nullable LevelChunk chunk, Vector3f position) {
         if (chunk == null) {
             return FarmAnimalClimate.TEMPERATE;
         }

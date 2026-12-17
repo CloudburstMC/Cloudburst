@@ -494,8 +494,7 @@ public class VanillaBlockBehaviors {
         registry.configure(FLOWER_POT)
                 .set(BlockComponents.USE, FlowerPotBlockHandlers.USE)
                 .set(BlockComponents.CAN_SURVIVE, FlowerPotBlockHandlers.CAN_SURVIVE)
-                .set(BlockComponents.ON_NEIGHBOUR_CHANGED,
-                        VegetationBlockHandlers.checkSurvival(FlowerPotBlockHandlers.CAN_SURVIVE))
+                .set(BlockComponents.UPDATE_SHAPE, FlowerPotBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.GET_LOOT, FlowerPotBlockHandlers.GET_LOOT)
                 .set(BlockComponents.GET_PICK_BLOCK, FlowerPotBlockHandlers.GET_PICK_BLOCK);
 

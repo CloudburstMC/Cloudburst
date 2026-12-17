@@ -4,8 +4,8 @@ import net.daporkchop.ldbjni.LevelDB;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.level.CloudLevelData;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilderFactory;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilderFactory;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
 import org.cloudburstmc.server.level.provider.LevelImportSource;
 import org.cloudburstmc.server.level.provider.leveldb.serializer.LevelDBDataSerializer;
@@ -167,7 +167,7 @@ public class LevelDBImportSource implements LevelImportSource {
      * Each imported chunk is closed after the consumer returns while the owner lock is held.
      */
     @Override
-    public CompletableFuture<Void> visitChunks(CloudChunkBuilderFactory factory, Consumer<ImportedChunk> consumer) {
+    public CompletableFuture<Void> visitChunks(LevelChunkBuilderFactory factory, Consumer<ImportedChunk> consumer) {
         Objects.requireNonNull(factory, "factory");
         Objects.requireNonNull(consumer, "consumer");
         return CompletableFuture.runAsync(() -> {
@@ -191,13 +191,10 @@ public class LevelDBImportSource implements LevelImportSource {
                             continue;
                         }
 
-                        CloudChunkBuilder builder = factory.create(chunk.x(), chunk.z());
-                        if (builder.getLevel().getDimension() != this.dimension) {
-                            throw new IOException("Import source and destination dimensions do not match");
-                        }
+                        LevelChunkBuilder builder = factory.create(chunk.x(), chunk.z());
 
-                        try (ImportedChunk imported = this.reader.read(builder)) {
-                            consumer.accept(imported);
+                        try {
+                            consumer.accept(this.reader.read(builder));
                         } catch (IOException | RuntimeException failure) {
                             throw new IOException("Unable to import LevelDB chunk (" + chunk.x() + ", " + chunk.z() + ")", failure);
                         }

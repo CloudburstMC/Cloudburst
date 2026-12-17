@@ -1,8 +1,8 @@
 package org.cloudburstmc.server.level;
 
 import lombok.extern.log4j.Log4j2;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilderFactory;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilderFactory;
 import org.cloudburstmc.server.level.provider.LevelImportSource;
 import org.cloudburstmc.server.level.provider.LevelProvider;
 
@@ -46,7 +46,7 @@ public class CloudLevelConverter {
      * @return future completed with the number of converted terrain chunks
      */
     public CompletableFuture<Integer> convert() {
-        CloudChunkBuilderFactory factory = (x, z) -> new CloudChunkBuilder(x, z, this.level);
+        LevelChunkBuilderFactory factory = (x, z) -> new LevelChunkBuilder(x, z, this.level);
         AtomicInteger converted = new AtomicInteger();
         AtomicLong lastProgress = new AtomicLong(System.nanoTime());
         return this.source.visitChunks(factory, chunk -> {

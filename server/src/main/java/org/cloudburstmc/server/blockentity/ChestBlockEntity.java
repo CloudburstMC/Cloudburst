@@ -18,7 +18,7 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.block.component.ChestBlockHandlers;
 import org.cloudburstmc.server.blockentity.data.CloudChestData;
 import org.cloudburstmc.server.inventory.CloudInventory;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.VanillaChestBlocks;
 
@@ -302,15 +302,15 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
 
     private @Nullable ChestBlockEntity findPairedEntity() {
         Vector3i position = this.data().getPairPosition();
-        CloudChunk chunk = position == null ? null : this.getPairChunk(position);
+        LevelChunk chunk = position == null ? null : this.getPairChunk(position);
         if (chunk != null && chunk.getBlockEntity(position.getX() & 15, position.getY(), position.getZ() & 15) instanceof ChestBlockEntity pair) {
             return pair;
         }
         return null;
     }
 
-    private @Nullable CloudChunk getPairChunk(Vector3i position) {
-        CloudChunk ownChunk = this.getChunk();
+    private @Nullable LevelChunk getPairChunk(Vector3i position) {
+        LevelChunk ownChunk = this.getChunk();
         if (ownChunk.getX() == (position.getX() >> 4) && ownChunk.getZ() == (position.getZ() >> 4)) {
             return ownChunk;
         }

@@ -51,7 +51,8 @@ class ClientSnowfallTest {
         ClientWeather previous = level.getClientWeather();
         int snowBiome = CloudBiomeRegistry.get().getRuntimeId(BiomeTypes.ICE_PLAINS);
 
-        try (CloudChunk chunk = new CloudChunk(0, 0, level)) {
+        LevelChunk chunk = new LevelChunk(0, 0, level);
+        try {
             int y = level.getMinHeight();
             int savedBiome = chunk.getBiome(0, y, 0);
             assertNotEquals(savedBiome, snowBiome);
@@ -68,7 +69,7 @@ class ClientSnowfallTest {
         }
     }
 
-    private static void assertNetworkBiomes(CloudChunk chunk, int sectionCount, boolean snowy, int biome) {
+    private static void assertNetworkBiomes(LevelChunk chunk, int sectionCount, boolean snowy, int biome) {
         LevelChunkPacket packet = chunk.createChunkPacket(snowy);
         try {
             ByteBuf data = packet.getData();

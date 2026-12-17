@@ -3,7 +3,7 @@ package org.cloudburstmc.server.level;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.junit.jupiter.api.Test;
 
 import java.awt.*;
@@ -55,8 +55,8 @@ class LevelSpatialQueriesTest {
     @Test
     void neighborChecksUseOnlyCardinalCoordinatesWithoutLoadingChunks() {
         for (int z : new int[] {-1, 0, 1}) {
-            Set<Long> expected = Set.of(CloudChunk.key(-2, z + 1), CloudChunk.key(-2, z - 1),
-                    CloudChunk.key(-1, z), CloudChunk.key(-3, z));
+            Set<Long> expected = Set.of(LevelChunk.key(-2, z + 1), LevelChunk.key(-2, z - 1),
+                    LevelChunk.key(-1, z), LevelChunk.key(-3, z));
             Set<Long> queried = new HashSet<>();
             assertTrue(LevelSpatialQueries.cardinalChunksLoaded(-2, z, key -> {
                 queried.add(key);

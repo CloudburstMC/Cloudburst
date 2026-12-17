@@ -4,7 +4,7 @@ import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.level.biome.BiomeTypes;
 import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.server.CloudServer;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.provider.leveldb.serializer.LevelDBDataSerializer;
 import org.cloudburstmc.server.registry.CloudBiomeRegistry;
 import org.cloudburstmc.server.testutil.HeadlessServer;
@@ -31,7 +31,7 @@ class PluginChunkGeneratorTest {
                 .generatorSettings(settings)
                 .load().join();
         try {
-            CloudChunk generated = level.getChunk(0, 0);
+            LevelChunk generated = level.getChunk(0, 0);
             assertTerrain(generated, settings);
             generated.setBlockState(1, settings.surfaceY(), 0, BlockStates.DIAMOND_BLOCK);
         } finally {
@@ -43,7 +43,7 @@ class PluginChunkGeneratorTest {
             assertEquals(42L, reopened.getSeed());
             assertEquals(TestChunkGenerators.TERRAIN, reopened.getGeneratorId());
             assertEquals(settings, reopened.getGeneratorSettings(Settings.class).orElseThrow());
-            CloudChunk saved = reopened.getChunk(0, 0);
+            LevelChunk saved = reopened.getChunk(0, 0);
             assertTerrain(saved, settings);
             assertEquals(BlockStates.DIAMOND_BLOCK, saved.getBlockState(1, settings.surfaceY(), 0));
             assertTerrain(reopened.getChunk(10, -10), settings);
@@ -88,7 +88,7 @@ class PluginChunkGeneratorTest {
         assertNull(server.getLevel(id));
     }
 
-    private static void assertTerrain(CloudChunk chunk, Settings settings) {
+    private static void assertTerrain(LevelChunk chunk, Settings settings) {
         int y = settings.surfaceY();
         int biome = CloudBiomeRegistry.get().getRuntimeId(BiomeTypes.COLD_TAIGA);
         assertEquals(BlockStates.GOLD_BLOCK, chunk.getBlockState(0, y, 0));

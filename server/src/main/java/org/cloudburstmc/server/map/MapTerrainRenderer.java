@@ -14,7 +14,7 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.util.BlockSupport;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 
@@ -160,7 +160,7 @@ public class MapTerrainRenderer extends MapRenderer {
                 int wx = x + dx;
                 int wz = z + dz;
 
-                CloudChunk chunk = level.getLoadedChunk(wx >> 4, wz >> 4);
+                LevelChunk chunk = level.getLoadedChunk(wx >> 4, wz >> 4);
                 if (chunk == null) {
                     return null;
                 }

@@ -32,11 +32,15 @@ public enum LightChannel {
      * The direction points from source to target.
      */
     public int arrive(LightStateCache states, BlockState fromPrimary, BlockState fromSecondary, BlockState toPrimary, BlockState toSecondary, Direction direction, int level) {
-        LightStateCache.Entry fromPrimaryEntry = states.entryFor(fromPrimary);
-        LightStateCache.Entry fromSecondaryEntry = states.entryFor(fromSecondary);
-        LightStateCache.Entry toPrimaryEntry = states.entryFor(toPrimary);
-        LightStateCache.Entry toSecondaryEntry = states.entryFor(toSecondary);
+        return arrive(states, states.entryFor(fromPrimary), states.entryFor(fromSecondary), states.entryFor(toPrimary), states.entryFor(toSecondary), direction, level);
+    }
 
+    /**
+     * Returns light arriving from the source layers at the target layers, from entries already resolved, so a step
+     * resolves its source once for every direction.
+     */
+    public int arrive(LightStateCache states, LightStateCache.Entry fromPrimaryEntry, LightStateCache.Entry fromSecondaryEntry,
+                      LightStateCache.Entry toPrimaryEntry, LightStateCache.Entry toSecondaryEntry, Direction direction, int level) {
         if (states.occludes(fromPrimaryEntry, fromSecondaryEntry, toPrimaryEntry, toSecondaryEntry, direction)) {
             return 0;
         }

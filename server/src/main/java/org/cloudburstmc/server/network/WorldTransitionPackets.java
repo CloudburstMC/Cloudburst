@@ -2,20 +2,21 @@ package org.cloudburstmc.server.network;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import it.unimi.dsi.fastutil.longs.LongCollection;
 import lombok.experimental.UtilityClass;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.data.PlayerActionType;
-import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
-import org.cloudburstmc.protocol.bedrock.packet.ChangeDimensionPacket;
-import org.cloudburstmc.protocol.bedrock.packet.LevelChunkPacket;
-import org.cloudburstmc.protocol.bedrock.packet.PlayerActionPacket;
+import org.cloudburstmc.protocol.bedrock.data.camera.CameraFadeInstruction;
+import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.DimensionHeight;
-import org.cloudburstmc.server.level.chunk.BiomeStorage;
-import org.cloudburstmc.server.level.chunk.CloudChunkSection;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunkSection;
+import org.cloudburstmc.server.level.chunk.SectionBiomes;
 
+import java.awt.*;
 import java.util.function.Consumer;
 
 @UtilityClass
@@ -25,6 +26,7 @@ public class WorldTransitionPackets {
     private static final int TEMPORARY_CHUNK_RADIUS = 3;
     private static final byte[] OVERWORLD_EMPTY_CHUNK = emptyChunkPayload(DimensionHeight.OVERWORLD.getSectionsCount());
     private static final byte[] NETHER_EMPTY_CHUNK = emptyChunkPayload(DimensionHeight.NETHER.getSectionsCount());
+    private static final byte[] THE_END_EMPTY_CHUNK = emptyChunkPayload(DimensionHeight.THE_END.getSectionsCount());
 
     public static void sendTemporaryDimension(int currentDimension, long playerId, Consumer<BedrockPacket> send) {
         int dimension = currentDimension == CloudLevel.DIMENSION_OVERWORLD ? CloudLevel.DIMENSION_NETHER : CloudLevel.DIMENSION_OVERWORLD;
@@ -47,6 +49,37 @@ public class WorldTransitionPackets {
         }
     }
 
+    /**
+     * Replaces chunks the client holds with empty ones, so nothing of a level the player left stays on screen.
+     */
+    public static void sendEmptyChunks(int dimension, LongCollection chunks, Consumer<BedrockPacket> send) {
+        byte[] payload = switch (dimension) {
+            case CloudLevel.DIMENSION_NETHER -> NETHER_EMPTY_CHUNK;
+            case CloudLevel.DIMENSION_THE_END -> THE_END_EMPTY_CHUNK;
+            default -> OVERWORLD_EMPTY_CHUNK;
+        };
+
+        chunks.forEach((long key) -> {
+            LevelChunkPacket chunk = new LevelChunkPacket();
+            chunk.setDimension(dimension);
+            chunk.setChunkX(LevelChunk.fromKeyX(key));
+            chunk.setChunkZ(LevelChunk.fromKeyZ(key));
+            chunk.setSubChunksLength(0);
+            chunk.setData(Unpooled.wrappedBuffer(payload).asReadOnly());
+            send.accept(chunk);
+        });
+    }
+
+    /**
+     * Covers the client's screen with a color: it fades in, holds, then fades out. Times are in seconds. A new fade
+     * replaces the one on screen.
+     */
+    public static CameraInstructionPacket screenFade(Color color, float fadeIn, float hold, float fadeOut) {
+        CameraInstructionPacket packet = new CameraInstructionPacket();
+        packet.setFadeInstruction(new CameraFadeInstruction(new CameraFadeInstruction.TimeData(fadeIn, hold, fadeOut), color));
+        return packet;
+    }
+
     public static ChangeDimensionPacket changeDimension(int dimension, Vector3f position, boolean respawn, @Nullable Integer loadingScreenId) {
         ChangeDimensionPacket packet = new ChangeDimensionPacket();
         packet.setDimension(dimension);
@@ -67,10 +100,10 @@ public class WorldTransitionPackets {
     }
 
     private static byte[] emptyChunkPayload(int sectionCount) {
-        BiomeStorage biome = new BiomeStorage(CloudChunkSection.DEFAULT_BIOME_ID);
+        SectionBiomes biome = new SectionBiomes(LevelChunkSection.DEFAULT_BIOME_ID);
         ByteBuf buffer = Unpooled.buffer();
         try {
-            BiomeStorage previous = null;
+            SectionBiomes previous = null;
             for (int section = 0; section < sectionCount; section++) {
                 biome.writeToNetwork(buffer, previous);
                 previous = biome;

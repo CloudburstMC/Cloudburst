@@ -17,7 +17,7 @@ import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
 import org.cloudburstmc.protocol.bedrock.data.DisconnectFailReason;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.locale.LocaleManager;
 import org.cloudburstmc.server.network.CloudBedrockPeer;
 
@@ -162,7 +162,7 @@ public class PlayerLoginContext {
             }
 
             Location location = Location.from(selection.position(), selection.yaw(), selection.pitch(), level);
-            CompletableFuture<CloudChunk> chunkFuture = level.getChunkFuture(location.getChunkX(), location.getChunkZ());
+            CompletableFuture<LevelChunk> chunkFuture = level.getChunkFuture(location.getChunkX(), location.getChunkZ());
 
             ChannelFutureListener cancelLoad = ignored -> chunkFuture.cancel(false);
             this.session.getPeer().getChannel().closeFuture().addListener(cancelLoad);

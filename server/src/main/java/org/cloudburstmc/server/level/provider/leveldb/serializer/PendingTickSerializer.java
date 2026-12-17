@@ -9,9 +9,9 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.*;
 import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.CloudChunkLoadTask;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkLoadTask;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
@@ -45,10 +45,10 @@ public final class PendingTickSerializer {
 
     /**
      * Reads the {@code PENDING_TICKS} record for the chunk described by
-     * {@code builder} and registers a {@link CloudChunkLoadTask} that will
+     * {@code builder} and registers a {@link LevelChunkLoadTask} that will
      * re-schedule the ticks once the chunk is fully built.
      */
-    public static void loadPendingTicks(DB db, CloudChunkBuilder builder) {
+    public static void loadPendingTicks(DB db, LevelChunkBuilder builder) {
         byte[] key = LevelDBKey.PENDING_TICKS.getKey(builder.getX(), builder.getZ());
         byte[] value = db.get(key);
         if (value == null) {
@@ -82,11 +82,11 @@ public final class PendingTickSerializer {
      * @param batch the write batch of the chunk save
      * @param chunk the chunk whose scheduled ticks are written
      */
-    public static void savePendingTicks(WriteBatch batch, CloudChunk chunk) {
+    public static void savePendingTicks(WriteBatch batch, LevelChunk chunk) {
         CloudLevel level = (CloudLevel) chunk.getLevel();
         BlockUpdateScheduler blockScheduler = level.getBlockUpdateQueue();
         BlockUpdateScheduler liquidScheduler = level.getLiquidUpdateQueue();
-        long chunkKey = CloudChunk.key(chunk.getX(), chunk.getZ());
+        long chunkKey = LevelChunk.key(chunk.getX(), chunk.getZ());
 
         List<BlockUpdateEntry> blockEntries = blockScheduler.packAll(chunkKey);
         List<BlockUpdateEntry> liquidEntries = liquidScheduler.packAll(chunkKey);
@@ -151,9 +151,9 @@ public final class PendingTickSerializer {
      * @param tickEntries the saved ticks, in the order they run
      * @param savedTick   the tick their times count from
      */
-    private record PendingTickLoadTask(List<NbtMap> tickEntries, int savedTick) implements CloudChunkLoadTask {
+    private record PendingTickLoadTask(List<NbtMap> tickEntries, int savedTick) implements LevelChunkLoadTask {
         @Override
-        public boolean load(CloudChunk chunk) {
+        public boolean load(LevelChunk chunk) {
             CloudLevel level = (CloudLevel) chunk.getLevel();
 
             // Accept only ticks within the chunk's own column and within

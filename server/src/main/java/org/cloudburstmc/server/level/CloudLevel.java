@@ -1,19 +1,15 @@
 package org.cloudburstmc.server.level;
 
 import com.google.common.base.Preconditions;
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import com.google.common.cache.RemovalListener;
 import com.google.common.collect.ImmutableSet;
 import com.google.inject.Inject;
-import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.longs.*;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.Synchronized;
-import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
@@ -54,12 +50,13 @@ import org.cloudburstmc.api.level.weather.ClientWeather;
 import org.cloudburstmc.api.level.weather.Weather;
 import org.cloudburstmc.api.player.GameMode;
 import org.cloudburstmc.api.player.Player;
+import org.cloudburstmc.api.plugin.PluginContainer;
 import org.cloudburstmc.api.registry.RegistryException;
 import org.cloudburstmc.api.util.*;
 import org.cloudburstmc.math.GenericMath;
+import org.cloudburstmc.math.vector.Vector2i;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.math.vector.Vector4i;
 import org.cloudburstmc.protocol.bedrock.data.BlockSyncType;
 import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
@@ -77,8 +74,12 @@ import org.cloudburstmc.server.entity.misc.EntityFallingBlock;
 import org.cloudburstmc.server.entity.projectile.EntityArrow;
 import org.cloudburstmc.server.inject.LevelModule;
 import org.cloudburstmc.server.item.ToolUtils;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.CloudChunkSection;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunkSection;
+import org.cloudburstmc.server.level.chunk.system.AreaTaskQueue;
+import org.cloudburstmc.server.level.chunk.system.GenerationSteps;
+import org.cloudburstmc.server.level.chunk.system.LevelChunkSystem;
+import org.cloudburstmc.server.level.chunk.system.TaskPriority;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 import org.cloudburstmc.server.level.collision.CollisionEngine;
 import org.cloudburstmc.server.level.gameevent.GameEventDispatcher;
@@ -87,7 +88,6 @@ import org.cloudburstmc.server.level.generator.BlockStateRegion;
 import org.cloudburstmc.server.level.generator.Generator;
 import org.cloudburstmc.server.level.generator.PluginChunkGenerator;
 import org.cloudburstmc.server.level.light.*;
-import org.cloudburstmc.server.level.manager.LevelChunkManager;
 import org.cloudburstmc.server.level.provider.LevelProvider;
 import org.cloudburstmc.server.level.update.BlockEventQueue;
 import org.cloudburstmc.server.level.update.LevelBlockUpdates;
@@ -105,10 +105,8 @@ import org.cloudburstmc.server.registry.CloudItemRegistry;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
 import org.cloudburstmc.server.utils.BlockUpdateEntry;
 
-import java.awt.*;
 import java.io.IOException;
 import java.util.*;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -120,22 +118,22 @@ import java.util.random.RandomGenerator;
 
 import static com.google.common.base.Preconditions.*;
 
-@Log4j2
 public class CloudLevel implements Level, BlockStateRegion {
 
     public static final int DIMENSION_OVERWORLD = 0;
     public static final int DIMENSION_NETHER = 1;
     public static final int DIMENSION_THE_END = 2;
 
+    @Getter
     private final Set<BlockEntity> blockEntities = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private final Long2ObjectOpenHashMap<CloudPlayer> players = new Long2ObjectOpenHashMap<>();
 
     private final ConcurrentHashMap<Long, Entity> entities = new ConcurrentHashMap<>();
-    private static final RemovalListener<Long, ByteBuf> cacheRemover = notification -> notification.getValue().release();
 
     private final ConcurrentLinkedQueue<BlockEntity> updateBlockEntities = new ConcurrentLinkedQueue<>();
 
+    @Getter
     private final CloudServer server;
 
     private LevelProvider provider;
@@ -161,10 +159,13 @@ public class CloudLevel implements Level, BlockStateRegion {
     @Getter
     private final BlockUpdateScheduler liquidUpdateQueue;
 
+    @Getter
+    @Setter
     private boolean autoSave;
 
     private final Long2IntMap chunkTickList = new Long2IntOpenHashMap();
 
+    @Getter
     private final RandomGenerator random = RandomGenerator.getDefault();
     private @Nullable List<DroppedItem> capturedBlockDrops;
     private int updateLCG = this.random.nextInt();
@@ -172,16 +173,14 @@ public class CloudLevel implements Level, BlockStateRegion {
     private static final int LCG_CONSTANT = 1013904223;
     private final String id;
 
+    @Getter
+    @Setter
     private double lastTickDuration;
 
-    private final Long2ObjectOpenHashMap<Set<Player>> chunkPlayers = new Long2ObjectOpenHashMap<>();
-    private final Cache<Long, ByteBuf> chunkCache = CacheBuilder.newBuilder()
-            .softValues()
-            .removalListener(cacheRemover)
-            .build();
-    private final LevelChunkManager chunkManager;
-    private final LightScheduler lightScheduler;
+    private final LevelChunkSystem chunkManager;
+    private final LevelLightEngine lightEngine;
     private final CloudLevelData levelData;
+    @Getter
     private final Generator generator;
     private final @Nullable CloudWorldClock daylightClock;
     private final CollisionEngine collisionEngine;
@@ -220,15 +219,17 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         this.chunkTickList.clear();
-        this.chunkManager = new LevelChunkManager(this);
-        this.lightScheduler = new LightScheduler(new CloudLevelLightView(this.server.getBlockRegistry(),
-                this.getMinHeight(), this.getMaxHeight(), this.getDimension() == DIMENSION_OVERWORLD,
-                this.chunkManager::getChunkForLighting), this.chunkManager.getScheduler()::scheduleLight
+        LevelManager levelManager = this.server.getLevelManager();
+        this.chunkManager = new LevelChunkSystem(this, new GenerationSteps(this.generator), new LevelChunkHooks(this),
+                levelProvider, levelManager.getWorkerExecutor(), levelManager.getWorkerThreads(),
+                this.server.getConfig().getChunkSystem().getSaveConcurrency()
+        );
+        this.lightEngine = new LevelLightEngine(this.server.getBlockRegistry(), this.getMinHeight(), this.getMaxHeight(),
+                this.getDimension() == DIMENSION_OVERWORLD, this.chunkManager::getChunkForLighting,
+                (chunkX, chunkZ, radius, work) -> this.chunkManager.submitAreaTask(chunkX, chunkZ, radius, TaskPriority.HIGH, work)
         );
         this.collisionEngine = new CollisionEngine(this);
-        this.endFight = this.getDimension() == DIMENSION_THE_END
-                ? new EndFightManager(this, this.levelData.getEndFightData())
-                : null;
+        this.endFight = this.getDimension() == DIMENSION_THE_END ? new EndFightManager(this, this.levelData.getEndFightData()) : null;
 
         LongPredicate loadedChunk = this.chunkManager::isChunkLoaded;
         this.blockUpdateQueue = new BlockUpdateScheduler(this.levelData.getGameTime(), loadedChunk, this::tickBlock, this::markTicksChanged);
@@ -245,18 +246,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         return server.getInjector()
                 .createChildInjector(new LevelModule(id, provider, data, generator))
                 .getInstance(CloudLevel.class);
-    }
-
-    public double getLastTickDuration() {
-        return this.lastTickDuration;
-    }
-
-    public RandomGenerator getRandom() {
-        return this.random;
-    }
-
-    public void setLastTickDuration(double lastTickDuration) {
-        this.lastTickDuration = lastTickDuration;
     }
 
     public EndFightManager getEndFight() {
@@ -279,10 +268,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         return this.getConfiguration().getLevel().getWaterOverLavaFlowSpeed();
     }
 
-    public CloudServer getServer() {
-        return server;
-    }
-
     final public LevelProvider getProvider() {
         return this.provider;
     }
@@ -292,7 +277,8 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     public void close() {
-        this.lightScheduler.close();
+        this.lightEngine.close();
+        this.chunkManager.close();
         this.save(true, true);
 
         try {
@@ -418,14 +404,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         return origin;
     }
 
-    public boolean getAutoSave() {
-        return this.autoSave;
-    }
-
-    public void setAutoSave(boolean autoSave) {
-        this.autoSave = autoSave;
-    }
-
     @Override
     public Set<CloudPlayer> getChunkPlayers(int chunkX, int chunkZ) {
         ImmutableSet.Builder<CloudPlayer> players = ImmutableSet.builder();
@@ -496,10 +474,10 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     public void addChunkPacket(int chunkX, int chunkZ, BedrockPacket packet) {
-        long index = CloudChunk.key(chunkX, chunkZ);
+        long index = LevelChunk.key(chunkX, chunkZ);
 
         synchronized (chunkPackets) {
-            Deque<BedrockPacket> packets = chunkPackets.computeIfAbsent(index, i -> new ArrayDeque<>());
+            Deque<BedrockPacket> packets = chunkPackets.computeIfAbsent(index, _ -> new ArrayDeque<>());
             packets.add(packet);
         }
     }
@@ -564,7 +542,7 @@ public class CloudLevel implements Level, BlockStateRegion {
 
         int maxBlockTicks = this.getConfiguration().getLevel().getMaxBlockTicks();
         int maxLiquidTicks = this.getConfiguration().getLevel().getMaxLiquidTicks();
-        this.chunkManager.promoteReadyChunks();
+        this.chunkManager.tick();
         this.handlingTick = true;
         this.blockUpdateQueue.tick(this.getGameTime(), maxBlockTicks);
 
@@ -591,7 +569,7 @@ public class CloudLevel implements Level, BlockStateRegion {
 
         synchronized (chunkPackets) {
             for (long index : this.chunkPackets.keySet()) {
-                CloudChunk chunk = this.getLoadedChunk(index);
+                LevelChunk chunk = this.getLoadedChunk(index);
 
                 Set<CloudPlayer> viewers;
                 if (chunk == null || (viewers = chunk.getViewers()).isEmpty()) {
@@ -733,7 +711,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     private boolean save(boolean force, boolean sync) {
-        if (!this.getAutoSave() && !force) {
+        if (!this.isAutoSave() && !force) {
             return false;
         }
 
@@ -772,13 +750,13 @@ public class CloudLevel implements Level, BlockStateRegion {
             int chunkX = (int) player.getX() >> 4;
             int chunkZ = (int) player.getZ() >> 4;
 
-            long index = CloudChunk.key(chunkX, chunkZ);
+            long index = LevelChunk.key(chunkX, chunkZ);
             int existingLoaders = Math.max(0, this.chunkTickList.getOrDefault(index, 0));
             this.chunkTickList.put(index, existingLoaders + 1);
             for (int chunk = 0; chunk < chunksPerLoader; ++chunk) {
                 int dx = this.random.nextInt(2 * randRange) - randRange;
                 int dz = this.random.nextInt(2 * randRange) - randRange;
-                long hash = CloudChunk.key(dx + chunkX, dz + chunkZ);
+                long hash = LevelChunk.key(dx + chunkX, dz + chunkZ);
                 if (!this.chunkTickList.containsKey(hash) && this.chunkManager.isChunkLoaded(hash)) {
                     this.chunkTickList.put(hash, -1);
                 }
@@ -790,7 +768,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             while (iter.hasNext()) {
                 Long2IntMap.Entry entry = iter.next();
                 long index = entry.getLongKey();
-                if (!LevelSpatialQueries.cardinalChunksLoaded(CloudChunk.fromKeyX(index), CloudChunk.fromKeyZ(index),
+                if (!LevelSpatialQueries.cardinalChunksLoaded(LevelChunk.fromKeyX(index), LevelChunk.fromKeyZ(index),
                         this.chunkManager::isChunkLoaded)) {
                     iter.remove();
                     continue;
@@ -798,10 +776,10 @@ public class CloudLevel implements Level, BlockStateRegion {
 
                 int loaders = entry.getIntValue();
 
-                int chunkX = CloudChunk.fromKeyX(index);
-                int chunkZ = CloudChunk.fromKeyZ(index);
+                int chunkX = LevelChunk.fromKeyX(index);
+                int chunkZ = LevelChunk.fromKeyZ(index);
 
-                Chunk chunk;
+                LevelChunk chunk;
                 if ((chunk = this.getLoadedChunk(chunkX, chunkZ)) == null) {
                     iter.remove();
                     continue;
@@ -809,7 +787,7 @@ public class CloudLevel implements Level, BlockStateRegion {
                     iter.remove();
                 }
 
-                chunk.getEntities().forEach(this::scheduleEntityUpdate);
+                chunk.forEachEntity(this::scheduleEntityUpdate);
 
                 int tickSpeed = getGameRules().get(GameRules.RANDOM_TICK_SPEED);
 
@@ -827,14 +805,14 @@ public class CloudLevel implements Level, BlockStateRegion {
                     }
 
                     for (int sectionIdx = 0; sectionIdx < sections.length; sectionIdx++) {
-                        CloudChunkSection section = (CloudChunkSection) sections[sectionIdx];
+                        LevelChunkSection section = (LevelChunkSection) sections[sectionIdx];
                         if (section == null || !section.isRandomlyTicking()) {
                             continue;
                         }
 
                         int sectionBaseY = (sectionIdx << 4) + minHeight;
                         for (int i = 0; i < tickSpeed; ++i) {
-                            int blockIndex = rng.nextInt(CloudChunkSection.SIZE);
+                            int blockIndex = rng.nextInt(LevelChunkSection.SIZE);
                             int lx = blockIndex >>> 8;
                             int ly = blockIndex & 15;
                             int lz = (blockIndex >>> 4) & 15;
@@ -920,10 +898,9 @@ public class CloudLevel implements Level, BlockStateRegion {
      *
      * @param position the position
      * @param drops    whether the block drops its loot
-     * @return whether the block was removed
      */
-    public boolean destroyBlock(Vector3i position, boolean drops) {
-        return this.blockUpdates.destroyBlock(position, drops, LevelBlockUpdates.UPDATE_LIMIT);
+    public void destroyBlock(Vector3i position, boolean drops) {
+        this.blockUpdates.destroyBlock(position, drops, LevelBlockUpdates.UPDATE_LIMIT);
     }
 
     @Override
@@ -992,7 +969,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     private void markTicksChanged(long chunkKey) {
-        CloudChunk chunk = this.chunkManager.getLoadedChunk(chunkKey);
+        LevelChunk chunk = this.chunkManager.getLoadedChunk(chunkKey);
         if (chunk != null) {
             chunk.markUnsaved();
         }
@@ -1011,41 +988,6 @@ public class CloudLevel implements Level, BlockStateRegion {
     @Override
     public boolean willUpdateThisTick(Vector3i pos, BlockType type) {
         return this.blockUpdateQueue.willTickThisTick(pos, this.blockRegistry.baseType(type));
-    }
-
-    public Set<BlockUpdateEntry> getPendingBlockUpdates(CloudChunk chunk) {
-        int minX = (chunk.getX() << 4) - 2;
-        int maxX = minX + 16 + 2;
-        int minZ = (chunk.getZ() << 4) - 2;
-        int maxZ = minZ + 16 + 2;
-
-        return this.getPendingBlockUpdates(new BoundingBox(minX, getMinHeight(), minZ, maxX, getMaxHeight(), maxZ));
-    }
-
-    public Set<BlockUpdateEntry> getPendingBlockUpdates(BoundingBox boundingBox) {
-        Set<BlockUpdateEntry> result = new HashSet<>();
-        Set<BlockUpdateEntry> blockTicks = this.blockUpdateQueue.getPendingBlockUpdates(boundingBox);
-        Set<BlockUpdateEntry> liquidTicks = this.liquidUpdateQueue.getPendingBlockUpdates(boundingBox);
-
-        if (blockTicks != null) {
-            result.addAll(blockTicks);
-        }
-
-        if (liquidTicks != null) {
-            result.addAll(liquidTicks);
-        }
-
-        return result;
-    }
-
-    public void clearPendingBlockUpdates(BoundingBox boundingBox) {
-        this.blockUpdateQueue.clearArea(boundingBox);
-        this.liquidUpdateQueue.clearArea(boundingBox);
-    }
-
-    public void copyPendingBlockUpdates(BoundingBox boundingBox, Vector3i offset) {
-        this.blockUpdateQueue.copyArea(boundingBox, offset);
-        this.liquidUpdateQueue.copyArea(boundingBox, offset);
     }
 
     public boolean isFullBlock(Vector3i pos, BlockState state) {
@@ -1079,14 +1021,6 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     public Optional<Vector3i> findSupportingBlock(Entity entity, BoundingBox boundingBox) {
         return this.collisionEngine.findSupportingBlock(entity, boundingBox);
-    }
-
-    public List<VoxelShape> getEntityCollisions(@Nullable Entity entity, BoundingBox boundingBox) {
-        return this.collisionEngine.getEntityCollisions(entity, boundingBox);
-    }
-
-    public Vector3f collideBoundingBox(@Nullable Entity entity, Vector3f movement, BoundingBox boundingBox) {
-        return this.collisionEngine.collideBoundingBox(entity, movement, boundingBox);
     }
 
     public Vector3f collideBoundingBox(@Nullable Entity entity, Vector3f movement, BoundingBox boundingBox,
@@ -1191,7 +1125,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     /**
-     * Returns the sky light at a position after the darkening from time of day and weather,
+     * Returns the skylight at a position after the darkening from time of day and weather,
      * which is zero in dimensions without a sky.
      *
      * @param pos the position
@@ -1254,64 +1188,73 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     /**
-     * Requests initial lighting before a finished chunk is promoted.
+     * Lights a finished chunk before it is promoted. Called by the chunk system on a worker holding the lit step's
+     * area claim.
      *
      * @param chunk the finished chunk
-     * @return completion of initial lighting and its neighbour propagation
      */
-    public CompletableFuture<Void> initializeChunkLight(CloudChunk chunk) {
-        return this.lightScheduler.chunkLoaded(chunk.getX(), chunk.getZ());
+    public void lightChunk(LevelChunk chunk) {
+        this.lightEngine.lightChunk(chunk.getX(), chunk.getZ());
     }
 
     /**
-     * Queues a boundary refresh around an unloaded chunk.
-     *
-     * @param chunk the unloaded chunk
-     */
-    public void updateChunkLightBoundary(CloudChunk chunk) {
-        this.lightScheduler.chunkUnloaded(chunk.getX(), chunk.getZ());
-    }
-
-    /**
-     * Returns whether the light work handed to the background lane has finished. Block changes
-     * made since the last tick are not handed over until the next tick starts.
+     * Returns whether the light tasks for block changes have finished. Block changes made since the last tick are
+     * not handed over until the next tick starts.
      *
      * @return whether no light work is running or waiting
      */
     public boolean isLightIdle() {
-        return this.lightScheduler.isIdle();
+        return this.lightEngine.isIdle();
     }
 
     /**
-     * Drains the queued block changes into the background light lane.
-     * Propagation runs without blocking this thread.
+     * Hands the queued block changes to the light engine, which relights them on the chunk workers.
      */
     private void updateQueuedLight() {
-        this.lightScheduler.checkFailure();
+        this.lightEngine.checkFailure();
 
         LongCollection changed;
+        List<ChunkLight> lights = new ArrayList<>();
+        LongList queued = new LongArrayList();
 
         synchronized (this.lightQueue) {
             if (this.lightQueue.isEmpty()) {
                 return;
             }
 
+            for (long key : this.lightQueue.keySet()) {
+                LevelChunk chunk = this.getLoadedChunk(key);
+                if (chunk != null) {
+                    lights.add(chunk.getLight());
+                    queued.add(chunk.getLight().queuedChanges());
+                }
+            }
+
             changed = LightPositions.collectChanges(this.lightQueue, this.getMinHeight());
             this.lightQueue.clear();
         }
 
-        this.lightScheduler.blocksChanged(changed);
+        // Once every handed-over change is lit, the chunks' light may be saved again.
+        this.lightEngine.blocksChanged(changed).thenRun(() -> {
+            for (int i = 0; i < lights.size(); i++) {
+                lights.get(i).changesLit(queued.getLong(i));
+            }
+        });
     }
 
+    /**
+     * Queues a changed block for relighting and counts it on the chunk, whose light is not saved until it is lit.
+     */
     @Synchronized("lightQueue")
-    public void addLightUpdate(int x, int y, int z) {
+    private void addLightUpdate(LevelChunk chunk, int x, int y, int z) {
         if (this.isOutsideBuildHeight(y)) {
             return;
         }
 
-        long index = CloudChunk.key(x >> 4, z >> 4);
-        this.lightQueue.computeIfAbsent(index, aLong -> new IntOpenHashSet())
-                .add(CloudChunk.blockKeyWithLayer(x, y, z, BlockLayer.PRIMARY, this.getMinHeight()));
+        chunk.getLight().queueChange();
+
+        long index = LevelChunk.key(x >> 4, z >> 4);
+        this.lightQueue.computeIfAbsent(index, _ -> new IntOpenHashSet()).add(LevelChunk.blockKeyWithLayer(x, y, z, BlockLayer.PRIMARY, this.getMinHeight()));
     }
 
     @Override
@@ -1368,11 +1311,9 @@ public class CloudLevel implements Level, BlockStateRegion {
         });
     }
 
-    private boolean setBlockStateSynced(Vector3i position, BlockState state, EntityFallingBlock entity,
-                                        BlockSyncType syncType) {
+    private boolean setBlockStateSynced(Vector3i position, BlockState state, EntityFallingBlock entity, BlockSyncType syncType) {
         PendingSync previous = this.pendingSync;
-        this.pendingSync = new PendingSync(position, Objects.requireNonNull(entity, "entity"),
-                Objects.requireNonNull(syncType, "syncType"));
+        this.pendingSync = new PendingSync(position, Objects.requireNonNull(entity, "entity"), Objects.requireNonNull(syncType, "syncType"));
         try {
             return this.setBlockState(position, state);
         } finally {
@@ -1412,7 +1353,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             int x = position.getX();
             int y = position.getY();
             int z = position.getZ();
-            Chunk chunk = CloudLevel.this.getChunk(x >> 4, z >> 4);
+            LevelChunk chunk = CloudLevel.this.getChunk(x >> 4, z >> 4);
             if (oldLayers.primary() != newLayers.primary()) {
                 chunk.setBlockState(x & 0xf, y, z & 0xf, BlockLayer.PRIMARY, newLayers.primary());
             }
@@ -1422,13 +1363,13 @@ public class CloudLevel implements Level, BlockStateRegion {
             }
 
             if (CloudLevel.this.affectsLight(oldLayers, newLayers)) {
-                CloudLevel.this.addLightUpdate(x, y, z);
+                CloudLevel.this.addLightUpdate(chunk, x, y, z);
             }
         }
 
         @Override
         public void removeBlockEntity(Vector3i position, boolean sideEffects) {
-            CloudChunk chunk = CloudLevel.this.getLoadedChunk(position);
+            LevelChunk chunk = CloudLevel.this.getLoadedChunk(position);
             BlockEntity blockEntity = chunk == null ? null
                     : chunk.getBlockEntity(position.getX() & 0x0f, position.getY(), position.getZ() & 0x0f);
             if (blockEntity == null || !(blockEntity instanceof UnknownBlockEntity) && blockEntity.isValid()) {
@@ -1444,7 +1385,7 @@ public class CloudLevel implements Level, BlockStateRegion {
 
         @Override
         public void createBlockEntity(Vector3i position) {
-            CloudChunk chunk = CloudLevel.this.getLoadedChunk(position);
+            LevelChunk chunk = CloudLevel.this.getLoadedChunk(position);
             if (chunk != null && chunk.getBlockEntity(position.getX() & 0x0f, position.getY(), position.getZ() & 0x0f) == null) {
                 CloudLevel.this.createBlockEntity(chunk, position);
             }
@@ -1467,12 +1408,12 @@ public class CloudLevel implements Level, BlockStateRegion {
                                     && falling.isUnsettled());
                 }
             } else if (BlockUpdateFlags.has(flags, BlockUpdateFlags.SKIP_CLIENT_SYNC)) {
-                CloudLevel.this.blockChanges.forget(CloudChunk.key(x >> 4, z >> 4), CloudChunk.blockKey(x, y, z, CloudLevel.this.getMinHeight()));
+                CloudLevel.this.blockChanges.forget(LevelChunk.key(x >> 4, z >> 4), LevelChunk.blockKey(x, y, z, CloudLevel.this.getMinHeight()));
             } else if (BlockUpdateFlags.has(flags, BlockUpdateFlags.IMMEDIATE)) {
                 CloudLevel.this.sendBlocks(CloudLevel.this.getChunkPlayers(x >> 4, z >> 4).toArray(new Player[0]),
                         new Block[]{newBlock});
             } else {
-                CloudLevel.this.blockChanges.record(CloudChunk.key(x >> 4, z >> 4), CloudChunk.blockKey(x, y, z, CloudLevel.this.getMinHeight()));
+                CloudLevel.this.blockChanges.record(LevelChunk.key(x >> 4, z >> 4), LevelChunk.blockKey(x, y, z, CloudLevel.this.getMinHeight()));
             }
 
             ComponentMap components = CloudLevel.this.blockRegistry.requireComponents(newLayers.primary().getType());
@@ -1637,20 +1578,18 @@ public class CloudLevel implements Level, BlockStateRegion {
         return layer != null && this.setBlockState(position, layer, BlockStates.AIR);
     }
 
-    public boolean scheduleLiquidUpdate(Vector3i position) {
+    public void scheduleLiquidUpdate(Vector3i position) {
         Block block = this.getBlock(position);
         if (LiquidBlockHandlers.react(block)) {
-            return false;
+            return;
         }
 
         LiquidState liquid = block.getLiquid();
         if (liquid.isEmpty() || this.isLiquidUpdateScheduled(position, liquid)) {
-            return false;
+            return;
         }
 
-        int delay = LiquidBlockHandlers.tickDelay(this, position, liquid);
-        this.scheduleLiquidUpdate(position, liquid, delay);
-        return this.isLiquidUpdateScheduled(position, liquid);
+        this.scheduleLiquidUpdate(position, liquid, LiquidBlockHandlers.tickDelay(this, position, liquid));
     }
 
     public void scheduleLiquidUpdate(Vector3i position, LiquidState liquid, int delay) {
@@ -1699,19 +1638,19 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         for (BlockChangeJournal.ChunkChanges changes : this.blockChanges.drain()) {
-            int chunkX = CloudChunk.fromKeyX(changes.chunkKey());
-            int chunkZ = CloudChunk.fromKeyZ(changes.chunkKey());
+            int chunkX = LevelChunk.fromKeyX(changes.chunkKey());
+            int chunkZ = LevelChunk.fromKeyZ(changes.chunkKey());
             if (changes.wholeChunk()) {
                 if (this.getLoadedChunk(changes.chunkKey()) != null) {
                     this.getChunkPlayers(chunkX, chunkZ).forEach(
-                            player -> player.getChunkManager().resendChunk(chunkX, chunkZ));
+                            player -> player.getChunkLoader().resendChunk(chunkX, chunkZ));
                 }
 
                 continue;
             }
 
             Block[] updates = Arrays.stream(changes.blockKeys())
-                    .mapToObj(key -> CloudChunk.fromBlockKey(changes.chunkKey(), key, this.getMinHeight()))
+                    .mapToObj(key -> LevelChunk.fromBlockKey(changes.chunkKey(), key, this.getMinHeight()))
                     .map(this::getBlock)
                     .toArray(Block[]::new);
             Player[] audience = this.getChunkPlayers(chunkX, chunkZ).toArray(Player[]::new);
@@ -2212,20 +2151,20 @@ public class CloudLevel implements Level, BlockStateRegion {
             Set<Entity> entities = this.getCollidingEntities(player instanceof CloudPlayer cp ? cp : null, handBB);
             int realCount = 0;
             for (Entity e : entities) {
-                if (e instanceof EntityArrow || e instanceof DroppedItem || (e instanceof CloudPlayer && ((CloudPlayer) e).isSpectator())) {
+                if (e instanceof EntityArrow || e instanceof DroppedItem || e instanceof CloudPlayer other && other.isSpectator()) {
                     continue;
                 }
 
                 ++realCount;
             }
 
-            if (player != null) {
-                BoundingBox shrunkPlayer = player.getBoundingBox().deflate(1e-4f, 1e-4f, 1e-4f);
+            if (player instanceof CloudPlayer cloudPlayer) {
+                BoundingBox shrunkPlayer = cloudPlayer.getBoundingBox().deflate(1e-4f, 1e-4f, 1e-4f);
                 if (handShape.overlaps(shrunkPlayer)) {
                     ++realCount;
                 }
 
-                Vector3f diff = ((CloudPlayer) player).getNextPosition().sub(player.getPosition());
+                Vector3f diff = cloudPlayer.getNextPosition().sub(cloudPlayer.getPosition());
                 if (diff.lengthSquared() > 0.00001) {
                     BoundingBox movedPlayer = shrunkPlayer.move(diff.getX(), diff.getY(), diff.getZ());
                     if (handShape.overlaps(movedPlayer)) {
@@ -2395,10 +2334,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         return this.generator.getSeaLevel();
     }
 
-    public Set<BlockEntity> getBlockEntities() {
-        return blockEntities;
-    }
-
     @Override
     public Map<Long, CloudPlayer> getPlayers() {
         return players;
@@ -2425,11 +2360,11 @@ public class CloudLevel implements Level, BlockStateRegion {
      */
     @Nullable
     public BlockEntity getLoadedBlockEntity(Vector3i pos) {
-        CloudChunk chunk = this.getLoadedChunk(pos);
+        LevelChunk chunk = this.getLoadedChunk(pos);
         return chunk == null ? null : this.blockEntityOrCreate(chunk, pos);
     }
 
-    private @Nullable BlockEntity blockEntityOrCreate(CloudChunk chunk, Vector3i pos) {
+    private @Nullable BlockEntity blockEntityOrCreate(LevelChunk chunk, Vector3i pos) {
         BlockEntity existing = chunk.getBlockEntity(pos.getX() & 0x0f, pos.getY(), pos.getZ() & 0x0f);
         if (existing != null || !this.server.isPrimaryThread()) {
             return existing;
@@ -2441,7 +2376,7 @@ public class CloudLevel implements Level, BlockStateRegion {
     /**
      * Creates the block entity that the block at a position has, if its block has one.
      */
-    private @Nullable BlockEntity createBlockEntity(CloudChunk chunk, Vector3i pos) {
+    private @Nullable BlockEntity createBlockEntity(LevelChunk chunk, Vector3i pos) {
         BlockState state = chunk.getBlockState(pos.getX() & 0x0f, pos.getY(), pos.getZ() & 0x0f, BlockLayer.PRIMARY);
         BlockEntityType<?> type = CloudBlockEntityRegistry.get().forBlock(state.getType()).orElse(null);
         return type == null ? null : CloudBlockEntityRegistry.get().newEntity(type, chunk, pos);
@@ -2454,7 +2389,7 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     @NonNull
     public Set<CloudEntity> getLoadedChunkEntities(int chunkX, int chunkZ) {
-        CloudChunk chunk = this.getLoadedChunk(chunkX, chunkZ);
+        LevelChunk chunk = this.getLoadedChunk(chunkX, chunkZ);
         if (chunk != null) {
             return ImmutableSet.<CloudEntity>builder()
                     .addAll(chunk.getEntities())
@@ -2463,17 +2398,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
 
         return Collections.emptySet();
-    }
-
-    @NonNull
-    public Collection<BaseBlockEntity> getChunkBlockEntities(int chunkX, int chunkZ) {
-        return this.getChunk(chunkX, chunkZ).getBlockEntities();
-    }
-
-    @NonNull
-    public Collection<BaseBlockEntity> getLoadedBlockEntities(int chunkX, int chunkZ) {
-        CloudChunk chunk = this.getLoadedChunk(chunkX, chunkZ);
-        return chunk == null ? Collections.emptyList() : chunk.getBlockEntities();
     }
 
     @Override
@@ -2504,16 +2428,8 @@ public class CloudLevel implements Level, BlockStateRegion {
         return this.getChunk(x >> 4, z >> 4).getSkyLight(x & 0xF, y, z & 0xF);
     }
 
-    public void setSkyLightAt(int x, int y, int z, int level) {
-        this.getChunk(x >> 4, z >> 4).setSkyLight(x & 0xF, y, z & 0xF, level);
-    }
-
     public int getBlockLightAt(int x, int y, int z) {
         return this.getChunk(x >> 4, z >> 4).getBlockLight(x & 0xF, y, z & 0xF);
-    }
-
-    public void setBlockLightAt(int x, int y, int z, int level) {
-        this.getChunk(x >> 4, z >> 4).setBlockLight(x & 0xF, y, z & 0xF, level);
     }
 
     public int getHighestBlock(int x, int z) {
@@ -2521,57 +2437,110 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     @Override
-    public CloudChunk getLoadedChunk(long chunkKey) {
+    public LevelChunk getLoadedChunk(long chunkKey) {
         return this.chunkManager.getLoadedChunk(chunkKey);
     }
 
     @Override
-    public CloudChunk getLoadedChunk(int chunkX, int chunkZ) {
+    public LevelChunk getLoadedChunk(int chunkX, int chunkZ) {
         return this.chunkManager.getLoadedChunk(chunkX, chunkZ);
     }
 
     @Override
-    public CloudChunk getLoadedChunk(Vector3i pos) {
+    public LevelChunk getLoadedChunk(Vector3i pos) {
         return this.getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     @Override
-    public CloudChunk getLoadedChunk(Vector3f pos) {
+    public LevelChunk getLoadedChunk(Vector3f pos) {
         return this.getLoadedChunk(pos.toInt());
     }
 
     @NonNull
-    public Set<CloudChunk> getChunks() {
+    public Set<LevelChunk> getChunks() {
         return this.chunkManager.getLoadedChunks();
     }
 
-    public int getChunkCount() {
-        return this.chunkManager.getLoadedCount();
-    }
-
     @Override
-    public CloudChunk getChunk(Vector3i pos) {
+    public LevelChunk getChunk(Vector3i pos) {
         return getChunk(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     @Override
-    public CloudChunk getChunk(Vector3f pos) {
+    public LevelChunk getChunk(Vector3f pos) {
         return getChunk(pos.getFloorX() >> 4, pos.getFloorZ() >> 4);
     }
 
     @Override
-    public CloudChunk getChunk(long chunkKey) {
-        return getChunk(CloudChunk.fromKeyX(chunkKey), CloudChunk.fromKeyZ(chunkKey));
+    public LevelChunk getChunk(long chunkKey) {
+        return getChunk(LevelChunk.fromKeyX(chunkKey), LevelChunk.fromKeyZ(chunkKey));
     }
 
     @Override
-    public CloudChunk getChunk(int chunkX, int chunkZ) {
+    public LevelChunk getChunk(int chunkX, int chunkZ) {
         return this.chunkManager.getChunk(chunkX, chunkZ);
     }
 
     @Override
-    public CompletableFuture<CloudChunk> getChunkFuture(int chunkX, int chunkZ) {
+    public CompletableFuture<LevelChunk> getChunkFuture(int chunkX, int chunkZ) {
         return this.chunkManager.getChunkFuture(chunkX, chunkZ);
+    }
+
+    /**
+     * Loads every chunk within {@code radius} chunks of a chunk without blocking, and keeps them loaded for
+     * {@link LevelChunkSystem#PRELOAD_HOLD_TICKS} ticks after they finish loading.
+     *
+     * @return a future completed on the tick thread once the chunks have loaded
+     */
+    public CompletableFuture<Void> preloadChunks(int chunkX, int chunkZ, int radius) {
+        return this.chunkManager.preloadChunks(chunkX, chunkZ, radius);
+    }
+
+    @Override
+    public boolean addPluginChunkTicket(int chunkX, int chunkZ, PluginContainer plugin) {
+        return this.chunkManager.addPluginTicket(LevelChunk.key(chunkX, chunkZ), plugin);
+    }
+
+    @Override
+    public boolean removePluginChunkTicket(int chunkX, int chunkZ, PluginContainer plugin) {
+        return this.chunkManager.removePluginTicket(LevelChunk.key(chunkX, chunkZ), plugin);
+    }
+
+    @Override
+    public void removePluginChunkTickets(PluginContainer plugin) {
+        this.chunkManager.removePluginTickets(plugin);
+    }
+
+    @Override
+    public Set<PluginContainer> getPluginChunkTickets(int chunkX, int chunkZ) {
+        return this.chunkManager.getPluginTickets(LevelChunk.key(chunkX, chunkZ));
+    }
+
+    @Override
+    public Map<PluginContainer, Set<Vector2i>> getPluginChunkTickets() {
+        Map<PluginContainer, Set<Vector2i>> tickets = new HashMap<>();
+        this.chunkManager.getPluginTickets().forEach((plugin, keys) -> {
+            Set<Vector2i> chunks = new HashSet<>();
+            keys.forEach(key -> chunks.add(Vector2i.from(LevelChunk.fromKeyX(key), LevelChunk.fromKeyZ(key))));
+            tickets.put(plugin, Collections.unmodifiableSet(chunks));
+        });
+        return Collections.unmodifiableMap(tickets);
+    }
+
+    /**
+     * Runs a task on the tick thread during the next chunk tick.
+     */
+    public void executeOnTick(Runnable task) {
+        this.chunkManager.executeOnTick(task);
+    }
+
+    /**
+     * Runs work on the chunk workers alongside chunk steps, claiming no chunks.
+     *
+     * @return completion of the work, failing when it throws or the workers are closed
+     */
+    public CompletableFuture<Void> runOnWorkers(Runnable work) {
+        return this.chunkManager.submitAreaTask(0, 0, AreaTaskQueue.NO_CLAIM, TaskPriority.HIGH, work);
     }
 
     /**
@@ -2582,8 +2551,13 @@ public class CloudLevel implements Level, BlockStateRegion {
         this.chunkManager.promoteReadyChunks();
     }
 
-    public void addPlayerViewChunkTicket(long chunkKey, Object identifier) {
-        this.chunkManager.addPlayerViewTicket(chunkKey, identifier);
+    /**
+     * Keeps a chunk loaded and ticking while a player views it.
+     *
+     * @return the chunk once it is full, completed on the tick thread
+     */
+    public CompletableFuture<LevelChunk> addPlayerViewChunkTicket(long chunkKey, Object identifier) {
+        return this.chunkManager.addPlayerViewTicket(chunkKey, identifier);
     }
 
     public void removePlayerViewChunkTicket(long chunkKey, Object identifier) {
@@ -2593,18 +2567,6 @@ public class CloudLevel implements Level, BlockStateRegion {
     public int getHighestBlockAt(int x, int z) {
         LevelSpatialQueries.Column column = LevelSpatialQueries.Column.at(x, z);
         return this.getChunk(column.chunkX(), column.chunkZ()).getHighestBlock(column.localX(), column.localZ());
-    }
-
-    public Color getMapColorAt(int x, int z) {
-        int highest = this.getHighestBlockAt(x, z);
-        return LevelSpatialQueries.mapColor(highest, height -> {
-            Block block = this.getBlock(Vector3i.from(x, height, z));
-            return block.requireComponent(BlockComponents.GET_MAP_COLOR).execute(block);
-        });
-    }
-
-    public boolean isChunkLoaded(Vector4i pos) {
-        return isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     public boolean isChunkLoaded(Vector3i pos) {
@@ -2674,7 +2636,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         this.entities.put(entity.getUniqueId(), entity);
     }
 
-    public void registerBlockEntity(BlockEntity blockEntity) {
+    public void registerBlockEntity(BaseBlockEntity blockEntity) {
         if (blockEntity.getLevel() != this) {
             throw new LevelException("Invalid Block Entity level");
         }
@@ -2690,7 +2652,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         }
     }
 
-    public void unregisterBlockEntity(BlockEntity entity) {
+    public void unregisterBlockEntity(BaseBlockEntity entity) {
         checkNotNull(entity, "entity");
         Preconditions.checkArgument(entity.getLevel() == this, "BlockEntity is not in this level");
         blockEntities.remove(entity);
@@ -2886,10 +2848,6 @@ public class CloudLevel implements Level, BlockStateRegion {
         return Optional.empty();
     }
 
-    public void doChunkGarbageCollection() {
-        this.chunkManager.tick();
-    }
-
     public void addEntityMovement(Entity entity, double x, double y, double z, double yaw, double pitch, double headYaw) {
         MoveEntityAbsolutePacket packet = new MoveEntityAbsolutePacket();
         packet.setRuntimeEntityId(((CloudEntity) entity).getRuntimeId());
@@ -2935,7 +2893,7 @@ public class CloudLevel implements Level, BlockStateRegion {
         LightningBolt bolt = this.entityRegistry.create(EntityTypes.LIGHTNING_BOLT, Location.from(position, this));
         LightningStrikeEvent event = new LightningStrikeEvent(this, bolt);
         this.getServer().getEventManager().fire(event);
-        return !event.cancellation().isCancelled() && ((CloudEntity) bolt).spawn();
+        return !event.cancellation().isCancelled() && bolt.spawn();
     }
 
     @Override
@@ -2988,7 +2946,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             boolean raining = this.levelData.getRainLevel() > 0;
             boolean thundering = this.levelData.getLightningLevel() > 0;
 
-            this.applyWeather(rainTime <= 0 ? !raining : raining, thunderTime <= 0 ? !thundering : thundering, WeatherChangeCause.NATURAL);
+            this.applyWeather(raining != (rainTime <= 0), thundering != (thunderTime <= 0), WeatherChangeCause.NATURAL);
             if (rainTime <= 0) {
                 rainTime = this.sampleRainTime(this.levelData.getRainLevel() > 0);
             }
@@ -3116,33 +3074,8 @@ public class CloudLevel implements Level, BlockStateRegion {
         return this.getHighestBlockAt(x, z) < y;
     }
 
-    public boolean isAreaLoaded(BoundingBox boundingBox) {
-        if (boundingBox.getMaxY() < this.getMinHeight() || boundingBox.getMinY() >= this.getMaxHeight()) {
-            return false;
-        }
-
-        int minX = GenericMath.floor(boundingBox.getMinX()) >> 4;
-        int minZ = GenericMath.floor(boundingBox.getMinZ()) >> 4;
-        int maxX = GenericMath.floor(boundingBox.getMaxX()) >> 4;
-        int maxZ = GenericMath.floor(boundingBox.getMaxZ()) >> 4;
-
-        for (int x = minX; x <= maxX; ++x) {
-            for (int z = minZ; z <= maxZ; ++z) {
-                if (!this.isChunkLoaded(x, z)) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
     public int getUpdateLCG() {
         return (this.updateLCG = (this.updateLCG * 3) ^ LCG_CONSTANT);
-    }
-
-    public Generator getGenerator() {
-        return this.generator;
     }
 
     @Override

@@ -27,7 +27,11 @@ public enum LevelDBKey {
     BLENDING_DATA('@'),
     ACTOR_DIGEST_VERSION('A'),
     VERSION_OLD('v'),
-    AABB_VOLUMES('w');
+    AABB_VOLUMES('w'),
+    /**
+     * Cloudburst's stored chunk light, outside the range of keys the game itself uses.
+     */
+    LIGHT((char) 0xCB);
 
     private final byte encoded;
 

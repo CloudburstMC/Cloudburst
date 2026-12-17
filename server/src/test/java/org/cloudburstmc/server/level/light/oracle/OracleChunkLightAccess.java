@@ -7,7 +7,9 @@ import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunkSection;
+import org.cloudburstmc.server.level.light.LightChannel;
 
 import java.util.function.LongFunction;
 
@@ -72,11 +74,10 @@ public class OracleChunkLightAccess implements OracleLightAccess {
         Chunk chunk = this.chunk(position);
 
         if (chunk != null) {
-            if (this.type == Type.BLOCK) {
-                chunk.setBlockLight(position.getX() & 15, position.getY(), position.getZ() & 15, light);
-            } else {
-                chunk.setSkyLight(position.getX() & 15, position.getY(), position.getZ() & 15, light);
-            }
+            LightChannel channel = this.type == Type.BLOCK ? LightChannel.BLOCK : LightChannel.SKY;
+            int localY = position.getY() - this.minHeight();
+            ((LevelChunk) chunk).getLight().section(channel, localY >> 4)
+                    .set(LevelChunkSection.blockIndex(position.getX() & 15, localY & 15, position.getZ() & 15), light);
         }
     }
 
@@ -84,7 +85,7 @@ public class OracleChunkLightAccess implements OracleLightAccess {
         int x = position.getX() >> 4;
         int z = position.getZ() >> 4;
 
-        long key = CloudChunk.key(x, z);
+        long key = LevelChunk.key(x, z);
 
         Chunk chunk = this.chunks.get(key);
 

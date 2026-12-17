@@ -17,8 +17,11 @@ public class FlowerPotBlockHandlers {
 
     public static final SurviveBlockHandler CAN_SURVIVE = block -> {
         Block below = block.getSide(Direction.DOWN);
-        return !below.getState().is(BlockTags.TRAPDOOR) && below.isFaceSturdy(Direction.UP, SupportType.CENTER);
+        return below.getState().getType() == BlockTypes.HOPPER || below.isFaceSturdy(Direction.UP, SupportType.CENTER);
     };
+
+    public static final ShapeUpdateHandler UPDATE_SHAPE = (block, direction, neighbor) ->
+            direction == Direction.DOWN && !CAN_SURVIVE.execute(block) ? BlockStates.AIR : block.getState();
 
     public static final UseBlockHandler USE = (block, player, face, _, held) -> {
         if (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof FlowerPot pot)) {

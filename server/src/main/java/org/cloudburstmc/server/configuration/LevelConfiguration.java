@@ -53,7 +53,7 @@ public class LevelConfiguration {
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
     public record ChunkSending(
             @SettingConstraint(min = 0, minInclusive = false) int perTick,
-            @SettingConstraint(min = 0, minInclusive = false) int spawnThreshold,
+            @SettingConstraint(min = 0, minInclusive = false) int arrivalChunks,
             boolean cacheChunks) {
         public static ChunkSending defaults() {
             return new ChunkSending(4, 56, false);

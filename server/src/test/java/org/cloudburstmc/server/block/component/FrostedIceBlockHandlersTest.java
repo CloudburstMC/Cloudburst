@@ -19,7 +19,7 @@ class FrostedIceBlockHandlersTest {
 
     private static final CloudBlockRegistry REGISTRY = BlockTestRegistry.get();
     private static final Vector3i POSITION = Vector3i.from(0, 64, 0);
-    private static final BlockState FROST = BlockTypes.FROSTED_ICE.getDefaultState().withTrait(BlockTraits.AGE, 0);
+    private static final BlockState FROST = BlockTypes.FROSTED_ICE.getDefaultState().withTrait(BlockTraits.AGE_3, 0);
 
     @Test
     void placementSchedulesTheFirstTickBetweenSixtyAndOneHundredTwentyTicks() {
@@ -40,7 +40,7 @@ class FrostedIceBlockHandlersTest {
 
         FrostedIceBlockHandlers.tick(world.block(POSITION), new Random(0), 15, false);
 
-        assertEquals(1, world.state(POSITION).ensureTrait(BlockTraits.AGE));
+        assertEquals(1, world.state(POSITION).ensureTrait(BlockTraits.AGE_3));
         assertSame(FROST, world.state(neighbor));
         assertEquals(1, world.getEvents(BlockFadeEvent.class).size());
     }
@@ -50,7 +50,7 @@ class FrostedIceBlockHandlersTest {
         BlockTestWorld world = world(FROST);
         for (int age = 1; age <= 3; age++) {
             FrostedIceBlockHandlers.tick(world.block(POSITION), new Random(0), 15, false);
-            assertEquals(age, world.state(POSITION).ensureTrait(BlockTraits.AGE));
+            assertEquals(age, world.state(POSITION).ensureTrait(BlockTraits.AGE_3));
         }
 
         assertEquals(3, world.getEvents(BlockFadeEvent.class).size());
@@ -89,7 +89,7 @@ class FrostedIceBlockHandlersTest {
     @Test
     void cancellingAgingOrTheFinalMeltKeepsIceAndSchedulesAnotherTick() {
         for (int age : List.of(0, 3)) {
-            BlockState state = FROST.withTrait(BlockTraits.AGE, age);
+            BlockState state = FROST.withTrait(BlockTraits.AGE_3, age);
             BlockTestWorld world = world(state);
             Vector3i neighbor = POSITION.add(1, 0, 0);
             world.setState(neighbor, FROST);
@@ -106,7 +106,7 @@ class FrostedIceBlockHandlersTest {
 
     @Test
     void finalMeltingAlsoAgesSurvivingNeighbors() {
-        BlockTestWorld world = world(FROST.withTrait(BlockTraits.AGE, 3));
+        BlockTestWorld world = world(FROST.withTrait(BlockTraits.AGE_3, 3));
         Vector3i neighbor = POSITION.add(1, 0, 0);
         world.setState(neighbor, FROST);
         world.setState(neighbor.add(1, 0, 0), FROST);
@@ -115,7 +115,7 @@ class FrostedIceBlockHandlersTest {
         FrostedIceBlockHandlers.tick(world.block(POSITION), new Random(0), 15, false);
 
         assertSame(BlockStates.WATER, world.state(POSITION));
-        assertEquals(1, world.state(neighbor).ensureTrait(BlockTraits.AGE));
+        assertEquals(1, world.state(neighbor).ensureTrait(BlockTraits.AGE_3));
         assertTrue(world.getScheduledUpdates().containsKey(neighbor));
     }
 

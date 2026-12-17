@@ -1,6 +1,6 @@
 package org.cloudburstmc.server.level;
 
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -49,8 +49,8 @@ class BlockChangeJournalTest {
     @Test
     void snapshotsAreIndependentAndChangesAfterDrainBelongToTheNextTick() {
         BlockChangeJournal journal = new BlockChangeJournal();
-        long chunk = CloudChunk.key(-2, 0);
-        int position = CloudChunk.blockKey(-17, -64, 0, -64);
+        long chunk = LevelChunk.key(-2, 0);
+        int position = LevelChunk.blockKey(-17, -64, 0, -64);
         journal.record(chunk, position);
         journal.record(chunk, position); // Both layers changing at a position need one pair of packets.
         List<BlockChangeJournal.ChunkChanges> first = journal.drain();

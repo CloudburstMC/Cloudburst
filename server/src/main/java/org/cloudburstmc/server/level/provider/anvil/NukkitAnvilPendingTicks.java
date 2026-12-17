@@ -5,7 +5,7 @@ import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.server.block.BlockStateCodec;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.provider.migration.NukkitBlockStateConverter;
 
 import java.io.IOException;
@@ -63,7 +63,7 @@ public class NukkitAnvilPendingTicks {
             int x = position.getX() >> 4;
             int z = position.getZ() >> 4;
             SavedTick tick = new SavedTick(Math.max(0, tag.getInt("t")), tag.getInt("p"), x == sourceX && z == sourceZ);
-            this.chunks.computeIfAbsent(CloudChunk.key(x, z), ignored -> new LinkedHashMap<>())
+            this.chunks.computeIfAbsent(LevelChunk.key(x, z), ignored -> new LinkedHashMap<>())
                     .merge(new TickKey(position, id), tick, NukkitAnvilPendingTicks::selectTick);
         }
     }
@@ -73,7 +73,7 @@ public class NukkitAnvilPendingTicks {
      * The destination height range includes {@code minY} and excludes {@code maxY}.
      */
     public NbtMap take(int x, int z, int minY, int maxY, NbtMap chunk) throws IOException {
-        Map<TickKey, SavedTick> ticks = this.chunks.remove(CloudChunk.key(x, z));
+        Map<TickKey, SavedTick> ticks = this.chunks.remove(LevelChunk.key(x, z));
         if (ticks == null) {
             return NbtMap.EMPTY;
         }

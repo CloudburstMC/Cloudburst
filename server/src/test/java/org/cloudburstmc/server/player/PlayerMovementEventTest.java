@@ -15,24 +15,24 @@ import static org.junit.jupiter.api.Assertions.*;
 class PlayerMovementEventTest {
 
     @Test
-    void teleportEventsShareMovementLocationsAndCancellation() {
+    void teleportEventsAreNotMovement() {
         Player player = InterfaceProxy.create(Player.class);
         Level level = InterfaceProxy.create(Level.class);
         Location from = Location.from(Vector3f.ZERO, level);
         Location to = Location.from(Vector3f.ONE, level);
         PlayerTeleportEvent teleport = new PlayerTeleportEvent(player, from, to, TeleportCause.DISMOUNT);
-        PlayerMoveEvent movement = teleport;
         Location replacement = Location.from(Vector3f.from(2, 3, 4), level);
 
-        movement.setFrom(replacement);
-        movement.setTo(from);
-        movement.cancellation().cancel();
+        teleport.setFrom(replacement);
+        teleport.setTo(from);
+        teleport.cancellation().cancel();
 
+        assertFalse(PlayerMoveEvent.class.isAssignableFrom(PlayerTeleportEvent.class));
         assertSame(replacement, teleport.getFrom());
         assertSame(from, teleport.getTo());
         assertTrue(teleport.cancellation().isCancelled());
         assertSame(TeleportCause.DISMOUNT, teleport.getCause());
-        assertThrows(NullPointerException.class, () -> movement.setTo(null));
+        assertThrows(NullPointerException.class, () -> teleport.setTo(null));
     }
 
     @Test

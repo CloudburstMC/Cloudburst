@@ -9,8 +9,8 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.server.block.BlockStateCodec;
-import org.cloudburstmc.server.level.chunk.BlockStorage;
 import org.cloudburstmc.server.level.chunk.ChunkGenerationStatus;
+import org.cloudburstmc.server.level.chunk.SectionBlockLayer;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -24,7 +24,7 @@ import java.util.Map;
 public class BedrockLevelDBChunkCodec implements LevelDBChunkCodec {
 
     @Override
-    public BlockStorage[] readSection(byte[] data, int sectionY) throws IOException {
+    public SectionBlockLayer[] readSection(byte[] data, int sectionY) throws IOException {
         ByteBuf input = Unpooled.wrappedBuffer(data);
         try {
             int version = input.readUnsignedByte();
@@ -44,9 +44,9 @@ public class BedrockLevelDBChunkCodec implements LevelDBChunkCodec {
                 throw new IOException("Unsupported Bedrock block layer count: " + count);
             }
 
-            BlockStorage[] layers = {new BlockStorage(), new BlockStorage()};
+            SectionBlockLayer[] layers = {new SectionBlockLayer(), new SectionBlockLayer()};
             for (int layer = 0; layer < count; layer++) {
-                layers[layer] = BlockStorage.readFromStorage(input);
+                layers[layer] = SectionBlockLayer.readFromStorage(input);
             }
 
             if (input.isReadable()) {

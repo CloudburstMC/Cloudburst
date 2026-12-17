@@ -1,16 +1,16 @@
 package org.cloudburstmc.server.level.provider.leveldb.serializer;
 
 import io.netty.buffer.ByteBuf;
-import org.cloudburstmc.server.level.chunk.BlockStorage;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.SectionBlockLayer;
 
 public class ChunkSectionSerializers {
 
-    public static void serialize(ByteBuf buf, BlockStorage[] storage, int version) {
+    public static void serialize(ByteBuf buf, SectionBlockLayer[] storage, int version) {
         getSerializer(version).serialize(buf, storage);
     }
 
-    public static BlockStorage[] deserialize(ByteBuf buf, CloudChunkBuilder builder, int version) {
+    public static SectionBlockLayer[] deserialize(ByteBuf buf, LevelChunkBuilder builder, int version) {
         return getSerializer(version).deserialize(buf, builder);
     }
 

@@ -1,21 +1,25 @@
 package org.cloudburstmc.server.level.light;
 
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.VoxelShape;
+import org.cloudburstmc.server.block.CloudBlockState;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 
 /**
- * Caches dampening, emission and face shapes per block state.
- * <p>
- * Instances are thread-confined.
+ * Caches dampening, emission and face shapes per block state. Entries live on the block states themselves, so a
+ * lookup is a field read, and every cache over the same registry shares them.
  */
 public class LightStateCache {
 
     private final BlockRegistry registry;
-    private final Reference2ObjectOpenHashMap<BlockState, Entry> entries = new Reference2ObjectOpenHashMap<>();
+    /**
+     * The entry for air, which most reads return, kept here so they need not follow the state.
+     */
+    private @Nullable Entry air;
 
     public LightStateCache(BlockRegistry registry) {
         this.registry = registry;
@@ -97,13 +101,24 @@ public class LightStateCache {
     }
 
     private Entry entry(BlockState state) {
-        Entry entry = this.entries.get(state);
-
-        if (entry == null) {
-            entry = create(state);
-            this.entries.put(state, entry);
+        if (state == BlockStates.AIR) {
+            Entry air = this.air;
+            if (air == null) {
+                air = this.air = this.stateEntry(state);
+            }
+            return air;
         }
 
+        return this.stateEntry(state);
+    }
+
+    private Entry stateEntry(BlockState state) {
+        CloudBlockState cloudState = (CloudBlockState) state;
+        Entry entry = cloudState.getLightEntry();
+        if (entry == null || entry.registry() != this.registry) {
+            entry = create(state);
+            cloudState.setLightEntry(entry);
+        }
         return entry;
     }
 
@@ -112,11 +127,10 @@ public class LightStateCache {
 
         for (Direction direction : Direction.values()) {
             VoxelShape face = LightOcclusion.faceShape(this.registry, state, direction);
-            faces[direction.ordinal()] = face.isEmpty() ? FaceKind.EMPTY
-                    : face.covers(CloudVoxelShapes.block()) ? FaceKind.FULL : FaceKind.PARTIAL;
+            faces[direction.ordinal()] = face.isEmpty() ? FaceKind.EMPTY : face.covers(CloudVoxelShapes.block()) ? FaceKind.FULL : FaceKind.PARTIAL;
         }
 
-        return new Entry(state, state.getLightDampening(), state.getLightEmission(), faces);
+        return new Entry(this.registry, state, state.getLightDampening(), state.getLightEmission(), faces);
     }
 
     /**
@@ -131,11 +145,12 @@ public class LightStateCache {
     /**
      * Cached properties of one block state.
      *
+     * @param registry  the registry the face shapes came from
      * @param state     the block state
      * @param dampening the light attenuation
      * @param emission  the emitted light level
      * @param faces     direction-indexed classifications, which callers must not modify
      */
-    public record Entry(BlockState state, int dampening, int emission, FaceKind[] faces) {
+    public record Entry(BlockRegistry registry, BlockState state, int dampening, int emission, FaceKind[] faces) {
     }
 }

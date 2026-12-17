@@ -10,7 +10,7 @@ import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.inventory.CloudInventory;
 import org.cloudburstmc.server.inventory.slot.CloudEntityStorageSlotGroup;
 import org.cloudburstmc.server.inventory.view.CloudEntityStorageView;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.HashSet;
@@ -116,7 +116,7 @@ public class EntityStorage {
     }
 
     private void markDirty() {
-        CloudChunk chunk = this.entity.getChunk();
+        LevelChunk chunk = this.entity.getChunk();
         if (this.entity.isValid() && chunk != null) {
             chunk.markDirty();
         }

@@ -46,9 +46,9 @@ public class BrittleIceBlockHandlers {
 
     private static boolean crack(Block block, @Nullable Entity entity) {
         BlockState state = block.getState();
-        int age = state.ensureTrait(BlockTraits.ICE_AGE);
-        boolean breaking = age == BlockTraits.ICE_AGE.getRange().getEnd();
-        BlockState replacement = breaking ? BlockStates.AIR : state.withTrait(BlockTraits.ICE_AGE, age + 1);
+        int age = state.ensureTrait(BlockTraits.AGE_3);
+        boolean breaking = age == BlockTraits.AGE_3.getRange().getEnd();
+        BlockState replacement = breaking ? BlockStates.AIR : state.withTrait(BlockTraits.AGE_3, age + 1);
         if (!breaking && entity != null) {
             EntityChangeBlockEvent change = new EntityChangeBlockEvent(entity, block, replacement);
             block.getLevel().getServer().getEventManager().fire(change);

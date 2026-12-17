@@ -11,6 +11,7 @@ import org.cloudburstmc.api.util.VoxelShape;
 import org.cloudburstmc.api.util.data.BlockMirror;
 import org.cloudburstmc.api.util.data.BlockRotation;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.level.light.LightStateCache;
 
 import java.awt.*;
 import java.util.*;
@@ -27,6 +28,7 @@ public class CloudBlockState implements BlockState {
     private final Map<BlockTrait<?>, Comparable<?>> traits;
     private volatile LiquidState liquidState;
     private volatile BlockStateProperties data;
+    private volatile LightStateCache.Entry lightEntry;
     private Map<BlockTrait<?>, BlockState[]> blockStates;
 
     public CloudBlockState(CloudBlockType type, Map<BlockTrait<?>, Comparable<?>> traits) {
@@ -79,6 +81,13 @@ public class CloudBlockState implements BlockState {
     public synchronized void bindProperties(BlockStateProperties properties) {
         checkState(this.data == null, "Block state data has already been initialized");
         this.data = checkNotNull(properties, "properties");
+    }
+
+    /**
+     * Returns whether registration bound physical properties to this state.
+     */
+    public boolean hasProperties() {
+        return this.data != null;
     }
 
     @Override
@@ -248,6 +257,17 @@ public class CloudBlockState implements BlockState {
     @Override
     public int getLightEmission() {
         return data().lightEmission();
+    }
+
+    /**
+     * Returns the light properties the light engine cached on this state, or null before it first meets the state.
+     */
+    public LightStateCache.Entry getLightEntry() {
+        return this.lightEntry;
+    }
+
+    public void setLightEntry(LightStateCache.Entry lightEntry) {
+        this.lightEntry = lightEntry;
     }
 
     @Override

@@ -25,7 +25,7 @@ import org.cloudburstmc.server.entity.data.CloudEntityData;
 import org.cloudburstmc.server.entity.data.CloudLivingData;
 import org.cloudburstmc.server.entity.data.CloudMobData;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.nbt.ServerNbt;
 import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.persistence.CloudPersistentDataContainer;
@@ -229,7 +229,7 @@ class EntityPersistenceTest {
         CloudEntity entity = (CloudEntity) PersistenceFixtures.entity(EntityTypes.PIG);
         entity.loadAdditionalData(NbtMap.EMPTY);
 
-        entity.chunk = new CloudChunk(0, 0, InterfaceProxy.create(Level.class));
+        entity.chunk = new LevelChunk(0, 0, InterfaceProxy.create(Level.class));
 
         long revision = entity.chunk.captureSaveRevision();
         entity.getPersistentDataContainer().set(PLUGIN_KEY, PersistentDataType.INTEGER, 1);

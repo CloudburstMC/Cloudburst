@@ -9,7 +9,7 @@ import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
@@ -32,7 +32,7 @@ public class PersistenceFixtures {
      */
     public static <T extends BlockEntity> T blockEntity(BlockEntityType<T> type, Vector3i position) {
         ensureInitialized();
-        CloudChunk chunk = new CloudChunk(position.getX() >> 4, position.getZ() >> 4, TestLevels.overworld());
+        LevelChunk chunk = new LevelChunk(position.getX() >> 4, position.getZ() >> 4, TestLevels.overworld());
         return CloudBlockEntityRegistry.get().newEntity(type, chunk, position);
     }
 

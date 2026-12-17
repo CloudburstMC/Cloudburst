@@ -41,25 +41,34 @@ public class SkyLightEngine {
     }
 
     /**
-     * Initializes a column band with skylight arriving from above.
-     *
-     * @param band  the column-band index, starting at zero
-     * @param bands the positive number of column bands
+     * Writes a chunk's skylight arriving from above. The empty sections above the chunk's highest block are lit in
+     * full, so columns are only walked below them. Call {@link #spread} after to queue the light that spreads sideways.
      */
-    public static void initializeBand(LightAccess access, int chunkX, int chunkZ, int band, int bands) {
+    public static void initialize(LightAccess access, int chunkX, int chunkZ) {
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
-        int fromX = LightPositions.bandFromX(band, bands);
-        int toX = LightPositions.bandToX(band, bands);
         LightStateCache states = access.states();
+        int openSky = openSkyY(access, chunkX, chunkZ);
 
-        for (int x = fromX; x < toX; x++) {
+        for (int y = openSky; y < access.maxHeight(); y += 16) {
+            access.fillSection(minX, y, minZ, 15);
+        }
+
+        for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int light = 15;
                 BlockState abovePrimary = BlockStates.AIR;
                 BlockState aboveSecondary = BlockStates.AIR;
 
-                for (int y = access.maxHeight() - 1; y >= access.minHeight(); y--) {
+                for (int y = openSky - 1; y >= access.minHeight(); y--) {
+                    if (light == 0) {
+                        // Nothing passes darkness on, so the blocks below no longer matter.
+                        if (access.light(minX + x, y, minZ + z) != 0) {
+                            access.setLight(minX + x, y, minZ + z, 0);
+                        }
+                        continue;
+                    }
+
                     BlockState primary = access.primary(minX + x, y, minZ + z);
                     BlockState secondary = access.secondary(minX + x, y, minZ + z);
                     light = LightChannel.SKY.arrive(states, abovePrimary, aboveSecondary, primary, secondary, Direction.DOWN, light);
@@ -76,21 +85,47 @@ public class SkyLightEngine {
     }
 
     /**
-     * Queues sources after all columns have been initialized.
-     * Call every band in ascending order before propagating the queued sources.
+     * Queues the sources of an initialized chunk whose light can spread sideways or down, and the lit cells of
+     * neighboring chunks next to its border.
      *
-     * @param band  the column-band index, starting at zero
-     * @param bands the positive number of column bands
+     * <p>Every position from the open sky up is fully lit, so a position there can only need to spread into a lower
+     * neighbor: the one below at the open-sky floor, or one across the chunk's edge below that chunk's open sky.
+     * Columns are checked up to the higher of those. A neighbor chunk not lit yet pulls light
+     * across the edge when it is initialized.
      */
-    public static void spreadBand(LightAccess access, int chunkX, int chunkZ, int band, int bands, LightPropagation into) {
+    public static void spread(LightAccess access, int chunkX, int chunkZ, LightPropagation into) {
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
-        int fromX = LightPositions.bandFromX(band, bands);
-        int toX = LightPositions.bandToX(band, bands);
 
-        for (int x = fromX; x < toX; x++) {
+        int openSky = openSkyY(access, chunkX, chunkZ);
+        int innerTop = Math.min(openSky + 1, access.maxHeight());
+        int westTop = Math.max(innerTop, openSkyY(access, chunkX - 1, chunkZ));
+        int eastTop = Math.max(innerTop, openSkyY(access, chunkX + 1, chunkZ));
+        int northTop = Math.max(innerTop, openSkyY(access, chunkX, chunkZ - 1));
+        int southTop = Math.max(innerTop, openSkyY(access, chunkX, chunkZ + 1));
+
+        for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                for (int y = access.minHeight(); y < access.maxHeight(); y++) {
+                int top = innerTop;
+                if (x == 0) {
+                    top = Math.max(top, westTop);
+                } else if (x == 15) {
+                    top = Math.max(top, eastTop);
+                }
+
+                if (z == 0) {
+                    top = Math.max(top, northTop);
+                } else if (z == 15) {
+                    top = Math.max(top, southTop);
+                }
+
+                for (int y = access.minHeight(); y < top; y++) {
+                    if ((y - access.minHeight() & 15) == 0 && access.isUniformLight(minX + x, y, minZ + z, 0)) {
+                        // A dark section has nothing to spread.
+                        y += 15;
+                        continue;
+                    }
+
                     int level = access.light(minX + x, y, minZ + z);
                     if (level > 0 && needsSpread(access, minX + x, y, minZ + z, level)) {
                         into.source(LightPositions.pack(minX + x, y, minZ + z));
@@ -99,9 +134,23 @@ public class SkyLightEngine {
             }
         }
 
-        if (band == bands - 1) {
-            LightPositions.forNeighbourBorder(chunkX, chunkZ, access.minHeight(), access.maxHeight(), (x, y, z, intoChunk) -> sourceIfLit(access, into, x, y, z, intoChunk));
+        // Light from a neighbor cannot raise the fully lit open sky.
+        LightPositions.forNeighbourBorder(chunkX, chunkZ, access.minHeight(), openSky, access.minHeight(),
+                (x, y, z) -> !access.isUniformLight(x, y, z, 0), (x, y, z, intoChunk) -> sourceIfLit(access, into, x, y, z, intoChunk));
+    }
+
+    /**
+     * Returns the bottom of the chunk's open sky: the lowest y from which every section up to the top of the world
+     * holds only air. Every position from there up is lit in full.
+     */
+    private static int openSkyY(LightAccess access, int chunkX, int chunkZ) {
+        int x = chunkX << 4;
+        int z = chunkZ << 4;
+        int y = access.minHeight() + ((access.maxHeight() - access.minHeight() - 1) & ~15);
+        while (y >= access.minHeight() && access.isEmptySection(x, y, z)) {
+            y -= 16;
         }
+        return Math.min(y + 16, access.maxHeight());
     }
 
     private static boolean needsSpread(LightAccess access, int x, int y, int z, int level) {

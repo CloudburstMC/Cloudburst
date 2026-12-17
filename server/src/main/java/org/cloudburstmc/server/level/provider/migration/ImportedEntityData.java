@@ -8,7 +8,7 @@ import org.cloudburstmc.math.vector.Vector2i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
 import java.util.ArrayList;
@@ -63,7 +63,7 @@ public class ImportedEntityData {
      * Converts block entities and requires their positions to belong to the destination chunk
      * and its build height range.
      */
-    public static List<NbtMap> blockEntities(CloudChunkBuilder builder, List<NbtMap> tags, UnaryOperator<NbtMap> converter) {
+    public static List<NbtMap> blockEntities(LevelChunkBuilder builder, List<NbtMap> tags, UnaryOperator<NbtMap> converter) {
         return tags.stream().map(converter).peek(tag -> {
             if (tag.getString("id").isBlank() || !tag.containsKey("x", NbtType.INT)
                     || !tag.containsKey("y", NbtType.INT) || !tag.containsKey("z", NbtType.INT)) {
@@ -126,7 +126,7 @@ public class ImportedEntityData {
         return normalized.build();
     }
 
-    private static void validateBlockEntityPosition(CloudChunkBuilder builder, int x, int y, int z) {
+    private static void validateBlockEntityPosition(LevelChunkBuilder builder, int x, int y, int z) {
         if ((x >> 4) != builder.getX() || (z >> 4) != builder.getZ() || y < builder.getLevel().getMinHeight() || y >= builder.getLevel().getMaxHeight()) {
             throw new IllegalArgumentException("Imported block entity is outside its destination chunk: " + x + "," + y + "," + z);
         }

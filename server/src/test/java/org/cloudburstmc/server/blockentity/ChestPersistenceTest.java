@@ -16,7 +16,7 @@ import org.cloudburstmc.server.blockentity.data.CloudBlockEntityData;
 import org.cloudburstmc.server.blockentity.data.CloudChestData;
 import org.cloudburstmc.server.blockentity.data.CloudInventoryData;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.registry.VanillaChestBlocks;
 import org.cloudburstmc.server.testutil.PersistenceFixtures;
 import org.junit.jupiter.api.Test;
@@ -305,7 +305,7 @@ class ChestPersistenceTest {
     void pairedChestKeepsEachHalfsStorageAndSharesTheJoinedInventory() {
         ChestBlockEntity left = (ChestBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.CHEST, POSITION);
         Vector3i rightPosition = POSITION.add(1, 0, 0);
-        CloudChunk chunk = left.getChunk();
+        LevelChunk chunk = left.getChunk();
         BlockState state = BlockStates.CHEST.withTrait(BlockTraits.CARDINAL_DIRECTION, CardinalDirection.NORTH);
         chunk.setBlockState(POSITION.getX() & 15, POSITION.getY(), POSITION.getZ() & 15, BlockLayer.PRIMARY, state);
         chunk.setBlockState(rightPosition.getX() & 15, rightPosition.getY(), rightPosition.getZ() & 15,
@@ -341,7 +341,7 @@ class ChestPersistenceTest {
     void copperChestPairKeepsItsInventoryAndClientPairingAcrossOxidation() {
         ChestBlockEntity left = (ChestBlockEntity) PersistenceFixtures.blockEntity(BlockEntityTypes.CHEST, POSITION);
         Vector3i rightPosition = POSITION.add(1, 0, 0);
-        CloudChunk chunk = left.getChunk();
+        LevelChunk chunk = left.getChunk();
         BlockState copper = BlockTypes.COPPER_CHEST.getDefaultState()
                 .withTrait(BlockTraits.CARDINAL_DIRECTION, CardinalDirection.NORTH);
         BlockState exposed = BlockTypes.EXPOSED_COPPER_CHEST.getDefaultState().copyTraits(copper);

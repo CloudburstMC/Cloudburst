@@ -272,9 +272,25 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
 
         checkState(this.initialized, "Block registry has not been initialized");
         this.states = this.collectRegisteredStates();
+        requireProperties(this.states);
         this.palette.freeze();
         this.freezeComponentMaps();
+        for (BlockState state : this.states) {
+            CloudBlockType type = (CloudBlockType) state.getType();
+            type.setRandomlyTicking(this.requireComponent(type, BlockComponents.CAN_RANDOM_TICK));
+        }
         this.closed = true;
+    }
+
+    /**
+     * Returns whether blocks of a type tick randomly. Once registration closes the component can no longer change,
+     * so the flag cached on the type is read instead.
+     */
+    public boolean isRandomlyTicking(BlockType type) {
+        if (this.closed) {
+            return ((CloudBlockType) type).isRandomlyTicking();
+        }
+        return this.requireComponent(type, BlockComponents.CAN_RANDOM_TICK);
     }
 
     private synchronized void initializeVanilla(CloudItemRegistry itemRegistry) {
@@ -319,6 +335,23 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         List<BlockState> registered = new ArrayList<>();
         byCanonical.values().forEach(registered::addAll);
         return List.copyOf(registered);
+    }
+
+    /**
+     * Fails when a registered state has no physical properties. Every state can sit in a chunk, where light,
+     * collision and saving read them, so a trait wider than the block's real values must not register its extra
+     * states.
+     */
+    private static void requireProperties(List<BlockState> states) {
+        List<String> missing = new ArrayList<>();
+        for (BlockState state : states) {
+            if (!CloudBlockState.require(state).hasProperties()) {
+                missing.add(state.toString());
+            }
+        }
+
+        checkState(missing.isEmpty(), "%s block state(s) have no properties, so a trait allows values the block does "
+                + "not have. Examples: %s", missing.size(), missing.subList(0, Math.min(10, missing.size())));
     }
 
     private void registerDefaultComponents() {

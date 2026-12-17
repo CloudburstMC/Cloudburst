@@ -41,6 +41,7 @@ import org.cloudburstmc.api.util.data.CardinalDirection;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 
+import java.awt.*;
 import java.net.InetSocketAddress;
 import java.time.Instant;
 import java.util.Objects;
@@ -732,6 +733,17 @@ public interface Player extends HumanEntity, CommandSender {
      */
     @Override
     void resetTitle();
+
+    /**
+     * Covers the player's screen with a colour: it fades in, stays, then fades out. A new fade replaces the one on
+     * screen, so a fade with no fade-in and no stay lifts the current one.
+     *
+     * @param color   the colour, whose alpha is ignored
+     * @param fadeIn  fade-in duration in ticks
+     * @param stay    duration in ticks the screen stays covered
+     * @param fadeOut fade-out duration in ticks
+     */
+    void fadeScreen(Color color, int fadeIn, int stay, int fadeOut);
 
     /**
      * Saves the player's current state, waiting for the write to complete.

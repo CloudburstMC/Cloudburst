@@ -13,7 +13,7 @@ import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.blockentity.*;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -131,7 +131,7 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
     }
 
     public <T extends BlockEntity> T newEntity(BlockEntityType<T> type, Block block) {
-        return newEntity(type, (CloudChunk) block.getChunk(), block.getPosition());
+        return newEntity(type, (LevelChunk) block.getChunk(), block.getPosition());
     }
 
     /**
@@ -143,7 +143,7 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
      * @param <T>      entity class type
      * @return new entity
      */
-    public <T extends BlockEntity> T newEntity(BlockEntityType<T> type, CloudChunk chunk, Vector3i position) {
+    public <T extends BlockEntity> T newEntity(BlockEntityType<T> type, LevelChunk chunk, Vector3i position) {
         checkState(closed, "Cannot create entity till registry is closed");
         checkNotNull(type, "type");
         checkNotNull(chunk, "chunk");

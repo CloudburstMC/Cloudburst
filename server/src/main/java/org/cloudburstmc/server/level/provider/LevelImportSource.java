@@ -1,7 +1,7 @@
 package org.cloudburstmc.server.level.provider;
 
 import org.cloudburstmc.server.level.CloudLevelData;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilderFactory;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilderFactory;
 
 import java.io.Closeable;
 import java.util.concurrent.CompletableFuture;
@@ -31,5 +31,5 @@ public interface LevelImportSource extends Closeable {
      * @param consumer finishes reading or saving each decoded chunk before returning
      * @return future completed after every chunk has been consumed
      */
-    CompletableFuture<Void> visitChunks(CloudChunkBuilderFactory factory, Consumer<ImportedChunk> consumer);
+    CompletableFuture<Void> visitChunks(LevelChunkBuilderFactory factory, Consumer<ImportedChunk> consumer);
 }

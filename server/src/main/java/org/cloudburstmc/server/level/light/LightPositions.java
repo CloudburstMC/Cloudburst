@@ -5,7 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.util.Direction;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 
 /**
  * Packs block coordinates for lighting and maps chunk-local changes to absolute positions.
@@ -72,7 +72,7 @@ public class LightPositions {
             long chunkKey = entry.getLongKey();
 
             for (int blockKey : entry.getValue()) {
-                changed.add(CloudChunk.lightPosition(chunkKey, blockKey, minHeight));
+                changed.add(LevelChunk.lightPosition(chunkKey, blockKey, minHeight));
             }
         }
 
@@ -80,49 +80,50 @@ public class LightPositions {
     }
 
     /**
-     * Returns the first column of a seeding column band.
+     * Visits the four outer chunk borders over {@code [fromY, toY)}, one 16-high section of one side at a time,
+     * skipping each side's section that {@code include} rejects. The direction given to {@code border} points from
+     * each visited cell into the chunk.
      *
-     * @param band  the band from {@code 0} to {@code bands - 1}
-     * @param bands the positive number of bands
-     * @return the first local x of the band
+     * @param chunkX    the chunk x
+     * @param chunkZ    the chunk z
+     * @param fromY     the lowest visited y
+     * @param toY       one past the highest visited y
+     * @param minHeight the lowest y of the level, where sections start
+     * @param include   given a position inside the neighboring section, whether to visit that side of it
+     * @param border    the visitor
      */
-    public static int bandFromX(int band, int bands) {
-        return band * 16 / bands;
-    }
-
-    /**
-     * Returns one past the last column of a seeding column band.
-     *
-     * @param band  the band from {@code 0} to {@code bands - 1}
-     * @param bands the positive number of bands
-     * @return one past the last local x of the band
-     */
-    public static int bandToX(int band, int bands) {
-        return (band + 1) * 16 / bands;
-    }
-
-    /**
-     * Visits the four outer chunk borders over {@code [fromY, toY)}.
-     * The supplied direction points from each visited cell into the chunk.
-     *
-     * @param chunkX the chunk x
-     * @param chunkZ the chunk z
-     * @param fromY  the lowest visited y
-     * @param toY    one past the highest visited y
-     * @param border the visitor
-     */
-    public static void forNeighbourBorder(int chunkX, int chunkZ, int fromY, int toY, NeighbourBorder border) {
+    public static void forNeighbourBorder(int chunkX, int chunkZ, int fromY, int toY, int minHeight, SectionFilter include, NeighbourBorder border) {
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
 
-        for (int y = fromY; y < toY; y++) {
+        for (int sectionY = minHeight + Math.floorDiv(fromY - minHeight, 16) * 16; sectionY < toY; sectionY += 16) {
+            int lowY = Math.max(fromY, sectionY);
+            int highY = Math.min(toY, sectionY + 16);
+            borderSide(minX - 1, minZ, 0, 1, Direction.EAST, lowY, highY, include, border);
+            borderSide(minX + 16, minZ, 0, 1, Direction.WEST, lowY, highY, include, border);
+            borderSide(minX, minZ - 1, 1, 0, Direction.SOUTH, lowY, highY, include, border);
+            borderSide(minX, minZ + 16, 1, 0, Direction.NORTH, lowY, highY, include, border);
+        }
+    }
+
+    private static void borderSide(int startX, int startZ, int stepX, int stepZ, Direction intoChunk, int lowY, int highY, SectionFilter include, NeighbourBorder border) {
+        if (!include.includes(startX, lowY, startZ)) {
+            return;
+        }
+
+        for (int y = lowY; y < highY; y++) {
             for (int i = 0; i < 16; i++) {
-                border.outside(minX - 1, y, minZ + i, Direction.EAST);
-                border.outside(minX + 16, y, minZ + i, Direction.WEST);
-                border.outside(minX + i, y, minZ - 1, Direction.SOUTH);
-                border.outside(minX + i, y, minZ + 16, Direction.NORTH);
+                border.outside(startX + i * stepX, y, startZ + i * stepZ, intoChunk);
             }
         }
+    }
+
+    /**
+     * Decides whether to visit one side of a neighboring section, given a position inside it.
+     */
+    @FunctionalInterface
+    public interface SectionFilter {
+        boolean includes(int x, int y, int z);
     }
 
     /**

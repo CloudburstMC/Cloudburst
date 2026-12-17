@@ -19,7 +19,7 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.blockentity.data.CloudBeaconData;
-import org.cloudburstmc.server.level.chunk.LockedChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.player.CloudPlayer;
 
@@ -220,13 +220,12 @@ public class BeaconBlockEntity extends BaseBlockEntity implements Beacon {
         int x = position.getX() & 15;
         int z = position.getZ() & 15;
 
-        try (LockedChunk chunk = this.getChunk().lockForRead()) {
-            int highest = chunk.getHighestBlock(x, z);
-            for (int y = position.getY() + 1; y <= highest; y++) {
-                BlockState state = chunk.getBlockState(x, y, z, BlockLayer.PRIMARY);
-                if (state.getType() != BlockTypes.BEDROCK && state.getLightDampening() >= 15) {
-                    return false;
-                }
+        LevelChunk chunk = this.getChunk();
+        int highest = chunk.getHighestBlock(x, z);
+        for (int y = position.getY() + 1; y <= highest; y++) {
+            BlockState state = chunk.getBlockState(x, y, z, BlockLayer.PRIMARY);
+            if (state.getType() != BlockTypes.BEDROCK && state.getLightDampening() >= 15) {
+                return false;
             }
         }
 

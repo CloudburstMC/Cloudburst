@@ -9,8 +9,8 @@ import org.cloudburstmc.nbt.NBTOutputStream;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.server.block.BlockStateCodec;
-import org.cloudburstmc.server.level.chunk.BlockStorage;
-import org.cloudburstmc.server.level.chunk.CloudChunkSection;
+import org.cloudburstmc.server.level.chunk.LevelChunkSection;
+import org.cloudburstmc.server.level.chunk.SectionBlockLayer;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.Test;
@@ -27,12 +27,12 @@ class NukkitBlockStorageReaderTest {
     @Test
     void restoresAnvilExtraDataWithItsOwnCoordinatesAndByteOrder() throws IOException {
         NukkitBlockStorageReader reader = new NukkitBlockStorageReader(new NukkitBlockStateConverter());
-        CloudChunkSection[] sections = new CloudChunkSection[24];
+        LevelChunkSection[] sections = new LevelChunkSection[24];
         int key = 13 << 13 | 2 << 9 | (-12 + 64);
 
         reader.readAnvilExtraData(extraData(key, 1 << 8 | 35), sections, -4, REGISTRY);
 
-        CloudChunkSection restored = assertInstanceOf(CloudChunkSection.class, sections[3]);
+        LevelChunkSection restored = assertInstanceOf(LevelChunkSection.class, sections[3]);
         assertSame(BlockTypes.ORANGE_WOOL, restored.getBlockState(13, 4, 2, BlockLayer.SECONDARY).getType());
         assertSame(BlockTypes.AIR, restored.getBlockState(13, 4, 2, BlockLayer.PRIMARY).getType());
     }
@@ -40,17 +40,17 @@ class NukkitBlockStorageReaderTest {
     @Test
     void anvilExtraDataDoesNotOverwriteConflictingSecondaryBlocks() throws IOException {
         NukkitBlockStorageReader reader = new NukkitBlockStorageReader(new NukkitBlockStateConverter());
-        CloudChunkSection[] sections = new CloudChunkSection[24];
+        LevelChunkSection[] sections = new LevelChunkSection[24];
         int key = 3 << 13 | 5 << 9 | (36 + 64);
         byte[] water = extraData(key, 9);
-        sections[6] = new CloudChunkSection(REGISTRY);
+        sections[6] = new LevelChunkSection(REGISTRY);
         sections[6].setBlockState(3, 4, 5, BlockLayer.PRIMARY, BlockTypes.STONE.getDefaultState());
 
         reader.readAnvilExtraData(water, sections, -4, REGISTRY);
         reader.readAnvilExtraData(water, sections, -4, REGISTRY);
 
         assertThrows(IOException.class, () -> reader.readAnvilExtraData(extraData(key, 10), sections, -4, REGISTRY));
-        CloudChunkSection restored = assertInstanceOf(CloudChunkSection.class, sections[6]);
+        LevelChunkSection restored = assertInstanceOf(LevelChunkSection.class, sections[6]);
         assertSame(BlockTypes.WATER, restored.getBlockState(3, 4, 5, BlockLayer.SECONDARY).getType());
         assertSame(BlockTypes.STONE, restored.getBlockState(3, 4, 5, BlockLayer.PRIMARY).getType());
     }
@@ -58,7 +58,7 @@ class NukkitBlockStorageReaderTest {
     @Test
     void validatesAnvilExtraDataBeforeLosingSavedState() throws IOException {
         NukkitBlockStorageReader reader = new NukkitBlockStorageReader(new NukkitBlockStateConverter());
-        CloudChunkSection[] sections = new CloudChunkSection[16];
+        LevelChunkSection[] sections = new LevelChunkSection[16];
 
         reader.readAnvilExtraData(new byte[0], sections, 0, REGISTRY);
         reader.readAnvilExtraData(new byte[4], sections, 0, REGISTRY);
@@ -72,7 +72,7 @@ class NukkitBlockStorageReaderTest {
 
     @Test
     void readsPackedAnvilLayersWithoutChangingAxesOrMetadata() throws IOException {
-        int index = CloudChunkSection.blockIndex(3, 5, 7);
+        int index = LevelChunkSection.blockIndex(3, 5, 7);
         int[] primary = new int[4096];
         int[] secondary = new int[4096];
         primary[index] = 35 << 6 | 1;
@@ -83,10 +83,10 @@ class NukkitBlockStorageReaderTest {
         NukkitBlockStorageReader reader = new NukkitBlockStorageReader(blocks);
 
         for (int version = 2; version <= 4; version++) {
-            BlockStorage[] layers = reader.readAnvilSection(section, version);
+            SectionBlockLayer[] layers = reader.readAnvilSection(section, version);
             assertSame(blocks.read(35, 1), layers[0].getBlock(index));
             assertSame(blocks.read(9, 0), layers[1].getBlock(index));
-            assertSame(BlockTypes.AIR, layers[0].getBlock(CloudChunkSection.blockIndex(5, 3, 7)).getType());
+            assertSame(BlockTypes.AIR, layers[0].getBlock(LevelChunkSection.blockIndex(5, 3, 7)).getType());
         }
     }
 
@@ -100,8 +100,8 @@ class NukkitBlockStorageReaderTest {
         NbtMap section = NbtMap.builder().putByteArray("Blocks", ids).putByteArray("Data", metadata).build();
         NukkitBlockStorageReader reader = new NukkitBlockStorageReader(new NukkitBlockStateConverter());
 
-        BlockStorage[] layers = reader.readAnvilSection(section, 1);
-        assertSame(BlockTypes.ORANGE_WOOL, layers[0].getBlock(CloudChunkSection.blockIndex(3, 5, 7)).getType());
+        SectionBlockLayer[] layers = reader.readAnvilSection(section, 1);
+        assertSame(BlockTypes.ORANGE_WOOL, layers[0].getBlock(LevelChunkSection.blockIndex(3, 5, 7)).getType());
         assertTrue(layers[1].isEmpty());
     }
 
@@ -129,7 +129,7 @@ class NukkitBlockStorageReaderTest {
         data[4097] = (byte) 0x21;
         NukkitBlockStorageReader reader = new NukkitBlockStorageReader(new NukkitBlockStateConverter());
 
-        BlockStorage[] layers = reader.readSection(data, 0);
+        SectionBlockLayer[] layers = reader.readSection(data, 0);
 
         assertSame(BlockTypes.ORANGE_WOOL, layers[0].getBlock(0).getType());
         assertSame(BlockTypes.MAGENTA_WOOL, layers[0].getBlock(1).getType());
@@ -153,7 +153,7 @@ class NukkitBlockStorageReaderTest {
         }
 
         NukkitBlockStorageReader reader = new NukkitBlockStorageReader(new NukkitBlockStateConverter());
-        BlockStorage[] layers = reader.readSection(data, -4);
+        SectionBlockLayer[] layers = reader.readSection(data, -4);
 
         assertSame(BlockTypes.STONE, layers[0].getBlock(4095).getType());
         assertSame(BlockTypes.WATER, layers[1].getBlock(4095).getType());

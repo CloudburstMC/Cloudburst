@@ -5,9 +5,7 @@ import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.util.data.SlabSlot;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.component.IceBlockHandlers;
-import org.cloudburstmc.server.level.chunk.ChunkLightView;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.LockedChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.cloudburstmc.server.testutil.BlockTestWorld;
@@ -24,6 +22,22 @@ class BlockLightEngineTest {
     private static final CloudBlockRegistry REGISTRY = BlockTestRegistry.get();
     private static final Vector3i SOURCE = Vector3i.from(0, 2, 0);
     private static final LightStateCache STATES = new LightStateCache(REGISTRY);
+
+    @Test
+    void sectionsWithoutEmittersAreDarkenedAndStillReceiveLight() {
+        LightTestGrid grid = new LightTestGrid(0, 15, 0, 15, 0, 32);
+        Vector3i lamp = Vector3i.from(8, 14, 8);
+        Vector3i stone = Vector3i.from(2, 20, 2);
+        grid.blocks.put(lamp, BlockTypes.GLOWSTONE.getDefaultState());
+        grid.blocks.put(stone, BlockTypes.STONE.getDefaultState());
+        grid.lights.put(Vector3i.from(2, 28, 2), 9);
+
+        grid.initializeBlock(0);
+
+        assertEquals(0, grid.lightAt(Vector3i.from(2, 28, 2)), "stale light in a section without emitters is cleared");
+        assertEquals(15, grid.lightAt(lamp));
+        assertEquals(13, grid.lightAt(lamp.add(0, 2, 0)), "light spreads from the emitter into the section above");
+    }
 
     @Test
     void complementarySlabFacesSealACorridorAndShapeChangesRelightIt() {
@@ -174,22 +188,21 @@ class BlockLightEngineTest {
     @Test
     void chunkAccessUsesAbsoluteNegativeCoordinatesAndOnlyLoadedChunks() {
         Level level = TestLevels.level(0, 16);
-        CloudChunk chunk = new CloudChunk(-2, 1, level);
+        LevelChunk chunk = new LevelChunk(-2, 1, level);
         Vector3i source = Vector3i.from(-17, 2, 17);
 
-        try (LockedChunk locked = chunk.lockForWrite()) {
-            locked.setBlockState(15, 2, 1, BlockLayer.PRIMARY, BlockStates.LAVA);
-            LongFunction<ChunkLightView> views = key -> key == CloudChunk.key(-2, 1) ? locked : null;
-            ChunkLightAccess access = new ChunkLightAccess(LightChannel.BLOCK, 0, 16, STATES, views);
-            LightPropagation propagation = new LightPropagation(LightChannel.BLOCK);
-            propagation.invalidate(access, LightPositions.pack(source.getX(), source.getY(), source.getZ()));
-            LightTestGrid.drain(access, propagation);
+        chunk.setBlockState(15, 2, 1, BlockLayer.PRIMARY, BlockStates.LAVA);
+        LongFunction<LevelChunk> views = key -> key == LevelChunk.key(-2, 1) ? chunk : null;
+        ChunkLightAccess access = new ChunkLightAccess(LightChannel.BLOCK, 0, 16, STATES,
+                LightArea.around(-2, 1, 1, views));
+        LightPropagation propagation = new LightPropagation(LightChannel.BLOCK);
+        propagation.invalidate(access, LightPositions.pack(source.getX(), source.getY(), source.getZ()));
+        LightTestGrid.drain(access, propagation);
 
-            assertEquals(15, access.light(source.getX(), source.getY(), source.getZ()));
-            assertEquals(14, access.light(source.getX() - 1, source.getY(), source.getZ()));
-            assertEquals(0, access.light(source.getX() + 1, source.getY(), source.getZ()));
-            assertEquals(15, locked.getBlockLight(15, 2, 1));
-        }
+        assertEquals(15, access.light(source.getX(), source.getY(), source.getZ()));
+        assertEquals(14, access.light(source.getX() - 1, source.getY(), source.getZ()));
+        assertEquals(0, access.light(source.getX() + 1, source.getY(), source.getZ()));
+        assertEquals(15, chunk.getBlockLight(15, 2, 1));
     }
 
     private static LightTestGrid grid() {

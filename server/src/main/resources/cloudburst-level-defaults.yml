@@ -18,8 +18,8 @@ chunk-ticking:
 chunk-sending:
   # %chunk-sending.per-tick
   per-tick: 4
-  # %chunk-sending.spawn-threshold
-  spawn-threshold: 56
+  # %chunk-sending.arrival-chunks
+  arrival-chunks: 56
   # %chunk-sending.cache-chunks.1
   # %chunk-sending.cache-chunks.2
   cache-chunks: false

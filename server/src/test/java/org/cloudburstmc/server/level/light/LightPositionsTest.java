@@ -4,7 +4,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.longs.*;
 import org.cloudburstmc.api.block.BlockLayer;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,10 +32,10 @@ class LightPositionsTest {
     @Test
     void queuedChangesIgnoreTheBlockLayer() {
         int minHeight = -64;
-        long chunkKey = CloudChunk.key(-3, 5);
-        int primary = CloudChunk.blockKeyWithLayer(1, 64, 2, BlockLayer.PRIMARY, minHeight);
-        int secondary = CloudChunk.blockKeyWithLayer(1, 64, 2, BlockLayer.SECONDARY, minHeight);
-        int other = CloudChunk.blockKeyWithLayer(15, minHeight, 14, BlockLayer.PRIMARY, minHeight);
+        long chunkKey = LevelChunk.key(-3, 5);
+        int primary = LevelChunk.blockKeyWithLayer(1, 64, 2, BlockLayer.PRIMARY, minHeight);
+        int secondary = LevelChunk.blockKeyWithLayer(1, 64, 2, BlockLayer.SECONDARY, minHeight);
+        int other = LevelChunk.blockKeyWithLayer(15, minHeight, 14, BlockLayer.PRIMARY, minHeight);
         Long2ObjectMap<IntSet> queue = new Long2ObjectOpenHashMap<>();
         IntSet keys = new IntOpenHashSet();
         keys.add(primary);
@@ -47,8 +47,8 @@ class LightPositionsTest {
 
         LongSet packed = new LongOpenHashSet(collected);
         assertEquals(2, packed.size());
-        assertTrue(packed.contains(CloudChunk.lightPosition(chunkKey, primary, minHeight)));
-        assertTrue(packed.contains(CloudChunk.lightPosition(chunkKey, other, minHeight)));
+        assertTrue(packed.contains(LevelChunk.lightPosition(chunkKey, primary, minHeight)));
+        assertTrue(packed.contains(LevelChunk.lightPosition(chunkKey, other, minHeight)));
 
         assertTrue(LightPositions.collectChanges(new Long2ObjectOpenHashMap<>(), minHeight).isEmpty());
     }

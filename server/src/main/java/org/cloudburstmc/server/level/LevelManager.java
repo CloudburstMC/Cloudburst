@@ -31,7 +31,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Coordinates level loading, registration, ticking, saving and shutdown.
@@ -55,11 +54,9 @@ public class LevelManager implements Closeable {
     private final Map<String, CompletableFuture<CloudLevel>> loadingLevels = new HashMap<>();
 
     private volatile ExecutorService ioExecutor;
-    private volatile ForkJoinPool generationExecutor;
-
-    /**
-     * Default destination for players leaving an unloaded level, or {@code null} until selected.
-     */
+    private volatile ExecutorService workerExecutor;
+    @Getter
+    private volatile int workerThreads;
     @Getter
     private volatile CloudLevel defaultLevel;
 
@@ -90,7 +87,12 @@ public class LevelManager implements Closeable {
         int ioThreads = settings.resolveIoThreads();
         int workerThreads = settings.resolveWorkerThreads(Runtime.getRuntime().availableProcessors());
 
-        this.generationExecutor = new ForkJoinPool(workerThreads, new GenerationThreadFactory(), ServerExceptionHandler::dispatch, false);
+        this.workerThreads = workerThreads;
+        this.workerExecutor = Executors.newFixedThreadPool(workerThreads, Thread.ofPlatform()
+                .name("Cloudburst Chunk Worker #", 0)
+                .daemon(true)
+                .uncaughtExceptionHandler(ServerExceptionHandler::dispatch)
+                .factory());
         this.ioExecutor = Executors.newFixedThreadPool(ioThreads, Thread.ofPlatform()
                 .name("Cloudburst Chunk I/O #", 0)
                 .daemon(true)
@@ -108,10 +110,10 @@ public class LevelManager implements Closeable {
     }
 
     /**
-     * Returns the manager-owned generation pool after {@link #initializeExecutors} has been called.
+     * Returns the manager-owned chunk worker pool after {@link #initializeExecutors} has been called.
      */
-    public ForkJoinPool getGenerationExecutor() {
-        return Objects.requireNonNull(this.generationExecutor, "Chunk executors have not been initialized");
+    public ExecutorService getWorkerExecutor() {
+        return Objects.requireNonNull(this.workerExecutor, "Chunk executors have not been initialized");
     }
 
     /**
@@ -180,7 +182,7 @@ public class LevelManager implements Closeable {
 
         CompletableFuture<CloudLevel> load = CompletableFuture.supplyAsync(() -> this.loadNewLevel(request), this.loadExecutor);
         this.loadingLevels.put(request.id(), load);
-        load.whenComplete((level, throwable) -> {
+        load.whenComplete((_, _) -> {
             synchronized (this) {
                 this.loadingLevels.remove(request.id(), load);
             }
@@ -309,7 +311,7 @@ public class LevelManager implements Closeable {
     }
 
     /**
-     * Advances registered levels and performs periodic chunk cleanup.
+     * Advances registered levels.
      *
      * @param currentTick current server tick
      * @throws IllegalStateException if a level fails to tick
@@ -319,10 +321,6 @@ public class LevelManager implements Closeable {
             long startNanos = System.nanoTime();
             try {
                 level.doTick(currentTick);
-
-                if (currentTick % 100 == 0) {
-                    level.doChunkGarbageCollection();
-                }
             } catch (Exception failure) {
                 throw new IllegalStateException("Exception ticking world '" + level.getId() + "'", failure);
             } finally {
@@ -347,7 +345,7 @@ public class LevelManager implements Closeable {
         }
 
         CompletableFuture.allOf(pendingLoads.toArray(CompletableFuture<?>[]::new))
-                .exceptionally(throwable -> null)
+                .exceptionally(_ -> null)
                 .join();
 
         synchronized (this) {
@@ -361,7 +359,7 @@ public class LevelManager implements Closeable {
         }
 
         shutdownExecutor(this.loadExecutor, "Level load");
-        shutdownExecutor(this.generationExecutor, "Generation");
+        shutdownExecutor(this.workerExecutor, "Worker");
         shutdownExecutor(this.ioExecutor, "I/O");
     }
 
@@ -456,23 +454,6 @@ public class LevelManager implements Closeable {
         } catch (InterruptedException e) {
             executor.shutdownNow();
             Thread.currentThread().interrupt();
-        }
-    }
-
-    /**
-     * Names worker threads in the generation pool for easy identification
-     * in thread dumps and profiler output.
-     */
-    private static final class GenerationThreadFactory implements ForkJoinPool.ForkJoinWorkerThreadFactory {
-
-        private final AtomicInteger counter = new AtomicInteger();
-
-        @Override
-        public ForkJoinWorkerThread newThread(ForkJoinPool pool) {
-            ForkJoinWorkerThread thread = ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(pool);
-            thread.setName("Cloudburst Chunk Generation #" + counter.getAndIncrement());
-            thread.setDaemon(true);
-            return thread;
         }
     }
 }

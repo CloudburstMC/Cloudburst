@@ -11,10 +11,13 @@ import lombok.extern.log4j.Log4j2;
 import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.utils.BlockUpdateEntry;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.PriorityQueue;
 import java.util.concurrent.locks.StampedLock;
 import java.util.function.BiConsumer;
 import java.util.function.LongConsumer;
@@ -467,25 +470,6 @@ public class BlockUpdateScheduler {
         }
     }
 
-    public Set<BlockUpdateEntry> getPendingBlockUpdates(BoundingBox bb) {
-        long stamp = lock.readLock();
-        try {
-            Set<BlockUpdateEntry> result = null;
-            for (long key : chunkKeysInBounds(bb)) {
-                LevelChunkTicks container = chunkTicks.get(key);
-                if (container == null) continue;
-                Set<BlockUpdateEntry> partial = container.getPendingInBounds(bb);
-                if (partial != null) {
-                    if (result == null) result = new java.util.HashSet<>();
-                    result.addAll(partial);
-                }
-            }
-            return result;
-        } finally {
-            lock.unlockRead(stamp);
-        }
-    }
-
     /**
      * Returns the number of pending ticks across loaded and dormant chunk containers.
      */
@@ -519,115 +503,6 @@ public class BlockUpdateScheduler {
             } else {
                 nextTickForContainer.put(key, container.getNextTickTime());
             }
-        } finally {
-            lock.unlockWrite(stamp);
-        }
-    }
-
-    /**
-     * Removes all pending ticks within {@code bb} from all containers and from
-     * the current tick's collected / already-run lists.
-     */
-    public void clearArea(BoundingBox bb) {
-        long stamp = lock.writeLock();
-        try {
-            Predicate<BlockUpdateEntry> inBounds = e -> isInBounds(e, bb);
-
-            for (long key : chunkKeysInBounds(bb)) {
-                LevelChunkTicks container = chunkTicks.get(key);
-                if (container == null) {
-                    continue;
-                }
-
-                BlockUpdateEntry prevHead = container.peek();
-                int removed = container.clearInBounds(bb);
-                if (removed > 0) {
-                    BlockUpdateEntry newHead = container.peek();
-                    if (newHead != prevHead) {
-                        if (newHead != null) {
-                            nextTickForContainer.put(key, newHead.delay);
-                        } else {
-                            nextTickForContainer.remove(key);
-                        }
-                    }
-                }
-            }
-
-            toRunThisTick.removeIf(inBounds);
-            alreadyRunThisTick.removeIf(inBounds);
-            toRunThisTickSet.clear();
-        } finally {
-            lock.unlockWrite(stamp);
-        }
-    }
-
-    /**
-     * Copies all pending ticks within {@code bb} from this scheduler to the
-     * offset position in this scheduler.
-     *
-     * <p>Equivalent to {@code copyAreaFrom(this, bb, offset)}.
-     *
-     * @param bb     source bounding box
-     * @param offset block position offset applied to each copied tick
-     */
-    public void copyArea(BoundingBox bb, Vector3i offset) {
-        copyAreaFrom(this, bb, offset);
-    }
-
-    /**
-     * Copies all pending ticks within {@code bb} from {@code source} into
-     * this scheduler at the offset position.
-     *
-     * <p>When {@code source} is this scheduler, a single write lock is held
-     * throughout. When {@code source} is a different scheduler, the source
-     * entries are snapshotted under the source read lock first, then the
-     * destination write lock is acquired separately to avoid deadlock.
-     *
-     * <p>Also-run and collected-but-not-run entries from the <em>destination</em>
-     * tick are used to compute the global max ID, matching the semantics of
-     * the self-copy path: copies always sort after every entry that has touched
-     * this scheduler this tick.
-     *
-     * @param source the scheduler to read ticks from
-     * @param bb     source bounding box
-     * @param offset block position offset applied to each copied tick
-     */
-    public void copyAreaFrom(BlockUpdateScheduler source, BoundingBox bb, Vector3i offset) {
-        if (source == this) {
-            long stamp = lock.writeLock();
-            try {
-                copyAreaUnderWriteLock(source, bb, offset);
-            } finally {
-                lock.unlockWrite(stamp);
-            }
-            return;
-        }
-
-        Predicate<BlockUpdateEntry> inBounds = e -> isInBounds(e, bb);
-        List<BlockUpdateEntry> sources;
-
-        long srcStamp = source.lock.readLock();
-        try {
-            sources = new ArrayList<>();
-            source.alreadyRunThisTick.stream().filter(inBounds).forEach(sources::add);
-            source.toRunThisTick.stream().filter(inBounds).forEach(sources::add);
-            for (long key : chunkKeysInBounds(bb)) {
-                LevelChunkTicks container = source.chunkTicks.get(key);
-                if (container != null) {
-                    container.getAll().filter(inBounds).forEach(sources::add);
-                }
-            }
-        } finally {
-            source.lock.unlockRead(srcStamp);
-        }
-
-        if (sources.isEmpty()) {
-            return;
-        }
-
-        long stamp = lock.writeLock();
-        try {
-            insertCopiedEntries(sources, offset);
         } finally {
             lock.unlockWrite(stamp);
         }
@@ -718,7 +593,7 @@ public class BlockUpdateScheduler {
     }
 
     private static long chunkKey(Vector3i pos) {
-        return CloudChunk.key(pos.getX() >> 4, pos.getZ() >> 4);
+        return LevelChunk.key(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     /**
@@ -735,7 +610,7 @@ public class BlockUpdateScheduler {
         int i = 0;
         for (int cx = minChunkX; cx <= maxChunkX; cx++) {
             for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
-                keys[i++] = CloudChunk.key(cx, cz);
+                keys[i++] = LevelChunk.key(cx, cz);
             }
         }
         return keys;

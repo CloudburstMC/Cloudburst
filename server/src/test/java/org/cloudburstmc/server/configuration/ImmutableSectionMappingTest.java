@@ -64,7 +64,7 @@ class ImmutableSectionMappingTest {
         assertFalse(values.getChunkTicking().clearTickList());
         assertFalse(values.getChunkTicking().lightUpdates());
         assertEquals(4, values.getChunkSending().perTick());
-        assertEquals(56, values.getChunkSending().spawnThreshold());
+        assertEquals(56, values.getChunkSending().arrivalChunks());
         assertTrue(values.getChunkSending().cacheChunks());
         assertEquals(new LevelConfiguration.SpawnLimits(70, 0, 5, 15), values.getSpawnLimits());
 

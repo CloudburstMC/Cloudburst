@@ -72,6 +72,23 @@ class SkyLightEngineTest {
     }
 
     @Test
+    void emptySectionsAboveTheHighestBlockAreFullyLitAndShadeBelow() {
+        LightTestGrid grid = new LightTestGrid(0, 15, 0, 15, 0, 64);
+        Vector3i roof = Vector3i.from(8, 20, 8);
+        grid.blocks.put(roof, BlockTypes.STONE.getDefaultState());
+        grid.lights.put(Vector3i.from(3, 50, 3), 2);
+
+        grid.initializeSky();
+
+        assertEquals(15, grid.lightAt(Vector3i.from(3, 50, 3)), "stale light in an empty section is replaced");
+        assertEquals(15, grid.lightAt(Vector3i.from(0, 63, 15)));
+        assertEquals(15, grid.lightAt(roof.add(0, 1, 0)));
+        assertEquals(0, grid.lightAt(roof));
+        assertEquals(14, grid.lightAt(roof.add(0, -1, 0)), "light spreads in under the roof from beside it");
+        assertEquals(15, grid.lightAt(Vector3i.from(0, 0, 0)));
+    }
+
+    @Test
     void daylightAgesFrostedIceThroughVisibleCracksAndIntoWater() {
         LightTestGrid grid = new LightTestGrid(0, 15, 0, 15, 0, 4);
         grid.blocks.put(ICE, BlockTypes.FROSTED_ICE.getDefaultState());
@@ -82,7 +99,7 @@ class SkyLightEngineTest {
 
         for (int age = 1; age <= 3; age++) {
             FrostedIceBlockHandlers.tick(world.block(ICE), new Random(0), brightness, false);
-            assertEquals(age, world.state(ICE).ensureTrait(BlockTraits.AGE));
+            assertEquals(age, world.state(ICE).ensureTrait(BlockTraits.AGE_3));
         }
 
         FrostedIceBlockHandlers.tick(world.block(ICE), new Random(0), brightness, false);

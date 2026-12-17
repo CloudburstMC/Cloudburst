@@ -9,8 +9,8 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.server.block.BlockStateCodec;
-import org.cloudburstmc.server.level.chunk.BlockStorage;
 import org.cloudburstmc.server.level.chunk.ChunkGenerationStatus;
+import org.cloudburstmc.server.level.chunk.SectionBlockLayer;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 import org.junit.jupiter.api.Test;
@@ -27,9 +27,9 @@ class BedrockLevelDBChunkCodecTest {
 
     @Test
     void readsNamedLayersWithoutNumericMappings() throws IOException {
-        BlockStorage primary = new BlockStorage();
+        SectionBlockLayer primary = new SectionBlockLayer();
         primary.setBlock(4095, BlockTestRegistry.get().getBlock(BlockTypes.STONE));
-        BlockStorage secondary = new BlockStorage();
+        SectionBlockLayer secondary = new SectionBlockLayer();
         secondary.setBlock(4095, BlockTestRegistry.get().getBlock(BlockTypes.WATER));
         ByteBuf buffer = Unpooled.buffer();
         byte[] data;
@@ -44,7 +44,7 @@ class BedrockLevelDBChunkCodecTest {
         }
 
         BedrockLevelDBChunkCodec codec = new BedrockLevelDBChunkCodec();
-        BlockStorage[] restored = codec.readSection(data, -4);
+        SectionBlockLayer[] restored = codec.readSection(data, -4);
 
         assertSame(BlockTypes.STONE, restored[0].getBlock(4095).getType());
         assertSame(BlockTypes.WATER, restored[1].getBlock(4095).getType());
@@ -76,7 +76,7 @@ class BedrockLevelDBChunkCodecTest {
             buffer.release();
         }
 
-        BlockStorage[] restored = codec.readSection(data, 4);
+        SectionBlockLayer[] restored = codec.readSection(data, 4);
 
         assertSame(BlockTypes.UNKNOWN.getDefaultState(), restored[0].getBlock(0));
         assertSame(BlockTypes.UNKNOWN.getDefaultState(), restored[0].getBlock(4095));
@@ -86,7 +86,7 @@ class BedrockLevelDBChunkCodecTest {
         ByteBuf persisted = Unpooled.buffer();
         try {
             restored[0].writeToStorage(persisted);
-            assertSame(BlockTypes.UNKNOWN.getDefaultState(), BlockStorage.readFromStorage(persisted).getBlock(0));
+            assertSame(BlockTypes.UNKNOWN.getDefaultState(), SectionBlockLayer.readFromStorage(persisted).getBlock(0));
         } finally {
             persisted.release();
         }

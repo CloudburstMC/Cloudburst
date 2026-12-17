@@ -4,7 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.util.BoundingBox;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 
 import java.awt.*;
 import java.util.Collection;
@@ -32,7 +32,7 @@ public class LevelSpatialQueries {
 
     public static boolean cardinalChunksLoaded(int chunkX, int chunkZ, LongPredicate loaded) {
         for (int[] offset : CARDINAL_OFFSETS) {
-            if (!loaded.test(CloudChunk.key(chunkX + offset[0], chunkZ + offset[1]))) {
+            if (!loaded.test(LevelChunk.key(chunkX + offset[0], chunkZ + offset[1]))) {
                 return false;
             }
         }

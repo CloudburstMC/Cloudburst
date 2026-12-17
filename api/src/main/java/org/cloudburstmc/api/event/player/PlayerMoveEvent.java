@@ -7,7 +7,7 @@ import static java.util.Objects.requireNonNull;
 
 /**
  * Called before player movement is accepted. Cancellation returns the player to {@link #getFrom()}.
- * This is also the base event for player teleports.
+ * Teleports fire {@link PlayerTeleportEvent} instead.
  */
 public class PlayerMoveEvent extends CancellablePlayerEvent {
 

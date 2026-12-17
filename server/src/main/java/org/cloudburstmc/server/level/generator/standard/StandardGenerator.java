@@ -228,13 +228,16 @@ public final class StandardGenerator implements Generator {
             i += CACHE_Y;
         }
 
-        //run decorators and set biomes
+        //set biomes and run decorators
         GenerationBiome[] biomes = threadData.biomes = this.biomes.getRegion(threadData.biomes, baseX, baseZ, 16, 16);
+        int[] biomeIds = threadData.biomeIds;
+        for (int column = 0; column < 256; column++) {
+            biomeIds[column] = biomes[column].getRuntimeId();
+        }
+        chunk.fillColumnBiomes(biomeIds);
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 GenerationBiome biome = biomes[(x << 4) | z];
-                int biomeId = biome.getRuntimeId();
-                chunk.fillColumnBiome(x, z, biomeId);
                 for (Decorator decorator : this.decoratorLookup.get(biome.getInternalId())) {
                     decorator.decorate(random, chunk, x, z);
                 }
@@ -305,5 +308,6 @@ public final class StandardGenerator implements Generator {
     private static final class ThreadData {
         private double[] densityCache;
         private GenerationBiome[] biomes;
+        private final int[] biomeIds = new int[256];
     }
 }

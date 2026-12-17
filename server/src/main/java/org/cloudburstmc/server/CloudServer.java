@@ -186,6 +186,7 @@ public class CloudServer implements Server {
         Preconditions.checkState(instance == null, "Already initialized!");
         instance = this;
         currentThread = Thread.currentThread(); // Saves the current thread instance as a reference, used in Server#isPrimaryThread()
+        TickThread.bind(currentThread);
 
         this.injector = Guice.createInjector(Stage.PRODUCTION, new CloudburstPrivateModule(this), new CloudburstModule(this, levelPath));
 
@@ -1181,7 +1182,7 @@ public class CloudServer implements Server {
         this.warnUnknownServerProperties();
 
         for (CloudPlayer player : this.getOnlinePlayers().values()) {
-            player.getChunkManager().queueNewChunks();
+            player.getChunkLoader().queueNewChunks();
         }
     }
 

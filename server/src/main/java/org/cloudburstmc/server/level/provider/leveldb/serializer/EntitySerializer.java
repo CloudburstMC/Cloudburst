@@ -8,9 +8,9 @@ import org.cloudburstmc.api.util.Identifier;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.nbt.*;
 import org.cloudburstmc.server.entity.CloudEntity;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.CloudChunkLoadTask;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkLoadTask;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 import org.iq80.leveldb.DB;
@@ -26,7 +26,7 @@ import java.util.Set;
 @Log4j2
 public class EntitySerializer {
 
-    public static void loadEntities(DB db, CloudChunkBuilder builder) {
+    public static void loadEntities(DB db, LevelChunkBuilder builder) {
         byte[] key = LevelDBKey.ENTITIES.getKey(builder.getX(), builder.getZ());
 
         byte[] value = db.get(key);
@@ -47,7 +47,7 @@ public class EntitySerializer {
         builder.addLoadTask(new EntityLoadTask(entityTags));
     }
 
-    public static void saveEntities(WriteBatch db, CloudChunk chunk) {
+    public static void saveEntities(WriteBatch db, LevelChunk chunk) {
         byte[] key = LevelDBKey.ENTITIES.getKey(chunk.getX(), chunk.getZ());
         Set<CloudEntity> entities = chunk.getEntities();
         if (entities.isEmpty()) {
@@ -80,7 +80,7 @@ public class EntitySerializer {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Location getLocation(NbtMap tag, CloudChunk chunk) {
+    private static Location getLocation(NbtMap tag, LevelChunk chunk) {
         List<Float> pos = tag.getList("Pos", NbtType.FLOAT);
         if (pos == null || pos.size() < 3) {
             log.warn("Skipping entity with invalid position in chunk {},{}", chunk.getX(), chunk.getZ());
@@ -109,9 +109,9 @@ public class EntitySerializer {
         return Location.from(position, yaw, pitch, chunk.getLevel());
     }
 
-    private record EntityLoadTask(List<NbtMap> entityTags) implements CloudChunkLoadTask {
+    private record EntityLoadTask(List<NbtMap> entityTags) implements LevelChunkLoadTask {
         @Override
-        public boolean load(CloudChunk chunk) {
+        public boolean load(LevelChunk chunk) {
             boolean dirty = false;
             for (NbtMap entityTag : entityTags) {
                 try {

@@ -142,7 +142,7 @@ public enum GenerationTreeSpecies {
         }
     },
     CHORUS(BlockStates.CHORUS_PLANT,
-            BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE, 5),
+            BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE_5, 5),
             BlockTypes.CHORUS_FLOWER.getId(),
             0
     ) {

@@ -6,14 +6,14 @@ import io.netty.buffer.Unpooled;
 import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTypes;
-import org.cloudburstmc.api.registry.BlockRegistry;
 import org.cloudburstmc.nbt.NBTInputStream;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtUtils;
-import org.cloudburstmc.server.level.chunk.BlockStorage;
-import org.cloudburstmc.server.level.chunk.CloudChunkSection;
+import org.cloudburstmc.server.level.chunk.LevelChunkSection;
+import org.cloudburstmc.server.level.chunk.SectionBlockLayer;
 import org.cloudburstmc.server.level.chunk.bitarray.BitArray;
 import org.cloudburstmc.server.level.chunk.bitarray.BitArrayVersion;
+import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.utils.NibbleArray;
 
 import java.io.IOException;
@@ -36,7 +36,7 @@ public class NukkitBlockStorageReader {
      * Applies saved secondary blocks to the destination sections, rejecting conflicting states.
      * Missing sections are created within the supplied height range.
      */
-    public void readAnvilExtraData(byte[] data, CloudChunkSection[] sections, int minSectionY, BlockRegistry registry) throws IOException {
+    public void readAnvilExtraData(byte[] data, LevelChunkSection[] sections, int minSectionY, CloudBlockRegistry registry) throws IOException {
         if (data.length == 0) {
             return;
         }
@@ -73,9 +73,9 @@ public class NukkitBlockStorageReader {
                 throw new IOException("Invalid Nukkit Anvil ExtraData block at " + x + "," + y + "," + z, failure);
             }
 
-            CloudChunkSection section = sections[sectionIndex];
+            LevelChunkSection section = sections[sectionIndex];
             if (section == null) {
-                section = new CloudChunkSection(registry);
+                section = new LevelChunkSection(registry);
                 sections[sectionIndex] = section;
             }
 
@@ -91,7 +91,7 @@ public class NukkitBlockStorageReader {
     /**
      * Decodes an Anvil section using its enclosing chunk's encoding version.
      */
-    public BlockStorage[] readAnvilSection(NbtMap section, int version) throws IOException {
+    public SectionBlockLayer[] readAnvilSection(NbtMap section, int version) throws IOException {
         try {
             return switch (version) {
                 case 0, 1 -> readAnvilBytes(section);
@@ -103,7 +103,7 @@ public class NukkitBlockStorageReader {
         }
     }
 
-    private BlockStorage[] readAnvilBytes(NbtMap section) throws IOException {
+    private SectionBlockLayer[] readAnvilBytes(NbtMap section) throws IOException {
         byte[] ids = section.getByteArray("Blocks");
         byte[] metadata = section.getByteArray("Data");
         if (ids.length != SIZE || metadata.length != SIZE / 2
@@ -113,7 +113,7 @@ public class NukkitBlockStorageReader {
         }
 
         NibbleArray data = new NibbleArray(metadata);
-        BlockStorage primary = new BlockStorage();
+        SectionBlockLayer primary = new SectionBlockLayer();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 for (int y = 0; y < 16; y++) {
@@ -124,15 +124,15 @@ public class NukkitBlockStorageReader {
             }
         }
 
-        return new BlockStorage[]{primary, new BlockStorage()};
+        return new SectionBlockLayer[]{primary, new SectionBlockLayer()};
     }
 
-    private BlockStorage[] readAnvilPacked(NbtMap section) throws IOException {
+    private SectionBlockLayer[] readAnvilPacked(NbtMap section) throws IOException {
         if (section.containsKey("Blocks") || section.containsKey("Data")) {
             throw new IOException("Packed Nukkit Anvil sections must not contain byte-array block data");
         }
 
-        BlockStorage[] result = new BlockStorage[]{new BlockStorage(), new BlockStorage()};
+        SectionBlockLayer[] result = new SectionBlockLayer[]{new SectionBlockLayer(), new SectionBlockLayer()};
         for (int layer = 0; layer < result.length; layer++) {
             String name = "layer" + (layer + 1);
             int[] entries = section.getIntArray(name);
@@ -151,14 +151,14 @@ public class NukkitBlockStorageReader {
     /**
      * Decodes a complete LevelDB sub-chunk at its absolute section Y coordinate.
      */
-    public BlockStorage[] readSection(byte[] data, int sectionY) throws IOException {
+    public SectionBlockLayer[] readSection(byte[] data, int sectionY) throws IOException {
         ByteBuf input = Unpooled.wrappedBuffer(data);
         try {
             int version = input.readUnsignedByte();
-            BlockStorage[] result;
+            SectionBlockLayer[] result;
             switch (version) {
-                case 0, 2, 3, 4, 5, 6, 7 -> result = new BlockStorage[]{readNumeric(input), new BlockStorage()};
-                case 1 -> result = new BlockStorage[]{readPalette(input), new BlockStorage()};
+                case 0, 2, 3, 4, 5, 6, 7 -> result = new SectionBlockLayer[]{readNumeric(input), new SectionBlockLayer()};
+                case 1 -> result = new SectionBlockLayer[]{readPalette(input), new SectionBlockLayer()};
                 case 8, 9 -> {
                     int count = input.readUnsignedByte();
                     if (count > 2) {
@@ -169,7 +169,7 @@ public class NukkitBlockStorageReader {
                         throw new IOException("Nukkit sub-chunk Y does not match its key");
                     }
 
-                    result = new BlockStorage[]{new BlockStorage(), new BlockStorage()};
+                    result = new SectionBlockLayer[]{new SectionBlockLayer(), new SectionBlockLayer()};
                     for (int layer = 0; layer < count; layer++) {
                         result[layer] = readPalette(input);
                     }
@@ -189,7 +189,7 @@ public class NukkitBlockStorageReader {
         }
     }
 
-    private BlockStorage readNumeric(ByteBuf input) throws IOException {
+    private SectionBlockLayer readNumeric(ByteBuf input) throws IOException {
         byte[] ids = new byte[SIZE];
         byte[] metadata = new byte[SIZE / 2];
         input.readBytes(ids).readBytes(metadata);
@@ -199,7 +199,7 @@ public class NukkitBlockStorageReader {
             throw new IOException("Invalid numeric Nukkit sub-chunk light data");
         }
 
-        BlockStorage storage = new BlockStorage();
+        SectionBlockLayer storage = new SectionBlockLayer();
         for (int i = 0; i < SIZE; i++) {
             int meta = (metadata[i >> 1] >>> ((i & 1) * 4)) & 0xf;
             storage.setBlock(i, this.blocks.read(ids[i] & 0xff, meta));
@@ -208,7 +208,7 @@ public class NukkitBlockStorageReader {
         return storage;
     }
 
-    private BlockStorage readPalette(ByteBuf input) throws IOException {
+    private SectionBlockLayer readPalette(ByteBuf input) throws IOException {
         int header = input.readUnsignedByte();
         if ((header & 1) != 0) {
             throw new IOException("Runtime-ID palette found in persisted Nukkit data");
@@ -242,7 +242,7 @@ public class NukkitBlockStorageReader {
             }
         }
 
-        BlockStorage storage = new BlockStorage();
+        SectionBlockLayer storage = new SectionBlockLayer();
         for (int i = 0; i < SIZE; i++) {
             int index = indices == null ? 0 : indices.get(i);
             if (index >= count) {

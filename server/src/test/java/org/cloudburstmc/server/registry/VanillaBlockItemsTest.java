@@ -102,7 +102,7 @@ class VanillaBlockItemsTest {
     void storedBlockStatesMustBelongToTheItemsDeclaredForms() {
         ItemStack valid = ItemStack.builder()
                 .itemType(ItemTypes.SUGAR_CANE)
-                .setData(ItemDataComponents.BLOCK_STATE, BlockTypes.REEDS.getDefaultState().withTrait(BlockTraits.AGE, 7))
+                .setData(ItemDataComponents.BLOCK_STATE, BlockTypes.REEDS.getDefaultState().withTrait(BlockTraits.AGE_15, 7))
                 .build();
         ItemStack invalid = valid.toBuilder().setData(ItemDataComponents.BLOCK_STATE, BlockStates.STONE).build();
 

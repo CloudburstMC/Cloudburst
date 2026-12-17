@@ -7,19 +7,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ChunkSystemConfigurationTest {
 
     @Test
-    void automaticThreadCountsReserveCapacityForTheServerThread() {
+    void automaticWorkerCountIsHalfTheProcessors() {
         GlobalConfiguration.ChunkSystem settings = new GlobalConfiguration.ChunkSystem();
 
         assertEquals(1, settings.resolveIoThreads());
         assertEquals(1, settings.resolveWorkerThreads(1));
-        assertEquals(1, settings.resolveWorkerThreads(6));
-        assertEquals(1, settings.resolveWorkerThreads(7));
-        assertEquals(2, settings.resolveWorkerThreads(8));
-        assertEquals(2, settings.resolveWorkerThreads(9));
-        assertEquals(2, settings.resolveWorkerThreads(10));
-        assertEquals(3, settings.resolveWorkerThreads(12));
-        assertEquals(4, settings.resolveWorkerThreads(16));
-        assertEquals(8, settings.resolveWorkerThreads(32));
+        assertEquals(1, settings.resolveWorkerThreads(2));
+        assertEquals(1, settings.resolveWorkerThreads(3));
+        assertEquals(3, settings.resolveWorkerThreads(6));
+        assertEquals(3, settings.resolveWorkerThreads(7));
+        assertEquals(4, settings.resolveWorkerThreads(8));
+        assertEquals(6, settings.resolveWorkerThreads(12));
+        assertEquals(8, settings.resolveWorkerThreads(16));
+        assertEquals(16, settings.resolveWorkerThreads(32));
     }
 
     @Test
@@ -41,6 +41,6 @@ class ChunkSystemConfigurationTest {
                 .build();
 
         assertEquals(1, settings.resolveIoThreads());
-        assertEquals(4, settings.resolveWorkerThreads(16));
+        assertEquals(8, settings.resolveWorkerThreads(16));
     }
 }

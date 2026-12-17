@@ -19,7 +19,7 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.component.InfestedBlockHandlers;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 
 public class EntitySilverfish extends EntityHostile implements Silverfish {
 
@@ -127,7 +127,7 @@ public class EntitySilverfish extends EntityHostile implements Silverfish {
     }
 
     private static @Nullable Block findInfestation(CloudLevel level, BlockRegistry registry, int x, int y, int z) {
-        CloudChunk chunk = level.getLoadedChunk(x >> 4, z >> 4);
+        LevelChunk chunk = level.getLoadedChunk(x >> 4, z >> 4);
         if (chunk == null) {
             return null;
         }

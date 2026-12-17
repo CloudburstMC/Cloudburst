@@ -2,6 +2,7 @@ package org.cloudburstmc.server.utils;
 
 
 import com.google.common.base.Preconditions;
+import lombok.Getter;
 
 import java.util.Arrays;
 
@@ -9,7 +10,9 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkElementIndex;
 
 public class NibbleArray implements Cloneable {
+
     private final int size;
+    @Getter
     private final byte[] data;
 
     public NibbleArray(int size) {
@@ -45,6 +48,20 @@ public class NibbleArray implements Cloneable {
         }
     }
 
+    /**
+     * Returns whether every nibble holds {@code value}.
+     */
+    public boolean isUniform(byte value) {
+        checkArgument(value >= 0 && value < 16, "Nibbles must have a value between 0 and 15.");
+        byte both = (byte) ((value << 4) | value);
+        for (byte b : this.data) {
+            if (b != both) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public void fill(byte value) {
         checkArgument(value >= 0 && value < 16, "Nibbles must have a value between 0 and 15.");
         Arrays.fill(this.data, (byte) ((value << 4) | value));
@@ -60,10 +77,6 @@ public class NibbleArray implements Cloneable {
     public void copyFrom(NibbleArray array) {
         Preconditions.checkNotNull(array, "array");
         copyFrom(array.data);
-    }
-
-    public byte[] getData() {
-        return data;
     }
 
     public NibbleArray copy() {

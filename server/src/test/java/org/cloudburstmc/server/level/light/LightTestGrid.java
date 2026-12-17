@@ -7,11 +7,8 @@ import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
 
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.*;
+import java.util.stream.Stream;
 
 /**
  * Mutable {@link LightAccess} over a bounded box for engine tests.
@@ -95,6 +92,70 @@ public class LightTestGrid implements LightAccess {
     }
 
     @Override
+    public boolean isEmptySection(int x, int y, int z) {
+        if (y < this.minY || y >= this.maxY) {
+            return true;
+        }
+
+        int sectionX = x >> 4;
+        int sectionZ = z >> 4;
+        int sectionY = (y - this.minY) >> 4;
+        return Stream.concat(this.blocks.entrySet().stream(), this.secondary.entrySet().stream()).noneMatch(entry -> {
+            Vector3i position = entry.getKey();
+            return entry.getValue() != BlockStates.AIR && position.getX() >> 4 == sectionX
+                    && position.getZ() >> 4 == sectionZ && (position.getY() - this.minY) >> 4 == sectionY;
+        });
+    }
+
+    @Override
+    public void fillSection(int x, int y, int z, int light) {
+        int fromX = x & ~15;
+        int fromZ = z & ~15;
+        int fromY = this.minY + ((y - this.minY) & ~15);
+        for (int bx = fromX; bx < fromX + 16; bx++) {
+            for (int bz = fromZ; bz < fromZ + 16; bz++) {
+                if (!this.isLoaded(bx, bz)) {
+                    continue;
+                }
+                for (int by = fromY; by < Math.min(fromY + 16, this.maxY); by++) {
+                    this.setLight(bx, by, bz, light);
+                }
+            }
+        }
+    }
+
+    @Override
+    public boolean mayEmitLight(int x, int y, int z) {
+        return !this.isEmptySection(x, y, z) && sectionPositions(x, y, z).stream()
+                .anyMatch(position -> STATES.emission(this.primary(position.getX(), position.getY(), position.getZ()),
+                        this.secondary(position.getX(), position.getY(), position.getZ())) > 0);
+    }
+
+    @Override
+    public boolean isUniformLight(int x, int y, int z, int light) {
+        return sectionPositions(x, y, z).stream()
+                .allMatch(position -> this.light(position.getX(), position.getY(), position.getZ()) == light);
+    }
+
+    private List<Vector3i> sectionPositions(int x, int y, int z) {
+        List<Vector3i> positions = new ArrayList<>();
+        if (y < this.minY || y >= this.maxY) {
+            return positions;
+        }
+        int fromX = x & ~15;
+        int fromZ = z & ~15;
+        int fromY = this.minY + ((y - this.minY) & ~15);
+        for (int bx = fromX; bx < fromX + 16; bx++) {
+            for (int bz = fromZ; bz < fromZ + 16; bz++) {
+                for (int by = fromY; by < Math.min(fromY + 16, this.maxY); by++) {
+                    positions.add(Vector3i.from(bx, by, bz));
+                }
+            }
+        }
+        return positions;
+    }
+
+    @Override
     public LightStateCache states() {
         return STATES;
     }
@@ -104,18 +165,18 @@ public class LightTestGrid implements LightAccess {
     }
 
     /**
-     * Runs propagation to completion, failing when the step budget runs out.
+     * Runs propagation to completion.
      *
      * @param access      the light access
      * @param propagation the propagation queues
      */
     static void drain(LightAccess access, LightPropagation propagation) {
-        assertTrue(propagation.run(access, new int[]{Integer.MAX_VALUE}), "propagation did not drain");
+        propagation.drain(access);
     }
 
     void initializeBlock(int chunkX) {
         LightPropagation propagation = new LightPropagation(LightChannel.BLOCK);
-        BlockLightEngine.initializeBand(this, chunkX, 0, 0, 1, propagation);
+        BlockLightEngine.initialize(this, chunkX, 0, propagation);
         drain(this, propagation);
     }
 
@@ -131,8 +192,8 @@ public class LightTestGrid implements LightAccess {
 
     void initializeSky() {
         LightPropagation propagation = new LightPropagation(LightChannel.SKY);
-        SkyLightEngine.initializeBand(this, 0, 0, 0, 1);
-        SkyLightEngine.spreadBand(this, 0, 0, 0, 1, propagation);
+        SkyLightEngine.initialize(this, 0, 0);
+        SkyLightEngine.spread(this, 0, 0, propagation);
         drain(this, propagation);
     }
 

@@ -6,7 +6,7 @@ import it.unimi.dsi.fastutil.longs.Long2LongLinkedOpenHashMap;
 import net.daporkchop.lib.common.reference.ReferenceStrength;
 import net.daporkchop.lib.common.reference.cache.Cached;
 import net.daporkchop.lib.common.util.PValidation;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 @JsonDeserialize
@@ -27,13 +27,13 @@ public abstract class TerrainDoubleCache {
 
     public double get(int x, int z) {
         Long2LongLinkedOpenHashMap cache = this.cacheCache.get();
-        long val = cache.getOrDefault(CloudChunk.key(x, z), NaN);
+        long val = cache.getOrDefault(LevelChunk.key(x, z), NaN);
         if (val == NaN) {
             if (cache.size() >= 1024) {
                 cache.removeFirstLong();
             }
 
-            cache.put(CloudChunk.key(x, z), val = Double.doubleToRawLongBits(this.computeValue(x, z, this.radius, this.scale)));
+            cache.put(LevelChunk.key(x, z), val = Double.doubleToRawLongBits(this.computeValue(x, z, this.radius, this.scale)));
         }
         return Double.longBitsToDouble(val);
     }

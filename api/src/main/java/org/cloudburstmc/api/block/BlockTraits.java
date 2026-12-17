@@ -221,9 +221,24 @@ public class BlockTraits {
     public static final EnumBlockTrait<WallConnectionType> WALL_CONNECTION_WEST = EnumBlockTrait.of("wall_connection_west", WallConnectionType.class);
 
     /**
-     * Age or progression value from {@code 0} to {@code 15}. The meaningful stages depend on the block type.
+     * Age from {@code 0} to {@code 2}, used by cocoa.
      */
-    public static final IntegerBlockTrait AGE = IntegerBlockTrait.of("age", 16);
+    public static final IntegerBlockTrait AGE_2 = IntegerBlockTrait.of("age", 3);
+
+    /**
+     * Age from {@code 0} to {@code 3}, used by nether wart, frosted ice and the cracking stage of brittle ice.
+     */
+    public static final IntegerBlockTrait AGE_3 = IntegerBlockTrait.of("age", 4);
+
+    /**
+     * Age from {@code 0} to {@code 5}, used by chorus flowers.
+     */
+    public static final IntegerBlockTrait AGE_5 = IntegerBlockTrait.of("age", 6);
+
+    /**
+     * Age from {@code 0} to {@code 15}, used by cactus, sugar cane and fire.
+     */
+    public static final IntegerBlockTrait AGE_15 = IntegerBlockTrait.of("age", 16);
 
     /**
      * Number of cake slices already eaten, from {@code 0} to {@code 6}.
@@ -307,11 +322,6 @@ public class BlockTraits {
      * Despite its name, this is a variant index rather than a face bitmask.
      */
     public static final IntegerBlockTrait HUGE_MUSHROOM_BITS = IntegerBlockTrait.of("huge_mushroom_bits", 16);
-
-    /**
-     * Cracking stage of brittle ice, from {@code 0} to {@code 3}.
-     */
-    public static final IntegerBlockTrait ICE_AGE = IntegerBlockTrait.of("age", 4);
 
     /**
      * Rotation index around a jigsaw block's facing direction, from {@code 0} to {@code 3}.

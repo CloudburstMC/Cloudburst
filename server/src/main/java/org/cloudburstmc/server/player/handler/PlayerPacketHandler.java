@@ -1,18 +1,11 @@
 package org.cloudburstmc.server.player.handler;
 
 import com.google.inject.Inject;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.ByteBufAllocator;
-import io.netty.buffer.ByteBufOutputStream;
-import io.netty.buffer.Unpooled;
-import it.unimi.dsi.fastutil.longs.Long2IntMap;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import lombok.extern.log4j.Log4j2;
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.AttackBlockHandler;
-import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
 import org.cloudburstmc.api.entity.misc.ExperienceOrb;
@@ -35,8 +28,6 @@ import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector2f;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
-import org.cloudburstmc.nbt.NBTOutputStream;
-import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.protocol.bedrock.data.*;
 import org.cloudburstmc.protocol.bedrock.data.command.CommandOriginData;
 import org.cloudburstmc.protocol.bedrock.data.command.CommandOriginType;
@@ -69,17 +60,14 @@ import org.cloudburstmc.server.item.ToolUtils;
 import org.cloudburstmc.server.item.component.ArmorItemHandlers;
 import org.cloudburstmc.server.level.BlockInteractionResult;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.CloudChunkSection;
-import org.cloudburstmc.server.level.chunk.LockedChunk;
 import org.cloudburstmc.server.network.GameModeNetworkMapping;
 import org.cloudburstmc.server.network.LevelEffectPacketFactory;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.player.ItemPickController;
 import org.cloudburstmc.server.player.RespawnConfig;
+import org.cloudburstmc.server.player.manager.SubChunkEncoder;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -96,6 +84,11 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             PlayerAuthInputData.PERFORM_ITEM_STACK_REQUEST, PlayerAuthInputData.MISSED_SWING,
             PlayerAuthInputData.START_USING_ITEM
     );
+    /**
+     * How far an immobile player's client may report itself from where the server holds them before it is corrected,
+     * so rounding in the reported position does not cause a correction every tick.
+     */
+    private static final float IMMOBILE_POSITION_TOLERANCE = 1.0E-3f;
 
     private final CloudPlayer player;
 
@@ -294,8 +287,15 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return;
         }
 
-        player.acceptInputMotion(delta);
+        if (player.isImmobile()) {
+            if (distance > IMMOBILE_POSITION_TOLERANCE) {
+                log.debug("[{}] movement corrected: immobile player claimed {} away from {}", player.getName(), newPos, currentPos);
+                player.sendMovementCorrection(currentPos, player.getClientTick());
+            }
+            return;
+        }
 
+        player.acceptInputMotion(delta);
         player.setNewPosition(newPos);
     }
 
@@ -1936,175 +1936,8 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(SubChunkRequestPacket packet) {
-        if (packet.getDimension() != this.player.getLevel().getDimension()) {
-            return PacketSignal.HANDLED;
-        }
-
-        Vector3i center = packet.getSubChunkPosition();
-        List<SubChunkData> responseChunks = new ArrayList<>(packet.getPositionOffsets().size());
-
-        int minSectionY = this.player.getLevel().getMinSectionY();
-        int maxSectionY = minSectionY + this.player.getLevel().getSectionsCount() - 1;
-
-        Long2IntMap servedPerColumn = new Long2IntOpenHashMap();
-        for (Vector3i offset : packet.getPositionOffsets()) {
-            int sectionY = center.getY() + offset.getY();
-            int chunkX = center.getX() + offset.getX();
-            int chunkZ = center.getZ() + offset.getZ();
-
-            SubChunkData subChunkData = new SubChunkData();
-            subChunkData.setPosition(offset);
-
-            if (sectionY < minSectionY || sectionY > maxSectionY) {
-                subChunkData.setResult(SubChunkRequestResult.INDEX_OUT_OF_BOUNDS);
-                subChunkData.setHeightMapType(HeightMapDataType.NO_DATA);
-                subChunkData.setRenderHeightMapType(HeightMapDataType.NO_DATA);
-                responseChunks.add(subChunkData);
-                continue;
-            }
-
-            CloudLevel level = player.getLevel();
-            CloudChunk chunk = level.getLoadedChunk(chunkX, chunkZ);
-
-            if (chunk == null) {
-                subChunkData.setResult(SubChunkRequestResult.CHUNK_NOT_FOUND);
-                subChunkData.setHeightMapType(HeightMapDataType.NO_DATA);
-                subChunkData.setRenderHeightMapType(HeightMapDataType.NO_DATA);
-                responseChunks.add(subChunkData);
-                continue;
-            }
-
-            // Array index for this sectionY
-            int sectionIdx = sectionY - minSectionY;
-
-            try (LockedChunk locked = chunk.lockForRead()) {
-                CloudChunkSection section = (CloudChunkSection) locked.getSection(sectionIdx);
-
-                byte[] heightMap = new byte[256];
-                boolean allHigher = true;
-                boolean allLower = true;
-                for (int hx = 0; hx < 16; hx++) {
-                    for (int hz = 0; hz < 16; hz++) {
-                        int highestY = locked.getHighestBlock(hx, hz);
-                        int heightSectionCoord;
-                        if (highestY < 0) {
-                            // Empty column, treat as below all sections
-                            heightSectionCoord = minSectionY - 1;
-                        } else {
-                            heightSectionCoord = highestY >> 4;
-                        }
-
-                        int idx = (hz << 4) | hx;
-                        if (heightSectionCoord > sectionY) {
-                            heightMap[idx] = 16;
-                            allLower = false;
-                        } else if (heightSectionCoord < sectionY) {
-                            heightMap[idx] = -1;
-                            allHigher = false;
-                        } else {
-                            heightMap[idx] = (byte) (highestY & 0xf);
-                            allHigher = false;
-                            allLower = false;
-                        }
-                    }
-                }
-
-                HeightMapDataType hMapType;
-                if (allHigher) {
-                    hMapType = HeightMapDataType.TOO_HIGH;
-                } else if (allLower) {
-                    hMapType = HeightMapDataType.TOO_LOW;
-                } else {
-                    hMapType = HeightMapDataType.HAS_DATA;
-                }
-
-                subChunkData.setHeightMapType(hMapType);
-                subChunkData.setRenderHeightMapType(hMapType);
-                if (hMapType == HeightMapDataType.HAS_DATA) {
-                    subChunkData.setHeightMapData(Unpooled.copiedBuffer(heightMap));
-                    subChunkData.setRenderHeightMapData(Unpooled.copiedBuffer(heightMap));
-                }
-
-                if (section == null || section.isEmpty()) {
-                    subChunkData.setResult(SubChunkRequestResult.SUCCESS_ALL_AIR);
-                } else {
-                    subChunkData.setResult(SubChunkRequestResult.SUCCESS);
-
-                    ByteBuf sectionBuf = ByteBufAllocator.DEFAULT.ioBuffer();
-                    try {
-                        int minBlockY = sectionY * 16;
-                        int maxBlockY = minBlockY + 15;
-                        Set<? extends BlockEntity> tiles = locked.getBlockEntities();
-                        section.writeToNetwork(sectionBuf, sectionY, clientStates(tiles, minBlockY, maxBlockY));
-
-                        // Append block entities in this section
-                        if (!tiles.isEmpty()) {
-                            try (ByteBufOutputStream stream = new ByteBufOutputStream(sectionBuf);
-                                 NBTOutputStream nbtOut = NbtUtils.createNetworkWriter(stream)) {
-                                for (BlockEntity tile : tiles) {
-                                    Vector3i pos = tile.getPosition();
-                                    if (pos.getY() >= minBlockY && pos.getY() <= maxBlockY && tile instanceof BaseBlockEntity) {
-                                        nbtOut.writeTag(((BaseBlockEntity) tile).getChunkTag());
-                                    }
-                                }
-                            } catch (IOException e) {
-                                log.error("Error encoding block entity in sub-chunk ({},{},{})", chunkX, sectionY, chunkZ, e);
-                            }
-                        }
-
-                        subChunkData.setData(sectionBuf);
-                        sectionBuf = null;
-                    } finally {
-                        if (sectionBuf != null) {
-                            sectionBuf.release();
-                        }
-                    }
-                }
-            }
-
-            SubChunkRequestResult result = subChunkData.getResult();
-            if (result == SubChunkRequestResult.SUCCESS || result == SubChunkRequestResult.SUCCESS_ALL_AIR) {
-                long columnKey = CloudChunk.key(chunkX, chunkZ);
-                servedPerColumn.mergeInt(columnKey, 1, Integer::sum);
-            }
-
-            responseChunks.add(subChunkData);
-        }
-
-        SubChunkPacket response = new SubChunkPacket();
-        response.setDimension(packet.getDimension());
-        response.setCenterPosition(center);
-        response.setSubChunks(responseChunks);
-        if (!player.sendPacket(response)) {
-            response.release();
-            return PacketSignal.HANDLED;
-        }
-
-        servedPerColumn.long2IntEntrySet().forEach(entry -> {
-            long key = entry.getLongKey();
-            int chunkX2 = CloudChunk.fromKeyX(key);
-            int chunkZ2 = CloudChunk.fromKeyZ(key);
-            player.recordSubChunkServed(chunkX2, chunkZ2, entry.getIntValue());
-        });
-
+        SubChunkEncoder.respond(this.player, packet);
         return PacketSignal.HANDLED;
-    }
-
-    private static Map<Integer, BlockState> clientStates(Set<? extends BlockEntity> blockEntities, int minY, int maxY) {
-        Map<Integer, BlockState> shown = new HashMap<>();
-        for (BlockEntity blockEntity : blockEntities) {
-            Vector3i position = blockEntity.getPosition();
-            if (position.getY() < minY || position.getY() > maxY || !(blockEntity instanceof BaseBlockEntity entity) || entity.isClosed()) {
-                continue;
-            }
-
-            BlockState state = entity.getClientBlockState();
-            if (state != null) {
-                shown.put(CloudChunkSection.blockIndex(position.getX() & 0xf, position.getY() & 0xf, position.getZ() & 0xf), state);
-            }
-        }
-
-        return shown;
     }
 
 }

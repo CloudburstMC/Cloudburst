@@ -25,7 +25,7 @@ class SugarCaneBlockHandlersTest {
     private static final Vector3i BELOW = POSITION.add(0, -1, 0);
     private static final Vector3i WATER = BELOW.add(1, 0, 0);
     private static final BlockState CANE = BlockTypes.REEDS.getDefaultState();
-    private static final BlockState MATURE = CANE.withTrait(BlockTraits.AGE, 15);
+    private static final BlockState MATURE = CANE.withTrait(BlockTraits.AGE_15, 15);
 
     @Test
     void heldSugarCaneResolvesToReedsWithoutAStoredBlockState() {

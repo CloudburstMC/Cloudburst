@@ -6,10 +6,12 @@ import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.player.Player;
+import org.cloudburstmc.api.plugin.PluginContainer;
 import org.cloudburstmc.math.vector.Vector2i;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -18,6 +20,7 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>Methods named {@code getChunk} may load or generate a chunk. Methods
  * named {@code getLoadedChunk} and {@code getLoadedBlock} never load chunks.
+ * Chunks and blocks belong to the server thread, see {@link org.cloudburstmc.api.level.chunk.Chunk}.
  */
 public interface ChunkManager {
 
@@ -318,6 +321,53 @@ public interface ChunkManager {
      * @return a future completed with the chunk
      */
     CompletableFuture<? extends Chunk> getChunkFuture(int chunkX, int chunkZ);
+
+    /**
+     * Keeps a chunk loaded for a plugin until the plugin removes the ticket, and starts loading the chunk if it is
+     * not loaded. A plugin holds at most one ticket per chunk. Use {@link #getChunkFuture} to wait for the chunk.
+     * Must be called on the server thread.
+     *
+     * @param chunkX the chunk X coordinate
+     * @param chunkZ the chunk Z coordinate
+     * @param plugin the plugin holding the ticket
+     * @return true if the ticket was added, false if the plugin already held one for the chunk
+     */
+    boolean addPluginChunkTicket(int chunkX, int chunkZ, PluginContainer plugin);
+
+    /**
+     * Removes a plugin's ticket for a chunk. The chunk unloads later if nothing else keeps it loaded. Must be called
+     * on the server thread.
+     *
+     * @param chunkX the chunk X coordinate
+     * @param chunkZ the chunk Z coordinate
+     * @param plugin the plugin holding the ticket
+     * @return true if the plugin held a ticket for the chunk
+     */
+    boolean removePluginChunkTicket(int chunkX, int chunkZ, PluginContainer plugin);
+
+    /**
+     * Removes every chunk ticket a plugin holds in this level. Must be called on the server thread.
+     *
+     * @param plugin the plugin holding the tickets
+     */
+    void removePluginChunkTickets(PluginContainer plugin);
+
+    /**
+     * Returns the plugins holding a ticket for a chunk. Must be called on the server thread.
+     *
+     * @param chunkX the chunk X coordinate
+     * @param chunkZ the chunk Z coordinate
+     * @return an unmodifiable snapshot of the plugins
+     */
+    Set<PluginContainer> getPluginChunkTickets(int chunkX, int chunkZ);
+
+    /**
+     * Returns the chunks each plugin holds a ticket for in this level. Plugins without tickets are left out. Must be
+     * called on the server thread.
+     *
+     * @return an unmodifiable snapshot of each plugin's chunk positions
+     */
+    Map<PluginContainer, Set<Vector2i>> getPluginChunkTickets();
 
     /**
      * Returns the level seed used by this manager.

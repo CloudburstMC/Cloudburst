@@ -162,7 +162,7 @@ public class VanillaBlockTypes {
         type(types, "brick_slab", BlockTraits.SLAB_SLOT);
         type(types, "brick_stairs", BlockTraits.DIRECTION, BlockTraits.IS_UPSIDE_DOWN, BlockTraits.STAIR_SHAPE);
         type(types, "brick_wall", BlockTraits.HAS_POST, BlockTraits.WALL_CONNECTION_EAST, BlockTraits.WALL_CONNECTION_NORTH, BlockTraits.WALL_CONNECTION_SOUTH, BlockTraits.WALL_CONNECTION_WEST);
-        type(types, "brittle_ice", BlockTraits.ICE_AGE);
+        type(types, "brittle_ice", BlockTraits.AGE_3);
         type(types, "brown_candle", BlockTraits.CANDLES, BlockTraits.IS_LIT);
         type(types, "brown_candle_cake", BlockTraits.IS_LIT);
         type(types, "brown_carpet");
@@ -189,7 +189,7 @@ public class VanillaBlockTypes {
         type(types, "bubble_coral_wall_fan", BlockTraits.CORAL_DIRECTION);
         type(types, "budding_amethyst");
         type(types, "bush");
-        type(types, "cactus", BlockTraits.AGE);
+        type(types, "cactus", BlockTraits.AGE_15);
         type(types, "cactus_flower");
         type(types, "cake", BlockTraits.BITE_COUNTER);
         type(types, "calcite");
@@ -249,7 +249,7 @@ public class VanillaBlockTypes {
         type(types, "chiseled_sulfur");
         type(types, "chiseled_tuff");
         type(types, "chiseled_tuff_bricks");
-        type(types, "chorus_flower", BlockTraits.AGE);
+        type(types, "chorus_flower", BlockTraits.AGE_5);
         type(types, "chorus_plant", BlockTraits.CONNECTION_DOWN, BlockTraits.CONNECTION_EAST, BlockTraits.CONNECTION_NORTH, BlockTraits.CONNECTION_SOUTH, BlockTraits.CONNECTION_UP, BlockTraits.CONNECTION_WEST);
         type(types, "cinnabar");
         type(types, "cinnabar_brick_double_slab", BlockTraits.SLAB_SLOT);
@@ -277,7 +277,7 @@ public class VanillaBlockTypes {
         type(types, "cobblestone_slab", BlockTraits.SLAB_SLOT);
         type(types, "stone_stairs", BlockTraits.DIRECTION, BlockTraits.IS_UPSIDE_DOWN, BlockTraits.STAIR_SHAPE);
         type(types, "cobblestone_wall", BlockTraits.HAS_POST, BlockTraits.WALL_CONNECTION_EAST, BlockTraits.WALL_CONNECTION_NORTH, BlockTraits.WALL_CONNECTION_SOUTH, BlockTraits.WALL_CONNECTION_WEST);
-        type(types, "cocoa", BlockTraits.AGE, BlockTraits.DIRECTION);
+        type(types, "cocoa", BlockTraits.AGE_2, BlockTraits.DIRECTION);
         type(types, "colored_torch_blue", BlockTraits.TORCH_DIRECTION);
         type(types, "colored_torch_green", BlockTraits.TORCH_DIRECTION);
         type(types, "colored_torch_purple", BlockTraits.TORCH_DIRECTION);
@@ -595,7 +595,7 @@ public class VanillaBlockTypes {
         type(types, "exposed_lightning_rod", BlockTraits.FACING_DIRECTION, BlockTraits.IS_POWERED);
         type(types, "farmland", BlockTraits.MOISTURIZED_AMOUNT);
         type(types, "fern");
-        type(types, "fire", BlockTraits.AGE, BlockTraits.CONNECTION_EAST, BlockTraits.CONNECTION_NORTH, BlockTraits.CONNECTION_SOUTH, BlockTraits.CONNECTION_UP, BlockTraits.CONNECTION_WEST);
+        type(types, "fire", BlockTraits.AGE_15, BlockTraits.CONNECTION_EAST, BlockTraits.CONNECTION_NORTH, BlockTraits.CONNECTION_SOUTH, BlockTraits.CONNECTION_UP, BlockTraits.CONNECTION_WEST);
         type(types, "fire_coral");
         type(types, "fire_coral_block");
         type(types, "fire_coral_fan", BlockTraits.CORAL_FAN_DIRECTION);
@@ -608,7 +608,7 @@ public class VanillaBlockTypes {
         type(types, "flowing_water", BlockTraits.LIQUID_DEPTH);
         type(types, "frame", BlockTraits.FACING_DIRECTION, BlockTraits.HAS_MAP, BlockTraits.HAS_PHOTO);
         type(types, "frog_spawn");
-        type(types, "frosted_ice", BlockTraits.AGE);
+        type(types, "frosted_ice", BlockTraits.AGE_3);
         type(types, "furnace", BlockTraits.CARDINAL_DIRECTION);
         type(types, "gilded_blackstone");
         type(types, "glass");
@@ -913,7 +913,7 @@ public class VanillaBlockTypes {
         type(types, "nether_brick_wall", BlockTraits.HAS_POST, BlockTraits.WALL_CONNECTION_EAST, BlockTraits.WALL_CONNECTION_NORTH, BlockTraits.WALL_CONNECTION_SOUTH, BlockTraits.WALL_CONNECTION_WEST);
         type(types, "nether_gold_ore");
         type(types, "nether_sprouts");
-        type(types, "nether_wart", BlockTraits.AGE);
+        type(types, "nether_wart", BlockTraits.AGE_3);
         type(types, "nether_wart_block");
         type(types, "netherite_block");
         type(types, "netherrack");
@@ -1197,7 +1197,7 @@ public class VanillaBlockTypes {
         type(types, "redstone_ore");
         type(types, "redstone_torch", BlockTraits.TORCH_DIRECTION);
         type(types, "redstone_wire", BlockTraits.REDSTONE_EAST, BlockTraits.REDSTONE_NORTH, BlockTraits.REDSTONE_SOUTH, BlockTraits.REDSTONE_WEST, BlockTraits.REDSTONE_SIGNAL);
-        type(types, "reeds", BlockTraits.AGE);
+        type(types, "reeds", BlockTraits.AGE_15);
         type(types, "reinforced_deepslate");
         type(types, "repeating_command_block", BlockTraits.FACING_DIRECTION, BlockTraits.IS_CONDITIONAL);
         type(types, "reserved6");
@@ -1260,7 +1260,7 @@ public class VanillaBlockTypes {
         type(types, "snow_bricks");
         type(types, "snow_layer", BlockTraits.HEIGHT, BlockTraits.IS_COVERED);
         type(types, "soul_campfire", BlockTraits.CARDINAL_DIRECTION, BlockTraits.IS_EXTINGUISHED);
-        type(types, "soul_fire", BlockTraits.AGE);
+        type(types, "soul_fire", BlockTraits.AGE_15);
         type(types, "soul_lantern", BlockTraits.IS_HANGING);
         type(types, "soul_sand");
         type(types, "soul_soil");

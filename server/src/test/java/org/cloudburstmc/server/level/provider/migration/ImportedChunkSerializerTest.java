@@ -5,7 +5,7 @@ import org.cloudburstmc.nbt.NBTInputStream;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.cloudburstmc.nbt.NbtUtils;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
 import org.cloudburstmc.server.level.provider.leveldb.serializer.ImportedChunkSerializer;
@@ -26,7 +26,7 @@ class ImportedChunkSerializerTest {
     @Test
     void writesEntityRecordsAndPendingTicksWithoutCreatingLiveEntities() throws Exception {
         Level level = InterfaceProxy.create(Level.class, Map.of("getSectionsCount", 24));
-        CloudChunk chunk = new CloudChunk(-2, 3, level);
+        LevelChunk chunk = new LevelChunk(-2, 3, level);
         NbtMap entity = NbtMap.builder().putString("identifier", "minecraft:pig").build();
         NbtMap blockEntity = NbtMap.builder().putString("id", "Chest").putInt("x", -31).build();
         NbtMap ticks = NbtMap.builder().putInt("currentTick", 0)

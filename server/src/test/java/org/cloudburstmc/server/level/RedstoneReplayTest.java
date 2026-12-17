@@ -29,7 +29,7 @@ import org.cloudburstmc.server.block.BlockPalette;
 import org.cloudburstmc.server.blockentity.ChestBlockEntity;
 import org.cloudburstmc.server.blockentity.ItemFrameBlockEntity;
 import org.cloudburstmc.server.inventory.view.CloudLecternView;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 import org.cloudburstmc.server.testutil.HeadlessServer;
@@ -418,7 +418,7 @@ class RedstoneReplayTest {
         int margin = 16;
         for (int chunkX = (origin.getX() - margin) >> 4; chunkX <= (origin.getX() + size.getX() + margin) >> 4; chunkX++) {
             for (int chunkZ = (origin.getZ() - margin) >> 4; chunkZ <= (origin.getZ() + size.getZ() + margin) >> 4; chunkZ++) {
-                level.addPlayerViewChunkTicket(CloudChunk.key(chunkX, chunkZ), ticket);
+                level.addPlayerViewChunkTicket(LevelChunk.key(chunkX, chunkZ), ticket);
                 level.getChunk(chunkX, chunkZ);
             }
         }

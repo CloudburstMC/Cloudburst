@@ -102,16 +102,13 @@ level-storage:
   default-format: leveldb
 
 chunk-system:
-  # Threads shared by all levels for chunk storage reads and writes. Restart required.
+  # Threads shared by all levels for chunk storage writes. Restart required.
   # Zero or a negative value selects one I/O thread.
   io-threads: -1
-  # Threads shared by all levels for chunk generation, population, and finishing. Restart required.
-  # Zero or a negative value selects a count based on available processors.
+  # Threads shared by all levels for chunk reads, generation, population, finishing and lighting. Restart required.
+  # Zero or a negative value selects half the available processors.
   worker-threads: -1
-
-chunk-generation:
-  load-concurrency: 4
-  generation-concurrency: 0
+  # How many chunk writes may run at once. Restart required.
   save-concurrency: 8
 
 ticks-per:

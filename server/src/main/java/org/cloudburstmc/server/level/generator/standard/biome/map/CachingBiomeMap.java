@@ -5,7 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import lombok.NonNull;
 import net.daporkchop.lib.common.util.PValidation;
 import org.cloudburstmc.api.util.Identifier;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.generator.standard.biome.GenerationBiome;
 
 import java.util.Set;
@@ -29,7 +29,7 @@ public final class CachingBiomeMap implements BiomeMap {
     }
 
     private GenerationBiome[] getChunk(int chunkX, int chunkZ) {
-        long key = CloudChunk.key(chunkX, chunkZ);
+        long key = LevelChunk.key(chunkX, chunkZ);
         GenerationBiome[] chunk;
         boolean generate = false;
         synchronized (this.cache) {

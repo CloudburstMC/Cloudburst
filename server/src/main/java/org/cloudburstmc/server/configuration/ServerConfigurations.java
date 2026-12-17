@@ -250,10 +250,6 @@ public class ServerConfigurations {
         return snapshot.global().getLevelStorage();
     }
 
-    public GlobalConfiguration.ChunkGeneration getChunkGeneration() {
-        return snapshot.global().getChunkGeneration();
-    }
-
     public GlobalConfiguration.ChunkSystem getChunkSystem() {
         return snapshot.global().getChunkSystem();
     }
@@ -429,7 +425,6 @@ public class ServerConfigurations {
         checkRestart(problems, "settings", before.getSettings(), after.getSettings());
         checkRestart(problems, "network", before.getNetwork(), after.getNetwork());
         checkRestart(problems, "level-storage", before.getLevelStorage(), after.getLevelStorage());
-        checkRestart(problems, "chunk-generation", before.getChunkGeneration(), after.getChunkGeneration());
         checkRestart(problems, "chunk-system", before.getChunkSystem(), after.getChunkSystem());
         checkRestart(problems, "player", before.getPlayer(), after.getPlayer());
         checkRestart(problems, "spark", before.getSpark(), after.getSpark());

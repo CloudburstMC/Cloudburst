@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import net.daporkchop.lib.common.reference.ReferenceStrength;
 import net.daporkchop.lib.common.reference.cache.Cached;
 import net.daporkchop.lib.common.util.PValidation;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.generator.standard.biome.map.BiomeMap;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
@@ -52,7 +52,7 @@ public final class BiomeTerrainCache {
 
     public Data get(int x, int z, @NonNull BiomeMap biomes) {
         Long2ObjectLinkedOpenHashMap<Data> cache = this.cacheCache.get();
-        Data val = cache.getAndMoveToLast(CloudChunk.key(x, z));
+        Data val = cache.getAndMoveToLast(LevelChunk.key(x, z));
         if (val == null) {
             if (cache.size() >= 1024) {
                 cache.removeFirst();
@@ -92,7 +92,7 @@ public final class BiomeTerrainCache {
                 }
             }
 
-            cache.put(CloudChunk.key(x, z), val = new Data(smoothHeight / totalWeight, smoothVariation / totalWeight));
+            cache.put(LevelChunk.key(x, z), val = new Data(smoothHeight / totalWeight, smoothVariation / totalWeight));
         }
         return val;
     }

@@ -10,9 +10,9 @@ import org.cloudburstmc.nbt.NBTOutputStream;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.server.blockentity.BaseBlockEntity;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.CloudChunkLoadTask;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkLoadTask;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
 import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 import org.iq80.leveldb.DB;
@@ -28,7 +28,7 @@ import java.util.Set;
 @Log4j2
 public class BlockEntitySerializer {
 
-    public static void loadBlockEntities(DB db, CloudChunkBuilder builder) {
+    public static void loadBlockEntities(DB db, LevelChunkBuilder builder) {
         byte[] key = LevelDBKey.BLOCK_ENTITIES.getKey(builder.getX(), builder.getZ());
 
         byte[] value = db.get(key);
@@ -49,7 +49,7 @@ public class BlockEntitySerializer {
         builder.addLoadTask(new BlockEntityLoadTask(blockEntityTags));
     }
 
-    public static void saveBlockEntities(WriteBatch db, CloudChunk chunk) {
+    public static void saveBlockEntities(WriteBatch db, LevelChunk chunk) {
         byte[] key = LevelDBKey.BLOCK_ENTITIES.getKey(chunk.getX(), chunk.getZ());
         Set<BaseBlockEntity> entities = chunk.getBlockEntities();
         if (entities.isEmpty()) {
@@ -71,12 +71,12 @@ public class BlockEntitySerializer {
     }
 
     @RequiredArgsConstructor
-    private static class BlockEntityLoadTask implements CloudChunkLoadTask {
+    private static class BlockEntityLoadTask implements LevelChunkLoadTask {
         private static final CloudBlockEntityRegistry REGISTRY = CloudBlockEntityRegistry.get();
         private final List<NbtMap> blockEntityTags;
 
         @Override
-        public boolean load(CloudChunk chunk) {
+        public boolean load(LevelChunk chunk) {
             boolean dirty = false;
             for (NbtMap tag : blockEntityTags) {
                 if (tag != null) {

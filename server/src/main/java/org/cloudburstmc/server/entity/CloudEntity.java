@@ -64,7 +64,7 @@ import org.cloudburstmc.server.entity.metadata.SyncedEntityData;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.level.*;
 import org.cloudburstmc.server.level.biome.CloudBiome;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 import org.cloudburstmc.server.math.MathHelper;
 import org.cloudburstmc.server.network.NetworkUtils;
@@ -75,6 +75,7 @@ import org.cloudburstmc.server.registry.CloudBiomeRegistry;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
@@ -115,7 +116,7 @@ public abstract class CloudEntity implements Entity {
     protected CloudServer server;
     protected CloudLevel level;
     @Getter
-    protected CloudChunk chunk;
+    protected LevelChunk chunk;
     private volatile boolean initialized;
     private boolean spawning;
     private volatile boolean spawned;
@@ -373,7 +374,7 @@ public abstract class CloudEntity implements Entity {
         Vector3f spawnPosition = this.position;
         int chunkX = spawnPosition.getFloorX() >> 4;
         int chunkZ = spawnPosition.getFloorZ() >> 4;
-        CloudChunk loadedChunk = spawnLevel.getLoadedChunk(spawnPosition);
+        LevelChunk loadedChunk = spawnLevel.getLoadedChunk(spawnPosition);
         this.chunk = loadedChunk;
         if (loadedChunk != null) {
             loadedChunk.registerEntity(this);
@@ -1100,12 +1101,14 @@ public abstract class CloudEntity implements Entity {
         return 0;
     }
 
+    @Override
     public boolean isImmobile() {
         return this.data.getFlag(NO_AI);
     }
 
-    public void setImmobile(boolean value) {
-        this.data.setFlag(NO_AI, value);
+    @Override
+    public void setImmobile(boolean immobile) {
+        this.data.setFlag(NO_AI, immobile);
     }
 
     public void setCanClimb(boolean value) {
@@ -2077,6 +2080,32 @@ public abstract class CloudEntity implements Entity {
         return this.applyTeleport(result.destination(), cause);
     }
 
+    @Override
+    public final CompletableFuture<Boolean> teleportAsync(Location location, TeleportCause cause) {
+        Objects.requireNonNull(location, "location");
+        Objects.requireNonNull(cause, "cause");
+        if (!(location.getLevel() instanceof CloudLevel) || !hasFiniteTransform(location)) {
+            return CompletableFuture.completedFuture(false);
+        }
+
+        return this.preloadDestination(location).handle((ignored, failure) -> {
+            if (failure != null) {
+                log.warn("Could not load the chunks for teleporting {} to {}", this, location, failure);
+                return false;
+            }
+
+            return this.teleport(location, cause);
+        });
+    }
+
+    /**
+     * Loads and holds the chunks this entity needs at a destination before it moves there: the chunk it lands in.
+     */
+    protected CompletableFuture<Void> preloadDestination(Location location) {
+        Vector3f position = location.getPosition();
+        return ((CloudLevel) location.getLevel()).preloadChunks(position.getFloorX() >> 4, position.getFloorZ() >> 4, 0);
+    }
+
     protected final @Nullable TeleportRequestResult resolveTeleportDestination(Location location, TeleportCause cause) {
         Objects.requireNonNull(cause, "cause");
         Objects.requireNonNull(location, "location");
@@ -2155,7 +2184,7 @@ public abstract class CloudEntity implements Entity {
             this.recalculateBoundingBox();
 
             if (changesLevel) {
-                CloudChunk destinationChunk = this.spawned ? destination.getLoadedChunk(this.position) : null;
+                LevelChunk destinationChunk = this.spawned ? destination.getLoadedChunk(this.position) : null;
                 this.chunk = destinationChunk;
                 if (destinationChunk != null) {
                     destinationChunk.registerEntity(this);
@@ -3100,14 +3129,14 @@ public abstract class CloudEntity implements Entity {
         }
 
         Vector3f position = this.getPosition();
-        CloudChunk previous = this.chunk;
+        LevelChunk previous = this.chunk;
         int chunkX = position.getFloorX() >> 4;
         int chunkZ = position.getFloorZ() >> 4;
         if (previous != null && previous.getX() == chunkX && previous.getZ() == chunkZ) {
             return;
         }
 
-        CloudChunk destination = this.level.getLoadedChunk(position);
+        LevelChunk destination = this.level.getLoadedChunk(position);
         if (previous != null) {
             previous.unregisterEntity(this);
         }
@@ -3122,7 +3151,7 @@ public abstract class CloudEntity implements Entity {
         this.publishChunkChange(destination);
     }
 
-    private void publishChunkChange(CloudChunk destination) {
+    private void publishChunkChange(LevelChunk destination) {
         if (this.hasTicked) {
             this.updateViewers(destination.getViewers());
         }
@@ -3132,7 +3161,7 @@ public abstract class CloudEntity implements Entity {
         }
     }
 
-    protected void onChunkChanged(CloudChunk destination) {
+    protected void onChunkChanged(LevelChunk destination) {
     }
 
     public void spawnTo(CloudPlayer player) {
@@ -3173,13 +3202,13 @@ public abstract class CloudEntity implements Entity {
     }
 
     protected final boolean canSpawnTo(CloudPlayer player) {
-        CloudChunk chunk = this.chunk;
+        LevelChunk chunk = this.chunk;
         return this.spawned && !this.closed && chunk != null
                 && player.getLevel() == this.level && player.isChunkSent(chunk.getX(), chunk.getZ());
     }
 
     public void refreshViewers() {
-        CloudChunk currentChunk = this.chunk;
+        LevelChunk currentChunk = this.chunk;
         if (!this.spawned || currentChunk == null || this.closed) {
             return;
         }
@@ -3295,7 +3324,7 @@ public abstract class CloudEntity implements Entity {
     }
 
     protected final void updateViewers(Set<CloudPlayer> viewers) {
-        CloudChunk currentChunk = this.chunk;
+        LevelChunk currentChunk = this.chunk;
         for (CloudPlayer viewer : this.viewers) {
             if (this.closed || this.chunk != currentChunk) {
                 return;

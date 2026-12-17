@@ -78,7 +78,7 @@ public class FeatureChorusTree extends ReplacingWorldFeature {
         }
 
         if (!generatedBranch) {
-            setChorusState(level, x, y, z, BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE, 5));
+            setChorusState(level, x, y, z, BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE_5, 5));
         }
 
         return true;

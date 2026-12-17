@@ -8,7 +8,7 @@ import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.entity.misc.EntityEnderCrystal;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.feature.EndGatewayFeature;
 import org.cloudburstmc.server.level.generator.standard.population.EndSpikeLayout;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
@@ -18,7 +18,7 @@ public class EndDimension {
 
     private static final Vector3i RETURN_GATEWAY_EXIT = Vector3i.from(100, 50, 0);
 
-    public static void onChunkGenerated(CloudLevel level, CloudChunk chunk) {
+    public static void onChunkGenerated(CloudLevel level, LevelChunk chunk) {
         if (level.getDimension() != CloudLevel.DIMENSION_THE_END) {
             return;
         }
@@ -45,7 +45,7 @@ public class EndDimension {
         return crystal;
     }
 
-    private static void bindReturnGateways(CloudLevel level, CloudChunk chunk) {
+    private static void bindReturnGateways(CloudLevel level, LevelChunk chunk) {
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int highestY = chunk.getHighestBlock(x, z);

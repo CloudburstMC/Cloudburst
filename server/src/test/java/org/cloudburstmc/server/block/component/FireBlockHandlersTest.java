@@ -53,12 +53,12 @@ class FireBlockHandlersTest {
     @Test
     void neighborUpdatesRecomputeConnectionsWithoutResettingAge() {
         BlockTestWorld world = world();
-        world.setState(POSITION, BlockStates.FIRE.withTrait(BlockTraits.AGE, 9).withTrait(BlockTraits.CONNECTION_NORTH, true));
+        world.setState(POSITION, BlockStates.FIRE.withTrait(BlockTraits.AGE_15, 9).withTrait(BlockTraits.CONNECTION_NORTH, true));
         world.setState(Direction.EAST.relative(POSITION), BlockStates.OAK_PLANKS);
 
         FireBlockHandlers.ON_NEIGHBOUR_CHANGED.execute(world.block(POSITION), world.state(Direction.NORTH.relative(POSITION)).getType(), false);
 
-        assertEquals(9, world.state(POSITION).ensureTrait(BlockTraits.AGE));
+        assertEquals(9, world.state(POSITION).ensureTrait(BlockTraits.AGE_15));
         assertFalse(world.state(POSITION).ensureTrait(BlockTraits.CONNECTION_NORTH));
         assertTrue(world.state(POSITION).ensureTrait(BlockTraits.CONNECTION_EAST));
     }

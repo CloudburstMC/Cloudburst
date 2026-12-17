@@ -9,6 +9,7 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.api.util.data.SlabSlot;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.testutil.BlockTestRegistry;
@@ -26,6 +27,70 @@ import static org.junit.jupiter.api.Assertions.*;
 class FlowerPotBlockHandlersTest {
 
     private static final Vector3i POSITION = Vector3i.from(0, 64, 0);
+
+    @Test
+    void onlyClosedUpperTrapdoorsSupportPots() {
+        BlockTestWorld world = world();
+        List<BlockState> trapdoors = BlockTestRegistry.get().getBlockStates().stream()
+                .filter(state -> state.is(BlockTags.TRAPDOOR))
+                .toList();
+        assertFalse(trapdoors.isEmpty());
+
+        for (BlockState trapdoor : trapdoors) {
+            world.setState(POSITION.sub(0, 1, 0), trapdoor);
+            Block pot = world.block(POSITION);
+            boolean supported = trapdoor.ensureTrait(BlockTraits.IS_UPSIDE_DOWN)
+                    && !trapdoor.ensureTrait(BlockTraits.IS_OPEN);
+            assertEquals(supported, pot.requireComponent(BlockComponents.CAN_SURVIVE).execute(pot), trapdoor.toString());
+        }
+    }
+
+    @Test
+    void requiresSupportAtTheTopCenterOfTheBlockBelow() {
+        BlockTestWorld world = world();
+        for (BlockState support : List.of(BlockStates.STONE, BlockTypes.OAK_FENCE.getDefaultState(),
+                BlockTypes.HOPPER.getDefaultState(), BlockStates.OAK_SLAB.withTrait(BlockTraits.SLAB_SLOT,
+                        SlabSlot.TOP))) {
+            world.setState(POSITION.sub(0, 1, 0), support);
+            Block pot = world.block(POSITION);
+            assertTrue(pot.requireComponent(BlockComponents.CAN_SURVIVE).execute(pot), support.toString());
+        }
+        for (BlockState unsupported : List.of(BlockStates.AIR, BlockStates.OAK_SLAB.withTrait(BlockTraits.SLAB_SLOT,
+                SlabSlot.BOTTOM))) {
+            world.setState(POSITION.sub(0, 1, 0), unsupported);
+            Block pot = world.block(POSITION);
+            assertFalse(pot.requireComponent(BlockComponents.CAN_SURVIVE).execute(pot), unsupported.toString());
+        }
+    }
+
+    @Test
+    void openingOrRemovingSupportRemovesEmptyAndPlantedPots() {
+        for (BlockState contents : List.of(BlockStates.AIR, BlockTypes.DEADBUSH.getDefaultState())) {
+            BlockTestWorld world = world();
+            BlockState[] plant = attachEmptyPot(world);
+            plant[0] = contents;
+            BlockState trapdoor = BlockTypes.IRON_TRAPDOOR.getDefaultState()
+                    .withTrait(BlockTraits.IS_UPSIDE_DOWN, true)
+                    .withTrait(BlockTraits.IS_OPEN, false);
+            Vector3i below = POSITION.sub(0, 1, 0);
+            world.setState(below, trapdoor);
+            Block pot = world.block(POSITION);
+            var shapeUpdate = pot.requireComponent(BlockComponents.UPDATE_SHAPE);
+            assertSame(BlockStates.FLOWER_POT, shapeUpdate.execute(pot, Direction.DOWN, world.block(below)));
+
+            for (BlockState next : List.of(trapdoor.withTrait(BlockTraits.IS_OPEN, true), BlockStates.AIR)) {
+                world.setState(below, next);
+
+                // Manual and redstone trapdoor toggles send shape updates without ordinary neighbor notifications.
+                assertSame(BlockStates.AIR, shapeUpdate.execute(pot, Direction.DOWN, world.block(below)));
+                List<ItemStack> expected = contents == BlockStates.AIR
+                        ? List.of(ItemStack.from(ItemTypes.FLOWER_POT))
+                        : List.of(ItemStack.from(ItemTypes.FLOWER_POT), ItemStack.from(contents));
+                assertEquals(expected, pot.requireComponent(BlockComponents.GET_LOOT)
+                        .execute(pot, BlockLootContext.empty(new Random(0))));
+            }
+        }
+    }
 
     @Test
     void cancellationPreservesThePlantAndTheHeldStack() {

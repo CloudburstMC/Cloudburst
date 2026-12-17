@@ -7,7 +7,7 @@ import org.cloudburstmc.api.level.gamerule.GameRule;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.entity.CloudEntity;
 import org.cloudburstmc.server.level.CloudLevel;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 
 import java.util.*;
@@ -45,7 +45,7 @@ public class CloudSparkWorldInfoProvider implements WorldInfoProvider {
         ChunksResult<CloudChunkInfo> result = new ChunksResult<>();
         for (CloudLevel level : this.server.getLevels()) {
             List<CloudChunkInfo> chunks = new ArrayList<>();
-            for (CloudChunk chunk : level.getChunks()) {
+            for (LevelChunk chunk : level.getChunks()) {
                 CountMap<String> entityCounts = new CountMap.Simple<>(new HashMap<>());
                 for (CloudEntity entity : chunk.getEntities()) {
                     entityCounts.increment(entity.getType().getId().toString());

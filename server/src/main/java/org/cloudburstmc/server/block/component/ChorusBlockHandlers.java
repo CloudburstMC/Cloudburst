@@ -166,7 +166,7 @@ public class ChorusBlockHandlers {
 
     private static void randomTickFlower(Block block, RandomGenerator random) {
         BlockState state = block.getState();
-        int age = state.ensureTrait(BlockTraits.AGE);
+        int age = state.ensureTrait(BlockTraits.AGE_5);
         if (age >= 5 || block.getY() >= block.getLevel().getMaxHeight() - 1) {
             return;
         }
@@ -195,7 +195,7 @@ public class ChorusBlockHandlers {
 
         if (growUp && horizontalNeighborsAreAir(above, null)
                 && above.getSide(Direction.UP).getState().getType() == BlockTypes.AIR) {
-            if (spread(block, above, BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE, age))) {
+            if (spread(block, above, BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE_5, age))) {
                 block.set(resolveConnections(BlockStates.CHORUS_PLANT, block::getSideState));
                 block.getLevel().playSound(above.getPosition().toFloat(), SoundTypes.BLOCK_CHORUSFLOWER_GROW);
             }
@@ -211,7 +211,7 @@ public class ChorusBlockHandlers {
                 if (target.getState().getType() == BlockTypes.AIR
                         && target.getSide(Direction.DOWN).getState().getType() == BlockTypes.AIR
                         && horizontalNeighborsAreAir(target, direction.getOpposite())
-                        && spread(block, target, BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE, age + 1))) {
+                        && spread(block, target, BlockStates.CHORUS_FLOWER.withTrait(BlockTraits.AGE_5, age + 1))) {
                     branched = true;
                 }
             }
@@ -222,7 +222,7 @@ public class ChorusBlockHandlers {
             }
         }
 
-        if (grow(block, state.withTrait(BlockTraits.AGE, 5))) {
+        if (grow(block, state.withTrait(BlockTraits.AGE_5, 5))) {
             block.getLevel().playSound(block.getPosition().toFloat(), SoundTypes.BLOCK_CHORUSFLOWER_DEATH);
         }
     }

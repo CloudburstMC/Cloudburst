@@ -23,6 +23,7 @@ import org.cloudburstmc.math.vector.Vector3i;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * An entity in a level.
@@ -317,6 +318,26 @@ public interface Entity extends Emitter, PersistentDataHolder {
     boolean teleport(Location location, TeleportCause cause);
 
     /**
+     * Teleports this entity like {@link #teleportAsync(Location, TeleportCause)} with {@link TeleportCause#PLUGIN}.
+     *
+     * @param location the destination
+     * @return a future completed on the server thread with whether the teleport succeeded
+     */
+    default CompletableFuture<Boolean> teleportAsync(Location location) {
+        return this.teleportAsync(location, TeleportCause.PLUGIN);
+    }
+
+    /**
+     * Teleports this entity to a location once the chunks around it have loaded, without blocking the server thread.
+     * The teleport and its event run on the server thread when loading finishes.
+     *
+     * @param location the destination
+     * @param cause    the cause of the teleport
+     * @return a future completed on the server thread with whether the teleport succeeded
+     */
+    CompletableFuture<Boolean> teleportAsync(Location location, TeleportCause cause);
+
+    /**
      * Returns the remaining ticks before this entity can use another portal.
      */
     int getPortalCooldown();
@@ -458,6 +479,18 @@ public interface Entity extends Emitter, PersistentDataHolder {
     default PushReaction getPushReaction() {
         return PushReaction.PUSH_PULL;
     }
+
+    /**
+     * @return whether this entity is held in place: a mob does not move on its own and a player cannot move
+     */
+    boolean isImmobile();
+
+    /**
+     * Holds this entity in place or releases it.
+     *
+     * @see #isImmobile()
+     */
+    void setImmobile(boolean immobile);
 
     /**
      * @return whether other entities can push this entity

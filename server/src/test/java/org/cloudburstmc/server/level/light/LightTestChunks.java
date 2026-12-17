@@ -10,12 +10,11 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.server.level.DimensionHeight;
 import org.cloudburstmc.server.level.chunk.ChunkGenerationStatus;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.LockedChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.chunk.TestChunkCopies;
+import org.cloudburstmc.server.level.chunk.system.ChunkRegion;
 import org.cloudburstmc.server.level.generator.Generator;
 import org.cloudburstmc.server.level.generator.standard.StandardGenerator;
-import org.cloudburstmc.server.level.manager.PopulationChunkManager;
 import org.cloudburstmc.server.testutil.TestLevels;
 
 import java.util.ArrayList;
@@ -39,9 +38,9 @@ public class LightTestChunks {
      * @param originChunkX the inner square's lowest chunk x
      * @param originChunkZ the inner square's lowest chunk z
      * @param width        the inner square's width in chunks
-     * @return the populated chunks keyed by {@code CloudChunk.key}
+     * @return the populated chunks keyed by {@code LevelChunk.key}
      */
-    public static Long2ObjectMap<CloudChunk> overworld(long seed, int originChunkX, int originChunkZ, int width) {
+    public static Long2ObjectMap<LevelChunk> overworld(long seed, int originChunkX, int originChunkZ, int width) {
         return overworld(seed, originChunkX, originChunkZ, width, TestLevels.level(
                 DimensionHeight.OVERWORLD.getMinHeight(), DimensionHeight.OVERWORLD.getMaxHeight(),
                 Map.of("getSeed", seed)));
@@ -55,36 +54,34 @@ public class LightTestChunks {
      * @param originChunkZ the inner square's lowest chunk z
      * @param width        the inner square's width in chunks
      * @param level        the level the generated chunks belong to
-     * @return the populated chunks keyed by {@code CloudChunk.key}
+     * @return the populated chunks keyed by {@code LevelChunk.key}
      */
-    public static Long2ObjectMap<CloudChunk> overworld(long seed, int originChunkX, int originChunkZ, int width, Level level) {
+    public static Long2ObjectMap<LevelChunk> overworld(long seed, int originChunkX, int originChunkZ, int width, Level level) {
         Generator generator = StandardGenerator.FACTORY.create(seed, "minecraft:overworld");
-        Long2ObjectMap<CloudChunk> generated = new Long2ObjectOpenHashMap<>();
+        Long2ObjectMap<LevelChunk> generated = new Long2ObjectOpenHashMap<>();
 
         for (int chunkX = originChunkX - 1; chunkX < originChunkX + width + 1; chunkX++) {
             for (int chunkZ = originChunkZ - 1; chunkZ < originChunkZ + width + 1; chunkZ++) {
-                CloudChunk chunk = new CloudChunk(chunkX, chunkZ, level);
+                LevelChunk chunk = new LevelChunk(chunkX, chunkZ, level);
                 RandomGenerator random = new FastPRandom(chunkX * 3053330778986901431L ^ chunkZ * 1517227374085824433L ^ seed);
 
-                try (LockedChunk locked = chunk.lockForWrite()) {
-                    generator.generate(random, locked, chunkX, chunkZ);
-                    chunk.advanceGenerationStatus(ChunkGenerationStatus.GENERATED);
-                }
+                generator.generate(random, chunk, chunkX, chunkZ);
+                chunk.advanceGenerationStatus(ChunkGenerationStatus.GENERATED);
 
-                generated.put(CloudChunk.key(chunkX, chunkZ), chunk);
+                generated.put(LevelChunk.key(chunkX, chunkZ), chunk);
             }
         }
 
-        Long2ObjectMap<CloudChunk> populated = new Long2ObjectOpenHashMap<>();
+        Long2ObjectMap<LevelChunk> populated = new Long2ObjectOpenHashMap<>();
 
         for (int chunkX = originChunkX; chunkX < originChunkX + width; chunkX++) {
             for (int chunkZ = originChunkZ; chunkZ < originChunkZ + width; chunkZ++) {
-                CloudChunk chunk = generated.get(CloudChunk.key(chunkX, chunkZ));
-                List<CloudChunk> surrounding = new ArrayList<>(9);
+                LevelChunk chunk = generated.get(LevelChunk.key(chunkX, chunkZ));
+                List<LevelChunk> surrounding = new ArrayList<>(9);
 
                 for (int neighborX = chunkX - 1; neighborX <= chunkX + 1; neighborX++) {
                     for (int neighborZ = chunkZ - 1; neighborZ <= chunkZ + 1; neighborZ++) {
-                        CloudChunk neighbor = generated.get(CloudChunk.key(neighborX, neighborZ));
+                        LevelChunk neighbor = generated.get(LevelChunk.key(neighborX, neighborZ));
                         Preconditions.checkState(neighbor != null && neighbor.isGenerated(),
                                 "Chunk %s,%s was used for population before being generated!", neighborX, neighborZ);
                         surrounding.add(neighbor);
@@ -92,21 +89,11 @@ public class LightTestChunks {
                 }
 
                 RandomGenerator random = new FastPRandom(chunkX * 6169336838570288771L ^ chunkZ * 1173358236373774883L ^ seed);
-                LockedChunk[] lockedChunks = surrounding.stream()
-                        .sorted()
-                        .map(CloudChunk::lockForWrite)
-                        .toArray(LockedChunk[]::new);
+                LevelChunk[] regionChunks = surrounding.toArray(LevelChunk[]::new);
+                generator.populate(random, new ChunkRegion(chunk, regionChunks, seed), chunkX, chunkZ);
+                chunk.advanceGenerationStatus(ChunkGenerationStatus.POPULATED);
 
-                try {
-                    generator.populate(random, new PopulationChunkManager(chunk, lockedChunks, seed), chunkX, chunkZ);
-                    chunk.advanceGenerationStatus(ChunkGenerationStatus.POPULATED);
-                } finally {
-                    for (int i = lockedChunks.length - 1; i >= 0; i--) {
-                        lockedChunks[i].close();
-                    }
-                }
-
-                populated.put(CloudChunk.key(chunkX, chunkZ), chunk);
+                populated.put(LevelChunk.key(chunkX, chunkZ), chunk);
             }
         }
 
@@ -119,9 +106,9 @@ public class LightTestChunks {
      * <p>Light values and generation status are preserved. Mutable chunk storage is copied.
      *
      * @param chunks the chunks to copy
-     * @return the copies keyed by {@code CloudChunk.key}
+     * @return the copies keyed by {@code LevelChunk.key}
      */
-    public static Long2ObjectMap<CloudChunk> copy(Long2ObjectMap<CloudChunk> chunks) {
+    public static Long2ObjectMap<LevelChunk> copy(Long2ObjectMap<LevelChunk> chunks) {
         return TestChunkCopies.copy(chunks);
     }
 
@@ -131,14 +118,14 @@ public class LightTestChunks {
      * @param expected the expected chunks
      * @param actual   the chunks to compare
      */
-    public static void assertSameBlocks(Long2ObjectMap<CloudChunk> expected, Long2ObjectMap<CloudChunk> actual) {
+    public static void assertSameBlocks(Long2ObjectMap<LevelChunk> expected, Long2ObjectMap<LevelChunk> actual) {
         long[] keys = expected.keySet().toLongArray();
         Arrays.sort(keys);
 
         for (long key : keys) {
-            CloudChunk expectedChunk = expected.get(key);
-            CloudChunk actualChunk = actual.get(key);
-            assertNotNull(actualChunk, () -> "Missing chunk " + CloudChunk.fromKeyX(key) + "," + CloudChunk.fromKeyZ(key));
+            LevelChunk expectedChunk = expected.get(key);
+            LevelChunk actualChunk = actual.get(key);
+            assertNotNull(actualChunk, () -> "Missing chunk " + LevelChunk.fromKeyX(key) + "," + LevelChunk.fromKeyZ(key));
             int minHeight = expectedChunk.getLevel().getMinHeight();
             int maxHeight = expectedChunk.getLevel().getMaxHeight();
 
@@ -153,7 +140,7 @@ public class LightTestChunks {
         }
     }
 
-    private static void assertPrimary(CloudChunk expectedChunk, CloudChunk actualChunk, int x, int y, int z) {
+    private static void assertPrimary(LevelChunk expectedChunk, LevelChunk actualChunk, int x, int y, int z) {
         BlockState expected = expectedChunk.getBlockState(x, y, z, BlockLayer.PRIMARY);
         BlockState actual = actualChunk.getBlockState(x, y, z, BlockLayer.PRIMARY);
         if (expected != actual) {
@@ -162,7 +149,7 @@ public class LightTestChunks {
         }
     }
 
-    private static void assertSecondary(CloudChunk expectedChunk, CloudChunk actualChunk, int x, int y, int z) {
+    private static void assertSecondary(LevelChunk expectedChunk, LevelChunk actualChunk, int x, int y, int z) {
         BlockState expected = expectedChunk.getBlockState(x, y, z, BlockLayer.SECONDARY);
         BlockState actual = actualChunk.getBlockState(x, y, z, BlockLayer.SECONDARY);
         if (expected != actual) {
@@ -177,14 +164,14 @@ public class LightTestChunks {
      * @param expected the expected chunks
      * @param actual   the chunks to compare
      */
-    public static void assertSameLight(Long2ObjectMap<CloudChunk> expected, Long2ObjectMap<CloudChunk> actual) {
+    public static void assertSameLight(Long2ObjectMap<LevelChunk> expected, Long2ObjectMap<LevelChunk> actual) {
         long[] keys = expected.keySet().toLongArray();
         Arrays.sort(keys);
 
         for (long key : keys) {
-            CloudChunk expectedChunk = expected.get(key);
-            CloudChunk actualChunk = actual.get(key);
-            assertNotNull(actualChunk, () -> "Missing chunk " + CloudChunk.fromKeyX(key) + "," + CloudChunk.fromKeyZ(key));
+            LevelChunk expectedChunk = expected.get(key);
+            LevelChunk actualChunk = actual.get(key);
+            assertNotNull(actualChunk, () -> "Missing chunk " + LevelChunk.fromKeyX(key) + "," + LevelChunk.fromKeyZ(key));
             int minHeight = expectedChunk.getLevel().getMinHeight();
             int maxHeight = expectedChunk.getLevel().getMaxHeight();
 

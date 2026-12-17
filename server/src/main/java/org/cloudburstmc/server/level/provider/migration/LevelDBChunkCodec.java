@@ -3,8 +3,8 @@ package org.cloudburstmc.server.level.provider.migration;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.nbt.NbtMap;
-import org.cloudburstmc.server.level.chunk.BlockStorage;
 import org.cloudburstmc.server.level.chunk.ChunkGenerationStatus;
+import org.cloudburstmc.server.level.chunk.SectionBlockLayer;
 
 import java.io.IOException;
 
@@ -16,7 +16,7 @@ public interface LevelDBChunkCodec {
     /**
      * Decodes primary and secondary block layers at the absolute section Y coordinate.
      */
-    BlockStorage[] readSection(byte[] data, int sectionY) throws IOException;
+    SectionBlockLayer[] readSection(byte[] data, int sectionY) throws IOException;
 
     /**
      * Resolves a source numeric block ID and metadata, failing if no mapping is supported.

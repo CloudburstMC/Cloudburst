@@ -8,9 +8,8 @@ import net.daporkchop.ldbjni.direct.DirectWriteBatch;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.server.level.CloudLevelData;
 import org.cloudburstmc.server.level.chunk.ChunkGenerationStatus;
-import org.cloudburstmc.server.level.chunk.CloudChunk;
-import org.cloudburstmc.server.level.chunk.CloudChunkBuilder;
-import org.cloudburstmc.server.level.chunk.LockedChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunk;
+import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
 import org.cloudburstmc.server.level.provider.LevelProvider;
 import org.cloudburstmc.server.level.provider.leveldb.serializer.*;
@@ -83,7 +82,7 @@ public class LevelDBProvider implements LevelProvider {
 
     @Override
     @Nullable
-    public CloudChunk readChunk(CloudChunkBuilder chunkBuilder) {
+    public LevelChunk readChunk(LevelChunkBuilder chunkBuilder) {
         checkForClosed();
         int x = chunkBuilder.getX();
         int z = chunkBuilder.getZ();
@@ -126,7 +125,7 @@ public class LevelDBProvider implements LevelProvider {
     }
 
     @Override
-    public @Nullable ChunkSave captureChunk(CloudChunk chunk) {
+    public @Nullable ChunkSave captureChunk(LevelChunk chunk) {
         checkForClosed();
         if (!chunk.isGenerated()) {
             return null;
@@ -149,7 +148,7 @@ public class LevelDBProvider implements LevelProvider {
     @Override
     public CompletableFuture<Void> saveImportedChunk(ImportedChunk imported) {
         checkForClosed();
-        CloudChunk chunk = imported.chunk();
+        LevelChunk chunk = imported.chunk();
         int x = chunk.getX();
         int z = chunk.getZ();
         return CompletableFuture.runAsync(() -> {
@@ -174,13 +173,13 @@ public class LevelDBProvider implements LevelProvider {
     }
 
     /**
-     * Reads a chunk into a write batch while holding its read lock.
+     * Reads a chunk into a write batch on the thread that owns it.
      */
-    private LevelDBChunkSave capture(CloudChunk chunk, @Nullable ImportedChunk imported) {
+    private LevelDBChunkSave capture(LevelChunk chunk, @Nullable ImportedChunk imported) {
         int x = chunk.getX();
         int z = chunk.getZ();
         DirectWriteBatch batch = this.db.createWriteBatch();
-        try (LockedChunk ignored = chunk.lockForRead()) {
+        try {
             ChunkSerializers.serializeChunk(batch, chunk, CURRENT_CHUNK_VERSION);
 
             batch.put(LevelDBKey.VERSION.getKey(x, z), new byte[]{(byte) CURRENT_CHUNK_VERSION});
@@ -214,7 +213,7 @@ public class LevelDBProvider implements LevelProvider {
     }
 
     private void write(LevelDBChunkSave capture) {
-        CloudChunk chunk = capture.chunk();
+        LevelChunk chunk = capture.chunk();
         try (capture) {
             writeBatch(capture.batch(), "chunk (" + chunk.getX() + ", " + chunk.getZ() + ')',
                     () -> chunk.acknowledgeSave(capture.saveRevision()));
@@ -291,7 +290,7 @@ public class LevelDBProvider implements LevelProvider {
         return new CompletionException(message, exception);
     }
 
-    private record LevelDBChunkSave(CloudChunk chunk, DirectWriteBatch batch, long saveRevision) implements ChunkSave {
+    private record LevelDBChunkSave(LevelChunk chunk, DirectWriteBatch batch, long saveRevision) implements ChunkSave {
 
         @Override
         public void close() {
