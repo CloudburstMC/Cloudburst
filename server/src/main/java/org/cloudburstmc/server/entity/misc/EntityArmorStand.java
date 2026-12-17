@@ -3,6 +3,7 @@ package org.cloudburstmc.server.entity.misc;
 import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
+import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityComponents;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.damage.DamageSource;
@@ -37,6 +38,7 @@ import org.cloudburstmc.protocol.bedrock.packet.MobEquipmentPacket;
 import org.cloudburstmc.server.CloudServer;
 import org.cloudburstmc.server.entity.CloudDamageResult;
 import org.cloudburstmc.server.entity.CloudLivingEntity;
+import org.cloudburstmc.server.entity.vehicle.EntityAbstractMinecart;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.item.ItemStackNbtCodec;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
@@ -308,6 +310,24 @@ public class EntityArmorStand extends CloudLivingEntity implements ArmorStand {
         }
 
         return true;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void collidingWith(Entity entity) {
+    }
+
+    @Override
+    protected void tickLivingCollisions() {
+        for (Entity entity : this.getLevel().getNearbyEntities(this, this.boundingBox)) {
+            if (entity instanceof EntityAbstractMinecart minecart && minecart.isRideable() && this.getPosition().distanceSquared(minecart.getPosition()) <= 0.2) {
+                minecart.onEntityCollision(this);
+            }
+        }
     }
 
     @Override

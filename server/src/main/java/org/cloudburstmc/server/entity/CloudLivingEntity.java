@@ -285,7 +285,7 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
         return false;
     }
 
-    private void tickLivingCollisions() {
+    protected void tickLivingCollisions() {
         if (this.getVehicle() == null && this.isPushable()) {
             for (Entity entity : this.getLevel().getNearbyEntities(this, this.boundingBox)) {
                 if (entity.isPushable()) {
