@@ -1,6 +1,7 @@
+chunk-sending.arrival-chunks=プレイヤーの参加、リスポーン、テレポート、ワールド移動時に、tick あたりの上限なしで送信するチャンク数。値を大きくすると到着時に表示される地形が増えますが、到着するプレイヤーの待ち時間が長くなります
 chunk-sending.cache-chunks.1=Save a serialized copy of the chunk in memory for faster sending
 chunk-sending.cache-chunks.2=Useful in mostly-static worlds where lots of players join at the same time
-chunk-sending.per-tick=Amount of chunks sent to players per tick
+chunk-sending.per-tick=1 tick あたりにプレイヤーへ送信するチャンク数
 chunk-ticking.per-tick=Max amount of chunks processed each tick
 debug.commands=コマンドを有効にする：/status /gc
 debug.level=If > 1, it will show debug messages in the console
