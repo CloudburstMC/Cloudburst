@@ -1,7 +1,7 @@
+chunk-sending.arrival-chunks=Jumlah chunk yang dikirim tanpa batas per tick saat pemain bergabung, respawn, berteleportasi, atau berpindah dunia. Nilai yang lebih tinggi menampilkan lebih banyak medan saat tiba, tetapi membuat pemain yang tiba menunggu lebih lama
 chunk-sending.cache-chunks.1=Save a serialized copy of the chunk in memory for faster sending
 chunk-sending.cache-chunks.2=Useful in mostly-static worlds where lots of players join at the same time
-chunk-sending.per-tick=Amount of chunks sent to players per tick
-chunk-sending.spawn-threshold=Amount of chunks that need to be sent before spawning the player
+chunk-sending.per-tick=Jumlah chunk yang dikirim ke pemain per tick
 chunk-ticking.per-tick=Max amount of chunks processed each tick
 debug.commands=Enables commands: /status /gc
 debug.level=If > 1, it will show debug messages in the console

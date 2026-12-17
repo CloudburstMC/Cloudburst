@@ -1,7 +1,7 @@
+chunk-sending.arrival-chunks=Liczba chunków wysyłanych bez limitu na tick, gdy gracz dołącza, odradza się, teleportuje lub zmienia świat. Wyższe wartości pokazują więcej terenu po przybyciu, ale przybywający gracze czekają dłużej
 chunk-sending.cache-chunks.1=Save a serialized copy of the chunk in memory for faster sending
 chunk-sending.cache-chunks.2=Useful in mostly-static worlds where lots of players join at the same time
-chunk-sending.per-tick=Amount of chunks sent to players per tick
-chunk-sending.spawn-threshold=Amount of chunks that need to be sent before spawning the player
+chunk-sending.per-tick=Liczba chunków wysyłanych do graczy na tick
 chunk-ticking.per-tick=Max amount of chunks processed each tick
 debug.commands=Włącza polecenia: /status /gc
 debug.level=Jeśli > 1, wyświetli wiadomości debugowania w konsoli
