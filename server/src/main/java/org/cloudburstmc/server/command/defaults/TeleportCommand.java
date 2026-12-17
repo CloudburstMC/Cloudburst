@@ -50,28 +50,32 @@ public class TeleportCommand extends AdvertisedCommand {
             List<Entity> origins = CommandArgumentTypes.entities(context, "player");
             Entity target = CommandArgumentTypes.entity(context, "target");
             if (origins.isEmpty()) {
-                return success();
+                return 0;
             }
 
+            int teleported = 0;
             for (Entity origin : origins) {
-                teleportToEntity(sender, origin, target);
+                if (teleportToEntity(sender, origin, target)) {
+                    teleported++;
+                }
             }
-            return success();
+            return teleported;
         }
 
         if (hasArgument(context, "playerPosition")) {
             List<Entity> targets = CommandArgumentTypes.entities(context, "player");
             if (targets.isEmpty()) {
-                return success();
+                return 0;
             }
 
+            int teleported = 0;
             for (Entity target : targets) {
-                teleportToPosition(context.getSource(), sender, target,
+                teleported += teleportToPosition(context.getSource(), sender, target,
                         argumentValue(context, "playerPosition", PositionResolver.class),
                         rotation(context, "playerYaw", context.getSource().location().getYaw()),
                         rotation(context, "playerPitch", context.getSource().location().getPitch()));
             }
-            return success();
+            return teleported;
         }
 
         if (hasArgument(context, "position")) {
@@ -95,15 +99,14 @@ public class TeleportCommand extends AdvertisedCommand {
             }
 
             Entity target = CommandArgumentTypes.entity(context, "player");
-            teleportToEntity(sender, origin, target);
-            return success();
+            return teleportToEntity(sender, origin, target) ? success() : 0;
         }
 
         return usage();
     }
 
-    private static void teleportToEntity(CommandSender sender, Entity origin, Entity target) {
-        new TeleportOperation.ToEntity(target).execute(origin, sender,
+    private static boolean teleportToEntity(CommandSender sender, Entity origin, Entity target) {
+        return new TeleportOperation.ToEntity(target).execute(origin, sender,
                 message -> CommandUtils.broadcastCommandMessage(sender, message));
     }
 
@@ -111,9 +114,8 @@ public class TeleportCommand extends AdvertisedCommand {
                                           PositionResolver positionResolver, Float yawInput, Float pitchInput)
             throws CommandSyntaxException {
         Vector3f position = positionResolver.resolve(source);
-        new TeleportOperation.ToCoordinates(position, yawInput, pitchInput, source).execute(target, sender,
-                message -> CommandUtils.broadcastCommandMessage(sender, message));
-        return success();
+        return new TeleportOperation.ToCoordinates(position, yawInput, pitchInput, source).execute(target, sender,
+                message -> CommandUtils.broadcastCommandMessage(sender, message)) ? success() : 0;
     }
 
     private static Float rotation(CommandContext<CommandSourceStack> context, String name, float origin) {

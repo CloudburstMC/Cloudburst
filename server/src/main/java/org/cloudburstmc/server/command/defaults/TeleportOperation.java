@@ -23,12 +23,18 @@ public sealed interface TeleportOperation {
 
     Component victimReport();
 
-    default void execute(Entity origin, CommandSender sender, Consumer<Component> broadcast) {
-        origin.teleport(destination(origin), TeleportCause.COMMAND);
+    default boolean execute(Entity origin, CommandSender sender, Consumer<Component> broadcast) {
+        if (!origin.teleport(destination(origin), TeleportCause.COMMAND)) {
+            sender.sendMessage(Component.translatable("cloudburst.command.teleport.failed", Component.text(origin.getName())));
+            return false;
+        }
+
         broadcast.accept(report(origin));
         if (origin instanceof Player player && origin != sender) {
             player.sendMessage(victimReport());
         }
+
+        return true;
     }
 
     record ToEntity(Entity target) implements TeleportOperation {

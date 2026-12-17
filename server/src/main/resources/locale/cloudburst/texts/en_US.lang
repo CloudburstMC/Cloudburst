@@ -11,6 +11,7 @@ cloudburst.command.gamemode.failed=Could not change the game mode of %1$2s
 cloudburst.command.generic.permission=You do not have permission to use this command
 cloudburst.command.plugins.description=Gets a list of plugins running on the server
 cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
+cloudburst.command.teleport.failed=Could not teleport %1$2s
 cloudburst.command.title.actionbar=Showing action bar text "%1$2s" to %2$2s
 cloudburst.command.title.clear=Cleared titles for %1$2s
 cloudburst.command.title.reset=Reset title options for %1$2s

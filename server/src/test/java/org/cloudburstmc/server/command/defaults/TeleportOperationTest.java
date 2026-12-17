@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TeleportOperationTest {
 
     @Test
-    void entityFeedbackUsesNamesAfterTeleportAndVictimNameAfterBroadcastEvenWhenCancelled() {
+    void successfulEntityTeleportReportsNamesAfterMoving() {
         List<String> order = new ArrayList<>();
         Origin origin = new Origin(true, order);
         Location destination = Location.from(Vector3f.from(4, 5, 6), InterfaceProxy.create(Level.class));
@@ -103,7 +103,7 @@ class TeleportOperationTest {
     }
 
     @Test
-    void cancelledCoordinatesStillReportRequestedRoundedValuesThenNotifyVictim() {
+    void successfulCoordinatesReportRoundedValuesThenNotifyVictim() {
         List<String> order = new ArrayList<>();
         Origin origin = new Origin(true, order);
         Vector3f point = Vector3f.from(1.234f, -2.666f, 3.009f);
@@ -136,6 +136,42 @@ class TeleportOperationTest {
         destination.set(second);
         operation.execute(origin.entity, console(), _ -> {});
         assertSame(second, origin.destination);
+    }
+
+    @Test
+    void rejectedCrossWorldTeleportOnlyReportsFailureToTheSender() {
+        Origin origin = new Origin(true, new ArrayList<>());
+        origin.teleportResult = false;
+        Level destinationLevel = InterfaceProxy.create(Level.class);
+        Location destination = Location.from(Vector3f.from(4, 70, 6), destinationLevel);
+        Entity target = InterfaceProxy.create(Entity.class, Map.of("getLocation", destination, "getName", "Target"));
+        List<Component> failures = new ArrayList<>();
+        CommandSender sender = InterfaceProxy.create(CommandSender.class, (_, method, arguments) -> {
+            assertEquals("sendMessage", method.getName());
+            failures.add((Component) arguments[0]);
+            return null;
+        });
+
+        boolean moved = new TeleportOperation.ToEntity(target).execute(origin.entity, sender,
+                _ -> fail("A rejected teleport must not broadcast success"));
+
+        assertFalse(moved);
+        assertSame(destinationLevel, origin.destination.getLevel());
+        assertEquals(List.of(Component.translatable("cloudburst.command.teleport.failed", Component.text("Origin"))), failures);
+        assertTrue(origin.messages.isEmpty());
+    }
+
+    @Test
+    void rejectedCoordinateTeleportDoesNotTellTheVictimItSucceeded() {
+        Origin origin = new Origin(true, new ArrayList<>());
+        origin.teleportResult = false;
+
+        boolean moved = new TeleportOperation.ToCoordinates(Vector3f.ONE, null, null,
+                source(InterfaceProxy.create(Level.class))).execute(origin.entity, console(),
+                _ -> fail("A rejected teleport must not broadcast success"));
+
+        assertFalse(moved);
+        assertTrue(origin.messages.isEmpty());
     }
 
     @Test
@@ -176,6 +212,7 @@ class TeleportOperationTest {
         private TeleportCause cause;
         private String name = "Origin";
         private boolean renameOnTeleport;
+        private boolean teleportResult = true;
 
         private Origin(boolean player, List<String> order) {
             Class<? extends Entity> type = player ? Player.class : Entity.class;
@@ -191,7 +228,7 @@ class TeleportOperationTest {
                         this.name = "Moved";
                     }
 
-                    yield false;
+                    yield this.teleportResult;
                 }
                 case "sendMessage" -> { order.add("victim"); this.messages.add((Component) arguments[0]); yield null; }
                 default -> throw new AssertionError(method);
