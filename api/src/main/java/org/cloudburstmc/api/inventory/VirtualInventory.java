@@ -8,8 +8,9 @@ import java.util.Set;
 /**
  * Shared storage that can be opened without a block or entity.
  *
- * <p>Each viewer has a separate view and cursor, but edits the same contents.
- * Contents are not saved automatically and remain available after viewers close.
+ * <p>Each viewer has a separate view and cursor, but edits the same contents. An inventory made from sections shows
+ * and edits the slots of those inventories. Otherwise its contents are its own, are not saved automatically and
+ * remain available after viewers close.
  * All access, including changes through {@link #getStorage()}, must be on the server thread.</p>
  */
 public interface VirtualInventory extends StorageAccess {

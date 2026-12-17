@@ -1,8 +1,8 @@
 package org.cloudburstmc.server.blockentity;
 
 import org.cloudburstmc.api.blockentity.BlockEntityTypes;
-import org.cloudburstmc.api.item.data.BannerData;
 import org.cloudburstmc.api.util.data.BannerPattern;
+import org.cloudburstmc.api.util.data.BannerType;
 import org.cloudburstmc.api.util.data.DyeColor;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMap;
@@ -46,12 +46,12 @@ class BannerPersistenceTest {
         NbtMap input = bannerTag();
         entity.loadAdditionalData(input);
 
-        assertEquals(DyeColor.RED, entity.getBannerData().getBase());
-        assertEquals(0, entity.getBannerData().getType());
+        assertEquals(DyeColor.RED, entity.getBaseColor());
+        assertEquals(BannerType.DEFAULT, entity.getBannerType());
         assertEquals(List.of(
                 new BannerPattern(BannerPattern.Type.getByName("cs"), DyeColor.YELLOW),
                 new BannerPattern(BannerPattern.Type.getByName("bo"), DyeColor.BLACK)),
-                entity.getBannerData().getPatterns());
+                entity.getPatterns());
 
         NbtMap saved = entity.getServerTag();
         Set<String> expectedKeys = new HashSet<>(input.keySet());
@@ -64,7 +64,7 @@ class BannerPersistenceTest {
         }
 
         NbtMap client = entity.getClientTag();
-        assertEquals(Set.of("id", "Base", "Type", "Patterns", "CustomName"), client.keySet());
+        assertEquals(Set.of("id", "BlockEntityVersion", "Base", "Type", "Patterns", "CustomName"), client.keySet());
         for (String key : Set.of("Base", "Type", "Patterns")) {
             assertEquals(input.get(key), client.get(key), "client value of " + key);
             assertEquals(NbtType.byClass(input.get(key).getClass()),
@@ -85,7 +85,7 @@ class BannerPersistenceTest {
                 .putList("Patterns", NbtType.COMPOUND, List.of())
                 .build());
 
-        assertTrue(entity.getBannerData().getPatterns().isEmpty());
+        assertTrue(entity.getPatterns().isEmpty());
 
         NbtMap saved = entity.getServerTag();
         assertTrue(saved.containsKey("Patterns"), "explicitly loaded empty list is kept");
@@ -93,7 +93,7 @@ class BannerPersistenceTest {
         assertEquals(NbtType.LIST, NbtType.byClass(saved.get("Patterns").getClass()));
 
         NbtMap client = entity.getClientTag();
-        assertEquals(Set.of("id", "Base", "Type"), client.keySet());
+        assertEquals(Set.of("id", "BlockEntityVersion", "Base", "Type"), client.keySet());
     }
 
     @Test
@@ -106,8 +106,8 @@ class BannerPersistenceTest {
                 .putInt("z", -5)
                 .build());
 
-        assertEquals(DyeColor.WHITE, entity.getBannerData().getBase());
-        assertTrue(entity.getBannerData().getPatterns().isEmpty());
+        assertEquals(DyeColor.WHITE, entity.getBaseColor());
+        assertTrue(entity.getPatterns().isEmpty());
 
         NbtMap saved = entity.getServerTag();
         assertEquals(Set.of("id", "x", "y", "z", "isMovable", "Base", "Type"), saved.keySet());
@@ -115,7 +115,7 @@ class BannerPersistenceTest {
         assertEquals(NbtType.INT, NbtType.byClass(saved.get("Base").getClass()));
 
         NbtMap client = entity.getClientTag();
-        assertEquals(Set.of("id", "Base", "Type"), client.keySet());
+        assertEquals(Set.of("id", "BlockEntityVersion", "Base", "Type"), client.keySet());
     }
 
     @Test
@@ -166,10 +166,9 @@ class BannerPersistenceTest {
         assertEquals(NbtType.INT, NbtType.byClass(layers.get(1).get("Color").getClass()));
         assertEquals("bo", layers.get(1).getString("Pattern"));
 
-        java.util.List<BannerPattern> patterns = new java.util.ArrayList<>(entity.getBannerData().getPatterns());
+        List<BannerPattern> patterns = new ArrayList<>(entity.getPatterns());
         patterns.add(new BannerPattern(BannerPattern.Type.getByName("cre"), DyeColor.WHITE));
-        entity.setBannerData(BannerData.of(entity.getBannerData().getType(),
-                entity.getBannerData().getBase(), patterns));
+        entity.setPatterns(patterns);
         List<NbtMap> relayers = entity.getServerTag().getList("Patterns", NbtType.COMPOUND);
         assertEquals(3, relayers.size());
         assertEquals(15, relayers.get(2).getInt("Color"));

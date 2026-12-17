@@ -12,7 +12,6 @@ import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
-import org.cloudburstmc.api.item.data.BannerData;
 import org.cloudburstmc.api.item.data.Bucket;
 import org.cloudburstmc.api.level.particle.ParticleEmitter;
 import org.cloudburstmc.api.level.particle.ParticleEmitterTypes;
@@ -399,17 +398,16 @@ class CauldronBlockHandlersTest {
             BannerPattern first = new BannerPattern(BannerPattern.Type.PATTERN_BOTTOM_STRIPE, DyeColor.RED);
             BannerPattern last = new BannerPattern(BannerPattern.Type.PATTERN_TOP_STRIPE, DyeColor.BLUE);
             ItemStack original = ItemStack.builder(ItemTypes.BANNER)
-                    .setData(ItemDataComponents.BANNER_DATA, BannerData.of(0, DyeColor.WHITE, List.of(first, last))).build();
+                    .setData(ItemDataComponents.COLOR, DyeColor.WHITE)
+                    .setData(ItemDataComponents.BANNER_PATTERNS, List.of(first, last)).build();
             ItemStack[] held = {original};
             List<ItemStack> given = new ArrayList<>();
 
             CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, given, creative), Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
 
             ItemStack output = creative ? given.getFirst() : held[0];
-            BannerData data = output.get(ItemDataComponents.BANNER_DATA);
-            assertNotNull(data);
-            assertEquals(List.of(first), data.getPatterns());
-            assertSame(DyeColor.WHITE, data.getBase());
+            assertEquals(List.of(first), output.get(ItemDataComponents.BANNER_PATTERNS));
+            assertSame(DyeColor.WHITE, output.get(ItemDataComponents.COLOR));
             if (creative) {
                 assertSame(original, held[0]);
                 assertEquals(1, given.size());
@@ -419,6 +417,22 @@ class CauldronBlockHandlersTest {
             assertSame(cauldron(Bucket.WATER, 5), world.state(POSITION));
             assertEquals(List.of(SoundTypes.CAULDRON_CLEANBANNER), world.getSounds());
         }
+    }
+
+    @Test
+    void washingTheLastPatternLeavesAPlainBanner() {
+        BlockTestWorld world = supplied(BlockStates.WATER);
+        world.setState(POSITION, cauldron(Bucket.WATER, 6));
+        ItemStack[] held = {ItemStack.builder(ItemTypes.BANNER)
+                .setData(ItemDataComponents.COLOR, DyeColor.WHITE)
+                .setData(ItemDataComponents.BANNER_PATTERNS,
+                        List.of(new BannerPattern(BannerPattern.Type.PATTERN_TOP_STRIPE, DyeColor.BLUE))).build()};
+
+        CauldronBlockHandlers.USE.execute(world.block(POSITION), player(world, held, new ArrayList<>(), false),
+                Direction.UP, Vector3f.from(0.5f, 0.5f, 0.5f), held[0]);
+
+        assertEquals(ItemStack.builder(ItemTypes.BANNER).setData(ItemDataComponents.COLOR, DyeColor.WHITE).build(),
+                held[0]);
     }
 
     @Test

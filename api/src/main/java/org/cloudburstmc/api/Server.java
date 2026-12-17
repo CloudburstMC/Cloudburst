@@ -8,6 +8,7 @@ import org.cloudburstmc.api.boss.BossBarColor;
 import org.cloudburstmc.api.boss.BossBarStyle;
 import org.cloudburstmc.api.command.Commands;
 import org.cloudburstmc.api.event.EventManager;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.inventory.VirtualInventory;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.LevelBuilder;
@@ -23,6 +24,7 @@ import org.cloudburstmc.api.scheduler.GlobalScheduler;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.InetAddress;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -154,6 +156,20 @@ public interface Server {
      * @throws IllegalStateException    if called off the server thread
      */
     VirtualInventory createVirtualInventory(int size, Component title);
+
+    /**
+     * Creates a virtual inventory that shows the slots of existing inventories in the order given, such as a player's
+     * inventory, armor and offhand. Changes made through it go straight to those inventories, and changes to them
+     * show to its viewers.
+     *
+     * @param title    the default title, at most 256 UTF-8 bytes when encoded for the client
+     * @param sections slot groups from this server, with 1 to 54 slots in all
+     * @return a new inventory with no viewers
+     * @throws IllegalArgumentException if a section is not from this server, or the slot count or encoded title
+     *                                  exceeds the supported limits
+     * @throws IllegalStateException    if called off the server thread
+     */
+    VirtualInventory createVirtualInventory(Component title, List<? extends Inventory> sections);
 
     /**
      * Returns the current server tick count.

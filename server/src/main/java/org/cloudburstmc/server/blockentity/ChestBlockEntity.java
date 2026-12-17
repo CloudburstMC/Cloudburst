@@ -18,10 +18,12 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.block.component.ChestBlockHandlers;
 import org.cloudburstmc.server.blockentity.data.CloudChestData;
 import org.cloudburstmc.server.inventory.CloudInventory;
+import org.cloudburstmc.server.inventory.CloudSectionInventory;
 import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.VanillaChestBlocks;
 
+import java.util.List;
 import java.util.Set;
 
 public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
@@ -386,25 +388,16 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
         protected void onSlotChange(int slot, ItemStack previous) {
             this.owner.onInventoryChanged();
             super.onSlotChange(slot, previous);
-            PairedChestStorage pair = this.owner.pairedInventory;
-            if (pair != null) {
-                pair.childSlotChanged(this, slot, previous);
-            }
-        }
-
-        private void pairedSlotChanged(int slot, ItemStack previous) {
-            this.owner.onInventoryChanged();
-            super.onSlotChange(slot, previous);
         }
     }
 
-    private static class PairedChestStorage extends CloudInventory {
+    private static class PairedChestStorage extends CloudSectionInventory {
 
         private final ChestStorage first;
         private final ChestStorage second;
 
         private PairedChestStorage(ChestStorage first, ChestStorage second) {
-            super(first, second);
+            super(List.of(Section.of(first), Section.of(second)));
             this.first = first;
             this.second = second;
         }
@@ -414,22 +407,8 @@ public class ChestBlockEntity extends ContainerBlockEntity implements Chest {
             if (this.first.owner.pairedInventory != this || this.second.owner.pairedInventory != this) {
                 throw new IllegalStateException("Double chest is no longer paired");
             }
+
             super.setItem(slot, item);
-        }
-
-        @Override
-        protected void onSlotChange(int slot, ItemStack previous) {
-            int split = this.first.size();
-            if (slot < split) {
-                this.first.pairedSlotChanged(slot, previous);
-            } else {
-                this.second.pairedSlotChanged(slot - split, previous);
-            }
-            super.onSlotChange(slot, previous);
-        }
-
-        private void childSlotChanged(ChestStorage child, int slot, ItemStack previous) {
-            super.onSlotChange(child == this.first ? slot : this.first.size() + slot, previous);
         }
     }
 }

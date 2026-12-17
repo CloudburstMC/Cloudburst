@@ -153,6 +153,7 @@ class GoldenWholeTagTest {
         switch (id) {
             case "Banner" -> {
                 if (client) {
+                    expected.putInt("BlockEntityVersion", 0);
                     expected.putString("CustomName", input.getString("CustomName"));
                 }
             }

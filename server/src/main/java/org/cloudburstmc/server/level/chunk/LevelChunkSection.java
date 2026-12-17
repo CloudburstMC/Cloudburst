@@ -216,9 +216,7 @@ public class LevelChunkSection implements ChunkSection {
         return false;
     }
 
-    /**
-     * Returns whether a state in either layer's palette matches. See {@link SectionBlockLayer#maybeHas}.
-     */
+    @Override
     public boolean maybeHas(Predicate<BlockState> predicate) {
         for (SectionBlockLayer blockStorage : this.storage) {
             if (blockStorage.maybeHas(predicate)) {

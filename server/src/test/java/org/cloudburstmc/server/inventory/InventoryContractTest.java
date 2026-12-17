@@ -5,6 +5,8 @@ import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class InventoryContractTest {
@@ -48,10 +50,11 @@ class InventoryContractTest {
     }
 
     @Test
-    void compositeWritesReachUnequalChildren() {
+    void sectionWritesReachUnequalInventories() {
         CloudInventory first = new CloudInventory(1);
         CloudInventory second = new CloudInventory(2);
-        CloudInventory inventory = new CloudInventory(first, second);
+        CloudInventory inventory = new CloudSectionInventory(
+                List.of(CloudSectionInventory.Section.of(first), CloudSectionInventory.Section.of(second)));
         ItemStack stone = ItemStack.from(ItemTypes.STONE);
         ItemStack dirt = ItemStack.from(ItemTypes.DIRT);
 
@@ -64,10 +67,11 @@ class InventoryContractTest {
     }
 
     @Test
-    void failedCompositeWriteBatchRestoresBothChildren() {
+    void failedSectionWriteBatchRestoresBothInventories() {
         CloudInventory first = new CloudInventory(1);
         CloudInventory second = new CloudInventory(2);
-        CloudInventory inventory = new CloudInventory(first, second);
+        CloudInventory inventory = new CloudSectionInventory(
+                List.of(CloudSectionInventory.Section.of(first), CloudSectionInventory.Section.of(second)));
         ItemStack stone = ItemStack.from(ItemTypes.STONE);
 
         assertThrows(IllegalStateException.class, () -> CloudInventory.applySlotWrites(() -> {

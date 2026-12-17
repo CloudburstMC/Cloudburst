@@ -44,19 +44,11 @@ public class CloudInventory implements InventoryStorage {
         this.itemRegistry = CloudItemRegistry.get();
     }
 
-    public CloudInventory(CloudInventory... children) {
-        this(MAX_STACK, children);
-    }
-
-    public CloudInventory(int maxStackSize, CloudInventory... children) {
+    protected CloudInventory(SlotStorage storage) {
         this.name = "";
         this.title = "";
-        SlotStorage[] childStorage = new SlotStorage[children.length];
-        for (int i = 0; i < children.length; i++) {
-            childStorage[i] = children[i].storage;
-        }
-        this.storage = new CompositeSlotStorage(childStorage);
-        this.maxStackSize = maxStackSize;
+        this.storage = storage;
+        this.maxStackSize = MAX_STACK;
         this.itemRegistry = CloudItemRegistry.get();
     }
 

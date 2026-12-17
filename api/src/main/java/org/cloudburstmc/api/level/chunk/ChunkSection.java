@@ -3,6 +3,8 @@ package org.cloudburstmc.api.level.chunk;
 import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.block.BlockState;
 
+import java.util.function.Predicate;
+
 /**
  * Reads the block states of one 16-by-16-by-16 chunk section. Blocks are changed through the owning {@link Chunk},
  * which keeps its height map and light up to date.
@@ -35,4 +37,12 @@ public interface ChunkSection {
      */
     BlockState getBlockState(int x, int y, int z, BlockLayer layer);
 
+    /**
+     * Returns whether a block in either layer may match. False means none does. True can also come from a state that
+     * was here earlier and has since been replaced, so check the blocks themselves when that matters.
+     *
+     * @param predicate the test for each block state
+     * @return false if no block in this section matches
+     */
+    boolean maybeHas(Predicate<BlockState> predicate);
 }

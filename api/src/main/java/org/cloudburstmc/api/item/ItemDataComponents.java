@@ -12,6 +12,8 @@ import org.cloudburstmc.api.item.data.*;
 import org.cloudburstmc.api.potion.PotionEffect;
 import org.cloudburstmc.api.potion.PotionType;
 import org.cloudburstmc.api.util.Identifier;
+import org.cloudburstmc.api.util.data.BannerPattern;
+import org.cloudburstmc.api.util.data.BannerType;
 import org.cloudburstmc.api.util.data.DyeColor;
 import org.cloudburstmc.api.util.data.FireworkData;
 import org.cloudburstmc.api.util.data.TreeSpecies;
@@ -31,9 +33,19 @@ public class ItemDataComponents {
     public static final ItemDataComponentType<ArmorTrim> ARMOR_TRIM = value("armor_trim", ArmorTrim.class);
 
     /**
-     * Banner base color and patterns.
+     * The pattern layers of a banner or shield, from bottom to top.
      */
-    public static final ItemDataComponentType<BannerData> BANNER_DATA = value("banner_data", BannerData.class);
+    public static final ItemDataComponentType<List<BannerPattern>> BANNER_PATTERNS = list("banner_patterns", BannerPattern.class);
+
+    /**
+     * The {@link BannerType} of a banner or shield. Plain items leave it off.
+     */
+    public static final ItemDataComponentType<BannerType> BANNER_TYPE = value("banner_type", BannerType.class);
+
+    /**
+     * The base color of a shield's banner design. A banner's own color is its {@link #COLOR}.
+     */
+    public static final ItemDataComponentType<DyeColor> BASE_COLOR = value("base_color", DyeColor.class);
 
     /**
      * Persistent block entity contents carried by a block item.

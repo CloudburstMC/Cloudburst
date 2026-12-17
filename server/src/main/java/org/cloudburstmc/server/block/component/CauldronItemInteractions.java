@@ -12,7 +12,6 @@ import org.cloudburstmc.api.event.player.PlayerBucketEmptyEvent;
 import org.cloudburstmc.api.event.player.PlayerBucketEvent;
 import org.cloudburstmc.api.event.player.PlayerBucketFillEvent;
 import org.cloudburstmc.api.item.*;
-import org.cloudburstmc.api.item.data.BannerData;
 import org.cloudburstmc.api.item.data.Bucket;
 import org.cloudburstmc.api.level.particle.ParticleEmitter;
 import org.cloudburstmc.api.level.particle.ParticleEmitterTypes;
@@ -25,13 +24,17 @@ import org.cloudburstmc.api.potion.PotionForm;
 import org.cloudburstmc.api.potion.PotionType;
 import org.cloudburstmc.api.potion.PotionTypes;
 import org.cloudburstmc.api.util.Direction;
+import org.cloudburstmc.api.util.data.BannerPattern;
+import org.cloudburstmc.api.util.data.BannerType;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.server.item.BannerItems;
 import org.cloudburstmc.server.item.ShulkerBoxItems;
 import org.cloudburstmc.server.item.VanillaItemDyes;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.network.LevelEffectPacketFactory;
 import org.cloudburstmc.server.potion.CloudPotionColor;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.cloudburstmc.server.block.component.CauldronBlockHandlers.*;
@@ -236,17 +239,13 @@ public class CauldronItemInteractions {
     }
 
     private static boolean wash(Block block, Player player, ItemStack item) {
-        BannerData banner = item.get(ItemDataComponents.BANNER_DATA);
-        if (banner != null && !banner.getPatterns().isEmpty()) {
-            BannerData washed = BannerData.of(banner.getType(), banner.getBase(), banner.getPatterns().subList(0, banner.getPatterns().size() - 1));
-            ItemStack output = item.toBuilder()
-                    .amount(1)
-                    .setData(ItemDataComponents.BANNER_DATA, washed)
-                    .build();
+        List<BannerPattern> patterns = item.getOrDefault(ItemDataComponents.BANNER_PATTERNS, List.of());
+        if (item.getType() == ItemTypes.BANNER && !patterns.isEmpty()) {
+            ItemStackBuilder washed = item.toBuilder().amount(1);
+            BannerItems.setDesign(washed, item.getOrDefault(ItemDataComponents.BANNER_TYPE, BannerType.DEFAULT), patterns.subList(0, patterns.size() - 1));
+            ItemStack output = washed.build();
             BlockState updated = state(Bucket.WATER, fill(block) - 1);
-
-            exchange(block, player, item, output, 1, updated, CauldronContents.PLAIN,
-                    CauldronChangeReason.BANNER_WASH, SoundTypes.CAULDRON_CLEANBANNER, ExchangeMode.CREATIVE_COPY);
+            exchange(block, player, item, output, 1, updated, CauldronContents.PLAIN, CauldronChangeReason.BANNER_WASH, SoundTypes.CAULDRON_CLEANBANNER, ExchangeMode.CREATIVE_COPY);
             return true;
         }
 
@@ -254,8 +253,7 @@ public class CauldronItemInteractions {
             ItemStack output = ShulkerBoxItems.recolor(item, ItemTypes.UNDYED_SHULKER_BOX);
             BlockState updated = state(Bucket.WATER, fill(block) - 1);
 
-            exchange(block, player, item, output, 1, updated, CauldronContents.PLAIN,
-                    CauldronChangeReason.SHULKER_WASH, SoundTypes.CAULDRON_CLEANARMOR, ExchangeMode.TRANSFORM);
+            exchange(block, player, item, output, 1, updated, CauldronContents.PLAIN, CauldronChangeReason.SHULKER_WASH, SoundTypes.CAULDRON_CLEANARMOR, ExchangeMode.TRANSFORM);
             return true;
         }
 

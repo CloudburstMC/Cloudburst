@@ -300,7 +300,7 @@ public final class VanillaItemBehaviors {
                 BlockTransformationItemHandlers.shearOn(VanillaBlockTransformations.SHEARS, GrowingVines::canPrune));
         configureSpawnEgg(registry, ItemTypes.SHEEP_SPAWN_EGG, EntityTypes.SHEEP);
         configureDamageableEnchantable(registry, ItemTypes.SHIELD, 336, repairWith(ItemTags.WOODEN_TOOL_MATERIALS), EnchantmentTarget.BREAKABLE, EnchantmentTarget.VANISHABLE);
-        registry.configure(ItemTypes.SHIELD)
+        registry.configure(ItemTypes.SHIELD, new ShieldSerializer())
                 .set(ItemBehaviors.ALLOW_OFFHAND, () -> true)
                 .set(ItemBehaviors.BLOCKS_ATTACKS, new AttackBlockingComponent(5, 90, 3, 1, 1, 1));
         configureSpawnEgg(registry, ItemTypes.SHULKER_SPAWN_EGG, EntityTypes.SHULKER);

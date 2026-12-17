@@ -6,14 +6,15 @@ import org.cloudburstmc.api.enchantment.Enchantment;
 import org.cloudburstmc.api.enchantment.EnchantmentType;
 import org.cloudburstmc.api.enchantment.EnchantmentTypes;
 import org.cloudburstmc.api.item.*;
-import org.cloudburstmc.api.item.data.BannerData;
 import org.cloudburstmc.api.item.data.WrittenBook;
 import org.cloudburstmc.api.map.MapScale;
 import org.cloudburstmc.api.map.MapView;
+import org.cloudburstmc.api.util.data.BannerType;
 import org.cloudburstmc.api.util.data.DyeColor;
 import org.cloudburstmc.api.util.data.FireworkData;
 import org.cloudburstmc.api.util.data.FireworkData.Explosion;
 import org.cloudburstmc.api.util.data.FireworkData.Shape;
+import org.cloudburstmc.server.item.BannerItems;
 import org.cloudburstmc.server.item.VanillaItemDyes;
 import org.cloudburstmc.server.registry.CloudItemRegistry;
 
@@ -159,24 +160,24 @@ public class SpecialCrafting {
         }
 
         Ingredient original = null;
-        BannerData blank = null;
+        ItemStack blank = null;
         for (Ingredient ingredient : input) {
             ItemStack item = ingredient.item();
             if (item.getType() != ItemTypes.BANNER) {
                 return null;
             }
 
-            BannerData data = banner(item);
-            if (data.getPatterns().isEmpty() && data.getType() == 0 && blank == null) {
-                blank = data;
-            } else if (!data.getPatterns().isEmpty() && data.getPatterns().size() <= 6 && original == null) {
+            int layers = item.getOrDefault(ItemDataComponents.BANNER_PATTERNS, List.of()).size();
+            if (BannerItems.isPlain(item) && blank == null) {
+                blank = item;
+            } else if (layers > 0 && layers <= 6 && original == null) {
                 original = ingredient;
             } else {
                 return null;
             }
         }
 
-        if (original == null || blank == null || banner(original.item()).getBase() != blank.getBase()) {
+        if (original == null || blank == null || color(original.item()) != color(blank)) {
             return null;
         }
 
@@ -190,34 +191,31 @@ public class SpecialCrafting {
         }
 
         ItemStack shield = ItemStack.EMPTY;
-        BannerData decoration = null;
+        ItemStack banner = ItemStack.EMPTY;
         for (Ingredient ingredient : input) {
             ItemStack item = ingredient.item();
-            if (item.getType() == ItemTypes.SHIELD && !item.has(ItemDataComponents.BANNER_DATA)) {
+            if (item.getType() == ItemTypes.SHIELD && !item.has(ItemDataComponents.BASE_COLOR)) {
                 shield = item;
             } else if (item.getType() == ItemTypes.BANNER) {
-                decoration = banner(item);
+                banner = item;
             }
         }
 
-        if (shield.isEmpty() || decoration == null) {
+        if (shield.isEmpty() || banner.isEmpty()) {
             return null;
         }
 
-        ItemStack result = shield.withCount(1).toBuilder()
-                .setData(ItemDataComponents.BANNER_DATA, decoration)
-                .build();
-        return new CraftingAssembly(result);
+        ItemStackBuilder result = shield.withCount(1).toBuilder().setData(ItemDataComponents.BASE_COLOR, color(banner));
+        BannerItems.setDesign(result,
+                banner.getOrDefault(ItemDataComponents.BANNER_TYPE, BannerType.DEFAULT),
+                banner.getOrDefault(ItemDataComponents.BANNER_PATTERNS, List.of())
+        );
+
+        return new CraftingAssembly(result.build());
     }
 
-    private static BannerData banner(ItemStack item) {
-        BannerData data = item.get(ItemDataComponents.BANNER_DATA);
-        if (data != null) {
-            return data;
-        }
-
-        DyeColor base = item.getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK);
-        return BannerData.of(0, base, List.of());
+    private static DyeColor color(ItemStack banner) {
+        return banner.getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK);
     }
 
     private static @Nullable CraftingAssembly cloneBook(List<Ingredient> input) {

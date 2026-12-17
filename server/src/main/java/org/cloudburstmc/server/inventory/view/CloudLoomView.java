@@ -12,7 +12,6 @@ import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
-import org.cloudburstmc.api.item.data.BannerData;
 import org.cloudburstmc.api.util.data.BannerPattern;
 import org.cloudburstmc.api.util.data.DyeColor;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
@@ -155,9 +154,8 @@ public class CloudLoomView extends CloudBlockInventoryView implements LoomView, 
             return null;
         }
 
-        BannerData existing = inputs.banner().getOrDefault(ItemDataComponents.BANNER_DATA,
-                BannerData.of(0, inputs.banner().getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK), List.of()));
-        if (existing.getType() != 0 || existing.getPatterns().size() >= MAX_LAYERS) {
+        List<BannerPattern> existing = inputs.banner().getOrDefault(ItemDataComponents.BANNER_PATTERNS, List.of());
+        if (inputs.banner().has(ItemDataComponents.BANNER_TYPE) || existing.size() >= MAX_LAYERS) {
             return null;
         }
 
@@ -172,11 +170,11 @@ public class CloudLoomView extends CloudBlockInventoryView implements LoomView, 
 
         String dyeId = inputs.dye().getType().getId().getName();
         DyeColor color = DyeColor.valueOf(dyeId.substring(0, dyeId.length() - 4).toUpperCase(Locale.ROOT));
-        List<BannerPattern> layers = new ArrayList<>(existing.getPatterns());
+        List<BannerPattern> layers = new ArrayList<>(existing);
         layers.add(new BannerPattern(pattern, color));
         ItemStack result = inputs.banner().toBuilder()
                 .amount(1)
-                .setData(ItemDataComponents.BANNER_DATA, BannerData.of(existing.getType(), existing.getBase(), layers))
+                .setData(ItemDataComponents.BANNER_PATTERNS, List.copyOf(layers))
                 .build();
 
         PrepareResultEvent prepare = new PrepareResultEvent(this, result);

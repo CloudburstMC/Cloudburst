@@ -6,14 +6,14 @@ import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemStackBuilder;
 import org.cloudburstmc.api.item.ItemTypes;
-import org.cloudburstmc.api.item.data.BannerData;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.util.data.BannerPattern;
+import org.cloudburstmc.api.util.data.BannerType;
 import org.cloudburstmc.api.util.data.DyeColor;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.server.blockentity.data.CloudBannerData;
-import org.cloudburstmc.server.item.data.serializer.BannerDataSerializer;
+import org.cloudburstmc.server.item.BannerItems;
 
 import java.util.List;
 import java.util.Objects;
@@ -34,31 +34,59 @@ public class BannerBlockEntity extends BaseBlockEntity implements Banner {
     }
 
     @Override
-    public BannerData getBannerData() {
-        List<BannerPattern> patterns = this.data().getPatterns();
-        return BannerData.of(this.data().getType(), this.data().getBase(), patterns == null ? List.of() : patterns);
+    public DyeColor getBaseColor() {
+        return this.data().getBase();
     }
 
     @Override
-    public void setBannerData(BannerData data) {
-        Objects.requireNonNull(data, "data");
-        if (!this.getBannerData().equals(data)) {
-            this.storeDesign(data);
-            this.setDirty();
-            if (this.getLevel() != null) {
-                this.queueClientUpdate();
-            }
+    public void setBaseColor(DyeColor color) {
+        Objects.requireNonNull(color, "color");
+        if (this.data().getBase() != color) {
+            this.data().setBase(color);
+            this.designChanged();
+        }
+    }
+
+    @Override
+    public BannerType getBannerType() {
+        return BannerType.byId(this.data().getType());
+    }
+
+    @Override
+    public void setBannerType(BannerType type) {
+        Objects.requireNonNull(type, "type");
+        if (this.getBannerType() != type) {
+            this.data().setType(type.getId());
+            this.designChanged();
+        }
+    }
+
+    @Override
+    public List<BannerPattern> getPatterns() {
+        List<BannerPattern> patterns = this.data().getPatterns();
+        return patterns == null ? List.of() : List.copyOf(patterns);
+    }
+
+    @Override
+    public void setPatterns(List<BannerPattern> patterns) {
+        List<BannerPattern> layers = List.copyOf(patterns);
+        if (!this.getPatterns().equals(layers)) {
+            this.data().setPatterns(layers.isEmpty() ? null : layers);
+            this.designChanged();
+        }
+    }
+
+    private void designChanged() {
+        this.setDirty();
+        if (this.getLevel() != null) {
+            this.queueClientUpdate();
         }
     }
 
     public ItemStack asItem(boolean includeDesign) {
-        BannerData design = this.getBannerData();
-        ItemStackBuilder builder = ItemStack.from(ItemTypes.BANNER).toBuilder().setData(ItemDataComponents.COLOR, design.getBase());
+        ItemStackBuilder builder = ItemStack.from(ItemTypes.BANNER).toBuilder().setData(ItemDataComponents.COLOR, this.getBaseColor());
         if (includeDesign) {
-            if (design.getType() != 0 || !design.getPatterns().isEmpty()) {
-                builder.setData(ItemDataComponents.BANNER_DATA, design);
-            }
-
+            BannerItems.setDesign(builder, this.getBannerType(), this.getPatterns());
             if (this.hasCustomName()) {
                 builder.setData(ItemDataComponents.CUSTOM_NAME, this.getCustomName());
             }
@@ -68,33 +96,33 @@ public class BannerBlockEntity extends BaseBlockEntity implements Banner {
     }
 
     @Override
-    public boolean isSpawnable() {
-        return true;
-    }
-
-    @Override
     protected void applyCustomPlacementItem(ItemStack item) {
-        BannerData supplied = item.get(ItemDataComponents.BANNER_DATA);
-        BannerData design = supplied != null ? supplied : BannerData.of(0, item.getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK), List.of());
-        this.storeDesign(design);
+        this.data().setBase(item.getOrDefault(ItemDataComponents.COLOR, DyeColor.BLACK));
+        this.data().setType(item.getOrDefault(ItemDataComponents.BANNER_TYPE, BannerType.DEFAULT).getId());
+        List<BannerPattern> patterns = item.getOrDefault(ItemDataComponents.BANNER_PATTERNS, List.of());
+        this.data().setPatterns(patterns.isEmpty() ? null : List.copyOf(patterns));
         this.setCustomName(item.get(ItemDataComponents.CUSTOM_NAME));
         this.setDirty();
         this.queueClientUpdate();
     }
 
     @Override
+    public boolean isSpawnable() {
+        return true;
+    }
+
+    @Override
     protected void saveCustomClient(NbtMapBuilder tag) {
-        BannerDataSerializer.write(tag, this.getBannerData());
+        tag.putInt("BlockEntityVersion", 0);
+
+        if (this.getPatterns().isEmpty()) {
+            tag.remove("Patterns");
+        }
+
         if (this.hasCustomName()) {
             tag.putString("CustomName", this.getCustomName());
         } else {
             tag.remove("CustomName");
         }
     }
-    private void storeDesign(BannerData design) {
-        this.data().setBase(design.getBase());
-        this.data().setType(design.getType());
-        this.data().setPatterns(design.getPatterns().isEmpty() ? null : design.getPatterns());
-    }
-
 }

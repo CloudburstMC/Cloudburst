@@ -25,6 +25,7 @@ import org.cloudburstmc.api.event.player.KickCause;
 import org.cloudburstmc.api.event.player.PlayerGameModeChangeCause;
 import org.cloudburstmc.api.event.player.QuitReason;
 import org.cloudburstmc.api.event.server.*;
+import org.cloudburstmc.api.inventory.Inventory;
 import org.cloudburstmc.api.inventory.VirtualInventory;
 import org.cloudburstmc.api.level.Difficulty;
 import org.cloudburstmc.api.level.Level;
@@ -56,7 +57,9 @@ import org.cloudburstmc.server.diagnostics.spark.CloudSpark;
 import org.cloudburstmc.server.event.CloudEventManager;
 import org.cloudburstmc.server.inject.CloudburstModule;
 import org.cloudburstmc.server.inject.CloudburstPrivateModule;
+import org.cloudburstmc.server.inventory.CloudSectionInventory;
 import org.cloudburstmc.server.inventory.CloudVirtualInventory;
+import org.cloudburstmc.server.inventory.slot.CloudSlotGroup;
 import org.cloudburstmc.server.level.*;
 import org.cloudburstmc.server.level.storage.StorageIds;
 import org.cloudburstmc.server.locale.LocaleManager;
@@ -1580,6 +1583,23 @@ public class CloudServer implements Server {
         }
 
         return new CloudVirtualInventory(this, size, title);
+    }
+
+    @Override
+    public VirtualInventory createVirtualInventory(Component title, List<? extends Inventory> sections) {
+        if (!this.isPrimaryThread()) {
+            throw new IllegalStateException("Virtual inventories must be created on the server thread");
+        }
+
+        List<CloudSectionInventory.Section> shown = new ArrayList<>(sections.size());
+        for (Inventory section : sections) {
+            if (!(section instanceof CloudSlotGroup group)) {
+                throw new IllegalArgumentException("Sections must be slot groups from this server");
+            }
+            shown.add(CloudSectionInventory.Section.of(group));
+        }
+
+        return new CloudVirtualInventory(this, title, new CloudSectionInventory(shown));
     }
 
     @Override

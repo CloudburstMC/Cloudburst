@@ -351,7 +351,9 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
 
     private void registerVanillaDataComponentSerializers() throws RegistryException {
         this.registerDataComponentSerializer(ItemDataComponents.ARMOR_TRIM, new ArmorTrimSerializer());
-        this.registerDataComponentSerializer(ItemDataComponents.BANNER_DATA, new BannerDataSerializer());
+        this.registerDataComponentSerializer(ItemDataComponents.BANNER_PATTERNS, new BannerPatternsSerializer());
+        this.registerDataComponentSerializer(ItemDataComponents.BANNER_TYPE, new BannerTypeSerializer());
+        this.registerDataComponentSerializer(ItemDataComponents.BASE_COLOR, new BaseColorSerializer());
         this.registerDataComponentSerializer(ItemDataComponents.DYED_COLOR, new DyedColorSerializer());
         this.registerDataComponentSerializer(ItemDataComponents.DAMAGE, new PrimitiveSerializer<>("Damage", Integer.class));
         this.registerDataComponentSerializer(ItemDataComponents.ITEM_LOCK, new ItemLockModeSerializer());

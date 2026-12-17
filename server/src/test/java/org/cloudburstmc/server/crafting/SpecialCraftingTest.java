@@ -5,7 +5,6 @@ import org.cloudburstmc.api.enchantment.EnchantmentTypes;
 import org.cloudburstmc.api.item.ItemDataComponents;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
-import org.cloudburstmc.api.item.data.BannerData;
 import org.cloudburstmc.api.item.data.WrittenBook;
 import org.cloudburstmc.api.map.MapScale;
 import org.cloudburstmc.api.map.MapView;
@@ -133,10 +132,10 @@ class SpecialCraftingTest {
 
     @Test
     void duplicatesOnlyMatchingBannerColorsAndRetainsTheOriginal() {
-        BannerData data = BannerData.of(0, DyeColor.RED,
-                List.of(new BannerPattern(BannerPattern.Type.PATTERN_DIAGONAL_CROSS, DyeColor.WHITE)));
+        List<BannerPattern> patterns = List.of(new BannerPattern(BannerPattern.Type.PATTERN_DIAGONAL_CROSS, DyeColor.WHITE));
         ItemStack banner = ItemStack.from(ItemTypes.BANNER).toBuilder()
-                .setData(ItemDataComponents.BANNER_DATA, data).build();
+                .setData(ItemDataComponents.COLOR, DyeColor.RED)
+                .setData(ItemDataComponents.BANNER_PATTERNS, patterns).build();
         ItemStack blank = ItemStack.from(ItemTypes.BANNER).toBuilder()
                 .setData(ItemDataComponents.COLOR, DyeColor.RED).build();
 
@@ -149,7 +148,8 @@ class SpecialCraftingTest {
         ItemStack shield = ItemStack.from(ItemTypes.SHIELD).withDamage(12);
         ItemStack decorated = Objects.requireNonNull(assemble(SHIELD_DECORATION, shield, banner)).result();
         assertEquals(12, decorated.getDamage());
-        assertEquals(data, decorated.get(ItemDataComponents.BANNER_DATA));
+        assertSame(DyeColor.RED, decorated.get(ItemDataComponents.BASE_COLOR));
+        assertEquals(patterns, decorated.get(ItemDataComponents.BANNER_PATTERNS));
         assertNull(assemble(SHIELD_DECORATION, decorated, banner));
     }
 

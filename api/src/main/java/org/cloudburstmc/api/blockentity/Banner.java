@@ -1,21 +1,43 @@
 package org.cloudburstmc.api.blockentity;
 
-import org.cloudburstmc.api.item.data.BannerData;
+import org.cloudburstmc.api.util.data.BannerPattern;
+import org.cloudburstmc.api.util.data.BannerType;
+import org.cloudburstmc.api.util.data.DyeColor;
+
+import java.util.List;
 
 /**
- * A placed banner with a base color and ordered pattern layers.
+ * A placed banner with a base color, a type and ordered pattern layers.
  */
 public interface Banner extends BlockEntity {
 
     /**
-     * Returns the banner's current design.
+     * Returns the color of the banner's cloth, beneath its patterns.
      */
-    BannerData getBannerData();
+    DyeColor getBaseColor();
 
     /**
-     * Replaces the banner's design.
-     *
-     * @param data the new variant, base color, and pattern layers
+     * Changes the color of the banner's cloth, beneath its patterns.
      */
-    void setBannerData(BannerData data);
+    void setBaseColor(DyeColor color);
+
+    /**
+     * Returns whether the banner is a plain one or the ominous banner.
+     */
+    BannerType getBannerType();
+
+    /**
+     * Makes the banner a plain one or the ominous banner.
+     */
+    void setBannerType(BannerType type);
+
+    /**
+     * Returns the pattern layers from bottom to top.
+     */
+    List<BannerPattern> getPatterns();
+
+    /**
+     * Replaces the pattern layers, given from bottom to top.
+     */
+    void setPatterns(List<BannerPattern> patterns);
 }

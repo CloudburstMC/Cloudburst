@@ -26,12 +26,22 @@ public class CloudVirtualInventory implements VirtualInventory {
     private final Map<Player, CloudVirtualInventoryView> openings = new LinkedHashMap<>();
     private final Map<Player, VirtualInventoryView> viewers = new LinkedHashMap<>();
 
+    /**
+     * Creates an inventory with its own empty slots.
+     */
     public CloudVirtualInventory(Server server, int size, Component title) {
+        this(server, title, new CloudInventory(size));
+    }
+
+    /**
+     * Creates an inventory that shows the slots of the given inventory.
+     */
+    public CloudVirtualInventory(Server server, Component title, CloudInventory slots) {
         this.server = Objects.requireNonNull(server, "server");
-        validateSize(size);
+        validateSize(slots.size());
         validateTitle(title);
         this.title = title;
-        this.inventoryStorage = new CloudInventory(size);
+        this.inventoryStorage = slots;
         this.storage = new CloudVirtualStorageSlotGroup(SlotGroupTypes.VIRTUAL_INVENTORY, this.inventoryStorage);
     }
 
