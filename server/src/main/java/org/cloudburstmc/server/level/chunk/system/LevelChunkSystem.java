@@ -664,6 +664,7 @@ public class LevelChunkSystem {
         if (target == ChunkStatus.NONE) {
             this.queueUnload(holder);
         } else {
+            holder.setUnloadDueTick(-1);
             this.advance(holder);
         }
     }
@@ -933,18 +934,23 @@ public class LevelChunkSystem {
         }
     }
 
+    /**
+     * Starts the chunk's unload delay unless it is already waiting to unload.
+     */
     private void queueUnload(ChunkHolder holder) {
-        if (holder.isUnloadQueued() || holder.isRemoved()) {
+        if (holder.getUnloadDueTick() >= 0 || holder.isRemoved()) {
             return;
         }
 
-        holder.setUnloadQueued(true);
-        this.unloads.add(new PendingUnload(holder, this.ticks + UNLOAD_DELAY_TICKS));
+        long dueTick = this.ticks + UNLOAD_DELAY_TICKS;
+        holder.setUnloadDueTick(dueTick);
+        this.unloads.add(new PendingUnload(holder, dueTick));
     }
 
     /**
      * Unloads chunks whose unload delay has passed, up to the larger of {@link #MIN_UNLOADS_PER_TICK} and a
-     * {@link #UNLOAD_SHARE_DIVISOR}th of the queue. The rest wait for the next tick.
+     * {@link #UNLOAD_SHARE_DIVISOR}th of the queue. The rest wait for the next tick. Entries of chunks that were
+     * wanted again since they were queued are dropped.
      */
     private void unloadDueChunks() {
         int budget;
@@ -962,7 +968,11 @@ public class LevelChunkSystem {
 
                 this.unloads.poll();
                 holder = next.holder();
-                holder.setUnloadQueued(false);
+                if (holder.getUnloadDueTick() != next.dueTick()) {
+                    continue;
+                }
+
+                holder.setUnloadDueTick(-1);
                 if (holder.isRemoved() || this.isInUse(holder)) {
                     continue;
                 }
@@ -980,6 +990,10 @@ public class LevelChunkSystem {
         return holder.isWorking() || holder.getTarget() != ChunkStatus.NONE || holder.getHeldNeighbours() != null;
     }
 
+    /**
+     * Saves the chunk and removes it with its entities and block entities at once, leaving only the write to finish
+     * later. A reload of the chunk waits for that write.
+     */
     private void unload(ChunkHolder holder) {
         LevelChunk chunk = holder.getChunk();
         boolean full = holder.getStatus() == ChunkStatus.FULL;
@@ -1005,20 +1019,21 @@ public class LevelChunkSystem {
         }
 
         long key = holder.getKey();
-        if (full) {
-            this.hooks.chunkUnloaded(chunk);
-        }
-
         CompletableFuture<?> saved = save && !holder.isFailed() && chunk.isGenerated() ? this.saveChunk(chunk) : COMPLETED;
         if (!saved.isDone()) {
             this.unloadSaves.put(key, saved);
         }
+
+        chunk.unload();
+        if (full) {
+            this.hooks.chunkUnloaded(chunk);
+        }
+
         saved.whenComplete((_, _) -> this.executeOnTick(() -> {
             this.unloadSaves.remove(key, saved);
             if (!this.holders.containsKey(key)) {
                 this.hooks.chunkDiscarded(key);
             }
-            chunk.unload();
         }));
     }
 

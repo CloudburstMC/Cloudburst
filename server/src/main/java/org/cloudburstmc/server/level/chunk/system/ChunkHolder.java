@@ -36,9 +36,6 @@ public class ChunkHolder {
     @Getter
     @Setter
     private ChunkStatus target = ChunkStatus.NONE;
-    /**
-     * The status this holder requests of its neighbors, or null when it requests nothing of them.
-     */
     @Getter
     @Setter
     private @Nullable ChunkStatus heldNeighbours;
@@ -48,27 +45,18 @@ public class ChunkHolder {
     @Getter
     @Setter
     private @Nullable AreaTaskQueue.Task task;
-    /**
-     * Whether a step is running or waiting to run for this chunk.
-     */
     @Getter
     @Setter
     private boolean working;
     @Getter
     @Setter
-    private boolean unloadQueued;
+    private long unloadDueTick = -1;
     @Getter
     private boolean removed;
     @Getter
     private @Nullable Throwable failure;
-    /**
-     * Whether the chunk is new and goes through generation.
-     */
     @Getter
     private boolean newChunk;
-    /**
-     * Whether the chunk was populated since it loaded and its population event is still to be fired.
-     */
     @Getter
     @Setter
     private boolean populationEventPending;

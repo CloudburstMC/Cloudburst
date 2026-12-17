@@ -194,7 +194,7 @@ class CloudNetherNetPeerTest {
         try {
             assertNotNull(peer.loginIdentityMismatch(key, "123", true));
             channel.attr(NetherNetChildChannel.PLAYER_INFO).set(
-                    new PlayerInfo("123", "Player", "network", new InetSocketAddress(19132), null, null));
+                    new PlayerInfo("123", "Player", "network", new InetSocketAddress(19132), null, null, null));
 
             assertNull(peer.loginIdentityMismatch(key, "123", true));
             assertNotNull(peer.loginIdentityMismatch(key, "456", true));

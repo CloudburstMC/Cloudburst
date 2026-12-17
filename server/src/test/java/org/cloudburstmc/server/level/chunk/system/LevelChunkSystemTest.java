@@ -94,6 +94,62 @@ class LevelChunkSystemTest {
     }
 
     @Test
+    void aChunkWantedAgainRestartsItsUnloadDelay() {
+        long key = LevelChunk.key(0, 0);
+        this.chunks.getChunkFuture(0, 0);
+        this.settle();
+        this.tick(LevelChunkSystem.UNLOAD_DELAY_TICKS / 2);
+
+        this.chunks.addTicket(key, ChunkTicketType.CHUNK_LOAD, "test", TaskPriority.NORMAL);
+        this.settle();
+        this.chunks.removeTicket(key, ChunkTicketType.CHUNK_LOAD, "test");
+        this.settle();
+
+        this.tick(LevelChunkSystem.UNLOAD_DELAY_TICKS / 2 + 2);
+        assertTrue(this.chunks.isChunkLoaded(key), "The delay counts from the second drop, not the first");
+
+        this.tick(LevelChunkSystem.UNLOAD_DELAY_TICKS / 2);
+        assertFalse(this.chunks.isChunkLoaded(key));
+    }
+
+    @Test
+    void unloadingEmptiesTheChunkBeforeItsSaveIsWritten() {
+        long key = LevelChunk.key(0, 0);
+        this.chunks.getChunkFuture(0, 0);
+        this.settle();
+        LevelChunk chunk = this.chunks.getLoadedChunk(key);
+
+        this.storage.holdWrites = true;
+        this.tick(LevelChunkSystem.UNLOAD_DELAY_TICKS + 1);
+
+        assertFalse(this.chunks.isChunkLoaded(key));
+        assertFalse(this.storage.stored.containsKey(key), "The save is still being written");
+        assertEquals(ChunkGenerationStatus.NEW, chunk.getGenerationStatus(),
+                "The chunk and its entities and block entities are gone before the write completes");
+    }
+
+    @Test
+    void aReloadWaitsForTheUnloadSaveAndGetsANewChunk() {
+        long key = LevelChunk.key(0, 0);
+        this.chunks.getChunkFuture(0, 0);
+        this.settle();
+        LevelChunk unloaded = this.chunks.getLoadedChunk(key);
+
+        this.storage.holdWrites = true;
+        this.tick(LevelChunkSystem.UNLOAD_DELAY_TICKS + 1);
+        CompletableFuture<LevelChunk> reload = this.chunks.getChunkFuture(0, 0);
+        this.settle();
+        assertFalse(reload.isDone(), "The reload waits for the unloaded chunk's save");
+
+        this.storage.releaseWrites();
+        this.settle();
+        LevelChunk reloaded = reload.join();
+        assertNotSame(unloaded, reloaded);
+        assertEquals(ChunkGenerationStatus.FINISHED, reloaded.getGenerationStatus());
+        assertEquals(49, this.generator.generated.size(), "The reload reads the saved chunks instead of generating them");
+    }
+
+    @Test
     void unloadingSavesEveryChunkAtTheStepItReached() {
         this.chunks.getChunkFuture(0, 0);
         this.settle();
@@ -312,6 +368,8 @@ class LevelChunkSystemTest {
      */
     private static class MemoryProvider {
         private final Long2ObjectMap<ChunkGenerationStatus> stored = new Long2ObjectOpenHashMap<>();
+        private final List<Runnable> heldWrites = new ArrayList<>();
+        private boolean holdWrites;
 
         private LevelProvider proxy() {
             return InterfaceProxy.create(LevelProvider.class, (Method method, Object[] arguments) -> switch (method.getName()) {
@@ -339,8 +397,32 @@ class LevelChunkSystemTest {
         }
 
         private synchronized CompletableFuture<Void> write(Save save) {
-            this.stored.put(save.key(), save.status());
-            return CompletableFuture.completedFuture(null);
+            if (!this.holdWrites) {
+                this.stored.put(save.key(), save.status());
+                return CompletableFuture.completedFuture(null);
+            }
+
+            CompletableFuture<Void> written = new CompletableFuture<>();
+            this.heldWrites.add(() -> {
+                synchronized (this) {
+                    this.stored.put(save.key(), save.status());
+                }
+                written.complete(null);
+            });
+            return written;
+        }
+
+        /**
+         * Completes the writes held since {@link #holdWrites} was set, and writes right away from now on.
+         */
+        private void releaseWrites() {
+            List<Runnable> writes;
+            synchronized (this) {
+                this.holdWrites = false;
+                writes = new ArrayList<>(this.heldWrites);
+                this.heldWrites.clear();
+            }
+            writes.forEach(Runnable::run);
         }
     }
 
