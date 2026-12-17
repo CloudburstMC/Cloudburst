@@ -1,3 +1,4 @@
+chunk-sending.arrival-chunks=Anzahl an Chunks, die ohne das Limit pro Tick gesendet werden, wenn ein Spieler beitritt, respawnt, sich teleportiert oder die Welt wechselt. Höhere Werte zeigen bei der Ankunft mehr Gelände, lassen ankommende Spieler aber länger warten
 chunk-sending.cache-chunks.1=Speichern Sie eine serialisierte Kopie des Chunks im Speicher für schnelleres Senden
 chunk-sending.cache-chunks.2=Nützlich in größtenteils statischen Welten, in denen viele Spieler gleichzeitig beitreten
 chunk-sending.per-tick=Anzahl an Chunks, die pro Tick an Spieler gesendet werden
