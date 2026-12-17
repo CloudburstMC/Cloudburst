@@ -1,6 +1,7 @@
+chunk-sending.arrival-chunks=플레이어가 접속, 리스폰, 텔레포트하거나 월드를 바꿀 때 틱당 제한 없이 전송되는 청크 수입니다. 값이 클수록 도착 시 더 많은 지형이 보이지만 도착하는 플레이어가 더 오래 기다립니다
 chunk-sending.cache-chunks.1=빠른 전송을 위해 메모리에 청크의 직렬화된 복사본 저장
 chunk-sending.cache-chunks.2=많은 플레이어가 동시에 참여하는 대부분 정적인 세계에서 유용합니다
-chunk-sending.per-tick=플레이어에게 틱당 전송되는 청크의 양
+chunk-sending.per-tick=플레이어에게 틱당 전송되는 청크 수
 chunk-ticking.per-tick=각 틱마다 처리되는 청크의 최대량
 debug.commands=명령어 사용: /status /gc
 debug.level=> 1이면 콘솔에 디버그 메시지를 표시합니다
