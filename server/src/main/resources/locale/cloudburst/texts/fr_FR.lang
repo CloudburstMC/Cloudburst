@@ -7,6 +7,7 @@ cloudburst.command.clear.test.single=%1$2s objet(s) correspondant(s) trouvé(s) 
 cloudburst.command.exception=Commande d'exécution d'exception non gérée '%1$2s' dans %2$2s: %3$2s
 cloudburst.command.plugins.description=Obtenir une liste de plugins en cours d'exécution sur le serveur
 cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
+cloudburst.command.teleport.failed=Impossible de téléporter %1$2s
 cloudburst.command.version.description=Obtient la version du serveur incluant les plugins utilisés
 cloudburst.command.version.noSuchPlugin=Plugin inexistant. Utilisez /plugins pour obtenir la liste de plugins.
 cloudburst.command.version.plugin=%1$2s tourne sur la version %1$2s
