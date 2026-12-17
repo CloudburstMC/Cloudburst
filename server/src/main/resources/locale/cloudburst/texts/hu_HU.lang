@@ -7,6 +7,7 @@ cloudburst.command.clear.test.single=%1$2s egyező tárgy található a(z) %2$2s
 cloudburst.command.exception=Unhandled exception executing command '%1$2s' in %2$2s: %3$2s
 cloudburst.command.plugins.description=Gets a list of plugins running on the server
 cloudburst.command.plugins.success=Plugins (%1$2s): %2$2s
+cloudburst.command.teleport.failed=%1$2s teleportálása nem sikerült
 cloudburst.command.version.description=Gets the version of this server including any plugins in use
 cloudburst.command.version.noSuchPlugin=This server is not running any plugin by that name. Use /plugins to get a list of plugins.
 cloudburst.command.version.plugin=%1$2s running version %1$2s

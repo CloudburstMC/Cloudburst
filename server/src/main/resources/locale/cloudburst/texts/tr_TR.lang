@@ -7,6 +7,7 @@ cloudburst.command.clear.test.single=%2$2s adlı oyuncuda eşleşen %1$2s eşya 
 cloudburst.command.exception='%1$2s' Komutu %2$2s içinde çalıştırılırken işlenmeyen hata: %3$2s
 cloudburst.command.plugins.description=Sunucuda çalışan eklentilerin bir listesini alır
 cloudburst.command.plugins.success=Eklentiler (%1$2s): %2$2s
+cloudburst.command.teleport.failed=%1$2s ışınlanamadı
 cloudburst.command.version.description=Kullanımdaki tüm eklentiler dahil bu sunucunun sürümünü gösterir
 cloudburst.command.version.noSuchPlugin=Bu sunucu bu isimde herhangi bir eklenti çalıştırmıyor. Eklenti listesini görmek için /plugins kullanın.
 cloudburst.command.version.plugin=%1$2s, %1$2s sürümünde çalışıyor

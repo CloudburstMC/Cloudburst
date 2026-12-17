@@ -7,6 +7,7 @@ cloudburst.command.clear.test.single=플레이어 %2$2s에게서 일치하는 �
 cloudburst.command.exception=%2$2s에서 '%1$2s' 명령 실행 중 처리되지 않은 예외가 발생했습니다: %3$2s
 cloudburst.command.plugins.description=서버에서 실행 중인 플러그인 목록을 가져옵니다
 cloudburst.command.plugins.success=플러그인(%1$2s): %2$2s
+cloudburst.command.teleport.failed=%1$2s을(를) 순간이동시킬 수 없습니다
 cloudburst.command.version.description=사용 중인 플러그인을 포함하여 이 서버의 버전을 가져옵니다
 cloudburst.command.version.noSuchPlugin=이 서버는 해당 이름의 플러그인을 실행하고 있지 않습니다. 플러그인 목록을 가져오려면 /plugins를 사용하세요.
 cloudburst.command.version.plugin=%1$2s 버전 %1$2s을(를) 실행하고 있습니다
