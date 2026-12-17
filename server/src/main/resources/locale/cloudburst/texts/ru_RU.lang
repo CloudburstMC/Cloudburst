@@ -7,6 +7,7 @@ cloudburst.command.clear.test.single=Найдено подходящих пре�
 cloudburst.command.exception=Необработанное исключение при выполнение команды '%1$2s' в %2$2s: %3$2s
 cloudburst.command.plugins.description=Выводит список плагинов на этом сервере
 cloudburst.command.plugins.success=Плагины (%1$2s): %2$2s
+cloudburst.command.teleport.failed=Не удалось телепортировать %1$2s
 cloudburst.command.version.description=Выводит версию сервера, включая любые плагины
 cloudburst.command.version.noSuchPlugin=На этом сервере нет плагина с таким названием. Используйте /plugins для получения списка всех плагинов.
 cloudburst.command.version.plugin=%1$2s работает на версии %1$2s
