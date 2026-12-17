@@ -1,7 +1,6 @@
 chunk-sending.cache-chunks.1=使用區塊緩存，可以加速發送區塊
 chunk-sending.cache-chunks.2=可緩解大量玩家加入時的壓力
 chunk-sending.per-tick=每 tick 發送給玩家的區塊數量
-chunk-sending.spawn-threshold=玩家生成前所需的區塊數量
 chunk-ticking.per-tick=每 tick 最多處理的區塊數量
 debug.commands=啟用指令: /status /gc
 debug.level=如果 > 1，將會在後台顯示除錯訊息

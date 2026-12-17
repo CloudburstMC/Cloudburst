@@ -1,7 +1,6 @@
 chunk-sending.cache-chunks.1=将序列化的区块副本保存在内存中以便更快地发送
 chunk-sending.cache-chunks.2=在很多玩家同时加入的静态世界中很有用
 chunk-sending.per-tick=每 tick 发送给玩家的区块数量
-chunk-sending.spawn-threshold=玩家生成前需要发送的区块数量
 chunk-ticking.per-tick=每 tick 处理的区块数量上限
 debug.commands=启用命令：/ status / gc
 debug.level=如果> 1，它将在控制台中显示调试消息

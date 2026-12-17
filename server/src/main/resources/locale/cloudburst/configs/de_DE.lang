@@ -1,7 +1,6 @@
 chunk-sending.cache-chunks.1=Speichern Sie eine serialisierte Kopie des Chunks im Speicher für schnelleres Senden
 chunk-sending.cache-chunks.2=Nützlich in größtenteils statischen Welten, in denen viele Spieler gleichzeitig beitreten
 chunk-sending.per-tick=Anzahl an Chunks, die pro Tick an Spieler gesendet werden
-chunk-sending.spawn-threshold=Anzahl der Chunks, die vor dem Laichen des Spielers gesendet werden müssen
 chunk-ticking.per-tick=Maximale Anzahl an Chunks die pro Tick verarbeitet werden
 debug.commands=Aktiviert folgende Befehle: /status und /gc
 debug.level=Wenn > 1 werden Debug-Meldungen in der Konsole angezeigt
