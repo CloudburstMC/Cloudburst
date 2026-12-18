@@ -25,4 +25,15 @@ public interface Mob extends EquippedEntity {
      *                                  or a creative or spectator player
      */
     void setTarget(@Nullable LivingEntity target);
+
+    /**
+     * Returns whether this mob acts on its own. Mobs have AI until it is turned off.
+     */
+    boolean hasAI();
+
+    /**
+     * Turns this mob's AI on or off. A mob without AI does not move or act on its own, but gravity and knockback still
+     * move it. The setting is saved with the mob.
+     */
+    void setAI(boolean ai);
 }

@@ -20,6 +20,7 @@ import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag;
 import org.cloudburstmc.server.blockentity.DtoStateChecks;
 import org.cloudburstmc.server.entity.data.CloudEntityData;
 import org.cloudburstmc.server.entity.data.CloudLivingData;
@@ -73,6 +74,23 @@ class EntityPersistenceTest {
 
         restored.loadAdditionalData(NbtMap.builder().putInt("Cloudburst.BaseMaxHealth", -2).build());
         assertEquals(10, restored.getMaxHealth());
+    }
+
+    @Test
+    void mobsWithoutAIStayWithoutAIAfterReload() {
+        CloudMob pig = (CloudMob) PersistenceFixtures.entity(EntityTypes.PIG);
+        NbtMapBuilder defaults = NbtMap.builder();
+        pig.saveAdditionalData(defaults);
+        assertFalse(defaults.build().containsKey("Cloudburst.NoAI"));
+
+        pig.setAI(false);
+        NbtMapBuilder saved = NbtMap.builder();
+        pig.saveAdditionalData(saved);
+
+        CloudMob restored = (CloudMob) PersistenceFixtures.entity(EntityTypes.PIG);
+        restored.loadAdditionalData(saved.build());
+        assertFalse(restored.hasAI());
+        assertTrue(restored.data.getFlag(EntityFlag.NO_AI));
     }
 
     @Test

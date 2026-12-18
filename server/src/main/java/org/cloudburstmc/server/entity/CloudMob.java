@@ -9,6 +9,8 @@ import org.cloudburstmc.api.event.entity.*;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Player;
+import org.cloudburstmc.nbt.NbtMap;
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerId;
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket;
 import org.cloudburstmc.server.entity.data.CloudMobData;
@@ -105,10 +107,28 @@ public abstract class CloudMob extends CloudEquippedLivingEntity implements Mob 
     }
 
     @Override
+    public boolean hasAI() {
+        return !Boolean.TRUE.equals(this.data().getNoAI());
+    }
+
+    @Override
+    public void setAI(boolean ai) {
+        this.data().setNoAI(ai ? null : true);
+        this.data.setFlag(EntityFlag.NO_AI, !ai);
+    }
+
+    @Override
+    protected void loadCustom(NbtMap tag) {
+        super.loadCustom(tag);
+        this.data.setFlag(EntityFlag.NO_AI, !this.hasAI());
+    }
+
+    @Override
     protected void copyConversionStateTo(CloudEntity destination) {
         super.copyConversionStateTo(destination);
         if (destination instanceof CloudMob mob) {
             mob.setMainHandItem(this.getMainHandItem());
+            mob.setAI(this.hasAI());
         }
     }
 

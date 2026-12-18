@@ -77,7 +77,7 @@ public class EntityEnderDragon extends EntityHostile implements EnderDragon {
     protected void initEntity() {
         super.initEntity();
         this.noPhysics = true;
-        this.setImmobile(true);
+        this.setAI(false);
         this.setDefaultMaxHealth(200);
         this.setHealth(this.getMaxHealth());
         this.ownsBossBar = this.getLevel().getDimension() != CloudLevel.DIMENSION_THE_END;

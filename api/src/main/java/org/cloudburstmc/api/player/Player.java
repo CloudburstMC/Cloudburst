@@ -304,6 +304,16 @@ public interface Player extends HumanEntity, CommandSender {
     void setBaseMovementSpeed(float speed);
 
     /**
+     * Returns whether the player may use an input. Every input is allowed until it is denied.
+     */
+    boolean hasInputPermission(InputPermission permission);
+
+    /**
+     * Allows or denies the player an input. Denied inputs last until they are allowed again or the player leaves.
+     */
+    void setInputPermission(InputPermission permission, boolean allowed);
+
+    /**
      * Returns the player's current abilities. Call {@link PlayerAbilities#update()} after
      * making changes for them to take effect.
      */

@@ -3,9 +3,9 @@ package org.cloudburstmc.api.entity;
 import org.cloudburstmc.api.item.ItemStack;
 
 /**
- * An entity that can be captured and released using a bucket.
+ * A mob that can be captured and released using a bucket.
  */
-public interface Bucketable extends Entity {
+public interface Bucketable extends Mob {
 
     /**
      * Returns whether this entity originated from a bucket.

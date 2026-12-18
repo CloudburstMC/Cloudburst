@@ -134,6 +134,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.List;
+import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ThreadLocalRandom;
@@ -273,6 +274,11 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     @Getter
     protected Vector3f teleportPosition;
     private boolean awaitingTeleportAcknowledgement;
+
+    private final Queue<Runnable> clientReceipts = new ArrayDeque<>();
+    private final Set<InputPermission> deniedInputs = EnumSet.noneOf(InputPermission.class);
+    private final Set<InputPermission> lockedInputs = EnumSet.noneOf(InputPermission.class);
+    private int inputLockUpdates;
 
     private int nextLoadingScreenId;
     private @Nullable Integer activeLoadingScreenId;
@@ -2052,6 +2058,97 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     @Override
+    public boolean hasInputPermission(InputPermission permission) {
+        checkNotNull(permission, "permission");
+        return !this.deniedInputs.contains(permission);
+    }
+
+    @Override
+    public void setInputPermission(InputPermission permission, boolean allowed) {
+        checkNotNull(permission, "permission");
+        if (allowed) {
+            if (!this.deniedInputs.remove(permission)) {
+                return;
+            }
+            this.lockedInputs.remove(permission);
+        } else if (!this.deniedInputs.add(permission)) {
+            return;
+        }
+
+        this.sendInputLocks();
+    }
+
+    /**
+     * Returns whether the client has received the lock on a denied input, so it no longer reports that input.
+     */
+    public boolean isInputLocked(InputPermission permission) {
+        return this.lockedInputs.contains(permission);
+    }
+
+    /**
+     * Sends the client every denied input, and refuses them once the client has received the lock.
+     */
+    private void sendInputLocks() {
+        int locks = 0;
+        for (InputPermission permission : this.deniedInputs) {
+            locks |= inputLockBit(permission);
+        }
+
+        UpdateClientInputLocksPacket packet = new UpdateClientInputLocksPacket();
+        packet.setLockComponentData(locks);
+        this.sendPacket(packet);
+
+        int update = ++this.inputLockUpdates;
+        this.whenClientReceives(() -> {
+            if (update == this.inputLockUpdates) {
+                this.lockedInputs.addAll(this.deniedInputs);
+            }
+        });
+    }
+
+    private static int inputLockBit(InputPermission permission) {
+        return switch (permission) {
+            case CAMERA -> 1 << 1;
+            case MOVEMENT -> 1 << 2;
+            case LATERAL_MOVEMENT -> 1 << 4;
+            case SNEAK -> 1 << 5;
+            case JUMP -> 1 << 6;
+            case MOUNT -> 1 << 7;
+            case DISMOUNT -> 1 << 8;
+            case MOVE_FORWARD -> 1 << 9;
+            case MOVE_BACKWARD -> 1 << 10;
+            case MOVE_LEFT -> 1 << 11;
+            case MOVE_RIGHT -> 1 << 12;
+        };
+    }
+
+    /**
+     * Runs an action once the client has handled every packet sent to it before this call.
+     */
+    public void whenClientReceives(Runnable action) {
+        this.clientReceipts.add(action);
+        NetworkStackLatencyPacket packet = new NetworkStackLatencyPacket();
+        packet.setFromServer(true);
+        packet.setTimestamp(System.currentTimeMillis());
+        this.sendPacket(packet);
+    }
+
+    /**
+     * Runs the oldest action waiting in {@link #whenClientReceives} once the client replies to its latency packet.
+     */
+    public void clientReceived() {
+        Runnable action = this.clientReceipts.poll();
+        if (action != null) {
+            action.run();
+        }
+    }
+
+    @Override
+    public boolean tryMount(Entity vehicle) {
+        return !this.isInputLocked(InputPermission.MOUNT) && super.tryMount(vehicle);
+    }
+
+    @Override
     protected void onMountComplete(Entity vehicle) {
         this.newPosition = null;
     }
@@ -3471,7 +3568,6 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
                 && !this.isClimbing()
                 && !this.isInsideOfWater()
                 && !this.hasPotionEffect(EffectTypes.BLINDNESS)
-                && !this.isImmobile()
                 && this.getVehicle() == null
                 && !this.isSprinting();
     }

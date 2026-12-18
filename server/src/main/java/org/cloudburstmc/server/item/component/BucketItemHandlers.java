@@ -8,6 +8,7 @@ import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.entity.Bucketable;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
+import org.cloudburstmc.api.entity.Mob;
 import org.cloudburstmc.api.entity.passive.SulfurCube;
 import org.cloudburstmc.api.event.player.PlayerBucketEmptyEvent;
 import org.cloudburstmc.api.event.player.PlayerBucketFillEvent;
@@ -362,7 +363,10 @@ public class BucketItemHandlers {
             if (spawned instanceof CloudEntity cloudEntity) {
                 cloudEntity.setHealth(data.health());
                 cloudEntity.setInvulnerable(data.invulnerable());
-                cloudEntity.setImmobile(data.immobile());
+            }
+
+            if (spawned instanceof Mob mob) {
+                mob.setAI(data.hasAI());
             }
         }
 

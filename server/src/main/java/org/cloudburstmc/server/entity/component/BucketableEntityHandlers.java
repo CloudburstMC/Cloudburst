@@ -38,7 +38,7 @@ public class BucketableEntityHandlers {
             CloudEntity cloudEntity = (CloudEntity) entity;
             ItemStack entityBucket = bucketable.getBaseBucketItem().toBuilder()
                     .setData(ItemDataComponents.BUCKET_ENTITY_DATA, new BucketEntityData(
-                            cloudEntity.getHealth(), cloudEntity.isInvulnerable(), cloudEntity.isImmobile(),
+                            cloudEntity.getHealth(), cloudEntity.isInvulnerable(), bucketable.hasAI(),
                             entity instanceof SulfurCube cube && cube.isBaby()))
                     .build();
 

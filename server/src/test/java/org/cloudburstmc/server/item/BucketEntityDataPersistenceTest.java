@@ -14,7 +14,7 @@ class BucketEntityDataPersistenceTest {
     @Test
     void sulfurCubeBucketPreservesBabyStateAndHealth() {
         PersistenceFixtures.ensureInitialized();
-        BucketEntityData data = new BucketEntityData(3f, false, false, true);
+        BucketEntityData data = new BucketEntityData(3f, false, true, true);
         ItemStack bucket = ItemStack.builder(ItemTypes.SULFUR_CUBE_BUCKET)
                 .setData(ItemDataComponents.BUCKET_ENTITY_DATA, data)
                 .build();

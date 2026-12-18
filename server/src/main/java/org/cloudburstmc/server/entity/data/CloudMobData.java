@@ -23,4 +23,7 @@ public class CloudMobData extends CloudEquipmentData {
     @NbtContainerSize(1)
     @NbtPositional
     private Inventory mainHand = new CloudInventory(1);
+
+    @JsonProperty("Cloudburst.NoAI")
+    private Boolean noAI;
 }

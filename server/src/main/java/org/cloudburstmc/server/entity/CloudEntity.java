@@ -288,7 +288,7 @@ public abstract class CloudEntity implements Entity {
         destination.setCustomNameVisible(this.isCustomNameVisible());
         destination.setCustomNameAlwaysVisible(this.isCustomNameAlwaysVisible());
 
-        for (EntityFlag flag : List.of(EntityFlag.BABY, EntityFlag.NO_AI, EntityFlag.SILENT, EntityFlag.GLIDING)) {
+        for (EntityFlag flag : List.of(EntityFlag.BABY, EntityFlag.SILENT, EntityFlag.GLIDING)) {
             destination.data.setFlag(flag, this.data.getFlag(flag));
         }
 
@@ -1099,16 +1099,6 @@ public abstract class CloudEntity implements Entity {
 
     protected float getStepHeight() {
         return 0;
-    }
-
-    @Override
-    public boolean isImmobile() {
-        return this.data.getFlag(NO_AI);
-    }
-
-    @Override
-    public void setImmobile(boolean immobile) {
-        this.data.setFlag(NO_AI, immobile);
     }
 
     public void setCanClimb(boolean value) {

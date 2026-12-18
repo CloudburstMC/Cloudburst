@@ -22,6 +22,7 @@ import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.player.Ability;
 import org.cloudburstmc.api.player.ExhaustionReason;
+import org.cloudburstmc.api.player.InputPermission;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.registry.GlobalRegistry;
 import org.cloudburstmc.api.util.Direction;
@@ -85,10 +86,9 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             PlayerAuthInputData.START_USING_ITEM
     );
     /**
-     * How far an immobile player's client may report itself from where the server holds them before it is corrected,
-     * so rounding in the reported position does not cause a correction every tick.
+     * Flags the client sends while the player jumps. The raw jump key flags are sent even while jumping is locked.
      */
-    private static final float IMMOBILE_POSITION_TOLERANCE = 1.0E-3f;
+    private static final Set<PlayerAuthInputData> JUMP_INPUTS = EnumSet.of(PlayerAuthInputData.START_JUMPING, PlayerAuthInputData.JUMPING);
 
     private final CloudPlayer player;
 
@@ -153,6 +153,12 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             player.setSkin(skin);
         }
 
+        return PacketSignal.HANDLED;
+    }
+
+    @Override
+    public PacketSignal handle(NetworkStackLatencyPacket packet) {
+        player.clientReceived();
         return PacketSignal.HANDLED;
     }
 
@@ -223,11 +229,15 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
     private void processContinuousInputState(Set<PlayerAuthInputData> inputData) {
         boolean packetSneaking = inputData.contains(PlayerAuthInputData.SNEAKING);
-        if (packetSneaking != player.isSneaking()) {
+        if (packetSneaking != player.isSneaking() && !(packetSneaking && isSneakLocked())) {
             player.setSneaking(packetSneaking);
         }
 
         player.updateBlockingState();
+    }
+
+    private boolean isSneakLocked() {
+        return player.isInputLocked(InputPermission.MOVEMENT) || player.isInputLocked(InputPermission.SNEAK);
     }
 
     private void processMovement(PlayerAuthInputPacket packet) {
@@ -269,7 +279,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         final float rotationEpsilon = 0.001f;
         boolean rotationChanged = Math.abs(yaw - player.getYaw()) >= rotationEpsilon || Math.abs(pitch - player.getPitch()) >= rotationEpsilon;
-        if (rotationChanged) {
+        if (rotationChanged && !player.isInputLocked(InputPermission.CAMERA)) {
             player.setRotation(yaw, pitch);
         }
 
@@ -287,11 +297,9 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return;
         }
 
-        if (player.isImmobile()) {
-            if (distance > IMMOBILE_POSITION_TOLERANCE) {
-                log.debug("[{}] movement corrected: immobile player claimed {} away from {}", player.getName(), newPos, currentPos);
-                player.sendMovementCorrection(currentPos, player.getClientTick());
-            }
+        if (reportsLockedMovement(packet)) {
+            log.debug("[{}] movement corrected: moved with locked input to {}", player.getName(), newPos);
+            player.sendMovementCorrection(currentPos, player.getClientTick());
             return;
         }
 
@@ -304,7 +312,10 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
             return;
         }
 
-        player.setRotation(packet.getRotation().getY() % 360, packet.getRotation().getX() % 360);
+        if (!player.isInputLocked(InputPermission.CAMERA)) {
+            player.setRotation(packet.getRotation().getY() % 360, packet.getRotation().getX() % 360);
+        }
+
         if (player.getVehicle() instanceof EntityAbstractMinecart minecart) {
             minecart.handleRiderInput(player, readMinecartInput(packet));
         } else if (player.getVehicle() instanceof EntityBoat boat && boat.isControlling(player)) {
@@ -360,6 +371,29 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
         boolean left = input.contains(PlayerAuthInputData.LEFT) || input.contains(PlayerAuthInputData.UP_LEFT) || input.contains(PlayerAuthInputData.DOWN_LEFT);
         boolean right = input.contains(PlayerAuthInputData.RIGHT) || input.contains(PlayerAuthInputData.UP_RIGHT) || input.contains(PlayerAuthInputData.DOWN_RIGHT);
         return Vector2f.from(left == right ? 0 : left ? 1 : -1, forward == backward ? 0 : forward ? 1 : -1);
+    }
+
+    /**
+     * Returns whether the client walked or jumped with an input it has been locked out of. Only the inputs the client
+     * acted on are checked, so a locked player can still be moved by gravity and knockback.
+     */
+    private boolean reportsLockedMovement(PlayerAuthInputPacket packet) {
+        boolean movementLocked = player.isInputLocked(InputPermission.MOVEMENT);
+        if ((movementLocked || player.isInputLocked(InputPermission.JUMP)) && !Collections.disjoint(packet.getInputData(), JUMP_INPUTS)) {
+            return true;
+        }
+
+        Vector2f move = packet.getMotion();
+        if (move == null) {
+            return false;
+        }
+
+        boolean lateralLocked = movementLocked || player.isInputLocked(InputPermission.LATERAL_MOVEMENT);
+        return move.getY() > 0 && (lateralLocked || player.isInputLocked(InputPermission.MOVE_FORWARD))
+                || move.getY() < 0 && (lateralLocked || player.isInputLocked(InputPermission.MOVE_BACKWARD))
+                || move.getX() > 0 && (lateralLocked || player.isInputLocked(InputPermission.MOVE_LEFT))
+                || move.getX() < 0 && (lateralLocked || player.isInputLocked(InputPermission.MOVE_RIGHT)
+        );
     }
 
     private void processBlockActions(PlayerAuthInputPacket packet) {
@@ -961,6 +995,10 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                     break;
                 }
                 case START_SNEAKING: {
+                    if (isSneakLocked()) {
+                        break;
+                    }
+
                     PlayerToggleSneakEvent event = new PlayerToggleSneakEvent(player, true);
                     player.getServer().getEventManager().fire(event);
                     if (event.cancellation().isCancelled()) {
@@ -1033,6 +1071,10 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 case STOP_SPIN_ATTACK:
                     break;
                 case START_JUMPING:
+                    if (player.isInputLocked(InputPermission.MOVEMENT) || player.isInputLocked(InputPermission.JUMP)) {
+                        break;
+                    }
+
                     player.getServer().getEventManager().fire(new PlayerJumpEvent(player));
                     if (player.isOnGround() && (player.isSurvival() || player.isAdventure())) {
                         player.addExhaustion(player.isSprinting() ? 0.2f : 0.05f, player.isSprinting() ? ExhaustionReason.JUMP_SPRINT : ExhaustionReason.JUMP);
@@ -1333,7 +1375,7 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
                 player.getServer().getEventManager().fire(new PlayerMouseOverEntityEvent(player, targetEntity));
                 break;
             case LEAVE_VEHICLE:
-                if (player.getVehicle() == null || player.getVehicle() != targetEntity) {
+                if (player.getVehicle() == null || player.getVehicle() != targetEntity || player.isInputLocked(InputPermission.DISMOUNT)) {
                     break;
                 }
 

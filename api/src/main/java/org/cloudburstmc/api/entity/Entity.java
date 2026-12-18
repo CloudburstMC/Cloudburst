@@ -480,17 +480,6 @@ public interface Entity extends Emitter, PersistentDataHolder {
         return PushReaction.PUSH_PULL;
     }
 
-    /**
-     * @return whether this entity is held in place: a mob does not move on its own and a player cannot move
-     */
-    boolean isImmobile();
-
-    /**
-     * Holds this entity in place or releases it.
-     *
-     * @see #isImmobile()
-     */
-    void setImmobile(boolean immobile);
 
     /**
      * @return whether other entities can push this entity
