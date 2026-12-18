@@ -12,8 +12,8 @@ import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
 import org.cloudburstmc.server.level.chunk.LevelChunkLoadTask;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
+import org.cloudburstmc.server.level.provider.leveldb.LevelDBStoredChunk;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
-import org.iq80.leveldb.DB;
 import org.iq80.leveldb.WriteBatch;
 
 import java.io.ByteArrayInputStream;
@@ -23,20 +23,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Reads and writes the {@code ENTITIES} record of a chunk.
+ */
 @Log4j2
 public class EntitySerializer {
 
-    public static void loadEntities(DB db, LevelChunkBuilder builder) {
-        byte[] key = LevelDBKey.ENTITIES.getKey(builder.getX(), builder.getZ());
-
-        byte[] value = db.get(key);
+    /**
+     * Reads the chunk's entity tags and spawns the entities once the chunk is built.
+     */
+    public static void loadEntities(LevelDBStoredChunk stored, LevelChunkBuilder builder) {
+        byte[] value = stored.get(LevelDBKey.ENTITIES);
         if (value == null) {
             return;
         }
 
         List<NbtMap> entityTags = new ArrayList<>();
-        try (ByteArrayInputStream stream = new ByteArrayInputStream(value);
-             NBTInputStream nbtInputStream = NbtUtils.createReaderLE(stream)) {
+        try (ByteArrayInputStream stream = new ByteArrayInputStream(value); NBTInputStream nbtInputStream = NbtUtils.createReaderLE(stream)) {
             while (stream.available() > 0) {
                 entityTags.add((NbtMap) nbtInputStream.readTag());
             }
@@ -47,48 +50,19 @@ public class EntitySerializer {
         builder.addLoadTask(new EntityLoadTask(entityTags));
     }
 
-    public static void saveEntities(WriteBatch db, LevelChunk chunk) {
-        byte[] key = LevelDBKey.ENTITIES.getKey(chunk.getX(), chunk.getZ());
-        Set<CloudEntity> entities = chunk.getEntities();
-        if (entities.isEmpty()) {
-            db.delete(key);
-            return;
-        }
-
-        byte[] value;
-        try (ByteArrayOutputStream stream = new ByteArrayOutputStream();
-             NBTOutputStream nbtOutputStream = NbtUtils.createWriterLE(stream)) {
-            for (CloudEntity entity : entities) {
-                if (!entity.shouldSave()) {
-                    continue;
-                }
-
-                NbtMapBuilder tag = NbtMap.builder();
-                entity.saveAdditionalData(tag);
-                nbtOutputStream.writeTag(tag.build());
-            }
-            value = stream.toByteArray();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        if (value.length == 0) {
-            db.delete(key);
-        } else {
-            db.put(key, value);
-        }
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    /**
+     * Returns where a stored entity is, or null when its position or rotation is invalid or outside the chunk.
+     */
     private static Location getLocation(NbtMap tag, LevelChunk chunk) {
         List<Float> pos = tag.getList("Pos", NbtType.FLOAT);
         if (pos == null || pos.size() < 3) {
             log.warn("Skipping entity with invalid position in chunk {},{}", chunk.getX(), chunk.getZ());
             return null;
         }
-        Vector3f position = Vector3f.from(pos.get(0), pos.get(1), pos.get(2));
 
+        Vector3f position = Vector3f.from(pos.get(0), pos.get(1), pos.get(2));
         List<Float> rotation = tag.getList("Rotation", NbtType.FLOAT);
+
         if (rotation == null || rotation.size() < 2) {
             log.warn("Skipping entity with invalid rotation in chunk {},{} at {}", chunk.getX(), chunk.getZ(), position);
             return null;
@@ -107,6 +81,45 @@ public class EntitySerializer {
         }
 
         return Location.from(position, yaw, pitch, chunk.getLevel());
+    }
+
+    /**
+     * Returns the tags of the chunk's saved entities for {@link #saveEntities}.
+     */
+    public static List<NbtMap> captureEntities(LevelChunk chunk) {
+        Set<CloudEntity> entities = chunk.getEntities();
+        List<NbtMap> tags = new ArrayList<>(entities.size());
+        for (CloudEntity entity : entities) {
+            if (entity.shouldSave()) {
+                NbtMapBuilder tag = NbtMap.builder();
+                entity.saveAdditionalData(tag);
+                tags.add(tag.build());
+            }
+        }
+        return tags;
+    }
+
+    /**
+     * Writes tags from {@link #captureEntities} into the chunk's write batch, deleting the record when there are none.
+     */
+    public static void saveEntities(WriteBatch db, int chunkX, int chunkZ, List<NbtMap> tags) {
+        byte[] key = LevelDBKey.ENTITIES.getKey(chunkX, chunkZ);
+        if (tags.isEmpty()) {
+            db.delete(key);
+            return;
+        }
+
+        byte[] value;
+        try (ByteArrayOutputStream stream = new ByteArrayOutputStream(); NBTOutputStream nbtOutputStream = NbtUtils.createWriterLE(stream)) {
+            for (NbtMap tag : tags) {
+                nbtOutputStream.writeTag(tag);
+            }
+            value = stream.toByteArray();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        db.put(key, value);
     }
 
     private record EntityLoadTask(List<NbtMap> entityTags) implements LevelChunkLoadTask {

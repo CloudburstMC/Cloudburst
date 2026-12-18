@@ -373,22 +373,23 @@ class LevelChunkSystemTest {
 
         private LevelProvider proxy() {
             return InterfaceProxy.create(LevelProvider.class, (Method method, Object[] arguments) -> switch (method.getName()) {
-                case "readChunk" -> this.read((LevelChunkBuilder) arguments[0]);
+                case "readChunk" -> this.read((int) arguments[0], (int) arguments[1]);
+                case "decodeChunk" -> this.decode((Stored) arguments[0], (LevelChunkBuilder) arguments[1]);
                 case "captureChunk" -> this.capture((LevelChunk) arguments[0]);
                 case "writeChunk" -> this.write((Save) arguments[0]);
                 default -> null;
             });
         }
 
-        private synchronized LevelChunk read(LevelChunkBuilder builder) {
-            ChunkGenerationStatus status = this.stored.get(LevelChunk.key(builder.getX(), builder.getZ()));
-            if (status == null) {
-                return null;
-            }
+        private synchronized CompletableFuture<Stored> read(int chunkX, int chunkZ) {
+            ChunkGenerationStatus status = this.stored.get(LevelChunk.key(chunkX, chunkZ));
+            return CompletableFuture.completedFuture(status == null ? null : new Stored(status));
+        }
 
+        private LevelChunk decode(Stored stored, LevelChunkBuilder builder) {
             builder.setSections(new LevelChunkSection[builder.getLevel().getSectionsCount()]);
             builder.setHeightMap(new int[256]);
-            builder.setGenerationStatus(status);
+            builder.setGenerationStatus(stored.status());
             return builder.build();
         }
 
@@ -426,10 +427,9 @@ class LevelChunkSystemTest {
         }
     }
 
-    private record Save(long key, ChunkGenerationStatus status) implements LevelProvider.ChunkSave {
+    private record Stored(ChunkGenerationStatus status) implements LevelProvider.StoredChunk {
+    }
 
-        @Override
-        public void close() {
-        }
+    private record Save(long key, ChunkGenerationStatus status) implements LevelProvider.ChunkSave {
     }
 }

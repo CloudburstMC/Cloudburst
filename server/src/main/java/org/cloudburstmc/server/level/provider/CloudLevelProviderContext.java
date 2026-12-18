@@ -11,24 +11,27 @@ import java.util.concurrent.Executor;
 /**
  * Dependencies and level state required to create a storage provider.
  *
- * @param server      owning server
- * @param request     immutable level request
- * @param initialData initialized state for a new level
- * @param levelsPath  root levels directory
- * @param executor    executor for storage work
+ * @param server         owning server
+ * @param request        immutable level request
+ * @param initialData    initialized state for a new level
+ * @param levelsPath     root levels directory
+ * @param ioExecutor     runs storage reads and writes
+ * @param workerExecutor runs chunk encoding and decoding
  */
 public record CloudLevelProviderContext(
         CloudServer server,
         CloudLevelLoadRequest request,
         CloudLevelData initialData,
         Path levelsPath,
-        Executor executor
+        Executor ioExecutor,
+        Executor workerExecutor
 ) {
     public CloudLevelProviderContext {
         Objects.requireNonNull(server, "server");
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(initialData, "initialData");
         Objects.requireNonNull(levelsPath, "levelsPath");
-        Objects.requireNonNull(executor, "executor");
+        Objects.requireNonNull(ioExecutor, "ioExecutor");
+        Objects.requireNonNull(workerExecutor, "workerExecutor");
     }
 }

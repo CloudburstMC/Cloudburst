@@ -28,8 +28,8 @@ import java.util.function.Consumer;
  * <p>Every chunk position wanted at some {@link ChunkStatus} has a {@link ChunkHolder}. Tickets ask for a chunk to be
  * full. A chunk wanted at a status asks its neighbors for the status its next steps need, so one full chunk pulls in
  * the finished, populated and generated rings around it. Steps run on workers through an
- * {@link AreaTaskQueue}, chunk writes run on the provider's I/O pool, and the last step hands the chunk to the tick
- * thread. What the level does in response goes through {@link ChunkSystemHooks}.
+ * {@link AreaTaskQueue}, chunk reads and writes run on the provider's I/O pool, and the last step hands the chunk to
+ * the tick thread. What the level does in response goes through {@link ChunkSystemHooks}.
  * All holder state changes under one lock, held only for bookkeeping, never while a step runs.
  */
 @Log4j2
@@ -143,7 +143,7 @@ public class LevelChunkSystem {
      * @param generation     generates, populates and finishes the level's new chunks
      * @param hooks          what the level does as chunks light, become full and unload
      * @param provider       reads and writes the level's chunks
-     * @param workerExecutor runs chunk reads, generation, population, finishing and lighting
+     * @param workerExecutor runs chunk decoding, generation, population, finishing and lighting
      * @param workers        how many steps may run at once
      * @param maxActiveSaves how many chunk writes may run at once
      */
@@ -504,8 +504,8 @@ public class LevelChunkSystem {
     }
 
     /**
-     * Saves the chunk if it changed since its last save. The chunk is read right away on the calling thread, which
-     * must own it, and written later on the I/O pool.
+     * Saves the chunk if it changed since its last save. The chunk is copied right away on the calling thread, which
+     * must own it, then encoded on a worker and written on the I/O pool.
      *
      * @return a future completed once the chunk is written, on no particular thread
      */
@@ -777,7 +777,7 @@ public class LevelChunkSystem {
     }
 
     /**
-     * Reads the chunk on a worker once any save left by its last unload is written.
+     * Loads the chunk once any save left by its last unload is written.
      */
     private void load(ChunkHolder holder) {
         CompletableFuture<?> pendingSave = this.unloadSaves.get(holder.getKey());
@@ -793,31 +793,53 @@ public class LevelChunkSystem {
         this.submitLoad(holder);
     }
 
+    /**
+     * Reads the chunk's records on the provider's I/O pool, then decodes them on a worker.
+     */
     private void submitLoad(ChunkHolder holder) {
-        AreaTaskQueue.Task task = this.tasks.submit(holder.getX(), holder.getZ(), AreaTaskQueue.NO_CLAIM, holder.getPriority(),
-                () -> {
-                    LevelChunk chunk = this.readChunk(holder);
-                    holder.setChunk(chunk);
-                    this.stepDone(holder, ChunkStatus.fromStored(chunk.getGenerationStatus()));
-                },
-                failure -> this.stepFailed(holder, ChunkStatus.LOADED, failure));
-        holder.setTask(task);
+        CompletableFuture<LevelProvider.@Nullable StoredChunk> read;
+        try {
+            read = this.provider.readChunk(holder.getX(), holder.getZ());
+        } catch (RuntimeException failure) {
+            read = CompletableFuture.failedFuture(failure);
+        }
+
+        read.whenComplete((stored, failure) -> {
+            if (failure != null) {
+                this.stepFailed(holder, ChunkStatus.LOADED, failure);
+                return;
+            }
+
+            synchronized (this.lock) {
+                AreaTaskQueue.Task task = this.tasks.submit(holder.getX(), holder.getZ(), AreaTaskQueue.NO_CLAIM,
+                        holder.getPriority(), () -> {
+                            LevelChunk chunk = this.decodeChunk(holder, stored);
+                            holder.setChunk(chunk);
+                            this.stepDone(holder, ChunkStatus.fromStored(chunk.getGenerationStatus()));
+                        },
+                        decodeFailure -> this.stepFailed(holder, ChunkStatus.LOADED, decodeFailure));
+                holder.setTask(task);
+            }
+        });
     }
 
     /**
-     * Reads the stored chunk, or creates an empty one, and records which events its promotion fires.
+     * Decodes the stored chunk, or creates an empty one, and records which events its promotion fires.
      */
-    private LevelChunk readChunk(ChunkHolder holder) {
-        LevelChunk chunk = this.provider.readChunk(new LevelChunkBuilder(holder.getX(), holder.getZ(), this.level));
-        if (chunk == null) {
+    private LevelChunk decodeChunk(ChunkHolder holder, LevelProvider.@Nullable StoredChunk stored) {
+        if (stored == null) {
             holder.markNewChunk();
             return new LevelChunk(holder.getX(), holder.getZ(), this.level);
         }
+
+        LevelChunkBuilder builder = new LevelChunkBuilder(holder.getX(), holder.getZ(), this.level);
+        LevelChunk chunk = this.provider.decodeChunk(stored, builder);
 
         if (!chunk.isFinished()) {
             holder.markNewChunk();
             holder.setPopulationEventPending(chunk.isPopulated());
         }
+
         return chunk;
     }
 

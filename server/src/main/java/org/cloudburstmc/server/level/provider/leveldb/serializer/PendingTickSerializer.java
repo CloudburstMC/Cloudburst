@@ -3,6 +3,7 @@ package org.cloudburstmc.server.level.provider.leveldb.serializer;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.level.TickPriority;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -13,10 +14,10 @@ import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
 import org.cloudburstmc.server.level.chunk.LevelChunkLoadTask;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
+import org.cloudburstmc.server.level.provider.leveldb.LevelDBStoredChunk;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
 import org.cloudburstmc.server.utils.BlockUpdateEntry;
-import org.iq80.leveldb.DB;
 import org.iq80.leveldb.WriteBatch;
 
 import java.io.ByteArrayInputStream;
@@ -44,13 +45,10 @@ public final class PendingTickSerializer {
     private static final String FIELD_BLOCK_STATE = "blockState";
 
     /**
-     * Reads the {@code PENDING_TICKS} record for the chunk described by
-     * {@code builder} and registers a {@link LevelChunkLoadTask} that will
-     * re-schedule the ticks once the chunk is fully built.
+     * Reads the chunk's scheduled ticks and schedules them again once the chunk is built.
      */
-    public static void loadPendingTicks(DB db, LevelChunkBuilder builder) {
-        byte[] key = LevelDBKey.PENDING_TICKS.getKey(builder.getX(), builder.getZ());
-        byte[] value = db.get(key);
+    public static void loadPendingTicks(LevelDBStoredChunk stored, LevelChunkBuilder builder) {
+        byte[] value = stored.get(LevelDBKey.PENDING_TICKS);
         if (value == null) {
             return;
         }
@@ -74,15 +72,11 @@ public final class PendingTickSerializer {
     }
 
     /**
-     * Writes the {@code PENDING_TICKS} record for {@code chunk} into {@code batch}, or deletes
-     * it when the chunk has no scheduled ticks. Called while the chunk itself is written, so
-     * the ticks always match the saved blocks. A chunk whose ticks were not restored into the
-     * scheduler yet keeps its stored record.
-     *
-     * @param batch the write batch of the chunk save
-     * @param chunk the chunk whose scheduled ticks are written
+     * Returns the chunk's scheduled ticks for {@link #savePendingTicks}, read while the chunk is captured so the ticks
+     * always match the saved blocks. Returns null when the chunk's ticks were not restored into the scheduler yet, so
+     * its stored record is kept.
      */
-    public static void savePendingTicks(WriteBatch batch, LevelChunk chunk) {
+    public static @Nullable NbtMap capturePendingTicks(LevelChunk chunk) {
         CloudLevel level = (CloudLevel) chunk.getLevel();
         BlockUpdateScheduler blockScheduler = level.getBlockUpdateQueue();
         BlockUpdateScheduler liquidScheduler = level.getLiquidUpdateQueue();
@@ -91,24 +85,16 @@ public final class PendingTickSerializer {
         List<BlockUpdateEntry> blockEntries = blockScheduler.packAll(chunkKey);
         List<BlockUpdateEntry> liquidEntries = liquidScheduler.packAll(chunkKey);
         if (blockEntries == null && liquidEntries == null) {
-            return;
+            return null;
         }
 
-        byte[] dbKey = LevelDBKey.PENDING_TICKS.getKey(chunk.getX(), chunk.getZ());
-
-        List<BlockUpdateEntry> entries = new ArrayList<>((blockEntries == null ? 0 : blockEntries.size())
-                + (liquidEntries == null ? 0 : liquidEntries.size()));
+        List<BlockUpdateEntry> entries = new ArrayList<>((blockEntries == null ? 0 : blockEntries.size()) + (liquidEntries == null ? 0 : liquidEntries.size()));
         if (blockEntries != null) {
             entries.addAll(blockEntries);
         }
 
         if (liquidEntries != null) {
             entries.addAll(liquidEntries);
-        }
-
-        if (entries.isEmpty()) {
-            batch.delete(dbKey);
-            return;
         }
 
         entries.sort(BlockUpdateEntry.DRAIN_ORDER);
@@ -127,18 +113,35 @@ public final class PendingTickSerializer {
             tickList.add(compound);
         }
 
-        NbtMap root = NbtMap.builder()
+        return NbtMap.builder()
                 .putInt(FIELD_CURRENT_TICK, 0)
                 .putList(FIELD_TICK_LIST, NbtType.COMPOUND, tickList)
                 .build();
+    }
+
+    /**
+     * Writes ticks from {@link #capturePendingTicks} into the chunk's write batch, deleting the record when there are
+     * none.
+     *
+     * @param ticks the captured ticks, or null to keep the stored record
+     */
+    public static void savePendingTicks(WriteBatch batch, int chunkX, int chunkZ, @Nullable NbtMap ticks) {
+        if (ticks == null) {
+            return;
+        }
+
+        byte[] dbKey = LevelDBKey.PENDING_TICKS.getKey(chunkX, chunkZ);
+        if (ticks.getList(FIELD_TICK_LIST, NbtType.COMPOUND).isEmpty()) {
+            batch.delete(dbKey);
+            return;
+        }
 
         byte[] value;
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
-             NBTOutputStream out = NbtUtils.createWriterLE(baos)) {
-            out.writeTag(root);
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream(); NBTOutputStream out = NbtUtils.createWriterLE(baos)) {
+            out.writeTag(ticks);
             value = baos.toByteArray();
         } catch (IOException e) {
-            throw new UncheckedIOException("Failed to serialize pending ticks for chunk (" + chunk.getX() + ", " + chunk.getZ() + ')', e);
+            throw new UncheckedIOException("Failed to serialize pending ticks for chunk (" + chunkX + ", " + chunkZ + ')', e);
         }
 
         batch.put(dbKey, value);

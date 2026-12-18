@@ -151,8 +151,9 @@ public class CloudServer implements Server {
     private UserWhitelist whitelist;
 
     private int tickCounter;
-    private final ServerTickLoop tickLoop = new ServerTickLoop();
-    private final ServerTickStatistics tickStatistics = new ServerTickStatistics();
+    private final CloudServerTickManager tickManager = new CloudServerTickManager();
+    private final ServerTickLoop tickLoop = new ServerTickLoop(this.tickManager);
+    private final ServerTickStatistics tickStatistics = new ServerTickStatistics(this.tickManager);
 
     private boolean autoSave = true;
     private int autoSaveTicker;
@@ -554,6 +555,7 @@ public class CloudServer implements Server {
             int tickNumber = this.tickCounter + 1;
             this.eventManager.fire(new ServerTickStartEvent(tickNumber));
             this.tickCounter = tickNumber;
+            this.tickManager.tick();
 
             this.tickServer();
 
@@ -944,6 +946,11 @@ public class CloudServer implements Server {
 
     public int getTick() {
         return tickCounter;
+    }
+
+    @Override
+    public CloudServerTickManager getServerTickManager() {
+        return this.tickManager;
     }
 
     public ServerTickStatistics getTickStatistics() {

@@ -5,15 +5,23 @@ import io.netty.buffer.Unpooled;
 import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
 import org.cloudburstmc.server.level.chunk.LevelChunkSection;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
-import org.iq80.leveldb.DB;
+import org.cloudburstmc.server.level.provider.leveldb.LevelDBStoredChunk;
 
+/**
+ * Reads the {@code DATA_2D} record, which holds the chunk's heightmap.
+ */
 public class Data2dSerializer {
 
-    // 512-byte heightmap + 256-byte 2D biome column (pre-3D biomes)
+    /**
+     * The size of the record when it also holds one biome per column, after the heightmap.
+     */
     private static final int LEGACY_DATA2D_SIZE = 768;
 
-    public static void deserialize(DB db, LevelChunkBuilder builder) {
-        byte[] data2d = db.get(LevelDBKey.DATA_2D.getKey(builder.getX(), builder.getZ()));
+    /**
+     * Gives the builder the chunk's heightmap, and its column biomes when the record still holds them.
+     */
+    public static void deserialize(LevelDBStoredChunk stored, LevelChunkBuilder builder) {
+        byte[] data2d = stored.get(LevelDBKey.DATA_2D);
         int[] heightMap = new int[256];
 
         if (data2d != null) {
@@ -24,9 +32,7 @@ public class Data2dSerializer {
                     heightMap[i] = buffer.readUnsignedShortLE();
                 }
 
-                // Legacy DATA_2D (pre-3D biomes): 512-byte heightmap + 256-byte 2D biome column.
-                // Expand into per-section 3D biome storage via a deferred loader; return true
-                // to mark the chunk dirty so the upgraded format is written on next save.
+                // Column biomes are spread over every section, and the chunk is saved again in the current format.
                 if (data2d.length >= LEGACY_DATA2D_SIZE) {
                     byte[] biomesRaw = new byte[256];
                     buffer.readerIndex(512);
@@ -45,7 +51,7 @@ public class Data2dSerializer {
                                 }
                             }
                         }
-                        return true; // upgraded from 2D biomes; mark dirty
+                        return true;
                     });
                 }
             } finally {

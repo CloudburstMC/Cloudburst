@@ -35,10 +35,8 @@ import java.util.*;
 /**
  * Answers sub-chunk requests.
  *
- * <p>The requested sections are copied on the tick thread, which is cheap because a copy shares its storage until
- * the section changes. The copies are encoded on the chunk workers, and the reply is sent on the tick thread, where
- * the player's chunk loader records the sections as served. A reply is dropped when its player left the level in
- * between.
+ * <p>A reply is built and sent in one step on the tick thread, so block updates sent later always reach the client
+ * after it. The client replaces a whole section with the reply, so a reply built earlier would undo newer updates.
  */
 @Log4j2
 @UtilityClass
@@ -54,68 +52,104 @@ public class SubChunkEncoder {
             return;
         }
 
-        List<SectionCopy> copies = copySections(level, request);
-        level.runOnWorkers(() -> {
-            SubChunkPacket response = encode(request, copies);
-            level.executeOnTick(() -> send(player, level, response, copies));
-        }).whenComplete((ignored, failure) -> {
-            if (failure != null) {
-                log.error("Unable to encode sub-chunks for {}", player.getName(), failure);
-            }
-        });
+        List<RequestedSection> requested = readSections(level, request);
+        send(player, encode(request, requested), requested);
     }
 
-    private List<SectionCopy> copySections(CloudLevel level, SubChunkRequestPacket request) {
+    private List<RequestedSection> readSections(CloudLevel level, SubChunkRequestPacket request) {
         Vector3i center = request.getSubChunkPosition();
         int minSectionY = level.getMinSectionY();
         int maxSectionY = minSectionY + level.getSectionsCount() - 1;
         Long2ObjectMap<int[]> highestBlocks = new Long2ObjectOpenHashMap<>();
-        List<SectionCopy> copies = new ArrayList<>(request.getPositionOffsets().size());
+        List<RequestedSection> requested = new ArrayList<>(request.getPositionOffsets().size());
 
         for (Vector3i offset : request.getPositionOffsets()) {
             int sectionY = center.getY() + offset.getY();
             int chunkX = center.getX() + offset.getX();
             int chunkZ = center.getZ() + offset.getZ();
             if (sectionY < minSectionY || sectionY > maxSectionY) {
-                copies.add(SectionCopy.unanswered(offset, chunkX, chunkZ, sectionY, SubChunkRequestResult.INDEX_OUT_OF_BOUNDS));
+                requested.add(RequestedSection.unanswered(offset, chunkX, chunkZ, sectionY, SubChunkRequestResult.INDEX_OUT_OF_BOUNDS));
                 continue;
             }
 
             LevelChunk chunk = level.getLoadedChunk(chunkX, chunkZ);
             if (chunk == null) {
-                copies.add(SectionCopy.unanswered(offset, chunkX, chunkZ, sectionY, SubChunkRequestResult.CHUNK_NOT_FOUND));
+                requested.add(RequestedSection.unanswered(offset, chunkX, chunkZ, sectionY, SubChunkRequestResult.CHUNK_NOT_FOUND));
                 continue;
             }
 
             int[] highest = highestBlocks.computeIfAbsent(chunk.getKey(), ignored -> highestBlocks(chunk));
             LevelChunkSection section = chunk.getSection(sectionY - minSectionY);
             if (section == null || section.isEmpty()) {
-                copies.add(new SectionCopy(offset, chunkX, chunkZ, sectionY, SubChunkRequestResult.SUCCESS_ALL_AIR, highest, null, Map.of(), List.of()));
+                requested.add(new RequestedSection(offset, chunkX, chunkZ, sectionY, SubChunkRequestResult.SUCCESS_ALL_AIR, highest, null, Map.of(), List.of()));
                 continue;
             }
 
             int minBlockY = sectionY << 4;
             int maxBlockY = minBlockY + 15;
             Set<? extends BlockEntity> blockEntities = chunk.getBlockEntities();
-            copies.add(new SectionCopy(offset, chunkX, chunkZ, sectionY, SubChunkRequestResult.SUCCESS, highest,
-                    section.copy(), clientStates(blockEntities, minBlockY, maxBlockY),
+            requested.add(new RequestedSection(offset, chunkX, chunkZ, sectionY, SubChunkRequestResult.SUCCESS, highest,
+                    section, clientStates(blockEntities, minBlockY, maxBlockY),
                     blockEntityTags(blockEntities, minBlockY, maxBlockY))
             );
         }
 
-        return copies;
+        return requested;
     }
 
-    private SubChunkPacket encode(SubChunkRequestPacket request, List<SectionCopy> copies) {
-        List<SubChunkData> sections = new ArrayList<>(copies.size());
+    /**
+     * Returns the highest block of each column, indexed {@code (z << 4) | x}, below the level's lowest y when the
+     * column is empty.
+     */
+    private int[] highestBlocks(LevelChunk chunk) {
+        int[] byColumn = chunk.getHighestBlocks();
+        int[] highest = new int[256];
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                highest[(z << 4) | x] = byColumn[(x << 4) | z];
+            }
+        }
+        return highest;
+    }
+
+    private Map<Integer, BlockState> clientStates(Set<? extends BlockEntity> blockEntities, int minY, int maxY) {
+        Map<Integer, BlockState> shown = new HashMap<>();
+        for (BlockEntity blockEntity : blockEntities) {
+            Vector3i position = blockEntity.getPosition();
+            if (position.getY() < minY || position.getY() > maxY || !(blockEntity instanceof BaseBlockEntity entity) || entity.isClosed()) {
+                continue;
+            }
+
+            BlockState state = entity.getClientBlockState();
+            if (state != null) {
+                shown.put(LevelChunkSection.blockIndex(position.getX() & 0xf, position.getY() & 0xf, position.getZ() & 0xf), state);
+            }
+        }
+
+        return shown;
+    }
+
+    private List<NbtMap> blockEntityTags(Set<? extends BlockEntity> blockEntities, int minY, int maxY) {
+        List<NbtMap> tags = new ArrayList<>(0);
+        for (BlockEntity blockEntity : blockEntities) {
+            int y = blockEntity.getPosition().getY();
+            if (y >= minY && y <= maxY && blockEntity instanceof BaseBlockEntity entity) {
+                tags.add(entity.getChunkTag());
+            }
+        }
+        return tags;
+    }
+
+    private SubChunkPacket encode(SubChunkRequestPacket request, List<RequestedSection> requested) {
+        List<SubChunkData> sections = new ArrayList<>(requested.size());
         SubChunkPacket response = new SubChunkPacket();
         response.setDimension(request.getDimension());
         response.setCenterPosition(request.getSubChunkPosition());
         response.setSubChunks(sections);
 
         try {
-            for (SectionCopy copy : copies) {
-                sections.add(encode(copy));
+            for (RequestedSection section : requested) {
+                sections.add(encode(section));
             }
         } catch (Throwable failure) {
             response.release();
@@ -125,20 +159,20 @@ public class SubChunkEncoder {
         return response;
     }
 
-    private SubChunkData encode(SectionCopy copy) {
+    private SubChunkData encode(RequestedSection requested) {
         SubChunkData data = new SubChunkData();
-        data.setPosition(copy.offset());
-        data.setResult(copy.result());
-        if (copy.highestBlocks() == null) {
+        data.setPosition(requested.offset());
+        data.setResult(requested.result());
+        if (requested.highestBlocks() == null) {
             data.setHeightMapType(HeightMapDataType.NO_DATA);
             data.setRenderHeightMapType(HeightMapDataType.NO_DATA);
             return data;
         }
 
-        writeHeightMap(data, copy.highestBlocks(), copy.sectionY());
-        LevelChunkSection section = copy.section();
+        writeHeightMap(data, requested.highestBlocks(), requested.sectionY());
+        LevelChunkSection section = requested.section();
         if (section != null) {
-            data.setData(encodeSection(section, copy));
+            data.setData(encodeSection(section, requested));
         }
 
         return data;
@@ -177,18 +211,18 @@ public class SubChunkEncoder {
         }
     }
 
-    private ByteBuf encodeSection(LevelChunkSection section, SectionCopy copy) {
+    private ByteBuf encodeSection(LevelChunkSection section, RequestedSection requested) {
         ByteBuf buffer = ByteBufAllocator.DEFAULT.ioBuffer();
         try {
-            section.writeToNetwork(buffer, copy.sectionY(), copy.clientStates());
-            if (!copy.blockEntities().isEmpty()) {
+            section.writeToNetwork(buffer, requested.sectionY(), requested.clientStates());
+            if (!requested.blockEntities().isEmpty()) {
                 try (ByteBufOutputStream stream = new ByteBufOutputStream(buffer);
                      NBTOutputStream nbt = NbtUtils.createNetworkWriter(stream)) {
-                    for (NbtMap tag : copy.blockEntities()) {
+                    for (NbtMap tag : requested.blockEntities()) {
                         nbt.writeTag(tag);
                     }
                 } catch (IOException exception) {
-                    log.error("Unable to encode the block entities of sub-chunk ({}, {}, {})", copy.chunkX(), copy.sectionY(), copy.chunkZ(), exception);
+                    log.error("Unable to encode the block entities of sub-chunk ({}, {}, {})", requested.chunkX(), requested.sectionY(), requested.chunkZ(), exception);
                 }
             }
             return buffer;
@@ -198,16 +232,16 @@ public class SubChunkEncoder {
         }
     }
 
-    private void send(CloudPlayer player, CloudLevel level, SubChunkPacket response, List<SectionCopy> copies) {
-        if (player.getLevel() != level || !player.sendPacket(response)) {
+    private void send(CloudPlayer player, SubChunkPacket response, List<RequestedSection> requested) {
+        if (!player.sendPacket(response)) {
             response.release();
             return;
         }
 
         Long2IntMap served = new Long2IntOpenHashMap();
-        for (SectionCopy copy : copies) {
-            if (copy.result() == SubChunkRequestResult.SUCCESS || copy.result() == SubChunkRequestResult.SUCCESS_ALL_AIR) {
-                served.mergeInt(LevelChunk.key(copy.chunkX(), copy.chunkZ()), 1, Integer::sum);
+        for (RequestedSection section : requested) {
+            if (section.result() == SubChunkRequestResult.SUCCESS || section.result() == SubChunkRequestResult.SUCCESS_ALL_AIR) {
+                served.mergeInt(LevelChunk.key(section.chunkX(), section.chunkZ()), 1, Integer::sum);
             }
         }
 
@@ -217,56 +251,14 @@ public class SubChunkEncoder {
     }
 
     /**
-     * Returns the highest block of each column, indexed {@code (z << 4) | x}, below the level's lowest y when the
-     * column is empty.
+     * What was read for one requested section. Requests that cannot be answered carry no height map.
      */
-    private int[] highestBlocks(LevelChunk chunk) {
-        int[] byColumn = chunk.getHighestBlocks();
-        int[] highest = new int[256];
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                highest[(z << 4) | x] = byColumn[(x << 4) | z];
-            }
-        }
-        return highest;
-    }
+    private record RequestedSection(Vector3i offset, int chunkX, int chunkZ, int sectionY, SubChunkRequestResult result,
+                                    int @Nullable [] highestBlocks, @Nullable LevelChunkSection section,
+                                    Map<Integer, BlockState> clientStates, List<NbtMap> blockEntities) {
 
-    private Map<Integer, BlockState> clientStates(Set<? extends BlockEntity> blockEntities, int minY, int maxY) {
-        Map<Integer, BlockState> shown = new HashMap<>();
-        for (BlockEntity blockEntity : blockEntities) {
-            Vector3i position = blockEntity.getPosition();
-            if (position.getY() < minY || position.getY() > maxY || !(blockEntity instanceof BaseBlockEntity entity) || entity.isClosed()) {
-                continue;
-            }
-
-            BlockState state = entity.getClientBlockState();
-            if (state != null) {
-                shown.put(LevelChunkSection.blockIndex(position.getX() & 0xf, position.getY() & 0xf, position.getZ() & 0xf), state);
-            }
-        }
-        return shown;
-    }
-
-    private List<NbtMap> blockEntityTags(Set<? extends BlockEntity> blockEntities, int minY, int maxY) {
-        List<NbtMap> tags = new ArrayList<>(0);
-        for (BlockEntity blockEntity : blockEntities) {
-            int y = blockEntity.getPosition().getY();
-            if (y >= minY && y <= maxY && blockEntity instanceof BaseBlockEntity entity) {
-                tags.add(entity.getChunkTag());
-            }
-        }
-        return tags;
-    }
-
-    /**
-     * What the tick thread gathered for one requested section. Requests that cannot be answered carry no height map.
-     */
-    private record SectionCopy(Vector3i offset, int chunkX, int chunkZ, int sectionY, SubChunkRequestResult result,
-                               int @Nullable [] highestBlocks, @Nullable LevelChunkSection section,
-                               Map<Integer, BlockState> clientStates, List<NbtMap> blockEntities) {
-
-        private static SectionCopy unanswered(Vector3i offset, int chunkX, int chunkZ, int sectionY, SubChunkRequestResult result) {
-            return new SectionCopy(offset, chunkX, chunkZ, sectionY, result, null, null, Map.of(), List.of());
+        private static RequestedSection unanswered(Vector3i offset, int chunkX, int chunkZ, int sectionY, SubChunkRequestResult result) {
+            return new RequestedSection(offset, chunkX, chunkZ, sectionY, result, null, null, Map.of(), List.of());
         }
     }
 }

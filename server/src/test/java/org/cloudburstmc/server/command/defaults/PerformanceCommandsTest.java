@@ -9,6 +9,7 @@ import org.cloudburstmc.api.command.CommandSender;
 import org.cloudburstmc.api.command.CommandSourceStack;
 import org.cloudburstmc.api.command.Commands;
 import org.cloudburstmc.api.command.argument.CommandArguments;
+import org.cloudburstmc.server.CloudServerTickManager;
 import org.cloudburstmc.server.command.CommandTreeValidator;
 import org.cloudburstmc.server.command.ServerCommand;
 import org.cloudburstmc.server.diagnostics.ServerTickStatistics;
@@ -77,7 +78,7 @@ class PerformanceCommandsTest {
 
     private static ServerTickStatistics statistics() {
         AtomicLong clock = new AtomicLong();
-        ServerTickStatistics statistics = new ServerTickStatistics(clock::get);
+        ServerTickStatistics statistics = new ServerTickStatistics(clock::get, new CloudServerTickManager());
         statistics.start();
         clock.set(TimeUnit.MILLISECONDS.toNanos(50));
         statistics.recordTick(TimeUnit.MILLISECONDS.toNanos(42));

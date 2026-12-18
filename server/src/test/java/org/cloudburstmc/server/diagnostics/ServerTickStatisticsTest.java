@@ -1,5 +1,6 @@
 package org.cloudburstmc.server.diagnostics;
 
+import org.cloudburstmc.server.CloudServerTickManager;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.TimeUnit;
@@ -13,7 +14,7 @@ class ServerTickStatisticsTest {
     @Test
     void excludesStartupAndPacingFromActiveTickDuration() {
         AtomicLong clock = new AtomicLong(TimeUnit.HOURS.toNanos(1));
-        ServerTickStatistics statistics = new ServerTickStatistics(clock::get);
+        ServerTickStatistics statistics = new ServerTickStatistics(clock::get, new CloudServerTickManager());
         statistics.start();
 
         for (int tick = 0; tick < 20; tick++) {
@@ -42,7 +43,7 @@ class ServerTickStatisticsTest {
     @Test
     void expiresDurationsByTimeRatherThanNumberOfTicks() {
         AtomicLong clock = new AtomicLong();
-        ServerTickStatistics statistics = new ServerTickStatistics(clock::get);
+        ServerTickStatistics statistics = new ServerTickStatistics(clock::get, new CloudServerTickManager());
         statistics.start();
 
         clock.set(TimeUnit.SECONDS.toNanos(1));
@@ -70,7 +71,7 @@ class ServerTickStatisticsTest {
     @Test
     void requiresStartedObservationValidDurationsAndMonotonicTime() {
         AtomicLong clock = new AtomicLong(-100);
-        ServerTickStatistics statistics = new ServerTickStatistics(clock::get);
+        ServerTickStatistics statistics = new ServerTickStatistics(clock::get, new CloudServerTickManager());
 
         assertEquals(20, statistics.snapshot().oneMinuteTps());
         assertThrows(IllegalStateException.class, () -> statistics.recordTick(1));
@@ -89,7 +90,7 @@ class ServerTickStatisticsTest {
 
     private static ServerTickStatistics statisticsWithRecentSlowdown() {
         AtomicLong clock = new AtomicLong();
-        ServerTickStatistics statistics = new ServerTickStatistics(clock::get);
+        ServerTickStatistics statistics = new ServerTickStatistics(clock::get, new CloudServerTickManager());
         statistics.start();
 
         for (int tick = 0; tick < 18_000; tick++) {

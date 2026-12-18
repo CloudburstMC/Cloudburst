@@ -4,8 +4,10 @@ import lombok.experimental.UtilityClass;
 import lombok.extern.log4j.Log4j2;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.math.vector.Vector2i;
-import org.cloudburstmc.nbt.*;
-import org.cloudburstmc.server.level.provider.ImportedChunk;
+import org.cloudburstmc.nbt.NBTInputStream;
+import org.cloudburstmc.nbt.NBTOutputStream;
+import org.cloudburstmc.nbt.NbtMap;
+import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
 import org.cloudburstmc.server.level.provider.migration.ImportedEntityData;
 import org.iq80.leveldb.DB;
@@ -23,21 +25,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Persists converted records and reconciles imported entity chunk ownership.
+ * Reconciles imported entity chunk ownership.
  */
 @UtilityClass
 @Log4j2
 public class ImportedChunkSerializer {
-
-    /**
-     * Adds converted entities, block entities and pending ticks to the caller's terrain batch.
-     * The caller retains ownership of the chunk and must commit the batch.
-     */
-    public static void serialize(WriteBatch batch, int x, int z, ImportedChunk imported) throws IOException {
-        write(batch, LevelDBKey.ENTITIES.getKey(x, z), imported.entities());
-        write(batch, LevelDBKey.BLOCK_ENTITIES.getKey(x, z), imported.blockEntities());
-        write(batch, LevelDBKey.PENDING_TICKS.getKey(x, z), imported.pendingTicks().getList("tickList", NbtType.COMPOUND).isEmpty() ? List.of() : List.of(imported.pendingTicks()));
-    }
 
     /**
      * Reassigns stored entity records to the chunks containing their saved positions.

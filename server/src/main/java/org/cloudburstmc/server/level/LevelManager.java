@@ -398,7 +398,8 @@ public class LevelManager implements Closeable {
                 request,
                 initialData,
                 this.levelsPath,
-                this.ioExecutor
+                this.ioExecutor,
+                this.workerExecutor
         );
 
         LevelProvider provider = null;

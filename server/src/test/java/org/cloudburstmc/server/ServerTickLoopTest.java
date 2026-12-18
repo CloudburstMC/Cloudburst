@@ -23,7 +23,7 @@ class ServerTickLoopTest {
         ServerTickLoop loop = new ServerTickLoop(clock::get, nanos -> {
             waits.add(nanos);
             clock.addAndGet(nanos);
-        });
+        }, new CloudServerTickManager());
 
         loop.run(() -> starts.size() < 4, deadline -> {
             starts.add(clock.get());
@@ -35,11 +35,46 @@ class ServerTickLoopTest {
     }
 
     @Test
+    void followsTheTickRate() throws InterruptedException {
+        AtomicLong clock = new AtomicLong();
+        List<Long> starts = new ArrayList<>();
+        CloudServerTickManager tickManager = new CloudServerTickManager();
+        tickManager.setTickRate(10);
+        ServerTickLoop loop = new ServerTickLoop(clock::get, clock::addAndGet, tickManager);
+
+        loop.run(() -> starts.size() < 3, _ -> starts.add(TimeUnit.NANOSECONDS.toMillis(clock.get())));
+
+        assertEquals(List.of(0L, 100L, 200L), starts);
+    }
+
+    @Test
+    void sprintsWithoutWaitingThenReturnsToTheTickRate() throws InterruptedException {
+        AtomicLong clock = new AtomicLong();
+        List<Long> waits = new ArrayList<>();
+        List<Long> starts = new ArrayList<>();
+        CloudServerTickManager tickManager = new CloudServerTickManager();
+        tickManager.requestGameToSprint(2);
+        ServerTickLoop loop = new ServerTickLoop(clock::get, nanos -> {
+            waits.add(TimeUnit.NANOSECONDS.toMillis(nanos));
+            clock.addAndGet(nanos);
+        }, tickManager);
+
+        loop.run(() -> starts.size() < 4, _ -> {
+            starts.add(TimeUnit.NANOSECONDS.toMillis(clock.get()));
+            clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(10));
+        });
+
+        assertEquals(List.of(0L, 10L, 20L, 60L), starts);
+        assertEquals(List.of(30L), waits);
+        assertFalse(tickManager.isSprinting());
+    }
+
+    @Test
     void limitsCatchupWithoutSkippingSimulationTicks() throws InterruptedException {
         AtomicLong clock = new AtomicLong();
         List<Long> starts = new ArrayList<>();
         List<Long> deadlines = new ArrayList<>();
-        ServerTickLoop loop = new ServerTickLoop(clock::get, clock::addAndGet);
+        ServerTickLoop loop = new ServerTickLoop(clock::get, clock::addAndGet, new CloudServerTickManager());
 
         loop.run(() -> starts.size() < 7, deadline -> {
             starts.add(TimeUnit.NANOSECONDS.toMillis(clock.get()));
@@ -61,7 +96,7 @@ class ServerTickLoopTest {
         ServerTickLoop loop = new ServerTickLoop(clock::get, nanos -> {
             waits.incrementAndGet();
             clock.addAndGet(Math.min(nanos, TimeUnit.MILLISECONDS.toNanos(10)));
-        });
+        }, new CloudServerTickManager());
 
         loop.run(() -> starts.size() < 2, deadline -> starts.add(clock.get()));
 
@@ -74,7 +109,7 @@ class ServerTickLoopTest {
         AtomicLong clock = new AtomicLong();
         AtomicBoolean running = new AtomicBoolean(true);
         AtomicInteger ticks = new AtomicInteger();
-        ServerTickLoop loop = new ServerTickLoop(clock::get, nanos -> running.set(false));
+        ServerTickLoop loop = new ServerTickLoop(clock::get, nanos -> running.set(false), new CloudServerTickManager());
 
         loop.run(running::get, deadline -> ticks.incrementAndGet());
 
@@ -85,7 +120,7 @@ class ServerTickLoopTest {
     void propagatesTickFailureInsteadOfRetryingIt() {
         AtomicLong clock = new AtomicLong();
         AtomicInteger attempts = new AtomicInteger();
-        ServerTickLoop loop = new ServerTickLoop(clock::get, clock::addAndGet);
+        ServerTickLoop loop = new ServerTickLoop(clock::get, clock::addAndGet, new CloudServerTickManager());
         IllegalStateException failure = new IllegalStateException("failed tick");
 
         assertSame(failure, assertThrows(IllegalStateException.class, () -> loop.run(() -> true, deadline -> {
@@ -100,7 +135,8 @@ class ServerTickLoopTest {
     void exitsWhenInterruptedWhileWaiting() {
         AtomicLong clock = new AtomicLong();
         AtomicInteger ticks = new AtomicInteger();
-        ServerTickLoop loop = new ServerTickLoop(clock::get, nanos -> Thread.currentThread().interrupt());
+        ServerTickLoop loop = new ServerTickLoop(clock::get, nanos -> Thread.currentThread().interrupt(),
+                new CloudServerTickManager());
 
         assertThrows(InterruptedException.class, () -> loop.run(() -> true, deadline -> ticks.incrementAndGet()));
         assertEquals(1, ticks.get());
@@ -111,7 +147,7 @@ class ServerTickLoopTest {
         long initial = Long.MAX_VALUE - TICK_NANOS / 2;
         AtomicLong clock = new AtomicLong(initial);
         List<Long> starts = new ArrayList<>();
-        ServerTickLoop loop = new ServerTickLoop(clock::get, clock::addAndGet);
+        ServerTickLoop loop = new ServerTickLoop(clock::get, clock::addAndGet, new CloudServerTickManager());
 
         assertEquals(0, loop.unresponsiveNanos());
         loop.run(() -> starts.size() < 2, deadline -> starts.add(clock.get()));

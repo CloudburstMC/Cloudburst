@@ -6,10 +6,12 @@ import net.daporkchop.ldbjni.LevelDB;
 import net.daporkchop.ldbjni.direct.DirectDB;
 import net.daporkchop.ldbjni.direct.DirectWriteBatch;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.server.level.CloudLevelData;
 import org.cloudburstmc.server.level.chunk.ChunkGenerationStatus;
 import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.chunk.LevelChunkSection;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
 import org.cloudburstmc.server.level.provider.LevelProvider;
 import org.cloudburstmc.server.level.provider.leveldb.serializer.*;
@@ -23,6 +25,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -46,7 +49,8 @@ public class LevelDBProvider implements LevelProvider {
     private static final int SAVE_MAX_ATTEMPTS = 5;
 
     private final Path path;
-    private final Executor executor;
+    private final Executor ioExecutor;
+    private final Executor workerExecutor;
     private final DirectDB db;
     private volatile boolean closed;
 
@@ -54,10 +58,17 @@ public class LevelDBProvider implements LevelProvider {
      * Opens storage for one level. If both metadata files are absent, writes initial metadata
      * only after confirming that the database contains no records, before opening it for use.
      * Existing metadata is validated separately by {@link #loadLevelData(CloudLevelData)}.
+     *
+     * @param levelId        the level's folder name
+     * @param worldPath      the folder holding every level
+     * @param initialData    the metadata written when the level is new
+     * @param ioExecutor     reads and writes the database
+     * @param workerExecutor encodes chunks for saving
      */
-    public LevelDBProvider(String levelId, Path worldPath, CloudLevelData initialData, Executor executor) throws IOException {
+    public LevelDBProvider(String levelId, Path worldPath, CloudLevelData initialData, Executor ioExecutor, Executor workerExecutor) throws IOException {
         this.path = worldPath.resolve(levelId);
-        this.executor = Objects.requireNonNull(executor, "executor");
+        this.ioExecutor = Objects.requireNonNull(ioExecutor, "ioExecutor");
+        this.workerExecutor = Objects.requireNonNull(workerExecutor, "workerExecutor");
         Objects.requireNonNull(initialData, "initialData");
         if (Files.notExists(this.path.resolve("level.dat"), LinkOption.NOFOLLOW_LINKS) && Files.notExists(this.path.resolve("level.dat_old"), LinkOption.NOFOLLOW_LINKS)) {
             if (!OfflineLevelDBSnapshot.isDatabaseEmpty(this.path)) {
@@ -81,22 +92,15 @@ public class LevelDBProvider implements LevelProvider {
     }
 
     @Override
-    @Nullable
-    public LevelChunk readChunk(LevelChunkBuilder chunkBuilder) {
+    public CompletableFuture<@Nullable StoredChunk> readChunk(int chunkX, int chunkZ) {
         checkForClosed();
-        int x = chunkBuilder.getX();
-        int z = chunkBuilder.getZ();
+        return CompletableFuture.supplyAsync(() -> LevelDBStoredChunk.read(this.db, chunkX, chunkZ), this.ioExecutor);
+    }
 
-        byte[] versionValue = this.db.get(LevelDBKey.VERSION.getKey(x, z));
-        if (versionValue == null || versionValue.length != 1) {
-            versionValue = this.db.get(LevelDBKey.VERSION_OLD.getKey(x, z));
-        }
-
-        if (versionValue == null || versionValue.length != 1) {
-            return null;
-        }
-
-        byte[] finalizationState = this.db.get(LevelDBKey.STATE_FINALIZATION.getKey(x, z));
+    @Override
+    public LevelChunk decodeChunk(StoredChunk stored, LevelChunkBuilder chunkBuilder) {
+        LevelDBStoredChunk records = (LevelDBStoredChunk) stored;
+        byte[] finalizationState = records.get(LevelDBKey.STATE_FINALIZATION);
         if (finalizationState == null) {
             chunkBuilder.setGenerationStatus(ChunkGenerationStatus.FINISHED);
         } else {
@@ -108,18 +112,18 @@ public class LevelDBProvider implements LevelProvider {
             chunkBuilder.setGenerationStatus(ChunkGenerationStatus.values()[statusOrdinal]);
         }
 
-        byte chunkVersion = versionValue[0];
+        int chunkVersion = records.getVersion();
         if (chunkVersion < 7) {
             chunkBuilder.markDirty();
         }
 
-        chunkBuilder.setStorageVersion(chunkVersion & 0xFF);
-        ChunkSerializers.deserializeChunk(this.db, chunkBuilder, chunkVersion & 0xFF);
-        Data2dSerializer.deserialize(this.db, chunkBuilder);
+        chunkBuilder.setStorageVersion(chunkVersion);
+        ChunkSerializers.deserializeChunk(records, chunkBuilder, chunkVersion);
+        Data2dSerializer.deserialize(records, chunkBuilder);
 
-        BlockEntitySerializer.loadBlockEntities(this.db, chunkBuilder);
-        EntitySerializer.loadEntities(this.db, chunkBuilder);
-        PendingTickSerializer.loadPendingTicks(this.db, chunkBuilder);
+        BlockEntitySerializer.loadBlockEntities(records, chunkBuilder);
+        EntitySerializer.loadEntities(records, chunkBuilder);
+        PendingTickSerializer.loadPendingTicks(records, chunkBuilder);
 
         return chunkBuilder.build();
     }
@@ -131,18 +135,17 @@ public class LevelDBProvider implements LevelProvider {
             return null;
         }
 
-        return capture(chunk, null);
+        LevelDBChunkSnapshot snapshot = snapshot(chunk, BlockEntitySerializer.captureBlockEntities(chunk), EntitySerializer.captureEntities(chunk), PendingTickSerializer.capturePendingTicks(chunk));
+        return new LevelDBChunkSave(chunk, snapshot, chunk.captureSaveRevision());
     }
 
     @Override
     public CompletableFuture<Void> writeChunk(ChunkSave save) {
+        checkForClosed();
         LevelDBChunkSave capture = (LevelDBChunkSave) save;
-        if (this.closed) {
-            capture.close();
-            checkForClosed();
-        }
-
-        return CompletableFuture.runAsync(() -> write(capture), this.executor);
+        LevelChunk chunk = capture.chunk();
+        return CompletableFuture.supplyAsync(() -> this.encode(capture.snapshot()), this.workerExecutor)
+                .thenAcceptAsync(batch -> this.write(batch, chunk, () -> chunk.acknowledgeSave(capture.saveRevision())), this.ioExecutor);
     }
 
     @Override
@@ -156,35 +159,48 @@ public class LevelDBProvider implements LevelProvider {
                 throw new CompletionException(new IOException("Import destination already contains chunk " + x + "," + z));
             }
 
-            write(capture(chunk, imported));
-        }, this.executor);
-    }
-
-    @Override
-    public CompletableFuture<Void> completeImport() {
-        checkForClosed();
-        return CompletableFuture.runAsync(() -> {
-            try {
-                ImportedChunkSerializer.relocateEntities(this.db);
-            } catch (IOException failure) {
-                throw new CompletionException("Unable to finalize imported entities", failure);
-            }
-        }, this.executor);
+            LevelDBChunkSnapshot snapshot = snapshot(chunk, imported.blockEntities(), imported.entities(), imported.pendingTicks());
+            this.write(this.encode(snapshot), chunk, () -> {});
+        }, this.ioExecutor);
     }
 
     /**
-     * Reads a chunk into a write batch on the thread that owns it.
+     * Copies what a save of the chunk stores, on the thread that owns it.
      */
-    private LevelDBChunkSave capture(LevelChunk chunk, @Nullable ImportedChunk imported) {
-        int x = chunk.getX();
-        int z = chunk.getZ();
+    private static LevelDBChunkSnapshot snapshot(LevelChunk chunk, List<NbtMap> blockEntities, List<NbtMap> entities, @Nullable NbtMap pendingTicks) {
+        LevelChunkSection[] sections = chunk.getSections();
+        for (int i = 0; i < sections.length; i++) {
+            if (sections[i] != null) {
+                sections[i] = sections[i].copy();
+            }
+        }
+
+        return new LevelDBChunkSnapshot(
+                chunk.getX(),
+                chunk.getZ(),
+                chunk.getLevel().getMinSectionY(),
+                sections,
+                chunk.getLight().copyForSave(),
+                chunk.getGenerationStatus(),
+                blockEntities,
+                entities,
+                pendingTicks
+        );
+    }
+
+    /**
+     * Encodes a chunk snapshot into a write batch.
+     */
+    private DirectWriteBatch encode(LevelDBChunkSnapshot snapshot) {
+        int x = snapshot.chunkX();
+        int z = snapshot.chunkZ();
         DirectWriteBatch batch = this.db.createWriteBatch();
         try {
-            ChunkSerializers.serializeChunk(batch, chunk, CURRENT_CHUNK_VERSION);
+            ChunkSerializers.serializeChunk(batch, snapshot, CURRENT_CHUNK_VERSION);
 
             batch.put(LevelDBKey.VERSION.getKey(x, z), new byte[]{(byte) CURRENT_CHUNK_VERSION});
 
-            int stateValue = chunk.getGenerationStatus().ordinal() - 1;
+            int stateValue = snapshot.generationStatus().ordinal() - 1;
             batch.put(LevelDBKey.STATE_FINALIZATION.getKey(x, z), new byte[]{
                     (byte) stateValue,
                     (byte) (stateValue >>> 8),
@@ -192,15 +208,10 @@ public class LevelDBProvider implements LevelProvider {
                     (byte) (stateValue >>> 24)
             });
 
-            if (imported == null) {
-                BlockEntitySerializer.saveBlockEntities(batch, chunk);
-                EntitySerializer.saveEntities(batch, chunk);
-                PendingTickSerializer.savePendingTicks(batch, chunk);
-            } else {
-                ImportedChunkSerializer.serialize(batch, x, z, imported);
-            }
-
-            return new LevelDBChunkSave(chunk, batch, chunk.captureSaveRevision());
+            BlockEntitySerializer.saveBlockEntities(batch, x, z, snapshot.blockEntities());
+            EntitySerializer.saveEntities(batch, x, z, snapshot.entities());
+            PendingTickSerializer.savePendingTicks(batch, x, z, snapshot.pendingTicks());
+            return batch;
         } catch (Exception exception) {
             try {
                 batch.close();
@@ -212,49 +223,34 @@ public class LevelDBProvider implements LevelProvider {
         }
     }
 
-    private void write(LevelDBChunkSave capture) {
-        LevelChunk chunk = capture.chunk();
-        try (capture) {
-            writeBatch(capture.batch(), "chunk (" + chunk.getX() + ", " + chunk.getZ() + ')',
-                    () -> chunk.acknowledgeSave(capture.saveRevision()));
+    /**
+     * Wraps a failure for a future, keeping one that is already wrapped.
+     */
+    private static CompletionException asCompletionException(String message, Exception exception) {
+        if (exception instanceof CompletionException completionException) {
+            return completionException;
+        }
+
+        return new CompletionException(message, exception);
+    }
+
+    /**
+     * Writes a batch from {@link #encode} and releases it.
+     */
+    private void write(DirectWriteBatch batch, LevelChunk chunk, Runnable onSuccess) {
+        try (batch) {
+            writeBatch(batch, "chunk (" + chunk.getX() + ", " + chunk.getZ() + ')', onSuccess);
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Unable to release the write batch of chunk (" + chunk.getX() + ", " + chunk.getZ() + ')', exception);
         }
     }
 
-    @Override
-    public CompletableFuture<Optional<CloudLevelData>> loadLevelData(CloudLevelData initialData) {
-        checkForClosed();
-
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                return LevelDBDataSerializer.INSTANCE.load(initialData, this.path);
-            } catch (Exception e) {
-                throw new CompletionException(e);
-            }
-        }, this.executor);
-    }
-
-    @Override
-    public CompletableFuture<Void> saveLevelData(CloudLevelData levelData) {
-        checkForClosed();
-        return CompletableFuture.runAsync(() -> {
-            try {
-                LevelDBDataSerializer.INSTANCE.save(levelData, path);
-            } catch (IOException e) {
-                throw new CompletionException(e);
-            }
-        }, this.executor);
-    }
-
-    @Override
-    public void close() throws IOException {
-        this.closed = true;
-        this.db.close();
-    }
-
-    private void checkForClosed() {
-        Preconditions.checkState(!closed, "LevelProvider closed");
-    }
-
+    /**
+     * Writes the batch, trying again after a short wait when a write fails, and runs {@code onSuccess} once it is
+     * written.
+     *
+     * @param operation what is being saved, used in log and exception messages
+     */
     private void writeBatch(DirectWriteBatch batch, String operation, Runnable onSuccess) {
         Exception lastFailure = null;
         for (int attempt = 1; attempt <= SAVE_MAX_ATTEMPTS; attempt++) {
@@ -262,8 +258,7 @@ public class LevelDBProvider implements LevelProvider {
                 this.db.write(batch);
             } catch (Exception exception) {
                 lastFailure = exception;
-                log.warn("Write attempt {}/{} failed for {}: {}", attempt, SAVE_MAX_ATTEMPTS, operation,
-                        exception.getMessage());
+                log.warn("Write attempt {}/{} failed for {}: {}", attempt, SAVE_MAX_ATTEMPTS, operation, exception.getMessage());
                 if (attempt < SAVE_MAX_ATTEMPTS) {
                     try {
                         Thread.sleep(50L * attempt);
@@ -282,23 +277,53 @@ public class LevelDBProvider implements LevelProvider {
         throw new CompletionException("Failed to save " + operation + " after " + SAVE_MAX_ATTEMPTS + " attempts", lastFailure);
     }
 
-    private static CompletionException asCompletionException(String message, Exception exception) {
-        if (exception instanceof CompletionException completionException) {
-            return completionException;
-        }
-
-        return new CompletionException(message, exception);
+    @Override
+    public CompletableFuture<Void> completeImport() {
+        checkForClosed();
+        return CompletableFuture.runAsync(() -> {
+            try {
+                ImportedChunkSerializer.relocateEntities(this.db);
+            } catch (IOException failure) {
+                throw new CompletionException("Unable to finalize imported entities", failure);
+            }
+        }, this.ioExecutor);
     }
 
-    private record LevelDBChunkSave(LevelChunk chunk, DirectWriteBatch batch, long saveRevision) implements ChunkSave {
+    @Override
+    public CompletableFuture<Optional<CloudLevelData>> loadLevelData(CloudLevelData initialData) {
+        checkForClosed();
 
-        @Override
-        public void close() {
+        return CompletableFuture.supplyAsync(() -> {
             try {
-                this.batch.close();
-            } catch (IOException exception) {
-                throw new UncheckedIOException(exception);
+                return LevelDBDataSerializer.INSTANCE.load(initialData, this.path);
+            } catch (Exception e) {
+                throw new CompletionException(e);
             }
-        }
+        }, this.ioExecutor);
+    }
+
+    @Override
+    public CompletableFuture<Void> saveLevelData(CloudLevelData levelData) {
+        checkForClosed();
+        return CompletableFuture.runAsync(() -> {
+            try {
+                LevelDBDataSerializer.INSTANCE.save(levelData, path);
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        }, this.ioExecutor);
+    }
+
+    @Override
+    public void close() throws IOException {
+        this.closed = true;
+        this.db.close();
+    }
+
+    private void checkForClosed() {
+        Preconditions.checkState(!closed, "LevelProvider closed");
+    }
+
+    private record LevelDBChunkSave(LevelChunk chunk, LevelDBChunkSnapshot snapshot, long saveRevision) implements ChunkSave {
     }
 }

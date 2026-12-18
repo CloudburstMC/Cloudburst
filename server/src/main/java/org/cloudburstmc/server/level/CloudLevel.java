@@ -62,6 +62,7 @@ import org.cloudburstmc.protocol.bedrock.data.LevelEvent;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.server.CloudServer;
+import org.cloudburstmc.server.CloudServerTickManager;
 import org.cloudburstmc.server.block.*;
 import org.cloudburstmc.server.block.component.LiquidBlockHandlers;
 import org.cloudburstmc.server.block.util.BlockShapeTransitions;
@@ -522,46 +523,58 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     public void doTick(int currentTick) {
+        CloudServerTickManager tickManager = this.server.getServerTickManager();
+        boolean runs = tickManager.isRunningNormally();
         this.updateQueuedLight();
 
-        this.levelData.tick();
+        if (runs) {
+            this.levelData.tick();
+            if (this.getGameTime() % 20 == 0 || this.daylightClock != null && !this.daylightClock.isPaused() && this.daylightClock.getRate() != 1 && this.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE)) {
+                this.sendTime();
+            }
 
-        if (this.getGameTime() % 20 == 0 || this.daylightClock != null && !this.daylightClock.isPaused() && this.daylightClock.getRate() != 1 && this.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE)) {
-            this.sendTime();
-        }
-
-        if (this.getDimension() == DIMENSION_OVERWORLD && this.doWeatherCycle()) {
-            this.tickWeather();
+            if (this.getDimension() == DIMENSION_OVERWORLD && this.doWeatherCycle()) {
+                this.tickWeather();
+            }
         }
 
         this.checkSleep();
         this.updateSkyBrightness();
-        if (this.endFight != null) {
+        if (runs && this.endFight != null) {
             this.endFight.tick();
         }
 
-        int maxBlockTicks = this.getConfiguration().getLevel().getMaxBlockTicks();
-        int maxLiquidTicks = this.getConfiguration().getLevel().getMaxLiquidTicks();
         this.chunkManager.tick();
-        this.handlingTick = true;
-        this.blockUpdateQueue.tick(this.getGameTime(), maxBlockTicks);
+        if (runs) {
+            int maxBlockTicks = this.getConfiguration().getLevel().getMaxBlockTicks();
+            int maxLiquidTicks = this.getConfiguration().getLevel().getMaxLiquidTicks();
+            this.handlingTick = true;
+            try {
+                this.blockUpdateQueue.tick(this.getGameTime(), maxBlockTicks);
+                this.liquidUpdateQueue.tick(this.getGameTime(), maxLiquidTicks);
+            } finally {
+                this.handlingTick = false;
+            }
 
-        this.liquidUpdateQueue.tick(this.getGameTime(), maxLiquidTicks);
-        this.handlingTick = false;
-
-        this.tickChunks();
-
-        this.runBlockEvents();
+            this.tickChunks();
+            this.runBlockEvents();
+        }
 
         if (!this.updateEntities.isEmpty()) {
             this.updateEntities.forEach(entity -> {
+                if (tickManager.isFrozen(entity)) {
+                    return;
+                }
+
                 if (!(entity instanceof CloudEntity tickingEntity) || !tickingEntity.tick(currentTick)) {
                     this.updateEntities.remove(entity);
                 }
             });
         }
 
-        this.updateBlockEntities.removeIf(blockEntity -> blockEntity.isClosed() || !blockEntity.onUpdate());
+        if (runs) {
+            this.updateBlockEntities.removeIf(blockEntity -> blockEntity.isClosed() || !blockEntity.onUpdate());
+        }
 
         this.flushBlockChanges();
 

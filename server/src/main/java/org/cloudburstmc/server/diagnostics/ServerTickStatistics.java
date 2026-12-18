@@ -1,5 +1,7 @@
 package org.cloudburstmc.server.diagnostics;
 
+import org.cloudburstmc.api.ServerTickManager;
+
 import java.util.ArrayDeque;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -9,7 +11,7 @@ import java.util.function.LongSupplier;
  * Tracks completed ticks and active tick durations over elapsed-time windows.
  * Recording and snapshots are thread-safe.
  *
- * <p>TPS is capped at 20 and uses the observed uptime until a complete window is available.
+ * <p>TPS is capped at the target tick rate and uses the observed uptime until a complete window is available.
  * Duration windows include ticks that completed during the window.</p>
  */
 public class ServerTickStatistics {
@@ -18,22 +20,25 @@ public class ServerTickStatistics {
     private static final long HISTORY = 900 * SECOND;
 
     private final LongSupplier clock;
+    private final ServerTickManager tickManager;
     private final ArrayDeque<Sample> samples = new ArrayDeque<>();
     private boolean started;
     private long startedAt;
     private long lastTime;
 
-    public ServerTickStatistics() {
-        this(System::nanoTime);
+    public ServerTickStatistics(ServerTickManager tickManager) {
+        this(System::nanoTime, tickManager);
     }
 
     /**
      * Creates statistics using a monotonic nanosecond clock.
      *
-     * @param clock elapsed-time source, such as {@link System#nanoTime()}
+     * @param clock       elapsed-time source, such as {@link System#nanoTime()}
+     * @param tickManager the source of the target tick rate
      */
-    public ServerTickStatistics(LongSupplier clock) {
+    public ServerTickStatistics(LongSupplier clock, ServerTickManager tickManager) {
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.tickManager = Objects.requireNonNull(tickManager, "tickManager");
     }
 
     /**
@@ -74,14 +79,15 @@ public class ServerTickStatistics {
 
     /**
      * Returns TPS and tick durations from a single observation time.
-     * Before observation starts, TPS is 20 and durations are zero.
+     * Before observation starts, TPS is the target tick rate and durations are zero.
      *
      * @return an immutable snapshot with zero durations for windows without completed ticks
      * @throws IllegalStateException if the clock moves backwards
      */
     public synchronized Snapshot snapshot() {
+        double tickRate = this.tickManager.getTickRate();
         if (!this.started) {
-            return new Snapshot(20, 20, 20, Durations.EMPTY, Durations.EMPTY, Durations.EMPTY);
+            return new Snapshot(tickRate, tickRate, tickRate, tickRate, Durations.EMPTY, Durations.EMPTY, Durations.EMPTY);
         }
 
         long now = this.time();
@@ -114,9 +120,10 @@ public class ServerTickStatistics {
 
         long uptime = now - this.startedAt;
         return new Snapshot(
-                tps(oneMinuteCount, uptime, 60 * SECOND),
-                tps(fiveMinuteCount, uptime, 300 * SECOND),
-                tps(this.samples.size(), uptime, HISTORY),
+                tickRate,
+                tps(tickRate, oneMinuteCount, uptime, 60 * SECOND),
+                tps(tickRate, fiveMinuteCount, uptime, 300 * SECOND),
+                tps(tickRate, this.samples.size(), uptime, HISTORY),
                 fiveSeconds.snapshot(), tenSeconds.snapshot(), oneMinute.snapshot()
         );
     }
@@ -137,15 +144,15 @@ public class ServerTickStatistics {
         }
     }
 
-    private static double tps(long count, long uptime, long window) {
+    private static double tps(double tickRate, long count, long uptime, long window) {
         long elapsed = Math.min(uptime, window);
-        return elapsed == 0 ? 20 : Math.min(20, count * (double) SECOND / elapsed);
+        return elapsed == 0 ? tickRate : Math.min(tickRate, count * (double) SECOND / elapsed);
     }
 
     /**
-     * Tick rates in ticks per second and active duration summaries in milliseconds.
+     * The target tick rate and measured tick rates in ticks per second, and active duration summaries in milliseconds.
      */
-    public record Snapshot(double oneMinuteTps, double fiveMinuteTps, double fifteenMinuteTps, Durations fiveSecondMspt, Durations tenSecondMspt, Durations oneMinuteMspt) {
+    public record Snapshot(double tickRate, double oneMinuteTps, double fiveMinuteTps, double fifteenMinuteTps, Durations fiveSecondMspt, Durations tenSecondMspt, Durations oneMinuteMspt) {
     }
 
     /**

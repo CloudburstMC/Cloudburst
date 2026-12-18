@@ -177,6 +177,11 @@ public interface Server {
     int getTick();
 
     /**
+     * Returns the manager that controls the tick rate and freezes the game.
+     */
+    ServerTickManager getServerTickManager();
+
+    /**
      * Returns the event manager for registering listeners and calling events.
      */
     EventManager getEventManager();

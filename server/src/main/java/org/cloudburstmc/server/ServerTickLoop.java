@@ -1,38 +1,38 @@
 package org.cloudburstmc.server;
 
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 
 /**
- * Runs the server at 20 ticks per second using monotonic deadlines.
+ * Runs server ticks at the tick manager's rate using monotonic deadlines, and back to back while it sprints.
  * At most five overdue ticks are retained after a stall. Simulation ticks are never skipped.
  */
 public class ServerTickLoop {
 
-    private static final long TICK_NANOS = TimeUnit.MILLISECONDS.toNanos(50);
     private static final int MAX_CATCHUP_TICKS = 5;
 
     private final LongSupplier clock;
     private final LongConsumer waitStrategy;
+    private final CloudServerTickManager tickManager;
     private volatile Thread owner;
     private volatile boolean started;
     private volatile long heartbeatNanos;
 
-    public ServerTickLoop() {
-        this(System::nanoTime, nanos -> LockSupport.parkNanos("waiting for server tick", nanos));
+    public ServerTickLoop(CloudServerTickManager tickManager) {
+        this(System::nanoTime, nanos -> LockSupport.parkNanos("waiting for server tick", nanos), tickManager);
     }
 
     /**
-     * Creates a loop with a monotonic nanosecond clock and an interruptible wait operation.
+     * Creates a loop with a monotonic nanosecond clock, an interruptible wait operation and the manager that paces it.
      * The wait may return early and is retried until the deadline or shutdown.
      */
-    public ServerTickLoop(LongSupplier clock, LongConsumer waitStrategy) {
+    public ServerTickLoop(LongSupplier clock, LongConsumer waitStrategy, CloudServerTickManager tickManager) {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.waitStrategy = Objects.requireNonNull(waitStrategy, "waitStrategy");
+        this.tickManager = Objects.requireNonNull(tickManager, "tickManager");
     }
 
     /**
@@ -70,12 +70,19 @@ public class ServerTickLoop {
             }
 
             long now = this.clock.getAsLong();
-            long overdue = (now - deadline) / TICK_NANOS;
-            if (overdue >= MAX_CATCHUP_TICKS) {
-                deadline += (overdue - MAX_CATCHUP_TICKS + 1) * TICK_NANOS;
+            long tickNanos;
+            if (this.tickManager.sprintThisTick()) {
+                deadline = now;
+                tickNanos = 0;
+            } else {
+                tickNanos = this.tickManager.nanosPerTick();
+                long overdue = (now - deadline) / tickNanos;
+                if (overdue >= MAX_CATCHUP_TICKS) {
+                    deadline += (overdue - MAX_CATCHUP_TICKS + 1) * tickNanos;
+                }
             }
 
-            long nextDeadline = deadline + TICK_NANOS;
+            long nextDeadline = deadline + tickNanos;
             this.heartbeatNanos = now;
             tick.accept(nextDeadline);
             this.heartbeatNanos = this.clock.getAsLong();

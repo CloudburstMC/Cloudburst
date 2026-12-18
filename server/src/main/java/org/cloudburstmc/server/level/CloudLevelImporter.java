@@ -119,7 +119,7 @@ public class CloudLevelImporter {
             data.setSpawn(initial.getSpawn());
         }
 
-        try (LevelDBProvider destination = new LevelDBProvider(request.id(), stagingRoot, data, executor)) {
+        try (LevelDBProvider destination = new LevelDBProvider(request.id(), stagingRoot, data, executor, executor)) {
             int chunks = 0;
             if (!emptyDimension) {
                 CloudLevel level = CloudLevel.create(server, request.id(), destination, data);

@@ -26,7 +26,7 @@ class LevelDBInitializationTest {
     @Test
     void persistsNewLevelIdentityWithoutWaitingForAutosave(@TempDir Path directory) throws Exception {
         Path world = directory.resolve("world");
-        try (LevelDBProvider provider = new LevelDBProvider("world", directory, initialData(), Runnable::run)) {
+        try (LevelDBProvider provider = new LevelDBProvider("world", directory, initialData(), Runnable::run, Runnable::run)) {
             NbtMap metadata = LevelDBDataSerializer.readMetadata(world.resolve("level.dat"));
 
             assertEquals(LevelDBDataSerializer.CLOUDBURST_STORAGE_VERSION, metadata.getInt("CloudburstStorageVersion"));
@@ -56,7 +56,7 @@ class LevelDBInitializationTest {
             if (populated) {
                 assertThrows(IOException.class, () -> LevelImportFormat.detect(world, null));
                 assertThrows(IOException.class, () -> {
-                    try (LevelDBProvider ignored = new LevelDBProvider(name, directory, initialData(), Runnable::run)) {
+                    try (LevelDBProvider ignored = new LevelDBProvider(name, directory, initialData(), Runnable::run, Runnable::run)) {
                         fail("A populated database without metadata must not be initialized");
                     }
                 });
@@ -71,7 +71,7 @@ class LevelDBInitializationTest {
             assertFalse(Files.exists(world.resolve("level.dat_old")));
 
             if (!populated) {
-                try (LevelDBProvider provider = new LevelDBProvider(name, directory, initialData(), Runnable::run)) {
+                try (LevelDBProvider provider = new LevelDBProvider(name, directory, initialData(), Runnable::run, Runnable::run)) {
                     assertEquals(42, provider.loadLevelData(initialData()).join().orElseThrow().getSeed());
                 }
 

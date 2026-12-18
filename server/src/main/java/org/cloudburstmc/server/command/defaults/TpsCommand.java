@@ -36,11 +36,11 @@ public class TpsCommand extends AdvertisedCommand {
     protected int execute(CommandContext<CommandSourceStack> context) {
         ServerTickStatistics.Snapshot snapshot = this.statistics.snapshot();
         sender(context).sendMessage(Component.text("TPS from last 1m, 5m, 15m: ", NamedTextColor.GOLD)
-                .append(format(snapshot.oneMinuteTps()))
+                .append(format(snapshot.oneMinuteTps(), snapshot.tickRate()))
                 .append(Component.text(", ", NamedTextColor.GRAY))
-                .append(format(snapshot.fiveMinuteTps()))
+                .append(format(snapshot.fiveMinuteTps(), snapshot.tickRate()))
                 .append(Component.text(", ", NamedTextColor.GRAY))
-                .append(format(snapshot.fifteenMinuteTps())));
+                .append(format(snapshot.fifteenMinuteTps(), snapshot.tickRate())));
         return success();
     }
 
@@ -64,8 +64,8 @@ public class TpsCommand extends AdvertisedCommand {
         return success();
     }
 
-    private static Component format(double tps) {
-        NamedTextColor color = tps > 18 ? NamedTextColor.GREEN : tps > 16 ? NamedTextColor.YELLOW : NamedTextColor.RED;
+    private static Component format(double tps, double tickRate) {
+        NamedTextColor color = tps > tickRate * 0.9 ? NamedTextColor.GREEN : tps > tickRate * 0.8 ? NamedTextColor.YELLOW : NamedTextColor.RED;
         return Component.text(String.format(Locale.ROOT, "%.1f", tps), color);
     }
 }

@@ -48,7 +48,7 @@ class LevelDBChunkLightTest {
             chunk.getLight().section(LightChannel.SKY, 0).fill(15);
             chunk.getLight().markLit();
 
-            save(db, chunk);
+            this.save(db, chunk);
             LevelChunk read = this.read(db);
 
             assertEquals(ChunkLight.Status.STORED, read.getLight().getStatus());
@@ -60,7 +60,7 @@ class LevelDBChunkLightTest {
     @Test
     void unlitChunkIsReadBackDark(@TempDir Path directory) throws IOException {
         try (DirectDB db = open(directory)) {
-            save(db, this.finishedChunk());
+            this.save(db, this.finishedChunk());
 
             assertEquals(ChunkLight.Status.DARK, this.read(db).getLight().getStatus());
         }
@@ -71,11 +71,11 @@ class LevelDBChunkLightTest {
         try (DirectDB db = open(directory)) {
             LevelChunk chunk = this.finishedChunk();
             chunk.getLight().markLit();
-            save(db, chunk);
+            this.save(db, chunk);
 
             LevelChunk stored = this.read(db);
             stored.setBlockState(1, 1, 1, BlockLayer.PRIMARY, BlockTypes.GLOWSTONE.getDefaultState());
-            save(db, stored);
+            this.save(db, stored);
 
             assertEquals(ChunkLight.Status.DARK, this.read(db).getLight().getStatus());
         }
@@ -86,13 +86,13 @@ class LevelDBChunkLightTest {
         try (DirectDB db = open(directory)) {
             LevelChunk chunk = this.finishedChunk();
             chunk.getLight().markLit();
-            save(db, chunk);
+            this.save(db, chunk);
             byte[] light = db.get(LevelDBKey.LIGHT.getKey(0, 0));
             assertNotNull(light);
 
             LevelChunk edited = this.finishedChunk();
             edited.setBlockState(2, 2, 2, BlockLayer.PRIMARY, BlockTypes.DIRT.getDefaultState());
-            save(db, edited);
+            this.save(db, edited);
             db.put(LevelDBKey.LIGHT.getKey(0, 0), light);
 
             assertEquals(ChunkLight.Status.DARK, this.read(db).getLight().getStatus());
@@ -107,20 +107,28 @@ class LevelDBChunkLightTest {
         return chunk;
     }
 
+    private void save(DirectDB db, LevelChunk chunk) throws IOException {
+        LevelChunkSection[] sections = chunk.getSections();
+        for (int i = 0; i < sections.length; i++) {
+            sections[i] = sections[i] == null ? null : sections[i].copy();
+        }
+
+        LevelDBChunkSnapshot snapshot = new LevelDBChunkSnapshot(0, 0, this.level.getMinSectionY(), sections,
+                chunk.getLight().copyForSave(), ChunkGenerationStatus.FINISHED, List.of(), List.of(), null);
+        try (DirectWriteBatch batch = db.createWriteBatch()) {
+            ChunkSerializers.serializeChunk(batch, snapshot, CHUNK_VERSION);
+            batch.put(LevelDBKey.VERSION.getKey(0, 0), new byte[]{CHUNK_VERSION});
+            db.write(batch);
+        }
+    }
+
     private LevelChunk read(DirectDB db) {
         LevelChunkBuilder builder = new LevelChunkBuilder(0, 0, this.level);
         builder.setGenerationStatus(ChunkGenerationStatus.FINISHED);
         builder.setStorageVersion(CHUNK_VERSION);
         builder.setHeightMap(new int[256]);
-        ChunkSerializers.deserializeChunk(db, builder, CHUNK_VERSION);
+        ChunkSerializers.deserializeChunk(LevelDBStoredChunk.read(db, 0, 0), builder, CHUNK_VERSION);
         return builder.build();
-    }
-
-    private static void save(DirectDB db, LevelChunk chunk) throws IOException {
-        try (DirectWriteBatch batch = db.createWriteBatch()) {
-            ChunkSerializers.serializeChunk(batch, chunk, CHUNK_VERSION);
-            db.write(batch);
-        }
     }
 
     private static DirectDB open(Path directory) throws IOException {

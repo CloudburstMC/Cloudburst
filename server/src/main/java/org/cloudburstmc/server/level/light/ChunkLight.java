@@ -2,6 +2,7 @@ package org.cloudburstmc.server.level.light;
 
 import io.netty.buffer.ByteBuf;
 import lombok.Getter;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.lang.invoke.VarHandle;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -133,6 +134,35 @@ public class ChunkLight {
     }
 
     /**
+     * Returns a copy to save later, or null when the light may not be saved: it is dark, has block changes still to
+     * light, or a light task wrote it while it was copied. Called by the chunk's owner.
+     */
+    public @Nullable ChunkLight copyForSave() {
+        if (!this.isSavable()) {
+            return null;
+        }
+
+        long writes = this.writes.get();
+        if (this.writers.get() != 0) {
+            return null;
+        }
+
+        SectionLight[] block = new SectionLight[this.block.length];
+        SectionLight[] sky = new SectionLight[this.sky.length];
+        for (int i = 0; i < block.length; i++) {
+            block[i] = this.block[i].copy();
+            sky[i] = this.sky[i].copy();
+        }
+
+        VarHandle.acquireFence();
+        if (this.writers.get() != 0 || this.writes.get() != writes) {
+            return null;
+        }
+
+        return new ChunkLight(block, sky, Status.STORED);
+    }
+
+    /**
      * Writes both channels of every section for storage.
      *
      * @return whether no light task wrote the chunk while it was written, so the data is one consistent state
@@ -168,19 +198,6 @@ public class ChunkLight {
             sky[i] = SectionLight.readFrom(in);
         }
         return new ChunkLight(block, sky, Status.STORED);
-    }
-
-    /**
-     * Returns a copy of the light levels that shares nothing with this one and is marked dark.
-     */
-    public ChunkLight copy() {
-        SectionLight[] block = new SectionLight[this.block.length];
-        SectionLight[] sky = new SectionLight[this.sky.length];
-        for (int i = 0; i < block.length; i++) {
-            block[i] = this.block[i].copy();
-            sky[i] = this.sky[i].copy();
-        }
-        return new ChunkLight(block, sky, Status.DARK);
     }
 
     /**

@@ -17,19 +17,25 @@ import java.util.concurrent.CompletableFuture;
 public interface LevelProvider extends PlayerDataProvider, Closeable {
 
     /**
-     * Loads a chunk using the supplied builder as its construction context. Chunk workers call this for different
-     * chunks at the same time, so it must allow concurrent reads.
+     * Reads everything stored for a chunk without decoding it.
      *
-     * @param chunkBuilder identifies the chunk and receives its persisted state
-     * @return the loaded chunk, or {@code null} when no chunk is stored at those coordinates
+     * @return a future of the stored records, or of {@code null} when no chunk is stored there
      */
-    @Nullable
-    LevelChunk readChunk(LevelChunkBuilder chunkBuilder);
+    CompletableFuture<@Nullable StoredChunk> readChunk(int chunkX, int chunkZ);
 
     /**
-     * Reads the complete state of a chunk to save: its blocks, block entities, entities and
-     * scheduled ticks. Call it on the server thread between ticks, so every part comes from
-     * the same moment and matches the state of the neighboring chunks.
+     * Decodes records from {@link #readChunk} into a chunk. Chunk workers call this for different chunks at the same
+     * time.
+     *
+     * @param stored       the records read for the chunk
+     * @param chunkBuilder the chunk the records belong to, which receives its stored state
+     */
+    LevelChunk decodeChunk(StoredChunk stored, LevelChunkBuilder chunkBuilder);
+
+    /**
+     * Copies what a save of the chunk stores: its blocks, light, block entities, entities and scheduled ticks. Call it
+     * on the server thread between ticks, so every part comes from the same moment and matches the neighboring
+     * chunks.
      *
      * @param chunk chunk to capture
      * @return the captured state, or {@code null} when the chunk has nothing to store
@@ -38,8 +44,8 @@ public interface LevelProvider extends PlayerDataProvider, Closeable {
     ChunkSave captureChunk(LevelChunk chunk);
 
     /**
-     * Writes a captured chunk asynchronously. The provider takes ownership of the capture and
-     * closes it. Writes of the same chunk must be started in the order they were captured.
+     * Encodes a captured chunk on the chunk workers and writes it on the I/O pool. Writes of the same chunk must be
+     * started in the order they were captured.
      *
      * @param save captured chunk state
      * @return future completed after the chunk is persisted
@@ -80,14 +86,14 @@ public interface LevelProvider extends PlayerDataProvider, Closeable {
     CompletableFuture<Void> saveLevelData(CloudLevelData levelData);
 
     /**
-     * The state of one chunk read for saving, waiting to be written.
+     * The records stored for one chunk, waiting to be decoded.
      */
-    interface ChunkSave extends AutoCloseable {
+    interface StoredChunk {
+    }
 
-        /**
-         * Releases the captured state without writing it.
-         */
-        @Override
-        void close();
+    /**
+     * The state of one chunk copied for saving, waiting to be written.
+     */
+    interface ChunkSave {
     }
 }

@@ -2,11 +2,14 @@ package org.cloudburstmc.server.level.provider.leveldb.serializer;
 
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
-import net.daporkchop.ldbjni.direct.DirectDB;
 import net.daporkchop.ldbjni.direct.DirectWriteBatch;
-import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
+import org.cloudburstmc.server.level.provider.leveldb.LevelDBChunkSnapshot;
+import org.cloudburstmc.server.level.provider.leveldb.LevelDBStoredChunk;
 
+/**
+ * Picks the chunk serializer for a chunk storage version.
+ */
 public class ChunkSerializers {
 
     private static final IntObjectMap<ChunkSerializer> SERIALIZERS = new IntObjectHashMap<>();
@@ -54,6 +57,22 @@ public class ChunkSerializers {
         SERIALIZERS.put(42, ChunkSerializerV3.INSTANCE);
     }
 
+    /**
+     * Adds the snapshot's blocks, biomes and light to the chunk's write batch in the given storage version.
+     */
+    public static void serializeChunk(DirectWriteBatch db, LevelDBChunkSnapshot snapshot, int version) {
+        getChunkSerializer(version).serialize(db, snapshot);
+    }
+
+    /**
+     * Gives the builder the blocks, biomes and light from records stored in the given storage version.
+     *
+     * @throws UnsupportedOperationException when the version stores blocks by numeric ID
+     */
+    public static void deserializeChunk(LevelDBStoredChunk stored, LevelChunkBuilder chunkBuilder, int version) {
+        getChunkSerializer(version).deserialize(stored, chunkBuilder);
+    }
+
     private static ChunkSerializer getChunkSerializer(int version) {
         if (version >= 0 && version <= 2) {
             throw new UnsupportedOperationException("Numeric-ID chunk storage requires world migration: version " + version);
@@ -63,14 +82,7 @@ public class ChunkSerializers {
         if (chunkSerializer == null) {
             throw new IllegalArgumentException("Invalid chunk serialize version " + version);
         }
+
         return chunkSerializer;
-    }
-
-    public static void serializeChunk(DirectWriteBatch db, Chunk chunk, int version) {
-        getChunkSerializer(version).serialize(db, chunk);
-    }
-
-    public static void deserializeChunk(DirectDB db, LevelChunkBuilder chunkBuilder, int version) {
-        getChunkSerializer(version).deserialize(db, chunkBuilder);
     }
 }

@@ -8,7 +8,9 @@ import org.cloudburstmc.nbt.NbtUtils;
 import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.provider.ImportedChunk;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
-import org.cloudburstmc.server.level.provider.leveldb.serializer.ImportedChunkSerializer;
+import org.cloudburstmc.server.level.provider.leveldb.serializer.BlockEntitySerializer;
+import org.cloudburstmc.server.level.provider.leveldb.serializer.EntitySerializer;
+import org.cloudburstmc.server.level.provider.leveldb.serializer.PendingTickSerializer;
 import org.cloudburstmc.server.testutil.InterfaceProxy;
 import org.iq80.leveldb.WriteBatch;
 import org.junit.jupiter.api.Test;
@@ -42,7 +44,9 @@ class ImportedChunkSerializerTest {
             throw new AssertionError("Unexpected batch operation: " + method);
         });
 
-        ImportedChunkSerializer.serialize(batch, -2, 3, imported);
+        BlockEntitySerializer.saveBlockEntities(batch, -2, 3, imported.blockEntities());
+        EntitySerializer.saveEntities(batch, -2, 3, imported.entities());
+        PendingTickSerializer.savePendingTicks(batch, -2, 3, imported.pendingTicks());
 
         assertEquals(3, records.size());
         assertEquals(entity, read(records, LevelDBKey.ENTITIES));

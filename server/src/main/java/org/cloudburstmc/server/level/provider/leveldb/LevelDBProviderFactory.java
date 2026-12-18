@@ -23,7 +23,7 @@ public class LevelDBProviderFactory implements LevelProviderFactory {
 
     @Override
     public LevelProvider create(CloudLevelProviderContext context) throws IOException {
-        return new LevelDBProvider(context.request().id(), context.levelsPath(), context.initialData(), context.executor());
+        return new LevelDBProvider(context.request().id(), context.levelsPath(), context.initialData(), context.ioExecutor(), context.workerExecutor());
     }
 
     /**

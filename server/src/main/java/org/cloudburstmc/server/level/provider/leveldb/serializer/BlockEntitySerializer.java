@@ -1,6 +1,5 @@
 package org.cloudburstmc.server.level.provider.leveldb.serializer;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.registry.RegistryException;
@@ -14,8 +13,8 @@ import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.chunk.LevelChunkBuilder;
 import org.cloudburstmc.server.level.chunk.LevelChunkLoadTask;
 import org.cloudburstmc.server.level.provider.leveldb.LevelDBKey;
+import org.cloudburstmc.server.level.provider.leveldb.LevelDBStoredChunk;
 import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
-import org.iq80.leveldb.DB;
 import org.iq80.leveldb.WriteBatch;
 
 import java.io.ByteArrayInputStream;
@@ -25,20 +24,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Reads and writes the {@code BLOCK_ENTITIES} record of a chunk.
+ */
 @Log4j2
 public class BlockEntitySerializer {
 
-    public static void loadBlockEntities(DB db, LevelChunkBuilder builder) {
-        byte[] key = LevelDBKey.BLOCK_ENTITIES.getKey(builder.getX(), builder.getZ());
-
-        byte[] value = db.get(key);
+    /**
+     * Reads the chunk's block entity tags and creates the block entities once the chunk is built.
+     */
+    public static void loadBlockEntities(LevelDBStoredChunk stored, LevelChunkBuilder builder) {
+        byte[] value = stored.get(LevelDBKey.BLOCK_ENTITIES);
         if (value == null) {
             return;
         }
 
         List<NbtMap> blockEntityTags = new ArrayList<>();
-        try (ByteArrayInputStream stream = new ByteArrayInputStream(value);
-             NBTInputStream nbtInputStream = NbtUtils.createReaderLE(stream)) {
+        try (ByteArrayInputStream stream = new ByteArrayInputStream(value); NBTInputStream nbtInputStream = NbtUtils.createReaderLE(stream)) {
             while (stream.available() > 0) {
                 blockEntityTags.add((NbtMap) nbtInputStream.readTag());
             }
@@ -49,19 +51,33 @@ public class BlockEntitySerializer {
         builder.addLoadTask(new BlockEntityLoadTask(blockEntityTags));
     }
 
-    public static void saveBlockEntities(WriteBatch db, LevelChunk chunk) {
-        byte[] key = LevelDBKey.BLOCK_ENTITIES.getKey(chunk.getX(), chunk.getZ());
+    /**
+     * Returns the tags of the chunk's block entities for {@link #saveBlockEntities}.
+     */
+    public static List<NbtMap> captureBlockEntities(LevelChunk chunk) {
         Set<BaseBlockEntity> entities = chunk.getBlockEntities();
-        if (entities.isEmpty()) {
+        List<NbtMap> tags = new ArrayList<>(entities.size());
+        for (BaseBlockEntity entity : entities) {
+            tags.add(entity.getServerTag());
+        }
+        return tags;
+    }
+
+    /**
+     * Writes tags from {@link #captureBlockEntities} into the chunk's write batch, deleting the record when there are
+     * none.
+     */
+    public static void saveBlockEntities(WriteBatch db, int chunkX, int chunkZ, List<NbtMap> tags) {
+        byte[] key = LevelDBKey.BLOCK_ENTITIES.getKey(chunkX, chunkZ);
+        if (tags.isEmpty()) {
             db.delete(key);
             return;
         }
 
         byte[] value;
-        try (ByteArrayOutputStream stream = new ByteArrayOutputStream();
-             NBTOutputStream nbtOutputStream = NbtUtils.createWriterLE(stream)) {
-            for (BaseBlockEntity entity : entities) {
-                nbtOutputStream.writeTag(entity.getServerTag());
+        try (ByteArrayOutputStream stream = new ByteArrayOutputStream(); NBTOutputStream nbtOutputStream = NbtUtils.createWriterLE(stream)) {
+            for (NbtMap tag : tags) {
+                nbtOutputStream.writeTag(tag);
             }
             value = stream.toByteArray();
         } catch (IOException e) {
@@ -70,10 +86,8 @@ public class BlockEntitySerializer {
         db.put(key, value);
     }
 
-    @RequiredArgsConstructor
-    private static class BlockEntityLoadTask implements LevelChunkLoadTask {
+    private record BlockEntityLoadTask(List<NbtMap> blockEntityTags) implements LevelChunkLoadTask {
         private static final CloudBlockEntityRegistry REGISTRY = CloudBlockEntityRegistry.get();
-        private final List<NbtMap> blockEntityTags;
 
         @Override
         public boolean load(LevelChunk chunk) {
@@ -84,15 +98,16 @@ public class BlockEntitySerializer {
                         dirty = true;
                         continue;
                     }
+
                     Vector3i position = Vector3i.from(tag.getInt("x"), tag.getInt("y"), tag.getInt("z"));
                     if ((position.getX() >> 4) != chunk.getX() || ((position.getZ() >> 4) != chunk.getZ())) {
                         log.warn("Skipping block entity {} stored in chunk {},{} but positioned at {}", tag.getString("id"), chunk.getX(), chunk.getZ(), position);
                         dirty = true;
                         continue;
                     }
+
                     try {
                         BlockEntityType<?> type = REGISTRY.getBlockEntityType(tag.getString("id"));
-
                         BaseBlockEntity blockEntity = (BaseBlockEntity) REGISTRY.newEntity(type, chunk, position);
                         if (blockEntity == null) {
                             dirty = true;
@@ -105,6 +120,7 @@ public class BlockEntitySerializer {
                     }
                 }
             }
+
             return dirty;
         }
     }

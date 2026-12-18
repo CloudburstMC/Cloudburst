@@ -25,24 +25,25 @@ public class MsptCommand extends AdvertisedCommand {
         ServerTickStatistics.Snapshot snapshot = this.statistics.snapshot();
         CommandSender sender = sender(context);
         sender.sendMessage(Component.text("Server tick times (avg/min/max) from last 5s, 10s, 1m:", NamedTextColor.GOLD));
-        sender.sendMessage(format(snapshot.fiveSecondMspt())
+        double tickMillis = 1000 / snapshot.tickRate();
+        sender.sendMessage(format(snapshot.fiveSecondMspt(), tickMillis)
                 .append(Component.text(", ", NamedTextColor.GRAY))
-                .append(format(snapshot.tenSecondMspt()))
+                .append(format(snapshot.tenSecondMspt(), tickMillis))
                 .append(Component.text(", ", NamedTextColor.GRAY))
-                .append(format(snapshot.oneMinuteMspt())));
+                .append(format(snapshot.oneMinuteMspt(), tickMillis)));
         return success();
     }
 
-    private static Component format(ServerTickStatistics.Durations durations) {
-        return format(durations.average())
+    private static Component format(ServerTickStatistics.Durations durations, double tickMillis) {
+        return format(durations.average(), tickMillis)
                 .append(Component.text("/", NamedTextColor.GRAY))
-                .append(format(durations.minimum()))
+                .append(format(durations.minimum(), tickMillis))
                 .append(Component.text("/", NamedTextColor.GRAY))
-                .append(format(durations.maximum()));
+                .append(format(durations.maximum(), tickMillis));
     }
 
-    private static Component format(double milliseconds) {
-        NamedTextColor color = milliseconds >= 50 ? NamedTextColor.RED : milliseconds >= 40 ? NamedTextColor.YELLOW : NamedTextColor.GREEN;
+    private static Component format(double milliseconds, double tickMillis) {
+        NamedTextColor color = milliseconds >= tickMillis ? NamedTextColor.RED : milliseconds >= tickMillis * 0.8 ? NamedTextColor.YELLOW : NamedTextColor.GREEN;
         return Component.text(String.format(Locale.ROOT, "%.1f", milliseconds), color);
     }
 }

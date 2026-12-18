@@ -40,6 +40,13 @@ public enum LevelDBKey {
     }
 
     /**
+     * Returns the byte after the chunk coordinates that marks this kind of record.
+     */
+    public byte getTag() {
+        return this.encoded;
+    }
+
+    /**
      * Allocates and returns a new key byte array.
      */
     public byte[] getKey(int chunkX, int chunkZ) {
