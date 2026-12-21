@@ -80,7 +80,7 @@ public class FlowerPotBlockEntity extends BaseBlockEntity implements FlowerPot {
         BlockState state = block.getState();
         BlockState updated = state.withTrait(BlockTraits.HAS_UPDATE, blockState != BlockStates.AIR);
         if (updated != state) {
-            block.set(updated, BlockUpdateFlags.KNOWN_SHAPE | BlockUpdateFlags.IMMEDIATE);
+            block.set(updated, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE | BlockUpdateFlags.IMMEDIATE);
         }
 
         this.queueClientUpdate();

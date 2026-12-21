@@ -1,11 +1,16 @@
 package org.cloudburstmc.server.entity.projectile;
 
+import org.cloudburstmc.api.block.BlockTags;
+import org.cloudburstmc.api.entity.misc.ArmorStand;
+import org.cloudburstmc.api.entity.misc.Painting;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.EntityType;
 import org.cloudburstmc.api.entity.KnockbackCause;
 import org.cloudburstmc.api.entity.projectile.AbstractWindCharge;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.level.Location;
+import org.cloudburstmc.api.level.ExplosionSettings;
+import org.cloudburstmc.api.level.ExplosionBlockInteraction;
 import org.cloudburstmc.api.player.Ability;
 import org.cloudburstmc.api.util.BlockHitResult;
 import org.cloudburstmc.api.util.BoundingBox;
@@ -105,7 +110,7 @@ public abstract class EntityAbstractWindCharge extends EntityProjectile implemen
     private void burst(Vector3f position) {
         float reach = this.burstRadius() * 2;
         for (Entity entity : this.getLevel().getNearbyEntities(new BoundingBox(position, position).inflate(reach, reach, reach))) {
-            if (entity == this || entity.isClosed()) {
+            if (entity == this || entity.isClosed() || entity instanceof ArmorStand || entity instanceof Painting) {
                 continue;
             }
 
@@ -131,6 +136,9 @@ public abstract class EntityAbstractWindCharge extends EntityProjectile implemen
 
             ((CloudEntity) entity).applyKnockback(delta.normalize().mul(strength), KnockbackCause.EXPLOSION, this);
         }
+
+        ExplosionSettings settings = new ExplosionSettings(this.burstRadius(), ExplosionBlockInteraction.TRIGGER_BLOCK, false, this, null);
+        new Explosion(this.getLevel(), position, settings, BlockTags.BLOCKS_WIND_CHARGE_EXPLOSIONS).triggerBlocks();
 
         this.getLevel().addChunkPacket(position, LevelEffectPacketFactory.event(position, this.burstParticle(), 0));
         this.getLevel().addLevelSoundEvent(position, this.burstSound());

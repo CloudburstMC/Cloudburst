@@ -1,5 +1,7 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.api.level.ExplosionBlockInteraction;
+import org.cloudburstmc.api.level.ExplosionSettings;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.BlockLootHandler;
 import org.cloudburstmc.api.enchantment.Enchantment;
@@ -86,7 +88,7 @@ class InfestedBlockHandlersTest {
         block.getLevel().getGameRules().set(GameRules.DO_TILE_DROPS, false);
 
         assertTrue(REGISTRY.requireComponent(INFESTED_STONE, BlockComponents.ON_EXPLOSION_HIT)
-                .execute(block, null, null));
+                .execute(block, new ExplosionSettings(1, ExplosionBlockInteraction.DESTROY, false, null, null)));
 
         world.setState(POSITION, BlockStates.AIR);
         assertDoesNotThrow(() -> REGISTRY.requireComponent(INFESTED_STONE, BlockComponents.AFTER_BREAK)

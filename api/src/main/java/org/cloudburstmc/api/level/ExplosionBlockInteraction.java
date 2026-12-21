@@ -15,5 +15,9 @@ public enum ExplosionBlockInteraction {
     /**
      * Destroy affected blocks, with individual drops surviving according to blast radius.
      */
-    DESTROY_WITH_DECAY
+    DESTROY_WITH_DECAY,
+    /**
+     * Trigger block reactions without destroying blocks or dropping loot.
+     */
+    TRIGGER_BLOCK
 }

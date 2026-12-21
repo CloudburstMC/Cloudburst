@@ -428,7 +428,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity implements Bre
                 .withTrait(BlockTraits.IS_BREWING_B, !this.getBottle(1).isEmpty())
                 .withTrait(BlockTraits.IS_BREWING_C, !this.getBottle(2).isEmpty());
         if (!updated.equals(state)) {
-            this.getLevel().setBlockState(this.getPosition(), updated, BlockUpdateFlags.KNOWN_SHAPE);
+            this.getLevel().setBlockState(this.getPosition(), updated, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
         }
     }
 

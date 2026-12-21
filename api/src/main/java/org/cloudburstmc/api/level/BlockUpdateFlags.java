@@ -9,7 +9,7 @@ import lombok.experimental.UtilityClass;
 public class BlockUpdateFlags {
 
     /**
-     * Stores the state without notifying neighbors. Neighbor shapes are still updated.
+     * Stores the state without notifying neighbors or viewers. Neighbor shapes are still updated.
      */
     public static final int NONE = 0;
 
@@ -20,12 +20,12 @@ public class BlockUpdateFlags {
     public static final int NEIGHBORS = 1;
 
     /**
-     * Does not send the change to viewers. Neighbor shapes changed as a result are still sent.
+     * Sends the change to viewers.
      */
-    public static final int SKIP_CLIENT_SYNC = 2;
+    public static final int CLIENTS = 2;
 
     /**
-     * Sends the change to viewers immediately instead of with the next batch.
+     * Sends the change to viewers immediately instead of with the next batch. Requires {@link #CLIENTS}.
      */
     public static final int IMMEDIATE = 8;
 
@@ -45,19 +45,24 @@ public class BlockUpdateFlags {
     public static final int MOVED_BY_PISTON = 64;
 
     /**
+     * Skips shape updates whose target is redstone wire.
+     */
+    public static final int SKIP_SHAPE_UPDATE_ON_WIRE = 128;
+
+    /**
      * Skips the side effects of removing the old block entity, such as dropping its contents.
      */
     public static final int SKIP_BLOCK_ENTITY_SIDE_EFFECTS = 256;
 
     /**
-     * Skips the placement callback of the new state.
+     * Skips placement callbacks, including state and liquid change callbacks of the new block.
      */
     public static final int SKIP_ON_PLACE = 512;
 
     /**
-     * The flags of an ordinary change: neighbors are notified and neighbor shapes are updated.
+     * Notifies neighbors and viewers and updates neighbor shapes.
      */
-    public static final int DEFAULT = NEIGHBORS;
+    public static final int DEFAULT = NEIGHBORS | CLIENTS;
 
     /**
      * Stores the state with no side effects on neighbors or block entities.

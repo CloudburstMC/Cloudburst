@@ -8,6 +8,7 @@ import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.annotation.JsonNaming;
 
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Level-scoped settings resolved from shared defaults and a level's overrides.
@@ -18,8 +19,11 @@ import java.util.Map;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-@JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY,
-        getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE)
+@JsonAutoDetect(
+        fieldVisibility = JsonAutoDetect.Visibility.ANY,
+        getterVisibility = JsonAutoDetect.Visibility.NONE,
+        isGetterVisibility = JsonAutoDetect.Visibility.NONE
+)
 @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
 public class LevelConfiguration {
 
@@ -33,13 +37,13 @@ public class LevelConfiguration {
     private ChunkSending chunkSending = ChunkSending.defaults();
 
     @Builder.Default
+    private UnsupportedSettings unsupportedSettings = UnsupportedSettings.defaults();
+
+    @Builder.Default
     private SpawnLimits spawnLimits = SpawnLimits.defaults();
 
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
-    public record ChunkTicking(
-            @SettingConstraint(min = 0) int perTick,
-            boolean clearTickList,
-            boolean lightUpdates) {
+    public record ChunkTicking(@SettingConstraint(min = 0) int perTick, boolean clearTickList, boolean lightUpdates) {
         public static ChunkTicking defaults() {
             return new ChunkTicking(40, false, false);
         }
@@ -81,6 +85,44 @@ public class LevelConfiguration {
         }
     }
 
+    @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
+    public record UnsupportedSettings(Ticking ticking) {
+
+        public UnsupportedSettings {
+            Objects.requireNonNull(ticking, "ticking");
+        }
+
+        public static UnsupportedSettings defaults() {
+            return new UnsupportedSettings(new Ticking());
+        }
+
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static UnsupportedSettings read(Map<String, Ticking> values) {
+            if (values.size() > 1 || !values.isEmpty() && !values.containsKey("ticking")) {
+                throw new IllegalArgumentException("Unknown unsupported settings: " + values.keySet());
+            }
+
+            return values.containsKey("ticking") ? new UnsupportedSettings(values.get("ticking")) : defaults();
+        }
+    }
+
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
+    @JsonAutoDetect(
+            fieldVisibility = JsonAutoDetect.Visibility.ANY,
+            getterVisibility = JsonAutoDetect.Visibility.NONE,
+            isGetterVisibility = JsonAutoDetect.Visibility.NONE
+    )
+    @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
+    public static class Ticking {
+
+        private boolean chunks = true;
+        private boolean blockEntities = true;
+        private boolean dragonFight = true;
+    }
+
     @Getter
     @EqualsAndHashCode
     @ToString
@@ -90,13 +132,12 @@ public class LevelConfiguration {
     @JsonAutoDetect(
             fieldVisibility = JsonAutoDetect.Visibility.ANY,
             getterVisibility = JsonAutoDetect.Visibility.NONE,
-            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
+            isGetterVisibility = JsonAutoDetect.Visibility.NONE
+    )
     @JsonNaming(PropertyNamingStrategies.KebabCaseStrategy.class)
     public static class Level {
 
-        // Maximum number of scheduled block ticks executed per game tick.
-        // Capping this prevents TPS spikes during redstone storms while ensuring
-        // delayed ticks still fire; they just carry over to the next tick.
+        // Maximum scheduled block ticks per game tick. Remaining ticks stay queued.
         @Builder.Default
         @SettingConstraint(min = 0, minInclusive = false)
         private int maxBlockTicks = 65536;
@@ -111,10 +152,7 @@ public class LevelConfiguration {
         @SettingConstraint(min = 0, minInclusive = false)
         private int waterOverLavaFlowSpeed = 5;
 
-        // Maximum number of chained neighbor-update callbacks that may fire
-        // from a single block-change event before the chain is cut and a
-        // warning is logged. Prevents infinite or runaway update loops from
-        // overflowing the call stack. Set to -1 to disable the cap.
+        // Maximum neighbor updates in one chain. Set to -1 to disable the limit.
         @Builder.Default
         @SettingConstraint(min = -1)
         private int maxChainedNeighborUpdates = 1_000_000;

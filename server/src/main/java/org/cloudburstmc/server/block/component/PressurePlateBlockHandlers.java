@@ -70,7 +70,7 @@ public class PressurePlateBlockHandlers {
 
         if (oldSignal != signal) {
             BlockState updated = state.withTrait(BlockTraits.REDSTONE_SIGNAL, signal);
-            level.setBlockState(position, updated, BlockUpdateFlags.NONE);
+            level.setBlockState(position, updated, BlockUpdateFlags.CLIENTS);
             updateNeighbours(level, position, updated);
         }
 

@@ -1,5 +1,11 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.api.level.particle.ParticleTypes;
+import org.cloudburstmc.api.level.sound.SoundTypes;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
+import org.cloudburstmc.api.level.BlockUpdateFlags;
+import org.cloudburstmc.api.block.component.BlockExplosionHandler;
+import org.cloudburstmc.api.block.BlockState;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.BlockTypes;
@@ -11,6 +17,18 @@ import org.cloudburstmc.server.block.util.BlockSupport;
 
 @UtilityClass
 public class CandleBlockHandlers {
+
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = DefaultBlockHandlers.whenTriggeredByExplosion(block -> {
+        BlockState state = block.getState();
+        if (!state.ensureTrait(BlockTraits.IS_LIT)) {
+            return;
+        }
+
+        block.set(state.withTrait(BlockTraits.IS_LIT, false), BlockUpdateFlags.DEFAULT | BlockUpdateFlags.IMMEDIATE);
+        block.getLevel().spawnParticle(ParticleTypes.SMOKE, block.getPosition().toFloat().add(0.5f, 0.5f, 0.5f));
+        block.getLevel().playSound(block.getPosition(), SoundTypes.EXTINGUISH_CANDLE);
+        block.getLevel().sendGameEvent(null, GameEvents.BLOCK_CHANGE, block.getPosition());
+    });
 
     public static final ReplaceBlockHandler CAN_BE_REPLACED = (block, replacement, context) ->
             block.getState().getType() == replacement.getType() && block.getState().ensureTrait(BlockTraits.CANDLES) < 3;

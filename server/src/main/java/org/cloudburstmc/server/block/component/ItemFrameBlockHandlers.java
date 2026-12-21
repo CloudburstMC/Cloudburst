@@ -11,6 +11,7 @@ import org.cloudburstmc.api.entity.misc.Painting;
 import org.cloudburstmc.api.event.player.ItemFrameChangeAction;
 import org.cloudburstmc.api.event.player.PlayerItemFrameChangeEvent;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.ExplosionBlockInteraction;
 import org.cloudburstmc.api.level.gamerule.GameRules;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.player.Player;
@@ -114,8 +115,9 @@ public class ItemFrameBlockHandlers {
         }
     };
 
-    public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, cause, source) ->
-            !(block.getLevel().getBlockEntity(block.getPosition()) instanceof ItemFrame frame) || !frame.isFixed();
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, explosion) ->
+            explosion.blockInteraction() != ExplosionBlockInteraction.TRIGGER_BLOCK
+                    && (!(block.getLevel().getBlockEntity(block.getPosition()) instanceof ItemFrame frame) || !frame.isFixed());
 
     public static final ProjectileHitBlockHandler ON_PROJECTILE_HIT = (hit, projectile) -> {
         Block block = hit.block();

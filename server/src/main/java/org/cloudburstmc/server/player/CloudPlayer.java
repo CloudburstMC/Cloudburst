@@ -118,6 +118,7 @@ import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.EndPortals;
 import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.network.*;
+import org.cloudburstmc.server.network.camera.CameraDefinitions;
 import org.cloudburstmc.server.network.inventory.InventoryRequestQueue;
 import org.cloudburstmc.server.network.inventory.ItemStackNetworkIds;
 import org.cloudburstmc.server.permission.CloudPermissible;
@@ -414,7 +415,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         List<BedrockPacket> packets = CloudPlayerInitializationPackets.create(this);
         this.session.getPeer().getCodecHelper().setItemDefinitions(CloudItemRegistry.get().getPalette());
         this.session.getPeer().getCodecHelper().setBlockDefinitions(BlockPalette.INSTANCE.network());
+        this.session.getPeer().getCodecHelper().setCameraPresetDefinitions(CameraDefinitions.DEFINITIONS);
         packets.forEach(this::sendPacket);
+        this.sendPacket(CameraDefinitions.packet());
         if (!this.isConnected()) {
             return;
         }
@@ -2599,7 +2602,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     }
 
     @Override
-    protected BedrockPacket createAddEntityPacket() {
+    public BedrockPacket createAddEntityPacket() {
         AddPlayerPacket packet = new AddPlayerPacket();
         packet.setUuid(this.getServerId());
         packet.setUsername(this.getName());

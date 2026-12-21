@@ -45,9 +45,9 @@ public class DispenserBlockHandlers {
         boolean isTriggered = state.ensureTrait(BlockTraits.IS_TRIGGERED);
         if (shouldTrigger && !isTriggered) {
             level.scheduleUpdate(position, state.getType(), TRIGGER_DELAY);
-            level.setBlockState(position, state.withTrait(BlockTraits.IS_TRIGGERED, true), BlockUpdateFlags.NONE);
+            level.setBlockState(position, state.withTrait(BlockTraits.IS_TRIGGERED, true), BlockUpdateFlags.CLIENTS);
         } else if (!shouldTrigger && isTriggered) {
-            level.setBlockState(position, state.withTrait(BlockTraits.IS_TRIGGERED, false), BlockUpdateFlags.NONE);
+            level.setBlockState(position, state.withTrait(BlockTraits.IS_TRIGGERED, false), BlockUpdateFlags.CLIENTS);
         }
     };
 

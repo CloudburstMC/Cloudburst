@@ -66,7 +66,7 @@ public record PortalFrame(Vector3i bottomLeft, int width, int height, Direction.
     public void fill(CloudLevel level) {
         BlockState portalState = this.portalState();
         for (Vector3i position : this.interiorPositions()) {
-            level.setBlockState(position, BlockLayer.PRIMARY, portalState, BlockUpdateFlags.KNOWN_SHAPE);
+            level.setBlockState(position, BlockLayer.PRIMARY, portalState, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
         }
     }
 

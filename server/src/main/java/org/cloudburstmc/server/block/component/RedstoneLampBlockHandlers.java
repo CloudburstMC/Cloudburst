@@ -31,14 +31,14 @@ public class RedstoneLampBlockHandlers {
         if (lit) {
             level.scheduleUpdate(position, state.getType(), TURN_OFF_DELAY);
         } else if (RedstoneEvents.callBinaryRedstoneChange(block, true)) {
-            level.setBlockState(position, withLit(state, true), BlockUpdateFlags.NONE);
+            level.setBlockState(position, withLit(state, true), BlockUpdateFlags.CLIENTS);
         }
     };
 
     public static final TickBlockHandler ON_TICK = (block, random) -> {
         BlockState state = block.getState();
         if (isLit(state) && !block.getLevel().hasNeighborSignal(block.getPosition()) && RedstoneEvents.callBinaryRedstoneChange(block, false)) {
-            block.getLevel().setBlockState(block.getPosition(), withLit(state, false), BlockUpdateFlags.NONE);
+            block.getLevel().setBlockState(block.getPosition(), withLit(state, false), BlockUpdateFlags.CLIENTS);
         }
     };
 

@@ -129,7 +129,7 @@ class GoldenWholeTagTest {
                 entity.saveAdditionalData(saved);
                 NbtMap expected = type == EntityTypes.CUSHION
                         ? cushionTag().toBuilder().putString("identifier", "minecraft:cushion").build()
-                        : entityGolden(model, read(dir + "server.nbt", "entity " + id));
+                        : entityGolden(model, input, read(dir + "server.nbt", "entity " + id));
                 if (expected != null && !model.equals(id)) {
                     expected = expected.toBuilder().putString("identifier", id).build();
                 }
@@ -231,12 +231,24 @@ class GoldenWholeTagTest {
         return expected.build();
     }
 
-    private static NbtMap entityGolden(String id, NbtMap golden) {
+    private static NbtMap entityGolden(String id, NbtMap input, NbtMap golden) {
         if (golden == null) {
             return null;
         }
 
         return switch (id) {
+            case "minecraft:player" -> {
+                // Skin persistence now retains identity, appearance and the input animations.
+                NbtMap oldSkin = golden.getCompound("Skin");
+                NbtMapBuilder skin = oldSkin.toBuilder()
+                        .putString("FullSkinId", "geometry.humanoid.customcape")
+                        .putString("SkinColor", "#0")
+                        .putString("ArmSize", "wide")
+                        .putList("AnimatedImageData", NbtType.COMPOUND,
+                                input.getCompound("Skin").getList("AnimatedImageData", NbtType.COMPOUND).stream()
+                                        .map(animation -> animation.toBuilder().putInt("Expression", 0).build()).toList());
+                yield golden.toBuilder().putCompound("Skin", skin.build()).build();
+            }
             case "minecraft:bee" -> golden.toBuilder()
                     .putInt("Age", golden.getInt("Age", 0))
                     .putBoolean("HasStung", golden.getBoolean("HasStung"))

@@ -72,7 +72,7 @@ public class TripwireBlockHandlers {
 
     public static final BlockDestroyHandler ON_DESTROY = (block, context) -> {
         if (context.tool().getType() == ItemTypes.SHEARS) {
-            block.set(block.getState().withTrait(BlockTraits.IS_DISARMED, true), BlockUpdateFlags.NONE);
+            block.set(block.getState().withTrait(BlockTraits.IS_DISARMED, true), BlockUpdateFlags.CLIENTS);
         }
 
         DefaultBlockHandlers.ON_DESTROY.execute(block, context);

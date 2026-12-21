@@ -1,5 +1,7 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.api.item.ItemStack;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockStates;
@@ -50,6 +52,8 @@ public class LeverBlockHandlers {
         return UseResult.CONSUME;
     };
 
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = DefaultBlockHandlers.whenTriggeredByExplosion(block -> USE.execute(block, null, Direction.UP, Vector3f.ZERO, ItemStack.EMPTY));
+
     public static final BlockRemovedHandler ON_REMOVE = (block, movedByPiston) -> {
         if (!movedByPiston && isPowered(block.getState())) {
             updateNeighbours(block.getLevel(), block.getPosition(), block.getState());
@@ -58,11 +62,9 @@ public class LeverBlockHandlers {
 
     public static final BooleanBlockStateHandler IS_SIGNAL_SOURCE = state -> true;
 
-    public static final RedstoneSignalHandler GET_REDSTONE_SIGNAL = (block, direction) ->
-            isPowered(block.getState()) ? SignalGetter.MAX_SIGNAL : 0;
+    public static final RedstoneSignalHandler GET_REDSTONE_SIGNAL = (block, direction) -> isPowered(block.getState()) ? SignalGetter.MAX_SIGNAL : 0;
 
-    public static final RedstoneSignalHandler GET_DIRECT_REDSTONE_SIGNAL = (block, direction) ->
-            isPowered(block.getState()) && connectedDirection(block.getState()) == direction ? SignalGetter.MAX_SIGNAL : 0;
+    public static final RedstoneSignalHandler GET_DIRECT_REDSTONE_SIGNAL = (block, direction) -> isPowered(block.getState()) && connectedDirection(block.getState()) == direction ? SignalGetter.MAX_SIGNAL : 0;
 
     private static void updateNeighbours(Level level, Vector3i position, BlockState state) {
         level.updateNeighborsAt(position, state.getType());

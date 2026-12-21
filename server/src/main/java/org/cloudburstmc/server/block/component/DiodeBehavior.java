@@ -82,13 +82,13 @@ public abstract class DiodeBehavior {
                 return;
             }
 
-            level.setBlockState(position, this.withPowered(state, false), BlockUpdateFlags.NONE);
+            level.setBlockState(position, this.withPowered(state, false), BlockUpdateFlags.CLIENTS);
         } else if (!on) {
             if (!RedstoneEvents.callBinaryRedstoneChange(block, true)) {
                 return;
             }
 
-            level.setBlockState(position, this.withPowered(state, true), BlockUpdateFlags.NONE);
+            level.setBlockState(position, this.withPowered(state, true), BlockUpdateFlags.CLIENTS);
             if (!shouldTurnOn) {
                 level.scheduleUpdate(position, state.getType(), this.delay(state), TickPriority.VERY_HIGH);
             }

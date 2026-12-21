@@ -1,5 +1,6 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.api.level.ExplosionBlockInteraction;
 import lombok.experimental.UtilityClass;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
@@ -36,11 +37,15 @@ public class TntBlockHandlers {
         return UseResult.PASS;
     };
 
-    public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, source, sourceBlock) -> {
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, explosion) -> {
+        if (explosion.blockInteraction() == ExplosionBlockInteraction.TRIGGER_BLOCK) {
+            return false;
+        }
+
+        Entity source = explosion.sourceEntity();
+        Block sourceBlock = explosion.sourceBlock();
         CloudLevel level = (CloudLevel) block.getLevel();
-        return !level.getGameRules().get(GameRules.TNT_EXPLODES)
-                || spawnPrimed(block, block.getPosition().toFloat().add(0.5f, 0, 0.5f),
-                        source, ownerOf(source), sourceBlock, TntPrimeCause.EXPLOSION, true);
+        return !level.getGameRules().get(GameRules.TNT_EXPLODES) || spawnPrimed(block, block.getPosition().toFloat().add(0.5f, 0, 0.5f), source, ownerOf(source), sourceBlock, TntPrimeCause.EXPLOSION, true);
     };
 
     public static final ComplexBlockHandler ON_PLACED = TntBlockHandlers::primeIfPowered;

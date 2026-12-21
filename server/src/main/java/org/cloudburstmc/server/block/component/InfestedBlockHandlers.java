@@ -13,6 +13,7 @@ import org.cloudburstmc.api.event.entity.CreatureSpawnEvent;
 import org.cloudburstmc.api.event.entity.CreatureSpawnReason;
 import org.cloudburstmc.api.event.entity.EntityChangeBlockEvent;
 import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.level.ExplosionBlockInteraction;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.Location;
 import org.cloudburstmc.api.level.gamerule.GameRules;
@@ -46,7 +47,11 @@ public class InfestedBlockHandlers {
         }
     };
 
-    public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, cause, sourceBlock) -> {
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, explosion) -> {
+        if (explosion.blockInteraction() == ExplosionBlockInteraction.TRIGGER_BLOCK) {
+            return false;
+        }
+
         releaseSilverfish(block);
         return isCurrent(block);
     };

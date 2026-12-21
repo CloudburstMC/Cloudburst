@@ -100,7 +100,7 @@ class RedstoneReplayTest {
 
         for (Map.Entry<String, JsonNode> entry : golden.get("environment").properties()) {
             level.setBlockState(origin.add(position(entry.getKey())), toState(Bedrock.of(entry.getValue())),
-                    BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+                    BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
 
         Map<Vector3i, Bedrock> expected = new HashMap<>();

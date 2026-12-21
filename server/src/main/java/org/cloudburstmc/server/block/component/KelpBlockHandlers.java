@@ -51,7 +51,7 @@ public class KelpBlockHandlers {
 
         Block above = block.getLevel().getLoadedBlock(block.getPosition().add(0, 1, 0));
         if (above != null && above.getState().getType() == BlockTypes.KELP && block.getState().ensureTrait(BlockTraits.KELP_AGE) != MAX_AGE) {
-            block.set(block.getState().withTrait(BlockTraits.KELP_AGE, MAX_AGE), BlockUpdateFlags.KNOWN_SHAPE);
+            block.set(block.getState().withTrait(BlockTraits.KELP_AGE, MAX_AGE), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
         }
     };
 
@@ -66,7 +66,7 @@ public class KelpBlockHandlers {
     public static final BlockRemovedHandler ON_REMOVE = (block, _) -> {
         Block below = block.getLevel().getLoadedBlock(block.getPosition().add(0, -1, 0));
         if (below != null && below.getState().getType() == BlockTypes.KELP && below.getState().ensureTrait(BlockTraits.KELP_AGE) == MAX_AGE) {
-            below.set(below.getState().withTrait(BlockTraits.KELP_AGE, ThreadLocalRandom.current().nextInt(MAX_AGE)), BlockUpdateFlags.KNOWN_SHAPE);
+            below.set(below.getState().withTrait(BlockTraits.KELP_AGE, ThreadLocalRandom.current().nextInt(MAX_AGE)), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
         }
     };
 

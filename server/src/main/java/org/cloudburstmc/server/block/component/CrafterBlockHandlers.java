@@ -48,10 +48,10 @@ public class CrafterBlockHandlers {
         boolean isTriggered = state.ensureTrait(BlockTraits.CRAFTER_TRIGGERED);
         if (shouldTrigger && !isTriggered) {
             level.scheduleUpdate(position, state.getType(), TRIGGER_DELAY);
-            level.setBlockState(position, state.withTrait(BlockTraits.CRAFTER_TRIGGERED, true), BlockUpdateFlags.NONE);
+            level.setBlockState(position, state.withTrait(BlockTraits.CRAFTER_TRIGGERED, true), BlockUpdateFlags.CLIENTS);
         } else if (!shouldTrigger && isTriggered) {
             level.setBlockState(position, state.withTrait(BlockTraits.CRAFTER_TRIGGERED, false)
-                    .withTrait(BlockTraits.CRAFTER_CRAFTING, false), BlockUpdateFlags.NONE);
+                    .withTrait(BlockTraits.CRAFTER_CRAFTING, false), BlockUpdateFlags.CLIENTS);
         }
     };
 
@@ -129,7 +129,7 @@ public class CrafterBlockHandlers {
         }
 
         crafter.setCraftingTicksRemaining(CRAFTING_TICKS);
-        level.setBlockState(position, state.withTrait(BlockTraits.CRAFTER_CRAFTING, true), BlockUpdateFlags.NONE);
+        level.setBlockState(position, state.withTrait(BlockTraits.CRAFTER_CRAFTING, true), BlockUpdateFlags.CLIENTS);
 
         for (int slot = 0; slot < crafter.size(); slot++) {
             ItemStack item = grid[slot / GRID_SIZE][slot % GRID_SIZE];

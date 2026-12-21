@@ -366,6 +366,7 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.CAN_BE_REPLACED, (block, replacement, context) -> block.getState().isReplaceable() && block.getState().getType() != replacement.getType());
         this.registerComponent(BlockComponents.CAN_BE_REPLACED_BY_FALLING_BLOCK, BlockState::isReplaceable);
         this.registerComponent(BlockComponents.CAN_BE_USED_IN_COMMANDS, DefaultBlockHandlers.CAN_BE_USED_IN_COMMANDS);
+        this.registerComponent(BlockComponents.CAN_OPEN_BY_WIND_CHARGE, false);
         this.registerComponent(BlockComponents.CAN_RANDOM_TICK, false);
         this.registerComponent(BlockComponents.CAN_SLIDE, (block) -> false);
         this.registerComponent(BlockComponents.CAN_SPAWN_ON, DefaultBlockHandlers.CAN_SPAWN_ON);

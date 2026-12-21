@@ -516,7 +516,7 @@ public class CloudHumanEntity extends CloudEquippedLivingEntity implements Human
     }
 
     @Override
-    protected BedrockPacket createAddEntityPacket() {
+    public BedrockPacket createAddEntityPacket() {
         AddPlayerPacket packet = new AddPlayerPacket();
         packet.setUuid(this.getServerId());
         packet.setUsername(this.getName());

@@ -37,7 +37,7 @@ public class EnderEyeItemHandlers {
         }
 
         BlockShapeTransitions.pushEntitiesUp(level, position, state, filledState);
-        level.setBlockState(position, filledState, BlockUpdateFlags.NONE);
+        level.setBlockState(position, filledState, BlockUpdateFlags.CLIENTS);
         level.updateNeighbourForOutputSignal(position, BlockTypes.END_PORTAL_FRAME);
         level.addLevelSoundEvent(position, SoundEvent.BLOCK_END_PORTAL_FRAME_FILL);
 

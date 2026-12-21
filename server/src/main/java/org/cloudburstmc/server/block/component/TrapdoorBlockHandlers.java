@@ -1,5 +1,9 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.block.component.BlockExplosionHandler;
+import org.cloudburstmc.api.block.BlockComponents;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTraits;
@@ -31,12 +35,19 @@ public class TrapdoorBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         BlockState toggled = block.getState().withTrait(BlockTraits.IS_OPEN, !block.getState().ensureTrait(BlockTraits.IS_OPEN));
-        block.getLevel().setBlockState(block.getPosition(), toggled, BlockUpdateFlags.NONE);
+        block.getLevel().setBlockState(block.getPosition(), toggled, BlockUpdateFlags.CLIENTS);
         playSound(block.getLevel(), block.getPosition(), toggled);
         block.getLevel().sendGameEvent(player, toggled.ensureTrait(BlockTraits.IS_OPEN) ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE,
                 block.getPosition());
         return UseResult.CONSUME;
     };
+
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = DefaultBlockHandlers.whenTriggeredByExplosion(block -> {
+        BlockState state = block.getState();
+        if (block.requireComponent(BlockComponents.CAN_OPEN_BY_WIND_CHARGE) && !state.ensureTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL)) {
+            USE.execute(block, null, Direction.UP, Vector3f.ZERO, ItemStack.EMPTY);
+        }
+    });
 
     public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, source, movedByPiston) -> {
         Level level = block.getLevel();
@@ -53,7 +64,7 @@ public class TrapdoorBlockHandlers {
             level.sendGameEvent(null, signal ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, position);
         }
 
-        level.setBlockState(position, state.withTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL, signal), BlockUpdateFlags.NONE);
+        level.setBlockState(position, state.withTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL, signal), BlockUpdateFlags.CLIENTS);
     };
 
     private static void playSound(Level level, Vector3i position, BlockState state) {

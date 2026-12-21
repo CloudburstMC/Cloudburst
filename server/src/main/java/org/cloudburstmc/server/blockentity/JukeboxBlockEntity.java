@@ -355,7 +355,7 @@ public class JukeboxBlockEntity extends BaseBlockEntity implements Jukebox, Auto
         BlockState state = this.getBlockState();
         if (state.getType() == BlockTypes.JUKEBOX && state.ensureTrait(BlockTraits.HAS_RECORD) != hasRecord) {
             BlockState updated = state.withTrait(BlockTraits.HAS_RECORD, hasRecord);
-            this.getLevel().setBlockState(this.getPosition(), updated, BlockUpdateFlags.NONE);
+            this.getLevel().setBlockState(this.getPosition(), updated, BlockUpdateFlags.CLIENTS);
             this.getLevel().sendGameEvent(GameEvents.BLOCK_CHANGE, this.getPosition(), GameEventContext.of(updated));
         }
     }

@@ -73,7 +73,12 @@ public class BlockComponents {
     public static final ComponentType<BooleanBlockHandler> CAN_BE_USED_IN_COMMANDS = ComponentType.of("can_be_used_in_commands", BooleanBlockHandler.class);
 
     /**
-     * Enables random tick selection for this block type. Selected ticks call {@link #ON_RANDOM_TICK}.
+     * Whether wind charges can open this block.
+     */
+    public static final ComponentType<Boolean> CAN_OPEN_BY_WIND_CHARGE = ComponentType.of("can_open_by_wind_charge", Boolean.class);
+
+    /**
+     * Whether this block can receive random ticks.
      */
     public static final ComponentType<Boolean> CAN_RANDOM_TICK = ComponentType.of("can_random_tick", Boolean.class);
 
@@ -330,7 +335,7 @@ public class BlockComponents {
     public static final ComponentType<EntityInsideBlockHandler> ON_ENTITY_INSIDE = ComponentType.of("on_entity_inside", EntityInsideBlockHandler.class);
 
     /**
-     * Runs before explosion destruction. Returning {@code false} leaves the block intact.
+     * Handles explosion hits. Returning {@code false} prevents block destruction.
      */
     public static final ComponentType<BlockExplosionHandler> ON_EXPLOSION_HIT = ComponentType.of("on_explosion_hit", BlockExplosionHandler.class);
 

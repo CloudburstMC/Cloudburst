@@ -73,8 +73,8 @@ public class SmallDripleafBlockHandlers {
         }
 
         if (!level.setBlockState(upper.getPosition(), top, BlockUpdateFlags.DEFAULT)) {
-            level.setBlockState(position, lower.getState(), BlockUpdateFlags.KNOWN_SHAPE);
-            level.setBlockState(position, BlockLayer.SECONDARY, lower.getSecondaryState(), BlockUpdateFlags.KNOWN_SHAPE);
+            level.setBlockState(position, lower.getState(), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
+            level.setBlockState(position, BlockLayer.SECONDARY, lower.getSecondaryState(), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
             return false;
         }
 

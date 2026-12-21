@@ -132,7 +132,7 @@ public abstract class EntityTameable extends Animal implements Tameable {
     }
 
     @Override
-    protected BedrockPacket createAddEntityPacket() {
+    public BedrockPacket createAddEntityPacket() {
         this.updateOwnerMetadata();
         return super.createAddEntityPacket();
     }

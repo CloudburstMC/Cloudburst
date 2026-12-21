@@ -3,6 +3,7 @@ package org.cloudburstmc.api.level;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
 import org.cloudburstmc.api.block.BlockLayer;
+import org.cloudburstmc.api.block.BlockSnapshot;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.level.chunk.Chunk;
 import org.cloudburstmc.api.player.Player;
@@ -69,7 +70,7 @@ public interface ChunkManager {
     BlockState getBlockState(int x, int y, int z, BlockLayer layer);
 
     /**
-     * Returns a live block at a position, loading its chunk when necessary.
+     * Returns a block snapshot at a position, loading its chunk when necessary.
      *
      * @param position the block position
      * @return the block
@@ -79,7 +80,7 @@ public interface ChunkManager {
     }
 
     /**
-     * Returns a live block at a position, loading its chunk when necessary.
+     * Returns a block snapshot at a position, loading its chunk when necessary.
      *
      * @param position the position containing the block
      * @return the block
@@ -89,7 +90,7 @@ public interface ChunkManager {
     }
 
     /**
-     * Returns a live block at the supplied coordinates, loading its chunk when necessary.
+     * Returns a block snapshot at the supplied coordinates, loading its chunk when necessary.
      *
      * @param x the block X coordinate
      * @param y the block Y coordinate
@@ -99,7 +100,7 @@ public interface ChunkManager {
     Block getBlock(int x, int y, int z);
 
     /**
-     * Returns a live block without loading its chunk.
+     * Returns a block snapshot without loading its chunk.
      *
      * @param position the block position
      * @return the block, or {@code null} when its chunk is not loaded
@@ -110,7 +111,7 @@ public interface ChunkManager {
     }
 
     /**
-     * Returns a live block without loading its chunk.
+     * Returns a block snapshot without loading its chunk.
      *
      * @param position the position containing the block
      * @return the block, or {@code null} when its chunk is not loaded
@@ -121,7 +122,7 @@ public interface ChunkManager {
     }
 
     /**
-     * Returns a live block without loading its chunk.
+     * Returns a block snapshot without loading its chunk.
      *
      * @param x the block X coordinate
      * @param y the block Y coordinate
@@ -153,6 +154,16 @@ public interface ChunkManager {
     default boolean setBlockState(Vector3i position, BlockState blockState, int flags) {
         return this.setBlockState(position, BlockLayer.PRIMARY, blockState, flags);
     }
+
+    /**
+     * Replaces both block layers from a snapshot without restoring block entity contents.
+     *
+     * @param position the block position
+     * @param snapshot the primary and secondary states to apply
+     * @param flags    the {@link BlockUpdateFlags} controlling callbacks, physics and client updates
+     * @return whether the stored states changed, or false outside the build limits
+     */
+    boolean setBlockState(Vector3i position, BlockSnapshot snapshot, int flags);
 
     /**
      * Replaces a state at a position with {@link BlockUpdateFlags#DEFAULT} updates.

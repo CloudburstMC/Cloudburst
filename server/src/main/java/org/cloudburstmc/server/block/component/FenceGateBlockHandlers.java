@@ -1,5 +1,6 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTags;
@@ -46,11 +47,25 @@ public class FenceGateBlockHandlers {
         }
 
         state = state.withTrait(BlockTraits.IS_OPEN, nowOpen);
-        block.getLevel().setBlockState(block.getPosition(), state, BlockUpdateFlags.IMMEDIATE);
+        block.getLevel().setBlockState(block.getPosition(), state, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.IMMEDIATE);
         playSound(block.getLevel(), block.getPosition(), state);
         block.getLevel().sendGameEvent(player, nowOpen ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, block.getPosition());
         return UseResult.CONSUME;
     };
+
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = DefaultBlockHandlers.whenTriggeredByExplosion(block -> {
+        BlockState state = block.getState();
+        if (state.ensureTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL)) {
+            return;
+        }
+
+        boolean open = !state.ensureTrait(BlockTraits.IS_OPEN);
+        BlockState updated = state.withTrait(BlockTraits.IS_OPEN, open);
+        Level level = block.getLevel();
+        level.setBlockState(block.getPosition(), updated, BlockUpdateFlags.DEFAULT);
+        playSound(level, block.getPosition(), updated);
+        level.sendGameEvent(open ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, block.getPosition(), GameEventContext.of(state));
+    });
 
     public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, source, movedByPiston) -> {
         Level level = block.getLevel();
@@ -62,7 +77,7 @@ public class FenceGateBlockHandlers {
         }
 
         BlockState updated = state.withTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL, signal).withTrait(BlockTraits.IS_OPEN, signal);
-        level.setBlockState(position, updated, BlockUpdateFlags.NONE);
+        level.setBlockState(position, updated, BlockUpdateFlags.CLIENTS);
         if (state.ensureTrait(BlockTraits.IS_OPEN) != signal) {
             playSound(level, position, updated);
             level.sendGameEvent(null, signal ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, position);

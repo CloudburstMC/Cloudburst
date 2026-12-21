@@ -50,7 +50,7 @@ public class DaylightDetectorBlockHandlers {
         BlockState state = block.getState();
         BlockVariants variants = CloudBlockRegistry.get().requireVariants(state.getType());
         if (inverted != variants.isOn(state)) {
-            block.set(variants.with(state, inverted), BlockUpdateFlags.NONE);
+            block.set(variants.with(state, inverted), BlockUpdateFlags.CLIENTS);
         }
     }
 

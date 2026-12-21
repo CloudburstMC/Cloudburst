@@ -23,7 +23,7 @@ public final class DoublePlantPlaceHandler implements PlaceBlockHandler {
         }
 
         BlockState previous = level.getBlockState(position);
-        if (!level.setBlockState(position, VegetationBlockHandlers.lowerHalf(state), BlockUpdateFlags.KNOWN_SHAPE)) {
+        if (!level.setBlockState(position, VegetationBlockHandlers.lowerHalf(state), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE)) {
             return false;
         }
 

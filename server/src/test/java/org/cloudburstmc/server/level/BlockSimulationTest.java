@@ -1,5 +1,6 @@
 package org.cloudburstmc.server.level;
 
+import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.blockentity.BlockEntity;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
@@ -22,12 +23,12 @@ class BlockSimulationTest {
         AtomicInteger updates = new AtomicInteger();
         BlockEntity entity = countingBlockEntity(level, updates);
         Vector3i position = Vector3i.from(8, 70, 8);
-        var original = level.getBlockState(position);
+        BlockState original = level.getBlockState(position);
         try {
             level.scheduleBlockEntityUpdate(entity);
             tickManager.setFrozen(true);
             tickManager.tick();
-            level.setBlockState(position, BlockTypes.STONE.getDefaultState(), BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(position, BlockTypes.STONE.getDefaultState(), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             level.doTick(0);
             assertEquals(0, updates.get());
             assertSame(BlockTypes.STONE.getDefaultState(), level.getBlockState(position));
@@ -40,7 +41,7 @@ class BlockSimulationTest {
             tickManager.setFrozen(false);
             tickManager.tick();
             level.doTick(2);
-            level.setBlockState(position, original, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(position, original, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 

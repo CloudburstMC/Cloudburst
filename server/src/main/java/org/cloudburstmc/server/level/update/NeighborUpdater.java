@@ -6,6 +6,7 @@ import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.server.level.TickThread;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -13,9 +14,8 @@ import java.util.Deque;
 import java.util.List;
 
 /**
- * Runs neighbor and shape updates breadth-first by layer. Updates requested while another update
- * runs are collected and run before the rest of the current layer, in the order they were
- * requested. A chain stops after a configured number of updates.
+ * Runs nested neighbor and shape updates before resuming the enclosing update, preserving
+ * request order within each group. Each chain has a configurable update limit.
  */
 @Log4j2
 public final class NeighborUpdater {
@@ -71,6 +71,7 @@ public final class NeighborUpdater {
     }
 
     private void addAndRun(Vector3i position, Updates update) {
+        TickThread.ensureTickThread("Queuing block neighbor updates");
         boolean runningAlready = this.count > 0;
         boolean tooManyUpdates = this.maxChainedUpdates >= 0 && this.count >= this.maxChainedUpdates;
         this.count++;

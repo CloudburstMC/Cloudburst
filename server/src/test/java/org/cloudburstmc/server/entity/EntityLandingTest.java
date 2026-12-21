@@ -46,15 +46,15 @@ class EntityLandingTest {
         CloudEntity entity = (CloudEntity) CloudEntityRegistry.get().create(EntityTypes.PIG,
                 Location.from(Vector3f.from(0.5f, 65.0625f, 0.5f), level));
         try {
-            level.setBlockState(floor, BlockStates.BRITTLE_ICE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(carpet, BlockStates.WHITE_CARPET, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, BlockStates.BRITTLE_ICE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(carpet, BlockStates.WHITE_CARPET, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             entity.setSupportingBlockPosition(carpet);
 
             assertEquals(floor, entity.getLandingBlockPosition());
         } finally {
             entity.close();
-            level.setBlockState(carpet, previousCarpet, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(floor, previousFloor, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(carpet, previousCarpet, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, previousFloor, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 
@@ -70,13 +70,13 @@ class EntityLandingTest {
             entity.setSupportingBlockPosition(support);
 
             for (BlockState state : new BlockState[]{BlockStates.OAK_FENCE, BlockStates.COBBLESTONE_WALL, BlockStates.OAK_FENCE_GATE}) {
-                level.setBlockState(support, state, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+                level.setBlockState(support, state, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
 
                 assertEquals(support, entity.getLandingBlockPosition(), state.toString());
             }
         } finally {
             entity.close();
-            level.setBlockState(support, previous, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(support, previous, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 

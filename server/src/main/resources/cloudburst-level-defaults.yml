@@ -30,3 +30,8 @@ spawn-limits:
   animals: 15
   water-animals: 5
   ambient: 15
+
+unsupported-settings:
+  ticking:
+    chunks: true
+    block-entities: true

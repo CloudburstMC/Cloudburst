@@ -1,7 +1,6 @@
 package org.cloudburstmc.api.event.block;
 
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.item.EquipmentSlot;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.player.Player;
@@ -10,10 +9,11 @@ import static java.util.Objects.requireNonNull;
 
 /**
  * Called when a player places a block.
+ * Cancellation or disallowing building restores the replaced blocks.
  */
 public class BlockPlaceEvent extends CancellableBlockEvent {
 
-    private final BlockState replacedState;
+    private final Block replacedState;
     private final Block blockAgainst;
     private final ItemStack itemInHand;
     private final Player player;
@@ -21,18 +21,15 @@ public class BlockPlaceEvent extends CancellableBlockEvent {
     private boolean canBuild;
 
     /**
-     * Creates an event for a block placement.
-     *
-     * @param placedBlock the block that would be placed
-     * @param replacedState the state that would be replaced
-     * @param blockAgainst the block against which placement was attempted
-     * @param itemInHand the item used for placement
-     * @param player the player placing the block
-     * @param canBuild whether server policy initially permits the placement
-     * @param hand the hand used for placement
+     * @param placedBlock   the placed block
+     * @param replacedState the block captured before placement
+     * @param blockAgainst  the block against which placement was attempted
+     * @param itemInHand    the item used for placement
+     * @param player        the player placing the block
+     * @param canBuild      whether server policy initially permits the placement
+     * @param hand          the hand used for placement
      */
-    public BlockPlaceEvent(Block placedBlock, BlockState replacedState, Block blockAgainst, ItemStack itemInHand,
-                           Player player, boolean canBuild, EquipmentSlot hand) {
+    public BlockPlaceEvent(Block placedBlock, Block replacedState, Block blockAgainst, ItemStack itemInHand, Player player, boolean canBuild, EquipmentSlot hand) {
         super(placedBlock);
         this.replacedState = requireNonNull(replacedState, "replacedState");
         this.blockAgainst = requireNonNull(blockAgainst, "blockAgainst");
@@ -43,7 +40,7 @@ public class BlockPlaceEvent extends CancellableBlockEvent {
     }
 
     /**
-     * Returns the block that would be placed.
+     * Returns the placed block.
      *
      * @return the placed block
      */
@@ -52,11 +49,11 @@ public class BlockPlaceEvent extends CancellableBlockEvent {
     }
 
     /**
-     * Returns the state that would be replaced.
+     * Returns the block captured before placement.
      *
-     * @return the replaced state
+     * @return the block before placement
      */
-    public BlockState getBlockReplacedState() {
+    public Block getBlockReplacedState() {
         return this.replacedState;
     }
 

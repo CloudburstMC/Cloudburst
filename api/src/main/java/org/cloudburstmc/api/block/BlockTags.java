@@ -29,6 +29,11 @@ public class BlockTags {
     public static final BlockTagKey BENEATH_TREE_PODZOL_REPLACEABLE = tag("beneath_tree_podzol_replaceable");
 
     /**
+     * Blocks that stop wind-charge blasts.
+     */
+    public static final BlockTagKey BLOCKS_WIND_CHARGE_EXPLOSIONS = tag("blocks_wind_charge_explosions");
+
+    /**
      * Blocks that are buttons.
      */
     public static final BlockTagKey BUTTON = tag("button");

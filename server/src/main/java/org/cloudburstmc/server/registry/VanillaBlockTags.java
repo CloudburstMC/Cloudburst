@@ -46,6 +46,7 @@ class VanillaBlockTags {
         initWallPostOverride();
         initSign();
         initStem();
+        tag(BLOCKS_WIND_CHARGE_EXPLOSIONS, BARRIER, BEDROCK);
         initButton();
         initPressurePlate();
         initRail();

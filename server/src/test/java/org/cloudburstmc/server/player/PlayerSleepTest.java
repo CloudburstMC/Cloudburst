@@ -48,12 +48,12 @@ class PlayerSleepTest {
         TestPlayer connection = TestPlayer.join("Sleeping", level, standing, packets::add);
         try {
             level.getGameRules().set(GameRules.DO_DAYLIGHT_CYCLE, true);
-            level.setBlockState(foot.sub(0, 1, 0), BlockStates.STONE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(head.sub(0, 1, 0), BlockStates.STONE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(foot.add(0, 1, 0), BlockStates.AIR, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(head.add(0, 1, 0), BlockStates.AIR, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(foot, bed.withTrait(BlockTraits.IS_HEAD_PIECE, false), BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(head, bed.withTrait(BlockTraits.IS_HEAD_PIECE, true), BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(foot.sub(0, 1, 0), BlockStates.STONE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(head.sub(0, 1, 0), BlockStates.STONE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(foot.add(0, 1, 0), BlockStates.AIR, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(head.add(0, 1, 0), BlockStates.AIR, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(foot, bed.withTrait(BlockTraits.IS_HEAD_PIECE, false), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(head, bed.withTrait(BlockTraits.IS_HEAD_PIECE, true), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             CloudPlayer player = connection.getPlayer();
             clock.setTotalTicks(18000);
             level.doTick(0);
@@ -90,7 +90,7 @@ class PlayerSleepTest {
         } finally {
             connection.leave();
             for (Map.Entry<Vector3i, BlockState> entry : previousBlocks.entrySet()) {
-                level.setBlockState(entry.getKey(), entry.getValue(), BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+                level.setBlockState(entry.getKey(), entry.getValue(), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             }
             clock.setTotalTicks(previousTime);
             level.getGameRules().set(GameRules.DO_DAYLIGHT_CYCLE, previousDaylightCycle);

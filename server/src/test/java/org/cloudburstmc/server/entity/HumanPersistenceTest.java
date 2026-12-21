@@ -111,7 +111,7 @@ class HumanPersistenceTest {
         assertEquals("geometry.humanoid.custom", human.getSkin().getSkinId());
         assertEquals(64, human.getSkin().getSkinData().getWidth());
         assertTrue(human.getSkin().isPremium());
-        assertEquals(0, human.getSkin().getAnimations().size());
+        assertEquals(1, human.getSkin().getAnimations().size());
 
         NbtMap saved = save(human);
 
@@ -134,8 +134,9 @@ class HumanPersistenceTest {
         assertTrue(savedSkin.get("SkinResourcePatch") instanceof byte[], "SkinResourcePatch must be bytes");
         assertArrayEquals("{}".getBytes(UTF_8), savedSkin.getByteArray("SkinResourcePatch"));
         List<NbtMap> animations = savedSkin.getList("AnimatedImageData", NbtType.COMPOUND);
-        assertTrue(animations.isEmpty());
-        assertFalse(savedSkin.containsKey("AnimatedImageData"));
+        assertEquals(1, animations.size());
+        assertEquals(skin.getList("AnimatedImageData", NbtType.COMPOUND).getFirst()
+                .toBuilder().putInt("Expression", 0).build(), animations.getFirst());
 
         Set<String> expectedKeys = new HashSet<>(save(human()).keySet());
         expectedKeys.addAll(input.keySet());
@@ -156,7 +157,7 @@ class HumanPersistenceTest {
         NbtMap savedSkin = save(human).getCompound("Skin");
 
         List<NbtMap> animations = savedSkin.getList("AnimatedImageData", NbtType.COMPOUND);
-        assertEquals(1, animations.size());
+        assertEquals(2, animations.size());
         assertTrue(animations.get(0).get("Frames") instanceof Float, "Frames must be a float");
         assertEquals(1.0f, animations.get(0).getFloat("Frames"));
         assertTrue(animations.get(0).get("Type") instanceof Integer, "Type must be an int");

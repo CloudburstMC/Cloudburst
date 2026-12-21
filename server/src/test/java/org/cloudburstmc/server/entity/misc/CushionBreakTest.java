@@ -36,7 +36,7 @@ class CushionBreakTest {
                 Location.from(position, level));
 
         try {
-            level.setBlockState(floor, BlockStates.STONE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, BlockStates.STONE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             assertTrue(cushion.spawnOnSurface());
             connection.tickAfterLevels(HeadlessServer.get().getTick() + 1);
             packets.clear();
@@ -76,7 +76,7 @@ class CushionBreakTest {
 
             cushion.close();
             connection.leave();
-            level.setBlockState(floor, previous, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, previous, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 }

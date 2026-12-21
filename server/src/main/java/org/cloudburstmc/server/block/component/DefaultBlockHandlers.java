@@ -1,5 +1,8 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.api.level.ExplosionBlockInteraction;
+import org.cloudburstmc.api.entity.EntityTypes;
+import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
 import org.cloudburstmc.api.blockentity.ShulkerBox;
@@ -116,7 +119,7 @@ public class DefaultBlockHandlers {
     public static final EntityInsideBlockHandler ON_ENTITY_INSIDE = (block, entity, precise) -> {
     };
 
-    public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, cause, sourceBlock) -> true;
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = (block, explosion) -> explosion.blockInteraction() != ExplosionBlockInteraction.TRIGGER_BLOCK;
 
     public static final FallOnBlockHandler ON_FALL_ON = (block, entity, fallDistance) -> {
         float reduction = block.requireComponent(BlockComponents.FALL_DISTANCE_REDUCTION);
@@ -205,6 +208,21 @@ public class DefaultBlockHandlers {
             target.makeStuckInBlock(Vector3f.from(0.25f, 0.05f, 0.25f));
         }
     };
+
+    public static BlockExplosionHandler whenTriggeredByExplosion(ComplexBlockHandler handler) {
+        return (block, explosion) -> {
+            if (explosion.blockInteraction() != ExplosionBlockInteraction.TRIGGER_BLOCK) {
+                return true;
+            }
+
+            Entity source = explosion.sourceEntity();
+            if (source == null || source.getType() != EntityTypes.BREEZE_WIND_CHARGE || block.getLevel().getGameRules().get(GameRules.MOB_GRIEFING)) {
+                handler.execute(block);
+            }
+
+            return false;
+        };
+    }
 
     public static BlockAddedHandler whenPlaced(ComplexBlockHandler handler) {
         return (block, oldState, movedByPiston) -> {

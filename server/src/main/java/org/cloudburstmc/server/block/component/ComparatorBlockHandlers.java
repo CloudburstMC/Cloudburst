@@ -107,7 +107,7 @@ public class ComparatorBlockHandlers {
         Vector3i position = block.getPosition();
         BlockState state = block.getState();
         state = state.withTrait(BlockTraits.IS_OUTPUT_SUBTRACT, !isSubtract(state));
-        level.setBlockState(position, state, BlockUpdateFlags.NONE);
+        level.setBlockState(position, state, BlockUpdateFlags.CLIENTS);
         if (CloudBlockRegistry.get().sameBlock(level.getBlockState(position).getType(), state.getType())) {
             refreshOutputState(level, position, state);
         }
@@ -162,13 +162,13 @@ public class ComparatorBlockHandlers {
                 return;
             }
 
-            level.setBlockState(position, BEHAVIOR.withPowered(state, false), BlockUpdateFlags.NONE);
+            level.setBlockState(position, BEHAVIOR.withPowered(state, false), BlockUpdateFlags.CLIENTS);
         } else if (!on && sourceOn) {
             if (!RedstoneEvents.callBinaryRedstoneChange(level, position, true)) {
                 return;
             }
 
-            level.setBlockState(position, BEHAVIOR.withPowered(state, true), BlockUpdateFlags.NONE);
+            level.setBlockState(position, BEHAVIOR.withPowered(state, true), BlockUpdateFlags.CLIENTS);
         }
 
         BEHAVIOR.updateNeighborsInFront(level, position, state);

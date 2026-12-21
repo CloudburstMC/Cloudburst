@@ -48,7 +48,7 @@ class BlockBounceTest {
         CloudEntity pig = (CloudEntity) CloudEntityRegistry.get().create(EntityTypes.PIG,
                 Location.from(Vector3f.from(24.5f, 65.4f, 24.5f), level));
         try {
-            level.setBlockState(floor, BlockStates.SLIME, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, BlockStates.SLIME, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             pig.motion = Vector3f.from(0, -0.8f, 0);
 
             pig.move(pig.motion);
@@ -57,7 +57,7 @@ class BlockBounceTest {
             assertTrue(pig.getMotion().getY() > 0.8f);
         } finally {
             pig.close();
-            level.setBlockState(floor, previous, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, previous, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 

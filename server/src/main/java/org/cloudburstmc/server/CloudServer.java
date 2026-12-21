@@ -68,6 +68,7 @@ import org.cloudburstmc.server.metrics.CloudMetrics;
 import org.cloudburstmc.server.network.CloudNetwork;
 import org.cloudburstmc.server.network.PlayerListPackets;
 import org.cloudburstmc.server.network.ProtocolInfo;
+import org.cloudburstmc.server.network.VisualEffects;
 import org.cloudburstmc.server.pack.CloudPackManager;
 import org.cloudburstmc.server.permission.DefaultPermissions;
 import org.cloudburstmc.server.player.*;
@@ -123,6 +124,10 @@ public class CloudServer implements Server {
 
     private final CloudPluginManager pluginManager;
     private final CloudEventManager eventManager;
+
+    @Getter
+    private final VisualEffects visualEffects = new VisualEffects();
+
     private final PermissionManager permissionManager;
     private final CraftingManager craftingManager;
     private final CloudPackManager packManager;

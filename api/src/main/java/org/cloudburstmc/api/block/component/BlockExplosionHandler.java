@@ -1,20 +1,18 @@
 package org.cloudburstmc.api.block.component;
 
-import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.Block;
-import org.cloudburstmc.api.entity.Entity;
+import org.cloudburstmc.api.level.ExplosionSettings;
 
 /**
- * Handles a block's reaction before it is destroyed by an explosion.
+ * Handles a block hit by an explosion.
  */
 @FunctionalInterface
 public interface BlockExplosionHandler {
 
     /**
-     * @param block       the block to be destroyed
-     * @param cause       the direct source entity, or {@code null}
-     * @param sourceBlock the source block, or {@code null}
-     * @return {@code true} to destroy the block, or {@code false} to leave it intact
+     * @param block     the affected block
+     * @param explosion the explosion settings and sources
+     * @return whether to destroy the block. Trigger-only explosions never destroy blocks.
      */
-    boolean execute(Block block, @Nullable Entity cause, @Nullable Block sourceBlock);
+    boolean execute(Block block, ExplosionSettings explosion);
 }

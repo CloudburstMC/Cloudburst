@@ -48,8 +48,8 @@ public class PistonBlockHandlers {
     private static final int TRIGGER_DROP = 2;
     private static final float HALF_WAY = 0.5f;
     private static final float HEAD_DEPTH = 4 / 16f;
-    private static final int QUIET_REMOVE_FLAGS = BlockUpdateFlags.SKIP_BLOCK_ENTITY_SIDE_EFFECTS | BlockUpdateFlags.KNOWN_SHAPE | BlockUpdateFlags.SKIP_CLIENT_SYNC;
-    private static final int MOVING_PLACE_FLAGS = BlockUpdateFlags.SKIP_BLOCK_ENTITY_SIDE_EFFECTS | BlockUpdateFlags.MOVED_BY_PISTON | BlockUpdateFlags.SKIP_CLIENT_SYNC;
+    private static final int QUIET_REMOVE_FLAGS = BlockUpdateFlags.SKIP_BLOCK_ENTITY_SIDE_EFFECTS | BlockUpdateFlags.KNOWN_SHAPE;
+    private static final int MOVING_PLACE_FLAGS = BlockUpdateFlags.SKIP_BLOCK_ENTITY_SIDE_EFFECTS | BlockUpdateFlags.MOVED_BY_PISTON;
 
     public static final PlacementStateHandler RESOLVE_PLACEMENT_STATE = (state, block, player, _, _) -> player == null
             ? state
@@ -180,7 +180,7 @@ public class PistonBlockHandlers {
             PistonBlockEntity arm = arm(level, position);
             if (arm != null && !arm.isExtended()) {
                 arm.setExtended(true);
-                extendedChanged(level, position, state, BlockUpdateFlags.NONE);
+                extendedChanged(level, position, state, BlockUpdateFlags.CLIENTS);
             }
 
             return false;
@@ -205,7 +205,7 @@ public class PistonBlockHandlers {
             arm.startExtending(moved);
         }
 
-        extendedChanged(level, position, state, BlockUpdateFlags.MOVED_BY_PISTON | BlockUpdateFlags.NEIGHBORS);
+        extendedChanged(level, position, state, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.MOVED_BY_PISTON | BlockUpdateFlags.NEIGHBORS);
         playSound(level, position, state, SoundEvent.PISTON_OUT);
         level.sendGameEvent(GameEvents.BLOCK_ACTIVATE, position, GameEventContext.of(level.getBlockState(position)));
         return true;
@@ -235,7 +235,7 @@ public class PistonBlockHandlers {
         BlockState retracted = Pistons.withPushDirection(piston.base().getDefaultState(), Direction.fromIndex(data & 7));
         newMovingBlock(level, position, retracted, null, direction, false, true, position);
         level.updateNeighborsAt(position, movingState.getType());
-        level.updateNeighbourShapes(position, movingState, BlockUpdateFlags.NONE);
+        level.updateNeighbourShapes(position, movingState, BlockUpdateFlags.CLIENTS);
 
         if (extending != null) {
             extending.finalTick();
@@ -314,7 +314,7 @@ public class PistonBlockHandlers {
                 level.addChunkPacket(center, LevelEffectPacketFactory.blockDestruction(center, destroyedState, true));
             }
 
-            level.setBlockState(position, BlockStates.AIR, BlockUpdateFlags.KNOWN_SHAPE);
+            level.setBlockState(position, BlockStates.AIR, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
             level.sendGameEvent(GameEvents.BLOCK_DESTROY, position, GameEventContext.of(destroyedState));
             toUpdate.add(destroyedState);
         }
@@ -343,9 +343,9 @@ public class PistonBlockHandlers {
 
         for (Map.Entry<PositionKey, BlockState> entry : deleteAfterMove.entrySet()) {
             Vector3i position = entry.getKey().position();
-            level.updateIndirectNeighbourShapes(position, entry.getValue(), BlockUpdateFlags.NONE);
-            level.updateNeighbourShapes(position, BlockStates.AIR, BlockUpdateFlags.NONE);
-            level.updateIndirectNeighbourShapes(position, BlockStates.AIR, BlockUpdateFlags.NONE);
+            level.updateIndirectNeighbourShapes(position, entry.getValue(), BlockUpdateFlags.CLIENTS);
+            level.updateNeighbourShapes(position, BlockStates.AIR, BlockUpdateFlags.CLIENTS);
+            level.updateIndirectNeighbourShapes(position, BlockStates.AIR, BlockUpdateFlags.CLIENTS);
         }
 
         int updateIndex = 0;
@@ -354,7 +354,7 @@ public class PistonBlockHandlers {
             Vector3i position = toDestroy.get(i);
             Block removed = new CloudBlock(level, position, new BlockState[]{state, level.getBlockState(position, BlockLayer.SECONDARY)});
             removed.requireComponent(BlockComponents.ON_REMOVE).execute(removed, false);
-            level.updateIndirectNeighbourShapes(position, state, BlockUpdateFlags.NONE);
+            level.updateIndirectNeighbourShapes(position, state, BlockUpdateFlags.CLIENTS);
             level.updateNeighborsAt(position, state.getType());
         }
 

@@ -45,7 +45,7 @@ class DismountTeleportTest {
                 _ -> {}, EventPlayer::new);
         this.player = (EventPlayer) this.connection.getPlayer();
         this.previous = this.level.getBlockState(FLOOR);
-        this.level.setBlockState(FLOOR, BlockStates.STONE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+        this.level.setBlockState(FLOOR, BlockStates.STONE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         this.cushion = (EntityCushion) CloudEntityRegistry.get().create(EntityTypes.CUSHION,
                 Location.from(Vector3f.from(14.5f, 80, 14.5f), this.level));
         assertTrue(this.cushion.spawnOnSurface());
@@ -63,7 +63,7 @@ class DismountTeleportTest {
         }
 
         if (this.previous != null) {
-            this.level.setBlockState(FLOOR, this.previous, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            this.level.setBlockState(FLOOR, this.previous, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 

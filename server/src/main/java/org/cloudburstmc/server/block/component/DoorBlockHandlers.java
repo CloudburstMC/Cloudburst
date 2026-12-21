@@ -1,5 +1,8 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.api.item.ItemStack;
+import org.cloudburstmc.api.block.component.BlockExplosionHandler;
+import org.cloudburstmc.api.block.BlockTypes;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.*;
@@ -43,11 +46,18 @@ public class DoorBlockHandlers {
 
     public static final UseBlockHandler USE = (block, player, direction, _, item) -> {
         BlockState opened = block.getState().withTrait(BlockTraits.IS_OPEN, !isOpen(block.getState()));
-        block.getLevel().setBlockState(block.getPosition(), opened, BlockUpdateFlags.IMMEDIATE);
+        block.getLevel().setBlockState(block.getPosition(), opened, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.IMMEDIATE);
         playSound(block.getLevel(), block.getPosition(), opened);
         block.getLevel().sendGameEvent(player, isOpen(opened) ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, block.getPosition());
         return UseResult.CONSUME;
     };
+
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = DefaultBlockHandlers.whenTriggeredByExplosion(block -> {
+        BlockState state = block.getState();
+        if (block.requireComponent(BlockComponents.CAN_OPEN_BY_WIND_CHARGE) && !state.ensureTrait(BlockTraits.HAS_NEIGHBOR_SIGNAL) && !state.ensureTrait(BlockTraits.IS_UPPER_BLOCK)) {
+            USE.execute(block, null, Direction.UP, Vector3f.ZERO, ItemStack.EMPTY);
+        }
+    });
 
     public static final NeighborBlockHandler ON_NEIGHBOUR_CHANGED = (block, source, movedByPiston) -> {
         BlockState state = block.getState();
@@ -66,7 +76,7 @@ public class DoorBlockHandlers {
             level.sendGameEvent(null, signal ? GameEvents.BLOCK_OPEN : GameEvents.BLOCK_CLOSE, position);
         }
 
-        level.setBlockState(position, updated, BlockUpdateFlags.NONE);
+        level.setBlockState(position, updated, BlockUpdateFlags.CLIENTS);
     };
 
     public static final BlockLootHandler GET_LOOT = (block, context) ->

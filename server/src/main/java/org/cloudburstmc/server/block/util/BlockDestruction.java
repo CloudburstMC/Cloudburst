@@ -24,8 +24,8 @@ public class BlockDestruction {
 
         BlockState blockState = block.getState();
         BlockState partnerState = partner.getState();
-        block.set(BlockStates.AIR, BlockUpdateFlags.KNOWN_SHAPE);
-        partner.set(BlockStates.AIR, BlockUpdateFlags.KNOWN_SHAPE);
+        block.set(BlockStates.AIR, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
+        partner.set(BlockStates.AIR, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
 
         Level level = block.getLevel();
         level.playBlockEffect(partner.getPosition(), partnerState, BlockEffect.BREAK);

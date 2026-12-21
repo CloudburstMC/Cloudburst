@@ -33,6 +33,7 @@ public class SkinUtils {
                     data.getFrames(),
                     data.getExpressionType().ordinal()));
         }
+        newSkin.getAnimations().addAll(animations);
         skin.getPersonaPieces().forEach((piece) -> newSkin.getPersonaPieces().add(new PersonaPiece(piece.getId(), piece.getType(), piece.getPackId(), piece.isDefault(), piece.getProductId())));
         skin.getTintColors().forEach(tint -> newSkin.getTintColors().add(new PersonaPieceTint(
                 tint.getType(), tint.getColorsNew().stream().map(SkinUtils::formatColor).toList())));

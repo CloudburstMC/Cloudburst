@@ -4,11 +4,14 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.level.BlockUpdateFlags;
 import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.BlockLayerRules;
 import org.cloudburstmc.server.block.BlockLayers;
 import org.cloudburstmc.server.block.CloudBlock;
+import org.cloudburstmc.server.level.TickThread;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 
 import java.util.ArrayList;
@@ -17,9 +20,8 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * Applies block changes to a level and runs their side effects in a fixed order: the removal
- * callback of the old block, the placement callback of the new state, neighbor notifications,
- * comparator notifications and shape updates of the neighbors.
+ * Applies block changes, block callbacks, neighbor notifications and shape updates.
+ * Mutations must run on the server thread.
  */
 public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
 
@@ -63,27 +65,46 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
      * @return whether the stored states changed
      */
     public boolean setBlockState(Vector3i position, BlockLayer layer, BlockState state, int flags, int limit) {
+        TickThread.ensureTickThread("Updating block states");
         if (this.level.isOutsideBuildHeight(position.getY())) {
             return false;
         }
 
-        int x = position.getX();
-        int y = position.getY();
-        int z = position.getZ();
-
-        BlockLayers oldLayers = new BlockLayers(this.level.getBlockState(x, y, z, BlockLayer.PRIMARY), this.level.getBlockState(x, y, z, BlockLayer.SECONDARY));
+        BlockLayers oldLayers = this.layersAt(position);
         BlockLayers newLayers = BlockLayerRules.resolveReplacement(oldLayers, layer, state);
 
         if (newLayers != null) {
-            newLayers = BlockLayerRules.normalizeSnowCover(newLayers, this.level.getBlockState(x, y - 1, z));
+            newLayers = BlockLayerRules.normalizeSnowCover(newLayers, this.level.getBlockState(position.add(0, -1, 0)));
         }
 
-        if (newLayers == null || newLayers.equals(oldLayers)) {
+        return this.applyBlockChange(position, oldLayers, newLayers, flags, limit);
+    }
+
+    /**
+     * Applies both layers together, preserving the supplied states.
+     *
+     * @param position the block position
+     * @param layers   the primary and secondary states to apply
+     * @param flags    the {@link BlockUpdateFlags} controlling side effects
+     * @param limit    the remaining depth of recursive shape updates
+     * @return whether the stored states changed
+     */
+    public boolean setBlockState(Vector3i position, BlockLayers layers, int flags, int limit) {
+        TickThread.ensureTickThread("Updating block states");
+        Objects.requireNonNull(layers, "layers");
+        if (this.level.isOutsideBuildHeight(position.getY())) {
             return false;
         }
 
-        this.storage.store(position, oldLayers, newLayers);
+        return this.applyBlockChange(position, this.layersAt(position), layers, flags, limit);
+    }
 
+    /**
+     * Runs callbacks and neighbor updates for an already stored block change.
+     * The caller must store {@code newLayers} before invoking this method.
+     */
+    public boolean completeBlockChange(Vector3i position, BlockLayers oldLayers, BlockLayers newLayers, int flags, int limit) {
+        TickThread.ensureTickThread("Completing a block change");
         BlockState oldPrimary = oldLayers.primary();
         BlockState newPrimary = newLayers.primary();
 
@@ -103,20 +124,23 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
             return false;
         }
 
-        if (oldPrimary != newPrimary && !BlockUpdateFlags.has(flags, BlockUpdateFlags.SKIP_ON_PLACE)) {
+        if (!BlockUpdateFlags.has(flags, BlockUpdateFlags.SKIP_ON_PLACE)) {
             Block newBlock = this.block(position, newPrimary, newLayers.secondary());
             newBlock.requireComponent(BlockComponents.ON_ADDED).execute(newBlock, oldPrimary, movedByPiston);
         }
 
-        if (this.level.getBlockState(position) != newPrimary) {
-            return true;
-        }
-
-        if (oldPrimary != newPrimary) {
+        if (CloudBlockRegistry.get().sameBlock(this.level.getBlockState(position).getType(), newPrimary.getType())) {
             this.storage.createBlockEntity(position);
         }
 
+        if (this.layersDiffer(position, newLayers)) {
+            return true;
+        }
+
         this.storage.changed(position, oldLayers, newLayers, flags);
+        if (this.layersDiffer(position, newLayers)) {
+            return true;
+        }
 
         if (BlockUpdateFlags.has(flags, BlockUpdateFlags.NEIGHBORS)) {
             this.updateNeighborsAt(position, oldPrimary.getType());
@@ -127,7 +151,7 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
         }
 
         if (!BlockUpdateFlags.has(flags, BlockUpdateFlags.KNOWN_SHAPE) && limit > 0) {
-            int neighborFlags = flags & ~(BlockUpdateFlags.NEIGHBORS | BlockUpdateFlags.SUPPRESS_DROPS | BlockUpdateFlags.SKIP_CLIENT_SYNC);
+            int neighborFlags = flags & ~(BlockUpdateFlags.NEIGHBORS | BlockUpdateFlags.SUPPRESS_DROPS);
             this.updateIndirectNeighbourShapes(this.block(position, oldPrimary, oldLayers.secondary()), neighborFlags, limit - 1);
             Block changed = this.block(position, newPrimary, newLayers.secondary());
             if (this.storage.allowShapeUpdates(changed)) {
@@ -140,7 +164,7 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
     }
 
     /**
-     * Removes the block at a position after it lost its support, leaving any liquid it held.
+     * Destroys the block at a position, preserving any liquid it held.
      *
      * @param position the position
      * @param drops    whether the block drops its loot
@@ -148,13 +172,23 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
      * @return whether the block was removed
      */
     public boolean destroyBlock(Vector3i position, boolean drops, int limit) {
-        BlockState state = this.level.getBlockState(position);
-        if (state.getType() == BlockTypes.AIR) {
+        TickThread.ensureTickThread("Destroying a block");
+        BlockLayers current = this.layersAt(position);
+        if (current.primary().getType() == BlockTypes.AIR) {
             return false;
         }
 
-        this.storage.destroyed(this.level.getBlock(position), drops);
-        return this.setBlockState(position, BlockLayer.PRIMARY, BlockStates.AIR, BlockUpdateFlags.NEIGHBORS, limit);
+        BlockLayers replacement = BlockLayerRules.resolveReplacement(current, BlockLayer.PRIMARY, BlockStates.AIR);
+        if (!this.storage.destroyed(this.block(position, current.primary(), current.secondary()), replacement, drops)) {
+            return false;
+        }
+
+        boolean destroyed = this.setBlockState(position, replacement, BlockUpdateFlags.DEFAULT, limit);
+        if (destroyed) {
+            this.level.sendGameEvent(GameEvents.BLOCK_DESTROY, position, GameEventContext.of(current.primary()));
+        }
+
+        return destroyed;
     }
 
     /**
@@ -164,6 +198,7 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
      * @return the result of the action
      */
     public <T> T batch(Supplier<T> action) {
+        TickThread.ensureTickThread("Batching block updates");
         Objects.requireNonNull(action, "action");
         this.batchDepth++;
         try {
@@ -183,6 +218,7 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
      * Notifies the six neighbors of a position.
      */
     public void updateNeighborsAt(Vector3i position, BlockType source) {
+        TickThread.ensureTickThread("Updating block neighbors");
         if (this.batchDepth > 0) {
             this.batchedUpdates.add(new BatchedUpdate(position, source));
             return;
@@ -306,7 +342,12 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
         }
 
         BlockState current = block.getState();
-        Block neighbor = this.block(neighborPosition, neighborState, this.level.getBlockState(neighborPosition, BlockLayer.SECONDARY));
+        if (BlockUpdateFlags.has(flags, BlockUpdateFlags.SKIP_SHAPE_UPDATE_ON_WIRE) && current.getType() == BlockTypes.REDSTONE_WIRE) {
+            return;
+        }
+
+        Block loadedNeighbor = this.level.getLoadedBlock(neighborPosition);
+        Block neighbor = this.block(neighborPosition, neighborState, loadedNeighbor == null ? BlockStates.AIR : loadedNeighbor.getSecondaryState());
         BlockState updated = block.requireComponent(BlockComponents.UPDATE_SHAPE).execute(block, direction, neighbor);
         this.updateOrDestroy(position, current, updated, flags, limit);
     }
@@ -330,6 +371,23 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
         } else {
             this.setBlockState(position, BlockLayer.PRIMARY, updated, flags & ~BlockUpdateFlags.SUPPRESS_DROPS, limit);
         }
+    }
+
+    private boolean applyBlockChange(Vector3i position, BlockLayers oldLayers, @Nullable BlockLayers newLayers, int flags, int limit) {
+        if (newLayers == null || newLayers.equals(oldLayers)) {
+            return false;
+        }
+
+        this.storage.store(position, oldLayers, newLayers);
+        return this.completeBlockChange(position, oldLayers, newLayers, flags, limit);
+    }
+
+    private BlockLayers layersAt(Vector3i position) {
+        return new BlockLayers(this.level.getBlockState(position), this.level.getBlockState(position, BlockLayer.SECONDARY));
+    }
+
+    private boolean layersDiffer(Vector3i position, BlockLayers layers) {
+        return this.level.getBlockState(position) != layers.primary() || this.level.getBlockState(position, BlockLayer.SECONDARY) != layers.secondary();
     }
 
     private Block block(Vector3i position, BlockState primary, BlockState secondary) {
@@ -362,8 +420,7 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
         void removeBlockEntity(Vector3i position, boolean sideEffects);
 
         /**
-         * Gives the block at a position the block entity it has when the block entity is missing.
-         * Called after the block was added.
+         * Ensures the current block has a valid block entity when its type requires one.
          */
         void createBlockEntity(Vector3i position);
 
@@ -374,9 +431,10 @@ public final class LevelBlockUpdates implements NeighborUpdater.UpdateExecutor {
         void changed(Vector3i position, BlockLayers oldLayers, BlockLayers newLayers, int flags);
 
         /**
-         * Runs the effects of destroying a block, such as dropping its loot, before it is removed.
+         * Requests destruction and runs approved break effects and drops before removal.
+         * Returns false when destruction was canceled.
          */
-        void destroyed(Block block, boolean drops);
+        boolean destroyed(Block block, BlockLayers replacement, boolean drops);
 
         /**
          * Checks whether a block may react to a neighbor update.

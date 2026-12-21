@@ -94,6 +94,8 @@ public class BellBlockHandlers {
         return UseResult.CONSUME;
     };
 
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = DefaultBlockHandlers.whenTriggeredByExplosion(block -> ring(block, null, null));
+
     public static final ProjectileHitBlockHandler ON_PROJECTILE_HIT = (hit, projectile) -> {
         Block block = hit.block();
         Direction strike = hit.face();

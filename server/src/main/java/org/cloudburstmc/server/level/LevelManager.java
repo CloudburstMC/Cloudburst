@@ -246,7 +246,7 @@ public class LevelManager implements Closeable {
             fallback = this.defaultLevel;
         }
 
-        log.info("Unloading world '{}'", level.getId());
+        log.debug("Unloading world '{}'", level.getId());
         for (CloudPlayer player : List.copyOf(level.getPlayers().values())) {
             if (fallback == null) {
                 player.disconnect(player.leaveMessage(), Component.translatable("cloudburst.disconnect.levelUnloaded"), DisconnectFailReason.DISCONNECTED, QuitReason.KICKED);

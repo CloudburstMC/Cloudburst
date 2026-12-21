@@ -461,7 +461,8 @@ public interface Level extends SignalGetter, LevelHeightAccessor {
     ItemStack breakBlock(Vector3i position, @Nullable ItemStack item, @Nullable Player player, boolean createParticles);
 
     /**
-     * Applies an explosion at a position. Cancelling its event prevents all effects.
+     * Applies an explosion at a position. Cancelling its block or entity explosion event
+     * prevents block destruction and fire. Entity damage and visual effects still occur.
      *
      * @param position explosion center
      * @param settings radius, block interaction, fire, and source

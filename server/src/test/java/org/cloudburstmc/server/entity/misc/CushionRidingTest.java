@@ -41,7 +41,7 @@ class CushionRidingTest {
         CloudPlayer player = connection.getPlayer();
 
         try {
-            level.setBlockState(floor, BlockStates.STONE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, BlockStates.STONE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             assertTrue(cushion.spawnOnSurface());
             assertFalse(cushion.getData().getFlag(EntityFlag.HAS_COLLISION));
             assertFalse(cushion.getData().getFlag(EntityFlag.HAS_GRAVITY));
@@ -64,7 +64,7 @@ class CushionRidingTest {
         } finally {
             cushion.close();
             connection.leave();
-            level.setBlockState(floor, previous, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(floor, previous, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 
@@ -84,8 +84,8 @@ class CushionRidingTest {
         CloudPlayer player = connection.getPlayer();
 
         try {
-            level.setBlockState(firstFloor, BlockStates.STONE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(secondFloor, BlockStates.STONE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(firstFloor, BlockStates.STONE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(secondFloor, BlockStates.STONE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             assertTrue(first.spawnOnSurface());
             assertTrue(second.spawnOnSurface());
 
@@ -133,8 +133,8 @@ class CushionRidingTest {
             first.close();
             second.close();
             connection.leave();
-            level.setBlockState(firstFloor, firstPrevious, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
-            level.setBlockState(secondFloor, secondPrevious, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(firstFloor, firstPrevious, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(secondFloor, secondPrevious, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 

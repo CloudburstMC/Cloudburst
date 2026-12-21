@@ -74,6 +74,47 @@ class ImmutableSectionMappingTest {
     }
 
     @Test
+    void tickingSectionKeepsDefaultsAndRoundTripsIndependentOverrides() throws Exception {
+        for (String yaml : List.of("{}", "unsupported-settings: {}", "unsupported-settings: {ticking: {}}")) {
+            LevelConfiguration.Ticking ticking = ServerConfigurationMappers.SETTINGS.readValue(yaml, LevelConfiguration.class)
+                    .getUnsupportedSettings().ticking();
+            assertTrue(ticking.isChunks(), yaml);
+            assertTrue(ticking.isBlockEntities(), yaml);
+            assertTrue(ticking.isDragonFight(), yaml);
+        }
+
+        LevelConfiguration values = ServerConfigurationMappers.SETTINGS.readValue("""
+                unsupported-settings:
+                  ticking:
+                    chunks: false
+                    dragon-fight: false
+                """, LevelConfiguration.class);
+        LevelConfiguration.Ticking ticking = values.getUnsupportedSettings().ticking();
+        assertFalse(ticking.isChunks());
+        assertTrue(ticking.isBlockEntities());
+        assertFalse(ticking.isDragonFight());
+
+        LevelConfiguration copy = ServerConfigurationMappers.SETTINGS.readValue(
+                ServerConfigurationMappers.SETTINGS.writeValueAsString(values), LevelConfiguration.class);
+        assertEquals(values, copy);
+        assertNotSame(ticking, copy.getUnsupportedSettings().ticking());
+    }
+
+    @Test
+    void tickingSectionRejectsNullUnknownAndInvalidValues() {
+        for (String yaml : List.of(
+                "unsupported-settings: {ticking: null}",
+                "unsupported-settings: {unknown: {}}",
+                "unsupported-settings: {ticking: {}, unknown: {}}",
+                "unsupported-settings: {ticking: {unknown: false}}",
+                "unsupported-settings: {ticking: {chunks: null}}",
+                "unsupported-settings: {ticking: {block-entities: 1}}")) {
+            assertThrows(RuntimeException.class,
+                    () -> ServerConfigurationMappers.SETTINGS.readValue(yaml, LevelConfiguration.class), yaml);
+        }
+    }
+
+    @Test
     void immutableFieldsStillReportTheirExactValidationPaths() throws Exception {
         GlobalConfiguration global = ServerConfigurationMappers.SETTINGS.readValue(
                 "ticks-per: {cache-cleanup: 0}", GlobalConfiguration.class);

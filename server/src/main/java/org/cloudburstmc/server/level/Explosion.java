@@ -2,14 +2,16 @@ package org.cloudburstmc.server.level;
 
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.entity.Entity;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.entity.KnockbackCause;
 import org.cloudburstmc.api.entity.damage.DamageSource;
 import org.cloudburstmc.api.entity.damage.DamageType;
 import org.cloudburstmc.api.entity.damage.DamageTypes;
 import org.cloudburstmc.api.entity.misc.PrimedTnt;
+import org.cloudburstmc.api.event.block.BlockExplodeEvent;
 import org.cloudburstmc.api.event.block.BlockIgniteCause;
 import org.cloudburstmc.api.event.block.BlockIgniteEvent;
-import org.cloudburstmc.api.event.level.ExplosionEvent;
+import org.cloudburstmc.api.event.entity.EntityExplodeEvent;
 import org.cloudburstmc.api.item.ItemBehaviors;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.*;
@@ -37,8 +39,17 @@ public class Explosion {
     private final CloudLevel level;
     private final Vector3f center;
     private final ExplosionSettings settings;
+    private final @Nullable BlockTagKey immuneBlocks;
 
     public Explosion(CloudLevel level, Vector3f center, ExplosionSettings settings) {
+        this(level, center, settings, null);
+    }
+
+    /**
+     * @param immuneBlocks blocks that stop the blast, or {@code null} to use ordinary resistance
+     */
+    public Explosion(CloudLevel level, Vector3f center, ExplosionSettings settings, @Nullable BlockTagKey immuneBlocks) {
+        this.immuneBlocks = immuneBlocks;
         this.level = Objects.requireNonNull(level, "level");
         this.center = Objects.requireNonNull(center, "center");
         this.settings = Objects.requireNonNull(settings, "settings");
@@ -57,33 +68,63 @@ public class Explosion {
     }
 
     public boolean explode() {
+        TickThread.ensureTickThread("Applying an explosion");
         if (this.settings.radius() == 0) {
             return false;
         }
 
         List<Block> affected = this.settings.blockInteraction() == ExplosionBlockInteraction.KEEP && !this.settings.causesFire() ? List.of() : this.traceBlast();
+        this.damageEntities();
+        this.applyBlockEffects(affected);
+
+        this.level.spawnParticle(ParticleTypes.LARGE_EXPLODE, this.center);
+        this.level.addLevelSoundEvent(this.center, SoundEvent.EXPLODE);
+        this.level.getServer().getVisualEffects().explosion(this.level, this.center);
+        return true;
+    }
+
+    /**
+     * Runs the block-interaction phase of a trigger-only explosion.
+     */
+    public void triggerBlocks() {
+        TickThread.ensureTickThread("Triggering explosion block effects");
+        if (this.settings.blockInteraction() != ExplosionBlockInteraction.TRIGGER_BLOCK) {
+            throw new IllegalStateException("Expected a trigger-only explosion");
+        }
+
+        if (this.settings.radius() > 0) {
+            this.applyBlockEffects(this.traceBlast());
+        }
+    }
+
+    private void applyBlockEffects(List<Block> affected) {
         List<Block> blocks = this.settings.blockInteraction() == ExplosionBlockInteraction.KEEP ? new ArrayList<>() : new ArrayList<>(affected.stream()
                         .filter(block -> block.getState() != BlockStates.AIR).toList());
         float yield = this.settings.blockInteraction() == ExplosionBlockInteraction.DESTROY_WITH_DECAY ? Math.min(1, 1 / this.settings.radius()) : 1;
-        this.damageEntities();
 
         boolean blocksCancelled = false;
         if (this.settings.blockInteraction() != ExplosionBlockInteraction.KEEP) {
-            ExplosionEvent event = new ExplosionEvent(this.level, this.center, this.settings.sourceEntity(), this.settings.sourceBlock(), blocks, yield);
-            this.level.getServer().getEventManager().fire(event);
-            blocksCancelled = event.cancellation().isCancelled();
+            if (this.settings.sourceEntity() != null) {
+                EntityExplodeEvent event = new EntityExplodeEvent(this.settings.sourceEntity(), Location.from(this.center, this.level), blocks, yield, this.settings.blockInteraction());
+                this.level.getServer().getEventManager().fire(event);
+                blocksCancelled = event.cancellation().isCancelled();
+                yield = event.getYield();
+            } else {
+                Block origin = this.settings.sourceBlock() != null ? this.settings.sourceBlock() : this.level.getBlock(this.center.toInt());
+                BlockExplodeEvent event = new BlockExplodeEvent(this.level.getBlock(this.center.toInt()), origin, blocks, yield, this.settings.blockInteraction());
+                this.level.getServer().getEventManager().fire(event);
+                blocksCancelled = event.cancellation().isCancelled();
+                yield = event.getYield();
+            }
+
             if (!blocksCancelled) {
-                this.destroyBlocks(event.getBlocks(), event.getYield());
+                this.interactWithBlocks(blocks, yield);
             }
         }
 
         if (this.settings.causesFire() && !blocksCancelled) {
-            this.createFire(affected);
+            this.createFire(this.settings.blockInteraction() == ExplosionBlockInteraction.KEEP ? affected : blocks);
         }
-
-        this.level.spawnParticle(ParticleTypes.LARGE_EXPLODE, this.center);
-        this.level.addLevelSoundEvent(this.center, SoundEvent.EXPLODE);
-        return true;
     }
 
     private List<Block> traceBlast() {
@@ -119,7 +160,11 @@ public class Explosion {
 
                         BlockState primary = block.getState();
                         BlockState secondary = block.getSecondaryState();
-                        if (primary != BlockStates.AIR || secondary != BlockStates.AIR) {
+                        if (this.immuneBlocks != null && primary.is(this.immuneBlocks)) {
+                            break;
+                        }
+
+                        if (this.immuneBlocks == null && (primary != BlockStates.AIR || secondary != BlockStates.AIR)) {
                             power -= (Math.max(primary.getExplosionResistance(), secondary.getExplosionResistance()) + 0.3f) * RAY_STEP;
                         }
 
@@ -198,7 +243,7 @@ public class Explosion {
         }
     }
 
-    private void destroyBlocks(List<Block> blocks, float yield) {
+    private void interactWithBlocks(List<Block> blocks, float yield) {
         Set<Vector3i> processed = new HashSet<>();
         List<ExplosionDrop> collectedDrops = new ArrayList<>();
 
@@ -212,7 +257,7 @@ public class Explosion {
                 continue;
             }
 
-            if (!block.getComponents().require(BlockComponents.ON_EXPLOSION_HIT).execute(block, this.settings.sourceEntity(), this.settings.sourceBlock())) {
+            if (!block.getComponents().require(BlockComponents.ON_EXPLOSION_HIT).execute(block, this.settings) || this.settings.blockInteraction() == ExplosionBlockInteraction.TRIGGER_BLOCK) {
                 continue;
             }
 

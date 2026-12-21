@@ -61,7 +61,7 @@ public class BrittleIceBlockHandlers {
         block.getLevel().getServer().getEventManager().fire(fade);
         if (fade.cancellation().isCancelled() || block.getLevel().getBlockState(block.getPosition()) != state
                 || !block.getLevel().setBlockState(block.getPosition(), fade.getNewState(),
-                breaking ? BlockUpdateFlags.DEFAULT : BlockUpdateFlags.NONE)) {
+                breaking ? BlockUpdateFlags.DEFAULT : BlockUpdateFlags.CLIENTS)) {
             return false;
         }
 

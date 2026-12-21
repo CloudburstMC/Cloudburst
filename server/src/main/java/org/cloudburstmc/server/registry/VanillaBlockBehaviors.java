@@ -327,7 +327,10 @@ public class VanillaBlockBehaviors {
                 new SculkSensorHandlers(10, 16, true));
         configureCampfire(registry, CAMPFIRE);
         configureUsable(registry, CARTOGRAPHY_TABLE, ContainerBlockHandlers.CARTOGRAPHY_TABLE);
-        registry.configure(CARVED_PUMPKIN).set(BlockComponents.ON_PLACE, new CarvedPumpkinPlaceHandler());
+        for (BlockType type : List.of(CARVED_PUMPKIN, LIT_PUMPKIN)) {
+            registry.configure(type).set(BlockComponents.ON_ADDED,
+                    DefaultBlockHandlers.whenPlaced(CarvedPumpkinBlockHandlers.ON_PLACED));
+        }
 
         registry.configure(CAULDRON)
                 .set(BlockComponents.USE, CauldronBlockHandlers.USE)
@@ -617,6 +620,7 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.GET_REDSTONE_SIGNAL, LeverBlockHandlers.GET_REDSTONE_SIGNAL)
                 .set(BlockComponents.GET_DIRECT_REDSTONE_SIGNAL, LeverBlockHandlers.GET_DIRECT_REDSTONE_SIGNAL)
                 .set(BlockComponents.USE, LeverBlockHandlers.USE)
+                .set(BlockComponents.ON_EXPLOSION_HIT, LeverBlockHandlers.ON_EXPLOSION_HIT)
                 .set(BlockComponents.UPDATE_SHAPE, LeverBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.ON_REMOVE, LeverBlockHandlers.ON_REMOVE)
                 .set(BlockComponents.IS_SIGNAL_SOURCE, LeverBlockHandlers.IS_SIGNAL_SOURCE);
@@ -630,7 +634,6 @@ public class VanillaBlockBehaviors {
         configureFurnace(registry, LIT_BLAST_FURNACE, ContainerBlockHandlers.BLAST_FURNACE);
         configureOre(registry, LIT_DEEPSLATE_REDSTONE_ORE, OreLoot.redstone(DEEPSLATE_REDSTONE_ORE.getDefaultState()));
         configureFurnace(registry, LIT_FURNACE, ContainerBlockHandlers.FURNACE);
-        registry.configure(LIT_PUMPKIN).set(BlockComponents.ON_PLACE, new CarvedPumpkinPlaceHandler());
         configureOre(registry, LIT_REDSTONE_ORE, OreLoot.redstone(REDSTONE_ORE.getDefaultState()));
         configureFurnace(registry, LIT_SMOKER, ContainerBlockHandlers.SMOKER);
         configureUsable(registry, LOOM, ContainerBlockHandlers.LOOM);
@@ -1020,6 +1023,7 @@ public class VanillaBlockBehaviors {
                 registry.configure(type)
                         .set(BlockComponents.GET_IGNITED_STATE,
                                 BlockIgnitionHandlers.litState(BlockTraits.IS_LIT, true))
+                        .set(BlockComponents.ON_EXPLOSION_HIT, CandleBlockHandlers.ON_EXPLOSION_HIT)
                         .set(BlockComponents.CAN_BE_REPLACED, CandleBlockHandlers.CAN_BE_REPLACED)
                         .set(BlockComponents.RESOLVE_PLACEMENT_STATE, CandleBlockHandlers.RESOLVE_PLACEMENT_STATE)
                         .set(BlockComponents.CAN_SURVIVE, CandleBlockHandlers.CAN_SURVIVE)
@@ -1226,6 +1230,7 @@ public class VanillaBlockBehaviors {
     private void configureBell(CloudBlockRegistry registry) {
         configureUsable(registry, BELL, BellBlockHandlers.USE);
         registry.configure(BELL)
+                .set(BlockComponents.ON_EXPLOSION_HIT, BellBlockHandlers.ON_EXPLOSION_HIT)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, BellBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.CAN_SURVIVE, BellBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_ADDED, DefaultBlockHandlers.whenPlaced(BellBlockHandlers.UPDATE_POWER))
@@ -1265,6 +1270,7 @@ public class VanillaBlockBehaviors {
         configureUsable(registry, type, CakeBlockHandlers.candleCake(candle));
         configureCakeSupport(registry, type);
         registry.configure(type)
+                .set(BlockComponents.ON_EXPLOSION_HIT, CandleBlockHandlers.ON_EXPLOSION_HIT)
                 .set(BlockComponents.GET_IGNITED_STATE, BlockIgnitionHandlers.litState(BlockTraits.IS_LIT, true))
                 .set(BlockComponents.GET_PICK_BLOCK, block -> ItemStack.from(ItemTypes.CAKE))
                 .set(BlockComponents.GET_LOOT, (block, context) -> List.of(ItemStack.from(candle)));
@@ -1405,7 +1411,9 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_SURVIVE, DoorBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.ON_PLACE, new DoorPlaceHandler())
                 .set(BlockComponents.GET_LOOT, DoorBlockHandlers.GET_LOOT)
+                .set(BlockComponents.CAN_OPEN_BY_WIND_CHARGE, !SIGNAL_ONLY_OPENABLES.contains(type))
                 .set(BlockComponents.USE, openableByHand(type, DoorBlockHandlers.USE))
+                .set(BlockComponents.ON_EXPLOSION_HIT, DoorBlockHandlers.ON_EXPLOSION_HIT)
                 .set(BlockComponents.UPDATE_SHAPE, DoorBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, DoorBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.ON_DESTROY, DoorBlockHandlers.ON_DESTROY);
@@ -1468,6 +1476,7 @@ public class VanillaBlockBehaviors {
                     .set(BlockComponents.GET_BLOCK_SUPPORT_SHAPE, DefaultBlockHandlers.FENCE_GATE_BLOCK_SUPPORT_SHAPE)
                     .set(BlockComponents.RESOLVE_PLACEMENT_STATE, FenceGateBlockHandlers.RESOLVE_PLACEMENT_STATE)
                     .set(BlockComponents.USE, FenceGateBlockHandlers.USE)
+                .set(BlockComponents.ON_EXPLOSION_HIT, FenceGateBlockHandlers.ON_EXPLOSION_HIT)
                     .set(BlockComponents.UPDATE_SHAPE, FenceGateBlockHandlers.UPDATE_SHAPE)
                     .set(BlockComponents.ON_NEIGHBOUR_CHANGED, FenceGateBlockHandlers.ON_NEIGHBOUR_CHANGED);
         }
@@ -1813,6 +1822,7 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_SURVIVE, ButtonBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ButtonBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.USE, ButtonBlockHandlers.USE)
+                .set(BlockComponents.ON_EXPLOSION_HIT, ButtonBlockHandlers.ON_EXPLOSION_HIT)
                 .set(BlockComponents.ON_TICK, ButtonBlockHandlers.ON_TICK)
                 .set(BlockComponents.UPDATE_SHAPE, ButtonBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.ON_REMOVE, ButtonBlockHandlers.ON_REMOVE)
@@ -1838,7 +1848,9 @@ public class VanillaBlockBehaviors {
     private void configureTrapdoor(CloudBlockRegistry registry, BlockType type) {
         registry.configure(type)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, TrapdoorBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.CAN_OPEN_BY_WIND_CHARGE, !SIGNAL_ONLY_OPENABLES.contains(type))
                 .set(BlockComponents.USE, openableByHand(type, TrapdoorBlockHandlers.USE))
+                .set(BlockComponents.ON_EXPLOSION_HIT, TrapdoorBlockHandlers.ON_EXPLOSION_HIT)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, TrapdoorBlockHandlers.ON_NEIGHBOUR_CHANGED);
     }
 
@@ -1938,6 +1950,7 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.CAN_SURVIVE, ButtonBlockHandlers.CAN_SURVIVE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, ButtonBlockHandlers.RESOLVE_PLACEMENT_STATE)
                 .set(BlockComponents.USE, ButtonBlockHandlers.USE)
+                .set(BlockComponents.ON_EXPLOSION_HIT, ButtonBlockHandlers.ON_EXPLOSION_HIT)
                 .set(BlockComponents.ON_TICK, ButtonBlockHandlers.ON_TICK)
                 .set(BlockComponents.UPDATE_SHAPE, ButtonBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.ON_REMOVE, ButtonBlockHandlers.ON_REMOVE)

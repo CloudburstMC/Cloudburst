@@ -192,7 +192,7 @@ public class RedstoneWireBlockHandlers {
         }
 
         if (level.getBlockState(position) == state) {
-            level.setBlockState(position, state.withTrait(BlockTraits.REDSTONE_SIGNAL, target), BlockUpdateFlags.NONE);
+            level.setBlockState(position, state.withTrait(BlockTraits.REDSTONE_SIGNAL, target), BlockUpdateFlags.CLIENTS);
         }
 
         Set<HashedPosition> toUpdate = new HashSet<>();

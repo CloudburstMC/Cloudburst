@@ -32,7 +32,7 @@ class CushionPlacementTest {
                 Location.from(Vector3f.from(28.5f, 64.5f, 28.5f), level));
         try {
             BlockState slab = BlockStates.OAK_SLAB.withTrait(BlockTraits.SLAB_SLOT, SlabSlot.BOTTOM);
-            level.setBlockState(FLOOR, slab, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(FLOOR, slab, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
 
             assertTrue(cushion.canPlace());
             assertFalse(cushion.canCollide());
@@ -40,11 +40,11 @@ class CushionPlacementTest {
             assertTrue(cushion.canBeCollidedWith(InterfaceProxy.create(Projectile.class)));
             assertFalse(cushion.canBeCollidedWith(null));
 
-            level.setBlockState(FLOOR, BlockStates.AIR, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(FLOOR, BlockStates.AIR, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
             assertFalse(cushion.canPlace());
         } finally {
             cushion.close();
-            level.setBlockState(FLOOR, previous, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(FLOOR, previous, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 
@@ -56,12 +56,12 @@ class CushionPlacementTest {
         EntityCushion cushion = (EntityCushion) CloudEntityRegistry.get().create(EntityTypes.CUSHION,
                 Location.from(Vector3f.from(28.5f, 64.5f, 28.5f), level));
         try {
-            level.setBlockState(FLOOR, BlockStates.STONE, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(FLOOR, BlockStates.STONE, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
 
             assertFalse(cushion.canPlace());
         } finally {
             cushion.close();
-            level.setBlockState(FLOOR, previous, BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
+            level.setBlockState(FLOOR, previous, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.SKIP_ALL_SIDE_EFFECTS);
         }
     }
 }

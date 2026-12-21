@@ -435,6 +435,7 @@ public abstract class CloudLivingEntity extends CloudEntity implements LivingEnt
         animate.setRuntimeEntityId(this.getRuntimeId());
         animate.setData(55);
         this.broadcastToViewers(animate);
+        this.getServer().getVisualEffects().criticalHit(this);
     }
 
     @Override

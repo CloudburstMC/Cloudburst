@@ -199,12 +199,11 @@ public class MovingBlockEntity extends BaseBlockEntity implements MovingBlock {
             BlockState moved = this.getMovedState();
             BlockState updated = level.updateFromNeighbourShapes(position, moved);
             if (updated.getType() == BlockTypes.AIR) {
-                level.setBlockState(position, moved, BlockUpdateFlags.SKIP_BLOCK_ENTITY_SIDE_EFFECTS
-                        | BlockUpdateFlags.MOVED_BY_PISTON | BlockUpdateFlags.KNOWN_SHAPE | BlockUpdateFlags.SKIP_CLIENT_SYNC);
+                level.setBlockState(position, moved, BlockUpdateFlags.SKIP_BLOCK_ENTITY_SIDE_EFFECTS | BlockUpdateFlags.MOVED_BY_PISTON | BlockUpdateFlags.KNOWN_SHAPE);
                 this.restoreMovedEntity(level, position, moved);
                 level.updateOrDestroy(position, moved, updated, BlockUpdateFlags.DEFAULT);
             } else {
-                level.setBlockState(position, updated, BlockUpdateFlags.MOVED_BY_PISTON | BlockUpdateFlags.NEIGHBORS);
+                level.setBlockState(position, updated, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.MOVED_BY_PISTON | BlockUpdateFlags.NEIGHBORS);
                 this.restoreMovedEntity(level, position, updated);
                 level.neighborChanged(position, updated.getType());
             }

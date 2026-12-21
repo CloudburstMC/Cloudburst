@@ -3214,7 +3214,11 @@ public abstract class CloudEntity implements Entity {
         }
     }
 
-    protected BedrockPacket createAddEntityPacket() {
+    /**
+     * Creates a detached spawn packet without spawning the entity or consuming pending metadata.
+     * The packet retains this entity's identifiers.
+     */
+    public BedrockPacket createAddEntityPacket() {
         Vector3f pos = this.getPosition();
         AddEntityPacket addEntity = new AddEntityPacket();
         addEntity.setIdentifier(this.getType().getId().toString());
@@ -3351,6 +3355,7 @@ public abstract class CloudEntity implements Entity {
         if (this instanceof CloudPlayer player && !this.hasViewer(player)) {
             player.sendPacket(packet);
         }
+        this.getServer().getVisualEffects().animation(this, animation);
     }
 
     private void updateNetworkBounds() {

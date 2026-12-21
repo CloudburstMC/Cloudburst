@@ -181,7 +181,7 @@ public class BigDripleafBlockHandlers {
             return;
         }
 
-        if (previous != tilt && !level.setBlockState(block.getPosition(), tilted, BlockUpdateFlags.KNOWN_SHAPE)) {
+        if (previous != tilt && !level.setBlockState(block.getPosition(), tilted, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE)) {
             return;
         }
 

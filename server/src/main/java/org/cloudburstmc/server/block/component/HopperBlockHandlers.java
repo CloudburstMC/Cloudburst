@@ -38,7 +38,7 @@ public class HopperBlockHandlers {
         BlockState state = block.getState();
         boolean shouldBeOn = !block.getLevel().hasNeighborSignal(block.getPosition());
         if (shouldBeOn != isEnabled(state)) {
-            block.getLevel().setBlockState(block.getPosition(), state.withTrait(BlockTraits.IS_TOGGLED, !shouldBeOn), BlockUpdateFlags.NONE);
+            block.getLevel().setBlockState(block.getPosition(), state.withTrait(BlockTraits.IS_TOGGLED, !shouldBeOn), BlockUpdateFlags.CLIENTS);
         }
     }
 }

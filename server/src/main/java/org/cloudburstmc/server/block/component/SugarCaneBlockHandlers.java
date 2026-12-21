@@ -143,7 +143,7 @@ public class SugarCaneBlockHandlers {
         BlockState original = block.getState();
         int age = original.ensureTrait(BlockTraits.AGE_15);
         if (age < MAX_AGE) {
-            block.set(original.withTrait(BlockTraits.AGE_15, age + 1), BlockUpdateFlags.KNOWN_SHAPE);
+            block.set(original.withTrait(BlockTraits.AGE_15, age + 1), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
             return;
         }
 
@@ -155,7 +155,7 @@ public class SugarCaneBlockHandlers {
         }
 
         if (level.getBlockState(block.getPosition()) == original) {
-            block.set(original.withTrait(BlockTraits.AGE_15, 0), BlockUpdateFlags.KNOWN_SHAPE);
+            block.set(original.withTrait(BlockTraits.AGE_15, 0), BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
         }
     }
 

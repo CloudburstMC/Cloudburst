@@ -1,5 +1,7 @@
 package org.cloudburstmc.server.block.component;
 
+import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.api.item.ItemStack;
 import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockComponents;
 import org.cloudburstmc.api.block.BlockState;
@@ -50,6 +52,8 @@ public class ButtonBlockHandlers {
         level.sendGameEvent(player, GameEvents.BLOCK_ACTIVATE, position);
         return UseResult.CONSUME;
     };
+
+    public static final BlockExplosionHandler ON_EXPLOSION_HIT = DefaultBlockHandlers.whenTriggeredByExplosion(block -> USE.execute(block, null, Direction.UP, Vector3f.ZERO, ItemStack.EMPTY));
 
     public static final TickBlockHandler ON_TICK = (block, random) -> {
         BlockState state = block.getState();

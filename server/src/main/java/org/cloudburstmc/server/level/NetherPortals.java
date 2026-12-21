@@ -270,7 +270,7 @@ public class NetherPortals {
     }
 
     private static void placePortalBlock(Block block, BlockState state) {
-        block.set(state, state.getType() == BlockTypes.PORTAL ? BlockUpdateFlags.KNOWN_SHAPE : BlockUpdateFlags.DEFAULT);
+        block.set(state, state.getType() == BlockTypes.PORTAL ? BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE : BlockUpdateFlags.DEFAULT);
     }
 
     private static Map<Vector3i, BlockState> destinationBlocks(Vector3i origin, Direction.Axis axis) {

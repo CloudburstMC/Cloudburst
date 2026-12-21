@@ -39,13 +39,13 @@ public class ObserverBlockHandlers {
                 return;
             }
 
-            level.setBlockState(position, state.withTrait(BlockTraits.IS_POWERED, false), BlockUpdateFlags.NONE);
+            level.setBlockState(position, state.withTrait(BlockTraits.IS_POWERED, false), BlockUpdateFlags.CLIENTS);
         } else {
             if (!RedstoneEvents.callBinaryRedstoneChange(block, true)) {
                 return;
             }
 
-            level.setBlockState(position, state.withTrait(BlockTraits.IS_POWERED, true), BlockUpdateFlags.NONE);
+            level.setBlockState(position, state.withTrait(BlockTraits.IS_POWERED, true), BlockUpdateFlags.CLIENTS);
             level.scheduleUpdate(position, state.getType(), PULSE_TICKS);
         }
 
@@ -58,7 +58,7 @@ public class ObserverBlockHandlers {
         BlockState state = block.getState();
         if (isPowered(state) && !level.isUpdateScheduled(position, state.getType())) {
             BlockState unpowered = state.withTrait(BlockTraits.IS_POWERED, false);
-            level.setBlockState(position, unpowered, BlockUpdateFlags.KNOWN_SHAPE);
+            level.setBlockState(position, unpowered, BlockUpdateFlags.CLIENTS | BlockUpdateFlags.KNOWN_SHAPE);
             updateNeighborsInFront(level, position, unpowered);
         }
     };
