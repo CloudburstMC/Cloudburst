@@ -523,7 +523,7 @@ public class SectionBlockLayer {
 
         Data data = this.data;
         this.data = new Data(data.palette().clone(), data.bits() == null ? null : data.bits().copy());
-        this.paletteIndex = this.paletteIndex == null ? null : new Reference2IntOpenHashMap<>(this.paletteIndex);
+        this.paletteIndex = this.paletteIndex == null ? null : this.paletteIndex.clone();
         this.shared = false;
     }
 

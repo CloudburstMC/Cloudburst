@@ -133,6 +133,30 @@ class SectionBlockLayerTest {
     }
 
     @Test
+    void newStatesCanBePlacedInALargePaletteAfterCopying() {
+        List<BlockState> states = BlockPalette.INSTANCE.network().getRuntimeMap().values().stream()
+                .map(CloudBlockDefinition::getCloudState)
+                .filter(state -> state != BlockStates.AIR)
+                .limit(22)
+                .toList();
+        SectionBlockLayer storage = new SectionBlockLayer();
+        for (int index = 0; index < 20; index++) {
+            storage.setBlock(index, states.get(index));
+        }
+
+        SectionBlockLayer copy = storage.copy();
+        storage.setBlock(20, states.get(20));
+        copy.setBlock(20, states.get(21));
+
+        assertSame(states.get(20), storage.getBlock(20));
+        assertSame(states.get(21), copy.getBlock(20));
+        for (int index = 0; index < 20; index++) {
+            assertSame(states.get(index), storage.getBlock(index));
+            assertSame(states.get(index), copy.getBlock(index));
+        }
+    }
+
+    @Test
     void duplicatePaletteEntriesCollapseWithoutAssumingEntryZeroIsAir() throws IOException {
         BitArray indices = BitArrayVersion.V2.createArray(SIZE);
         indices.set(12, 1);
