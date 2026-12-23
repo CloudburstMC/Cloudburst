@@ -190,6 +190,8 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     @Getter
     private volatile ClientWeather clientWeather = ClientWeather.INHERIT;
+    @Getter
+    private volatile List<Identifier> fogStack = List.of();
 
     @Inject
     CloudBlockRegistry blockRegistry;
@@ -3167,6 +3169,16 @@ public class CloudLevel implements Level, BlockStateRegion {
         packet.setData(active ? 65535 : 0);
         packet.setPosition(Vector3f.ZERO);
         return packet;
+    }
+
+    @Override
+    public void setFogStack(List<Identifier> fogStack) {
+        this.fogStack = FogStacks.copyOf(fogStack);
+        for (CloudPlayer player : this.players.values().toArray(CloudPlayer[]::new)) {
+            if (player.getLevel() == this) {
+                player.refreshFogStack();
+            }
+        }
     }
 
     public int getDimension() {

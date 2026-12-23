@@ -116,6 +116,7 @@ import org.cloudburstmc.server.item.component.ArmorItemHandlers;
 import org.cloudburstmc.server.item.component.ConsumableItemHandlers;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.level.EndPortals;
+import org.cloudburstmc.server.level.FogStacks;
 import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.network.*;
 import org.cloudburstmc.server.network.camera.CameraDefinitions;
@@ -198,6 +199,9 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
     private boolean playerTimeRelative = true;
     @Getter
     private ClientWeather clientWeather = ClientWeather.INHERIT;
+    @Getter
+    private List<Identifier> fogStack = List.of();
+    private List<Identifier> sentFogStack = List.of();
 
     @Getter
     private boolean clientInitialized;
@@ -483,6 +487,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         this.getLevel().sendWeather(this);
+        this.refreshFogStack();
 
         if (!this.isSpectator()) {
             this.refreshViewers();
@@ -751,6 +756,24 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         }
 
         this.getLevel().sendWeather(this);
+    }
+
+    @Override
+    public void setFogStack(List<Identifier> fogStack) {
+        this.fogStack = FogStacks.copyOf(fogStack);
+        this.refreshFogStack();
+    }
+
+    public void refreshFogStack() {
+        if (!this.spawned || !this.isConnected()) {
+            return;
+        }
+
+        List<Identifier> current = this.fogStack.isEmpty() ? this.getLevel().getFogStack() : this.fogStack;
+        if (!this.sentFogStack.equals(current)) {
+            this.sentFogStack = current;
+            this.sendPacket(FogStacks.packet(current));
+        }
     }
 
     @Override
@@ -2437,6 +2460,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.newPosition = null;
 
         this.getLevel().sendWeather(this);
+        this.refreshFogStack();
         this.getLevel().sendTime(this);
         return true;
     }
@@ -2470,6 +2494,7 @@ public class CloudPlayer extends CloudHumanEntity implements Player, InventoryLi
         this.getChunkLoader().resendReadyEntities();
         this.resetFallDistance();
         this.getLevel().sendWeather(this);
+        this.refreshFogStack();
         this.getLevel().sendTime(this);
 
         return true;

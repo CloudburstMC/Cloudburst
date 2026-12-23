@@ -25,6 +25,7 @@ import org.cloudburstmc.api.util.*;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -774,6 +775,20 @@ public interface Level extends SignalGetter, LevelHeightAccessor {
      * @throws IllegalStateException if snowfall is selected outside an Overworld level
      */
     void setClientWeather(ClientWeather weather);
+
+    /**
+     * Returns the fog settings shown to players without a personal fog stack, from lowest to highest priority.
+     */
+    List<Identifier> getFogStack();
+
+    /**
+     * Sets the fog settings shown to players without a personal fog stack. Fog settings are defined by resource packs.
+     * Any kind of fog the stack does not define, such as water fog, still comes from the biome.
+     *
+     * @param fogStack the fog settings from lowest to highest priority, or an empty list to only show biome fog
+     * @throws IllegalArgumentException if there are more than 16 fog settings
+     */
+    void setFogStack(List<Identifier> fogStack);
 
     /**
      * Plays a named sound for players in this level. Its resource-pack definition

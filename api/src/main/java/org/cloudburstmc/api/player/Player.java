@@ -44,6 +44,7 @@ import org.cloudburstmc.math.vector.Vector3i;
 import java.awt.*;
 import java.net.InetSocketAddress;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.UUID;
@@ -365,6 +366,21 @@ public interface Player extends HumanEntity, CommandSender {
      * Snowfall appears as clear weather outside the Overworld.
      */
     void setClientWeather(ClientWeather weather);
+
+    /**
+     * Returns this player's own fog settings from lowest to highest priority, or an empty list when they follow the
+     * level.
+     */
+    List<Identifier> getFogStack();
+
+    /**
+     * Shows this player their own fog settings instead of the level's. Fog settings are defined by resource packs.
+     * Any kind of fog the stack does not define, such as water fog, still comes from the biome.
+     *
+     * @param fogStack the fog settings from lowest to highest priority, or an empty list to follow the level again
+     * @throws IllegalArgumentException if there are more than 16 fog settings
+     */
+    void setFogStack(List<Identifier> fogStack);
 
     /**
      * Returns the player's current game mode.
