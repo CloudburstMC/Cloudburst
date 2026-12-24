@@ -2,10 +2,7 @@ package org.cloudburstmc.server.block.component;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import org.cloudburstmc.api.block.BlockLootContext;
-import org.cloudburstmc.api.block.BlockTraits;
-import org.cloudburstmc.api.block.BlockType;
-import org.cloudburstmc.api.block.BlockTypes;
+import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.BlockLootHandler;
 import org.cloudburstmc.api.enchantment.EnchantmentTypes;
 import org.cloudburstmc.api.item.ItemStack;
@@ -114,6 +111,57 @@ public class VanillaBlockLoot {
         };
     }
 
+    public static BlockLootHandler crop(ItemType produce, ItemType seed) {
+        requireNonNull(produce, "produce");
+        requireNonNull(seed, "seed");
+        return (block, context) -> {
+            if (!isMature(block)) {
+                return List.of(ItemStack.from(seed));
+            }
+
+            int seeds = successes(context, 3 + fortuneLevel(context), 4 / 7f);
+            return seeds == 0 ? List.of(ItemStack.from(produce)) : List.of(ItemStack.from(produce), ItemStack.from(seed, seeds));
+        };
+    }
+
+    public static BlockLootHandler potatoes() {
+        BlockLootHandler crop = crop(ItemTypes.POTATO, ItemTypes.POTATO);
+        return (block, context) -> {
+            List<ItemStack> drops = new ArrayList<>(crop.execute(block, context));
+            if (isMature(block) && context.random().nextFloat() < 0.02f) {
+                drops.add(ItemStack.from(ItemTypes.POISONOUS_POTATO));
+            }
+            return drops;
+        };
+    }
+
+    public static BlockLootHandler stem(ItemType seed) {
+        requireNonNull(seed, "seed");
+        return (block, context) -> {
+            int seeds = successes(context, 3, (block.requireComponent(BlockComponents.CROP_GROWTH).getStage(block.getState()) + 1) / 15f);
+            return seeds == 0 ? List.of() : List.of(ItemStack.from(seed, seeds));
+        };
+    }
+
+    public static BlockLootHandler torchflowerCrop() {
+        return (block, context) -> List.of(ItemStack.from(ItemTypes.TORCHFLOWER_SEEDS));
+    }
+
+    public static BlockLootHandler pitcherCrop() {
+        return (block, context) -> List.of(ItemStack.from(isMature(block) ? ItemTypes.PITCHER_PLANT : ItemTypes.PITCHER_POD));
+    }
+
+    public static BlockLootHandler cocoa() {
+        return (block, context) -> List.of(ItemStack.from(ItemTypes.COCOA_BEANS, isMature(block) ? 3 : 1));
+    }
+
+    public static BlockLootHandler netherWart() {
+        return (block, context) -> {
+            int count = isMature(block) ? context.random().nextInt(2, 5) + context.random().nextInt(fortuneLevel(context) + 1) : 1;
+            return List.of(ItemStack.from(ItemTypes.NETHER_WART, count));
+        };
+    }
+
     public static BlockLootHandler segmentedGroundCover(BlockType type) {
         requireNonNull(type, "type");
         return (block, context) -> List.of(ItemStack.from(
@@ -200,6 +248,20 @@ public class VanillaBlockLoot {
 
     private static boolean passesChance(BlockLootContext context, float[] chances, int fortune) {
         return context.random().nextFloat() < chances[Math.min(fortune, chances.length - 1)];
+    }
+
+    private static boolean isMature(Block block) {
+        return block.requireComponent(BlockComponents.CROP_GROWTH).isMature(block.getState());
+    }
+
+    private static int successes(BlockLootContext context, int attempts, float chance) {
+        int successes = 0;
+        for (int attempt = 0; attempt < attempts; attempt++) {
+            if (context.random().nextFloat() < chance) {
+                successes++;
+            }
+        }
+        return successes;
     }
 
     private static ItemStack blockItem(BlockType type, int count) {

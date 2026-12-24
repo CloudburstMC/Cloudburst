@@ -357,6 +357,14 @@ public interface Level extends SignalGetter, LevelHeightAccessor {
     boolean canBlockSeeSky(Vector3i position);
 
     /**
+     * Checks whether rain falls on a position. Snowfall and covered positions do not count.
+     *
+     * @param position the block position
+     * @return {@code true} when rain reaches the position
+     */
+    boolean isRainingAt(Vector3i position);
+
+    /**
      * Returns the greater of sky and block light at a position.
      *
      * @param position the block position

@@ -75,6 +75,10 @@ public class BlockTestWorld {
     private int biomeId = -1;
     @Setter
     private int blockLight;
+    @Setter
+    private int skyLight;
+    @Setter
+    private boolean raining;
 
     @Getter
     private int breakCount;
@@ -106,6 +110,7 @@ public class BlockTestWorld {
             case "getMinHeight" -> -64;
             case "getMaxHeight" -> 320;
             case "getFullLight" -> this.blockLight;
+            case "isRainingAt" -> this.raining;
             case "getDefaultClock" -> null;
             case "getBlockState" -> this.state(position(arguments));
             case "getBlock" -> this.block(position(arguments));
@@ -268,6 +273,7 @@ public class BlockTestWorld {
             case "getPosition" -> position;
             case "getLevel" -> this.level;
             case "getBlockLight" -> this.blockLight;
+            case "getSkyLight" -> this.skyLight;
             case "getLiquid" -> liquid;
             case "refresh" -> this.block(position);
             case "getCollisionShape" -> this.registry.requireComponent(state.getType(), BlockComponents.GET_COLLISION_SHAPE)

@@ -7,6 +7,7 @@ import java.util.Objects;
 
 /**
  * Called before a block grows naturally.
+ * Fertilized crops, stems and cocoa also call it, before the {@link BlockFertilizeEvent} for the same change.
  */
 public class BlockGrowEvent extends CancellableBlockEvent {
 

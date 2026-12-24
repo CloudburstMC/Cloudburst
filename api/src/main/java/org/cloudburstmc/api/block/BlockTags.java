@@ -174,6 +174,11 @@ public class BlockTags {
     public static final BlockTagKey GROUND = tag("ground");
 
     /**
+     * Soil that speeds up the growth of crops on and around it.
+     */
+    public static final BlockTagKey GROWS_CROPS = tag("grows_crops");
+
+    /**
      * Blocks that cannot be correctly harvested by copper-tier tools.
      */
     public static final BlockTagKey INCORRECT_FOR_COPPER_TOOL = tag("incorrect_for_copper_tool");
@@ -232,6 +237,11 @@ public class BlockTags {
      * Logs, wood, stems and hyphae.
      */
     public static final BlockTagKey LOG = tag("log");
+
+    /**
+     * Blocks that keep farmland below them from turning into dirt.
+     */
+    public static final BlockTagKey MAINTAINS_FARMLAND = tag("maintains_farmland");
 
     /**
      * Blocks that mangrove trunks may replace while growing.
@@ -404,6 +414,16 @@ public class BlockTags {
     public static final BlockTagKey SUPPORTS_CHORUS_PLANT = tag("supports_chorus_plant");
 
     /**
+     * Blocks on whose sides cocoa pods may hang.
+     */
+    public static final BlockTagKey SUPPORTS_COCOA = tag("supports_cocoa");
+
+    /**
+     * Ground on which crops may survive.
+     */
+    public static final BlockTagKey SUPPORTS_CROPS = tag("supports_crops");
+
+    /**
      * Blocks on which dead bushes and dry grasses may survive.
      */
     public static final BlockTagKey SUPPORTS_DRY_VEGETATION = tag("supports_dry_vegetation");
@@ -424,9 +444,24 @@ public class BlockTags {
     public static final BlockTagKey SUPPORTS_MANGROVE_PROPAGULE = tag("supports_mangrove_propagule");
 
     /**
+     * Ground on which nether wart may survive.
+     */
+    public static final BlockTagKey SUPPORTS_NETHER_WART = tag("supports_nether_wart");
+
+    /**
      * Ground blocks on which small dripleaf may be planted without water.
      */
     public static final BlockTagKey SUPPORTS_SMALL_DRIPLEAF = tag("supports_small_dripleaf");
+
+    /**
+     * Ground on which melon and pumpkin stems may survive.
+     */
+    public static final BlockTagKey SUPPORTS_STEM_CROPS = tag("supports_stem_crops");
+
+    /**
+     * Ground on which melon and pumpkin stems may bear a fruit.
+     */
+    public static final BlockTagKey SUPPORTS_STEM_FRUIT = tag("supports_stem_fruit");
 
     /**
      * Ground blocks that support sugar cane when water or another valid adjacent support is present.

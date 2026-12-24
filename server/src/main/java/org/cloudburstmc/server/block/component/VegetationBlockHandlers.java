@@ -15,6 +15,8 @@ import org.cloudburstmc.api.event.player.PlayerHarvestBlockEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemTypes;
 import org.cloudburstmc.api.level.Difficulty;
+import org.cloudburstmc.api.level.gameevent.GameEventContext;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.api.potion.EffectTypes;
@@ -115,6 +117,23 @@ public class VegetationBlockHandlers {
         }
     };
 
+    public static final TickBlockHandler SWEET_BERRY_BUSH_RANDOM_TICK = (block, random) -> {
+        if (CropBlockHandlers.growNaturally(block, block.up(), random)) {
+            BlockState grown = block.getLevel().getBlockState(block.getPosition());
+            block.getLevel().sendGameEvent(GameEvents.BLOCK_CHANGE, block.getPosition(), GameEventContext.of(grown));
+        }
+    };
+
+    public static final FertilizeBlockHandler SWEET_BERRY_BUSH_FERTILIZE = (block, _, random) -> {
+        CropGrowth growth = block.requireComponent(BlockComponents.CROP_GROWTH);
+        if (growth.isMature(block.getState())) {
+            return FertilizationResult.none();
+        }
+
+        BlockState grown = growth.withStage(block.getState(), CropBlockHandlers.fertilizedStage(block, growth, random));
+        return new FertilizationResult(List.of(new BlockCapture(block, grown)), List.of());
+    };
+
     public static final UseBlockHandler SWEET_BERRY_BUSH_USE = (block, player, direction, _, item) -> {
         int age = block.getState().ensureTrait(BlockTraits.GROWTH);
         if (player == null || age < 2 || (item.getType() == ItemTypes.BONE_MEAL && age < 3)) {
@@ -128,7 +147,9 @@ public class VegetationBlockHandlers {
             return UseResult.CONSUME;
         }
 
-        block.set(block.getState().withTrait(BlockTraits.GROWTH, 1));
+        BlockState picked = block.getState().withTrait(BlockTraits.GROWTH, 1);
+        block.set(picked);
+        block.getLevel().sendGameEvent(GameEvents.BLOCK_CHANGE, block.getPosition(), GameEventContext.of(player, picked));
         for (ItemStack harvested : event.getItemsHarvested()) {
             block.getLevel().dropItem(block.getPosition().toFloat().add(0.5f, 0.5f, 0.5f), harvested);
         }
@@ -168,18 +189,6 @@ public class VegetationBlockHandlers {
             }
 
             return new FertilizationResult(List.of(), List.of(ItemStack.from(type.getDefaultState())));
-        };
-    }
-
-    public static FertilizeBlockHandler growToAge(int maximumAge) {
-        return (block, player, random) -> {
-            BlockState state = block.getState();
-            int age = state.ensureTrait(BlockTraits.GROWTH);
-            if (age >= maximumAge) {
-                return FertilizationResult.none();
-            }
-
-            return new FertilizationResult(List.of(new BlockCapture(block, state.withTrait(BlockTraits.GROWTH, age + 1))), List.of());
         };
     }
 

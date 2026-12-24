@@ -75,6 +75,7 @@ import org.cloudburstmc.server.entity.misc.EntityFallingBlock;
 import org.cloudburstmc.server.entity.projectile.EntityArrow;
 import org.cloudburstmc.server.inject.LevelModule;
 import org.cloudburstmc.server.item.ToolUtils;
+import org.cloudburstmc.server.level.biome.CloudBiome;
 import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.chunk.LevelChunkSection;
 import org.cloudburstmc.server.level.chunk.system.AreaTaskQueue;
@@ -99,10 +100,7 @@ import org.cloudburstmc.server.network.LevelTimePacketFactory;
 import org.cloudburstmc.server.network.ParticlePacketFactory;
 import org.cloudburstmc.server.network.SoundDispatcher;
 import org.cloudburstmc.server.player.CloudPlayer;
-import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
-import org.cloudburstmc.server.registry.CloudBlockRegistry;
-import org.cloudburstmc.server.registry.CloudEntityRegistry;
-import org.cloudburstmc.server.registry.CloudItemRegistry;
+import org.cloudburstmc.server.registry.*;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
 import org.cloudburstmc.server.utils.BlockUpdateEntry;
 
@@ -3211,6 +3209,16 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     public boolean canBlockSeeSky(int x, int y, int z) {
         return this.getHighestBlockAt(x, z) < y;
+    }
+
+    @Override
+    public boolean isRainingAt(Vector3i position) {
+        if (!this.isRaining() || this.getDimension() != DIMENSION_OVERWORLD || this.getLoadedBlock(position) == null || !this.canBlockSeeSky(position)) {
+            return false;
+        }
+
+        CloudBiome biome = CloudBiomeRegistry.get().getBiome(this.getBiomeId(position.getX(), position.getY(), position.getZ()));
+        return biome != null && biome.hasPrecipitation() && !biome.coldEnoughToSnow(position.getX(), position.getY(), position.getZ(), this.getSeaLevel());
     }
 
     public int getUpdateLCG() {

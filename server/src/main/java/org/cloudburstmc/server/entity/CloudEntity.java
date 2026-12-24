@@ -63,7 +63,6 @@ import org.cloudburstmc.server.entity.metadata.EffectParticleMetadata;
 import org.cloudburstmc.server.entity.metadata.SyncedEntityData;
 import org.cloudburstmc.server.event.entity.CloudEntityDamageEvent;
 import org.cloudburstmc.server.level.*;
-import org.cloudburstmc.server.level.biome.CloudBiome;
 import org.cloudburstmc.server.level.chunk.LevelChunk;
 import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
 import org.cloudburstmc.server.math.MathHelper;
@@ -71,7 +70,6 @@ import org.cloudburstmc.server.network.NetworkUtils;
 import org.cloudburstmc.server.network.VanillaEntityProperties;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.potion.ActivePotionEffect;
-import org.cloudburstmc.server.registry.CloudBiomeRegistry;
 import org.cloudburstmc.server.registry.CloudEntityRegistry;
 
 import java.util.*;
@@ -1867,22 +1865,9 @@ public abstract class CloudEntity implements Entity {
             return true;
         }
 
-        if (!this.level.isRaining() || this.level.getDimension() != CloudLevel.DIMENSION_OVERWORLD) {
-            return false;
-        }
-
         Vector3i feet = this.position.toInt();
         Vector3i head = this.position.add(0, this.getHeight(), 0).toInt();
-        return this.isExposedToRain(feet) || this.isExposedToRain(head);
-    }
-
-    private boolean isExposedToRain(Vector3i position) {
-        if (this.level.getLoadedBlock(position) == null || !this.level.canBlockSeeSky(position)) {
-            return false;
-        }
-
-        CloudBiome biome = CloudBiomeRegistry.get().getBiome(this.level.getBiomeId(position.getX(), position.getY(), position.getZ()));
-        return biome != null && biome.hasPrecipitation() && !biome.coldEnoughToSnow(position.getX(), position.getY(), position.getZ(), this.level.getSeaLevel());
+        return this.level.isRainingAt(feet) || this.level.isRainingAt(head);
     }
 
     /**

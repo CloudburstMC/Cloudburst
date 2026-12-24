@@ -247,6 +247,7 @@ public class VanillaBlockBehaviors {
         configureSkulls(registry);
         configureStairs(registry);
         configureVegetation(registry);
+        VanillaCrops.configure(registry);
         VanillaTreeGrowers.configure(registry);
         configureWalls(registry);
 
@@ -471,7 +472,13 @@ public class VanillaBlockBehaviors {
         configureDoor(registry, EXPOSED_COPPER_DOOR);
         configureTrapdoor(registry, EXPOSED_COPPER_TRAPDOOR);
         configureSlab(registry, EXPOSED_CUT_COPPER_SLAB, EXPOSED_DOUBLE_CUT_COPPER_SLAB);
-        registry.configure(FARMLAND).set(BlockComponents.ON_FALL_ON, FarmlandBlockHandlers.FALL_ON);
+        registry.configure(FARMLAND)
+                .set(BlockComponents.RESOLVE_PLACEMENT_STATE, FarmlandBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                .set(BlockComponents.ON_NEIGHBOUR_CHANGED, FarmlandBlockHandlers.ON_NEIGHBOUR_CHANGED)
+                .set(BlockComponents.ON_TICK, FarmlandBlockHandlers.ON_TICK)
+                .set(BlockComponents.CAN_RANDOM_TICK, true)
+                .set(BlockComponents.ON_RANDOM_TICK, FarmlandBlockHandlers.ON_RANDOM_TICK)
+                .set(BlockComponents.ON_FALL_ON, FarmlandBlockHandlers.FALL_ON);
 
         registry.configure(FIRE)
                 .set(BlockComponents.RESOLVE_PLACEMENT_STATE, FireBlockHandlers.RESOLVE_PLACEMENT_STATE)
@@ -1008,10 +1015,6 @@ public class VanillaBlockBehaviors {
                         .set(BlockComponents.UPDATE_SHAPE, StandingWallBlockHandlers.UPDATE_SHAPE)
                         .set(BlockComponents.USE, SignBlockHandlers.USE);
             }
-        }
-
-        for (BlockType type : List.of(MELON_STEM, PUMPKIN_STEM)) {
-            registry.configure(type).set(BlockComponents.RESOLVE_PLACEMENT_STATE, StemBlockHandlers.RESOLVE_PLACEMENT_STATE);
         }
 
         for (BlockType type : GLAZED_TERRACOTTA) {
@@ -1899,9 +1902,6 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.UPDATE_SHAPE, ShelfMushroomBlockHandlers.UPDATE_SHAPE)
                 .set(BlockComponents.FERTILIZE, ShelfMushroomBlockHandlers.FERTILIZE)
                 .set(BlockComponents.GET_LOOT, ShelfMushroomBlockHandlers.GET_LOOT);
-
-        registry.configure(SWEET_BERRY_BUSH)
-                .set(BlockComponents.FERTILIZE, VegetationBlockHandlers.growToAge(3));
 
         SurviveBlockHandler witherRoseSurvival = VegetationBlockHandlers.supportedBy(BlockTags.SUPPORTS_WITHER_ROSE);
         registry.configure(WITHER_ROSE)

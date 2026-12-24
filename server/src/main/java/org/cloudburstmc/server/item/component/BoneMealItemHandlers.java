@@ -9,6 +9,7 @@ import org.cloudburstmc.api.event.level.StructureGrowEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.component.UseOnHandler;
 import org.cloudburstmc.api.level.Level;
+import org.cloudburstmc.api.level.gameevent.GameEvents;
 import org.cloudburstmc.api.level.sound.SoundTypes;
 import org.cloudburstmc.api.player.Player;
 import org.cloudburstmc.server.block.BlockCaptures;
@@ -48,6 +49,7 @@ public class BoneMealItemHandlers {
 
         level.addChunkPacket(block.getPosition(), LevelEffectPacketFactory.cropGrowth(block.getPosition()));
         level.playSound(block.getPosition(), SoundTypes.ITEM_BONE_MEAL_USE);
+        level.sendGameEvent(player, GameEvents.ITEM_INTERACT_FINISH, player.getPosition());
         return player.isCreative() ? item : item.decreaseCount();
     };
 

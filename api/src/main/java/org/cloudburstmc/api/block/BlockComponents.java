@@ -115,6 +115,11 @@ public class BlockComponents {
     public static final ComponentType<RedstoneConnectionHandler> CONNECTS_TO_REDSTONE_WIRE = ComponentType.of("connects_to_redstone_wire", RedstoneConnectionHandler.class);
 
     /**
+     * Growth stages and speed of a crop. Only present on crops.
+     */
+    public static final ComponentType<CropGrowth> CROP_GROWTH = ComponentType.of("crop_growth", CropGrowth.class);
+
+    /**
      * Whether explosion yield reduces this block's loot.
      */
     public static final ComponentType<BooleanBlockHandler> EXPLOSION_LOOT_DECAYS = ComponentType.of("explosion_loot_decays", BooleanBlockHandler.class);
@@ -461,6 +466,11 @@ public class BlockComponents {
      * Starts a falling-block operation.
      */
     public static final ComponentType<ComplexBlockHandler> START_FALLING = ComponentType.of("start_falling", ComplexBlockHandler.class);
+
+    /**
+     * The block a mature stem grows beside itself. Only present on stems.
+     */
+    public static final ComponentType<BlockType> STEM_FRUIT = ComponentType.of("stem_fruit", BlockType.class);
 
     /**
      * Classifies states that participate in suffocation collision checks.

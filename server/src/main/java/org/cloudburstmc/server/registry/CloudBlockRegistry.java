@@ -375,6 +375,7 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.CONDUCTS_REDSTONE, BlockSupport::isCollisionShapeFullBlock);
         this.registerComponent(BlockComponents.CONNECTS_TO_REDSTONE_WIRE, (block, direction) ->
                 direction != null && block.requireComponent(BlockComponents.IS_SIGNAL_SOURCE).execute(block.getState()));
+        this.registerComponent(BlockComponents.CROP_GROWTH);
         this.registerComponent(BlockComponents.FALL_DISTANCE_REDUCTION, 0f);
         this.registerComponent(BlockComponents.FERTILIZE, (block, player, random) -> FertilizationResult.none());
         this.registerComponent(BlockComponents.GET_BLOCK_ENTITY, (block) -> Optional.empty());
@@ -445,6 +446,7 @@ public class CloudBlockRegistry extends CloudComponentRegistry<BlockType> implem
         this.registerComponent(BlockComponents.RESOLVE_PLACEMENT_TARGET, BlockPlacementTargets::defaultTarget);
         this.registerComponent(BlockComponents.SPECTATOR_USE);
         this.registerComponent(BlockComponents.START_FALLING, (block) -> {});
+        this.registerComponent(BlockComponents.STEM_FRUIT);
         this.registerComponent(BlockComponents.SUFFOCATING, DefaultBlockHandlers.SUFFOCATING);
         this.registerComponent(BlockComponents.SUPPORTS_REDSTONE_WIRE, false);
         this.registerComponent(BlockComponents.TREE_GROWER);
