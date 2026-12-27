@@ -350,6 +350,7 @@ public class BlockTraits {
      * Occupied faces of glow lichen, sculk vein or resin clumps as a six-bit mask.
      * Bits {@code 1}, {@code 2}, {@code 4}, {@code 8}, {@code 16} and {@code 32}
      * represent down, up, south, west, north and east respectively.
+     * Both {@code 0} and {@code 63} represent all six faces.
      */
     public static final IntegerBlockTrait MULTI_FACE_DIRECTION = IntegerBlockTrait.of("multi_face_direction", 0, 63, 0);
 

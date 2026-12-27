@@ -239,6 +239,7 @@ public class VanillaBlockBehaviors {
         configureFences(registry);
         configureBars(registry);
         configureClimbingBlocks(registry);
+        configureMultifaceBlocks(registry);
         configureBuildingBlockSlabs(registry);
         configureAquaticBlocks(registry);
         configureBanners(registry);
@@ -1620,6 +1621,28 @@ public class VanillaBlockBehaviors {
     private ComponentBuilder configureLiquid(CloudBlockRegistry registry, BlockType blockType, LiquidType liquidType) {
         CloudBlockType.require(blockType).bindLiquidType(liquidType);
         return registry.configure(blockType).set(BlockComponents.ON_LIQUID_TICK, LiquidBlockHandlers::tick);
+    }
+
+    private void configureMultifaceBlocks(CloudBlockRegistry registry) {
+        for (BlockType type : List.of(GLOW_LICHEN, RESIN_CLUMP, SCULK_VEIN)) {
+            registry.configure(type)
+                    .set(BlockComponents.RESOLVE_PLACEMENT_TARGET, MultifaceBlockHandlers.RESOLVE_PLACEMENT_TARGET)
+                    .set(BlockComponents.RESOLVE_PLACEMENT_STATE, MultifaceBlockHandlers.RESOLVE_PLACEMENT_STATE)
+                    .set(BlockComponents.CAN_BE_REPLACED, MultifaceBlockHandlers.CAN_BE_REPLACED)
+                    .set(BlockComponents.CAN_SURVIVE, MultifaceBlockHandlers.CAN_SURVIVE)
+                    .set(BlockComponents.UPDATE_SHAPE, MultifaceBlockHandlers.UPDATE_SHAPE);
+        }
+
+        registry.configure(GLOW_LICHEN)
+                .set(BlockComponents.FERTILIZE, MultifaceBlockHandlers.FERTILIZE)
+                .set(BlockComponents.GET_LOOT, VanillaBlockLoot.multiface(VanillaBlockLoot.shearsOnly(GLOW_LICHEN)));
+
+        registry.configure(RESIN_CLUMP)
+                .set(BlockComponents.GET_LOOT, VanillaBlockLoot.multiface((_, _) ->
+                        List.of(ItemStack.from(ItemTypes.RESIN_CLUMP))));
+
+        registry.configure(SCULK_VEIN)
+                .set(BlockComponents.GET_LOOT, VanillaBlockLoot.multiface(VanillaBlockLoot.silkTouchOnly(SCULK_VEIN)));
     }
 
     private void configureOre(CloudBlockRegistry registry, BlockType type, OreLoot loot) {

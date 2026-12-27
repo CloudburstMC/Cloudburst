@@ -9,12 +9,11 @@ import org.cloudburstmc.api.event.block.BlockSpreadEvent;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.chunk.Chunk;
-import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.server.block.BlockPlacementTargets;
 import org.cloudburstmc.server.block.CloudBlockConnections;
-import org.cloudburstmc.server.level.collision.CloudVoxelShapes;
+import org.cloudburstmc.server.block.util.BlockSupport;
 
 import java.util.random.RandomGenerator;
 
@@ -253,16 +252,7 @@ public class VineBlockHandlers {
 
     private static boolean hasSupport(Block block, Direction direction) {
         Block support = loadedNeighbor(block, direction);
-        if (support == null) {
-            return false;
-        }
-
-        Direction face = direction.getOpposite();
-        if (support.isFaceSturdy(face, SupportType.FULL)) {
-            return true;
-        }
-
-        return CloudVoxelShapes.isFullBlock(support.getCollisionShape(CollisionContext.empty()).getFaceShape(face));
+        return support != null && BlockSupport.hasFullFace(support, direction.getOpposite());
     }
 
     private static @Nullable Block loadedNeighbor(Block block, Direction direction) {

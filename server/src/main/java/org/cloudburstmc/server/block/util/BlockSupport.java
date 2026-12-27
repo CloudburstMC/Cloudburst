@@ -1,15 +1,13 @@
 package org.cloudburstmc.server.block.util;
 
 import lombok.experimental.UtilityClass;
-import org.cloudburstmc.api.block.BlockComponents;
-import org.cloudburstmc.api.block.BlockState;
-import org.cloudburstmc.api.block.BlockTags;
-import org.cloudburstmc.api.block.SupportType;
+import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.BlockShapeContext;
 import org.cloudburstmc.api.block.component.BlockSupportShapeHandler;
 import org.cloudburstmc.api.block.component.ShapeContextRequirement;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.registry.BlockRegistry;
+import org.cloudburstmc.api.util.CollisionContext;
 import org.cloudburstmc.api.util.Direction;
 import org.cloudburstmc.api.util.VoxelShape;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -57,6 +55,10 @@ public class BlockSupport {
 
     public static boolean isCollisionFaceFull(BlockState state, Direction direction) {
         return hasRequiredSupport(state.getCollisionShape(), direction, SupportType.FULL);
+    }
+
+    public static boolean hasFullFace(Block block, Direction face) {
+        return block.isFaceSturdy(face, SupportType.FULL) || CloudVoxelShapes.isFullBlock(block.getCollisionShape(CollisionContext.empty()).getFaceShape(face));
     }
 
     public static boolean blocksMotion(Level level, Vector3i pos) {

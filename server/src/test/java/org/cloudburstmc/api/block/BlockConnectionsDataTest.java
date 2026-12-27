@@ -8,6 +8,7 @@ import org.cloudburstmc.api.util.data.RedstoneSide;
 import org.cloudburstmc.api.util.data.WallConnectionType;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,21 +34,39 @@ class BlockConnectionsDataTest {
     void sixFaceMasksUseBedrockBitOrderAndRetainOtherFaces() {
         Map<Direction, Integer> expected = Map.of(Direction.DOWN, 1, Direction.UP, 2,
                 Direction.SOUTH, 4, Direction.WEST, 8, Direction.NORTH, 16, Direction.EAST, 32);
-        MultipleFacing lichen = BlockTypes.GLOW_LICHEN.getDefaultState().getData(MultipleFacing.class).orElseThrow();
-        assertEquals(6, lichen.getAllowedFaces().size());
+        BlockState all = BlockTypes.GLOW_LICHEN.getDefaultState().withTrait(BlockTraits.MULTI_FACE_DIRECTION, 63);
+        MultipleFacing faces = all.getData(MultipleFacing.class).orElseThrow();
+        assertEquals(6, faces.getAllowedFaces().size());
 
         for (Map.Entry<Direction, Integer> entry : expected.entrySet()) {
-            BlockState changed = lichen.withFace(entry.getKey(), true);
-            assertEquals(entry.getValue(), changed.ensureTrait(BlockTraits.MULTI_FACE_DIRECTION));
+            BlockState single = all.withTrait(BlockTraits.MULTI_FACE_DIRECTION, entry.getValue());
+            MultipleFacing facing = single.getData(MultipleFacing.class).orElseThrow();
+            assertEquals(Set.of(entry.getKey()), facing.getFaces());
+            assertSame(BlockStates.AIR, facing.withFace(entry.getKey(), false));
         }
 
-        BlockState all = lichen.getState().withTrait(BlockTraits.MULTI_FACE_DIRECTION, 63);
-        MultipleFacing faces = all.getData(MultipleFacing.class).orElseThrow();
         assertEquals(6, faces.getFaces().size());
         assertThrows(UnsupportedOperationException.class, () -> faces.getFaces().clear());
         BlockState withoutNorth = faces.withFace(Direction.NORTH, false);
         assertEquals(47, withoutNorth.ensureTrait(BlockTraits.MULTI_FACE_DIRECTION));
         assertSame(all, withoutNorth.getData(MultipleFacing.class).orElseThrow().withFace(Direction.NORTH, true));
+    }
+
+    @Test
+    void zeroMaskExposesAllFacesWithoutChangingTheStoredState() {
+        for (BlockType type : List.of(BlockTypes.GLOW_LICHEN, BlockTypes.RESIN_CLUMP, BlockTypes.SCULK_VEIN)) {
+            BlockState zero = type.getDefaultState();
+            MultipleFacing faces = zero.getData(MultipleFacing.class).orElseThrow();
+
+            assertEquals(0, zero.ensureTrait(BlockTraits.MULTI_FACE_DIRECTION));
+            assertEquals(Set.of(Direction.values()), faces.getFaces());
+            assertSame(zero, faces.withFace(Direction.NORTH, true));
+
+            BlockState withoutNorth = faces.withFace(Direction.NORTH, false);
+            assertEquals(47, withoutNorth.ensureTrait(BlockTraits.MULTI_FACE_DIRECTION));
+            MultipleFacing remaining = withoutNorth.getData(MultipleFacing.class).orElseThrow();
+            assertSame(zero.withTrait(BlockTraits.MULTI_FACE_DIRECTION, 63), remaining.withFace(Direction.NORTH, true));
+        }
     }
 
     @Test
@@ -94,7 +113,13 @@ class BlockConnectionsDataTest {
                             assertEquals(view.hasFace(other), result.hasFace(other));
                         }
                     }
-                    assertSame(view.getState(), result.withFace(face, original));
+
+                    BlockState restored = result.withFace(face, original);
+                    if (view.getState().getTraits().containsKey(BlockTraits.MULTI_FACE_DIRECTION)) {
+                        assertEquals(view.getFaces(), restored.getData(MultipleFacing.class).orElseThrow().getFaces());
+                    } else {
+                        assertSame(view.getState(), restored);
+                    }
                 }
             });
         }

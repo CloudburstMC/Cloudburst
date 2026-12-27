@@ -8,6 +8,7 @@ import org.cloudburstmc.api.enchantment.EnchantmentTypes;
 import org.cloudburstmc.api.item.ItemStack;
 import org.cloudburstmc.api.item.ItemType;
 import org.cloudburstmc.api.item.ItemTypes;
+import org.cloudburstmc.server.block.CloudBlockConnections;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,6 +39,13 @@ public class VanillaBlockLoot {
     public static BlockLootHandler silkTouchOnly(BlockType drop) {
         requireNonNull(drop, "drop");
         return (block, context) -> hasSilkTouch(context) ? List.of(blockItem(drop, 1)) : List.of();
+    }
+
+    public static BlockLootHandler multiface(BlockLootHandler loot) {
+        return (block, context) -> {
+            int count = Integer.bitCount(CloudBlockConnections.multifaceMask(block.getState()));
+            return loot.execute(block, context).stream().map(item -> item.withCount(count)).toList();
+        };
     }
 
     public static BlockLootHandler shearsOnly(BlockType drop) {

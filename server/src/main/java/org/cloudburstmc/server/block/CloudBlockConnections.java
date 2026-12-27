@@ -3,6 +3,7 @@ package org.cloudburstmc.server.block;
 import lombok.experimental.UtilityClass;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.BlockState;
+import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.block.BlockTraits;
 import org.cloudburstmc.api.block.data.BlockData;
 import org.cloudburstmc.api.block.data.MultipleFacing;
@@ -74,6 +75,21 @@ public class CloudBlockConnections {
         return Optional.ofNullable(dataType.cast(data));
     }
 
+    /**
+     * Returns the occupied faces, expanding the zero mask to all six faces.
+     */
+    public static int multifaceMask(BlockState state) {
+        int mask = state.ensureTrait(BlockTraits.MULTI_FACE_DIRECTION);
+        return mask == 0 ? BlockTraits.MULTI_FACE_DIRECTION.getRange().getEnd() : mask;
+    }
+
+    /**
+     * Applies the occupied faces, removing the block when none remain.
+     */
+    public static BlockState withMultifaceMask(BlockState state, int mask) {
+        return mask == 0 ? BlockStates.AIR : state.withTrait(BlockTraits.MULTI_FACE_DIRECTION, mask);
+    }
+
     private static @Nullable MultipleFacing multipleFacing(BlockState state) {
         if (state.getTraits().containsKey(BlockTraits.MULTI_FACE_DIRECTION)) {
             return new BitFacesData(state, BlockTraits.MULTI_FACE_DIRECTION, MULTIFACE_BITS);
@@ -143,7 +159,7 @@ public class CloudBlockConnections {
 
         @Override
         public boolean hasFace(Direction face) {
-            return (this.state.ensureTrait(this.trait) & faceValue(this.faces, face)) != 0;
+            return (mask() & faceValue(this.faces, face)) != 0;
         }
 
         @Override
@@ -166,8 +182,17 @@ public class CloudBlockConnections {
         @Override
         public BlockState withFace(Direction face, boolean enabled) {
             int bit = faceValue(this.faces, face);
-            int current = this.state.ensureTrait(this.trait);
-            return this.state.withTrait(this.trait, enabled ? current | bit : current & ~bit);
+            int current = mask();
+            int updated = enabled ? current | bit : current & ~bit;
+            if (updated == current) {
+                return this.state;
+            }
+
+            return this.trait == BlockTraits.MULTI_FACE_DIRECTION ? withMultifaceMask(this.state, updated) : this.state.withTrait(this.trait, updated);
+        }
+
+        private int mask() {
+            return this.trait == BlockTraits.MULTI_FACE_DIRECTION ? multifaceMask(this.state) : this.state.ensureTrait(this.trait);
         }
     }
 

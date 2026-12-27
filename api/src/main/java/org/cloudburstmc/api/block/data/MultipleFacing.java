@@ -30,7 +30,8 @@ public interface MultipleFacing extends BlockData {
     /**
      * @param face    the face to change
      * @param enabled whether the face is enabled
-     * @return a state with the requested face value
+     * @return a state with the requested face value, or air when removing the last face
+     *         of glow lichen, a sculk vein or a resin clump
      * @throws IllegalArgumentException if the face is not supported
      */
     BlockState withFace(Direction face, boolean enabled);
