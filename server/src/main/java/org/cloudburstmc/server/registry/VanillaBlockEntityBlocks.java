@@ -31,6 +31,7 @@ public class VanillaBlockEntityBlocks {
     private static final Set<BlockType> COMMAND_BLOCKS = Set.of(COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK);
     private static final Set<BlockType> COMPARATORS = Set.of(UNPOWERED_COMPARATOR, POWERED_COMPARATOR);
     private static final Set<BlockType> CONDUITS = Set.of(CONDUIT);
+    private static final Set<BlockType> COPPER_GOLEM_STATUES = Set.copyOf(VanillaCopperBlocks.family(COPPER_GOLEM_STATUE));
     private static final Set<BlockType> CRAFTERS = Set.of(CRAFTER);
     private static final Set<BlockType> DAYLIGHT_DETECTORS = Set.of(DAYLIGHT_DETECTOR, DAYLIGHT_DETECTOR_INVERTED);
     private static final Set<BlockType> DECORATED_POTS = Set.of(DECORATED_POT);
@@ -122,6 +123,7 @@ public class VanillaBlockEntityBlocks {
         index.put(BlockEntityTypes.COMMAND_BLOCK, COMMAND_BLOCKS);
         index.put(BlockEntityTypes.COMPARATOR, COMPARATORS);
         index.put(BlockEntityTypes.CONDUIT, CONDUITS);
+        index.put(BlockEntityTypes.COPPER_GOLEM_STATUE, COPPER_GOLEM_STATUES);
         index.put(BlockEntityTypes.CRAFTER, CRAFTERS);
         index.put(BlockEntityTypes.DAYLIGHT_DETECTOR, DAYLIGHT_DETECTORS);
         index.put(BlockEntityTypes.DECORATED_POT, DECORATED_POTS);

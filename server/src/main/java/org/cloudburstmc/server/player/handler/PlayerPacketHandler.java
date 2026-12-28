@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.api.block.*;
 import org.cloudburstmc.api.block.component.AttackBlockHandler;
+import org.cloudburstmc.api.block.component.UseResult;
 import org.cloudburstmc.api.entity.Entity;
 import org.cloudburstmc.api.entity.misc.DroppedItem;
 import org.cloudburstmc.api.entity.misc.ExperienceOrb;
@@ -59,7 +60,6 @@ import org.cloudburstmc.server.item.BookEditor;
 import org.cloudburstmc.server.item.ItemStackPacketCodec;
 import org.cloudburstmc.server.item.ToolUtils;
 import org.cloudburstmc.server.item.component.ArmorItemHandlers;
-import org.cloudburstmc.server.level.BlockInteractionResult;
 import org.cloudburstmc.server.level.CloudLevel;
 import org.cloudburstmc.server.network.GameModeNetworkMapping;
 import org.cloudburstmc.server.network.LevelEffectPacketFactory;
@@ -799,14 +799,17 @@ public class PlayerPacketHandler implements BedrockPacketHandler {
 
         Block side = target.getSide(face);
 
-        BlockInteractionResult result = level.interactWithBlock(target, face, clickPos, item, player);
-        if (result != BlockInteractionResult.PASS) {
+        UseResult result = level.interactWithBlock(target, face, clickPos, item, player);
+        if (result != UseResult.PASS) {
             this.blockInteractionThrottle.markHandled();
-            if (result == BlockInteractionResult.DENIED && !interaction.repeated() && level.isUnderSpawnProtection(blockPos, player)) {
+            if (result == UseResult.DENIED && !interaction.repeated() && level.isUnderSpawnProtection(blockPos, player)) {
                 sendSpawnProtectionMessage();
             }
 
-            rollbackBlock(blockPos, face);
+            if (result == UseResult.DENIED || !item.isEmpty()) {
+                rollbackBlock(blockPos, face);
+            }
+
             return;
         }
 

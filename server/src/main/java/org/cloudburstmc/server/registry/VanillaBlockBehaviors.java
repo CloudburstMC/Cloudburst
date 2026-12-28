@@ -244,6 +244,7 @@ public class VanillaBlockBehaviors {
         configureAquaticBlocks(registry);
         configureBanners(registry);
         configureBeehives(registry);
+        configureCopperGolemStatues(registry);
         configureLanterns(registry);
         configureSkulls(registry);
         configureStairs(registry);
@@ -1385,6 +1386,22 @@ public class VanillaBlockBehaviors {
                 .set(BlockComponents.ON_STATE_CHANGED, CoralBlockHandlers.ON_STATE_CHANGED)
                 .set(BlockComponents.ON_NEIGHBOUR_CHANGED, CoralBlockHandlers.ON_NEIGHBOUR_CHANGED)
                 .set(BlockComponents.ON_TICK, CoralBlockHandlers.die(dead));
+    }
+
+    private void configureCopperGolemStatues(CloudBlockRegistry registry) {
+        for (BlockType type : VanillaBlockEntityBlocks.get(BlockEntityTypes.COPPER_GOLEM_STATUE)) {
+            registry.configure(type)
+                    .set(BlockComponents.USE, CopperGolemStatueBlockHandlers.USE)
+                    .set(BlockComponents.GET_PICK_BLOCK, CopperGolemStatueBlockHandlers.GET_PICK_BLOCK)
+                    .set(BlockComponents.GET_LOOT, CopperGolemStatueBlockHandlers.GET_LOOT);
+            configureAnalogOutput(registry, type, CopperGolemStatueBlockHandlers.ANALOG_OUTPUT);
+
+            if (VanillaCopperBlocks.next(type) != null) {
+                registry.configure(type)
+                        .set(BlockComponents.CAN_RANDOM_TICK, true)
+                        .set(BlockComponents.ON_RANDOM_TICK, CopperWeatheringBlockHandlers.ON_RANDOM_TICK);
+            }
+        }
     }
 
     private void configureDaylightDetectors(CloudBlockRegistry registry) {

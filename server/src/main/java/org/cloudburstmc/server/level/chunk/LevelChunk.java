@@ -14,6 +14,7 @@ import org.cloudburstmc.api.block.BlockLayer;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockStates;
 import org.cloudburstmc.api.blockentity.BlockEntity;
+import org.cloudburstmc.api.blockentity.BlockEntityType;
 import org.cloudburstmc.api.event.entity.EntityRemoveCause;
 import org.cloudburstmc.api.level.Level;
 import org.cloudburstmc.api.level.biome.BiomeTypes;
@@ -31,6 +32,7 @@ import org.cloudburstmc.server.level.light.LightChannel;
 import org.cloudburstmc.server.level.light.LightPositions;
 import org.cloudburstmc.server.player.CloudPlayer;
 import org.cloudburstmc.server.registry.CloudBiomeRegistry;
+import org.cloudburstmc.server.registry.CloudBlockEntityRegistry;
 import org.cloudburstmc.server.registry.CloudBlockRegistry;
 import org.cloudburstmc.server.scheduler.BlockUpdateScheduler;
 import org.cloudburstmc.server.utils.BlockUpdateEntry;
@@ -148,10 +150,40 @@ public class LevelChunk implements Chunk {
             }
         }
 
-        Preconditions.checkState(
-                INITIALIZED_FIELD.compareAndSet(this, INITIALIZATION_IN_PROGRESS, INITIALIZATION_COMPLETE),
-                "chunk initialization is not in progress"
-        );
+        this.createMissingBlockEntities();
+        Preconditions.checkState(INITIALIZED_FIELD.compareAndSet(this, INITIALIZATION_IN_PROGRESS, INITIALIZATION_COMPLETE), "chunk initialization is not in progress");
+    }
+
+    private void createMissingBlockEntities() {
+        CloudBlockEntityRegistry registry = CloudBlockEntityRegistry.get();
+        for (int sectionIndex = 0; sectionIndex < this.sections.length; sectionIndex++) {
+            LevelChunkSection section = this.sections[sectionIndex];
+            if (section == null) {
+                continue;
+            }
+
+            SectionBlockLayer primary = section.getBlockLayers()[BlockLayerStorage.index(BlockLayer.PRIMARY)];
+            if (!primary.maybeHas(state -> registry.forBlock(state.getType()).isPresent())) {
+                continue;
+            }
+
+            int baseY = this.minHeight + (sectionIndex << 4);
+            for (int index = 0; index < LevelChunkSection.SIZE; index++) {
+                BlockEntityType<?> type = registry.forBlock(primary.getBlock(index).getType()).orElse(null);
+                if (type == null) {
+                    continue;
+                }
+
+                int x = index >> 8;
+                int y = baseY + (index & 15);
+                int z = (index >> 4) & 15;
+                if (this.getBlockEntity(x, y, z) == null) {
+                    Vector3i position = Vector3i.from((this.x << 4) + x, y, (this.z << 4) + z);
+                    registry.newEntity(type, this, position);
+                    this.markDirty();
+                }
+            }
+        }
     }
 
     /**

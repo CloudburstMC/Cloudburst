@@ -256,6 +256,10 @@ public abstract class BaseBlockEntity implements BlockEntity {
         }
     }
 
+    public void sendUpdate(CloudPlayer player) {
+        player.sendPacket(this.createUpdatePacket());
+    }
+
     public BlockEntityDataPacket createUpdatePacket() {
         BlockEntityDataPacket packet = new BlockEntityDataPacket();
         packet.setBlockPosition(this.position);

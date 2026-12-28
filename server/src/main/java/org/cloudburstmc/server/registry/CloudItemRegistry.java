@@ -354,6 +354,7 @@ public class CloudItemRegistry extends CloudComponentRegistry<ItemType> implemen
         this.registerDataComponentSerializer(ItemDataComponents.BANNER_PATTERNS, new BannerPatternsSerializer());
         this.registerDataComponentSerializer(ItemDataComponents.BANNER_TYPE, new BannerTypeSerializer());
         this.registerDataComponentSerializer(ItemDataComponents.BASE_COLOR, new BaseColorSerializer());
+        this.registerDataComponentSerializer(ItemDataComponents.COPPER_GOLEM_POSE, new CopperGolemPoseSerializer());
         this.registerDataComponentSerializer(ItemDataComponents.DYED_COLOR, new DyedColorSerializer());
         this.registerDataComponentSerializer(ItemDataComponents.DAMAGE, new PrimitiveSerializer<>("Damage", Integer.class));
         this.registerDataComponentSerializer(ItemDataComponents.ITEM_LOCK, new ItemLockModeSerializer());

@@ -5,9 +5,13 @@ package org.cloudburstmc.api.block.component;
  */
 public enum UseResult {
     /**
-     * The block handled the interaction, so the held item is not used or placed.
+     * The block handled the interaction. Skip further item use or placement.
      */
     CONSUME,
+    /**
+     * The interaction was rejected. Correct the client's prediction.
+     */
+    DENIED,
     /**
      * The block ignored the interaction, so the held item is used or placed as usual.
      */

@@ -234,6 +234,7 @@ public final class CloudBlockEntityRegistry implements BlockEntityRegistry {
         registerVanilla(BlockEntityTypes.CHISELED_BOOKSHELF, ChiseledBookshelfBlockEntity::new, "ChiseledBookshelf");
         registerVanilla(BlockEntityTypes.COMPARATOR, ComparatorBlockEntity::new, "Comparator");
         registerVanilla(BlockEntityTypes.CONDUIT, ConduitBlockEntity::new, "Conduit");
+        registerVanilla(BlockEntityTypes.COPPER_GOLEM_STATUE, CopperGolemStatueBlockEntity::new, "CopperGolemStatue");
         registerVanilla(BlockEntityTypes.CRAFTER, CrafterBlockEntity::new, "Crafter");
         registerVanilla(BlockEntityTypes.DAYLIGHT_DETECTOR, DaylightDetectorBlockEntity::new, "DaylightDetector");
         registerVanilla(BlockEntityTypes.DECORATED_POT, DecoratedPotBlockEntity::new, "DecoratedPot");

@@ -499,7 +499,7 @@ public class CloudLevel implements Level, BlockStateRegion {
 
     public void sendBlockEntityUpdate(BaseBlockEntity entity, CloudPlayer player) {
         if (!entity.isClosed() && entity.getLevel() == this && player.getLevel() == this) {
-            player.sendPacket(entity.createUpdatePacket());
+            entity.sendUpdate(player);
         }
     }
 
@@ -2105,15 +2105,14 @@ public class CloudLevel implements Level, BlockStateRegion {
     }
 
     /**
-     * Attempts to interact with the target block.
-     * Does not require an item in hand.
+     * Handles a block interaction before trying to use or place the held item.
      *
-     * @return whether item use may proceed, the block consumed the interaction, or the interaction was denied
+     * @return the outcome of the interaction
      */
-    public BlockInteractionResult interactWithBlock(Block target, Direction face, Vector3f clickPosition, ItemStack item, Player player) {
+    public UseResult interactWithBlock(Block target, Direction face, Vector3f clickPosition, ItemStack item, Player player) {
         ComponentMap targetBehaviors = target.getComponents();
-        UseBlockHandler spectatorUse = targetBehaviors.get(BlockComponents.SPECTATOR_USE);
         if (player != null) {
+            UseBlockHandler spectatorUse = targetBehaviors.get(BlockComponents.SPECTATOR_USE);
             PlayerInteractEvent ev = new PlayerInteractEvent(player, item, target, face, PlayerInteractAction.RIGHT_CLICK_BLOCK);
             if (player.isSpectator() ? spectatorUse == null : this.isUnderSpawnProtection(target.getPosition(), player)) {
                 ev.cancellation().cancel();
@@ -2122,7 +2121,7 @@ public class CloudLevel implements Level, BlockStateRegion {
             this.server.getEventManager().fire(ev);
 
             if (ev.cancellation().isCancelled()) {
-                return BlockInteractionResult.DENIED;
+                return UseResult.DENIED;
             }
 
             if (player.isSpectator()) {
@@ -2130,23 +2129,19 @@ public class CloudLevel implements Level, BlockStateRegion {
                     spectatorUse.execute(target, player, face, clickPosition, ItemStack.EMPTY);
                 }
 
-                return BlockInteractionResult.CONSUMED;
+                return UseResult.CONSUME;
             }
 
             if (player.isSneaking() && !item.isEmpty()) {
-                return BlockInteractionResult.PASS;
+                return UseResult.PASS;
             }
 
             if (!isWithinBlockOutline(target.getOutlineShape(), clickPosition)) {
-                return BlockInteractionResult.PASS;
+                return UseResult.PASS;
             }
-
-            return targetBehaviors.require(BlockComponents.USE).execute(target, player, face, clickPosition, item) == UseResult.CONSUME
-                    ? BlockInteractionResult.CONSUMED : BlockInteractionResult.PASS;
-        } else {
-            return targetBehaviors.require(BlockComponents.USE).execute(target, null, face, clickPosition, ItemStack.EMPTY) == UseResult.CONSUME
-                    ? BlockInteractionResult.CONSUMED : BlockInteractionResult.PASS;
         }
+
+        return targetBehaviors.require(BlockComponents.USE).execute(target, player, face, clickPosition, player == null ? ItemStack.EMPTY : item);
     }
 
     private static boolean isWithinBlockOutline(VoxelShape outline, Vector3f clickPosition) {

@@ -9,9 +9,19 @@ import lombok.experimental.UtilityClass;
 public class ItemTags {
 
     /**
+     * Axes of all tool materials.
+     */
+    public static final ItemTagKey AXES = tag("axes");
+
+    /**
      * Items accepted as beacon payments.
      */
     public static final ItemTagKey BEACON_PAYMENT_ITEMS = tag("beacon_payment_items");
+
+    /**
+     * Copper golem statue items at every oxidation stage, including waxed statues.
+     */
+    public static final ItemTagKey COPPER_GOLEM_STATUES = tag("copper_golem_statues");
 
     /**
      * Items that repair copper-tier tools.

@@ -89,6 +89,11 @@ public class BlockTags {
     public static final BlockTagKey CONVERTIBLE_TO_MUD = tag("convertible_to_mud");
 
     /**
+     * Copper golem statues at every oxidation stage, including waxed statues.
+     */
+    public static final BlockTagKey COPPER_GOLEM_STATUES = tag("copper_golem_statues");
+
+    /**
      * Living coral plants and floor fans.
      */
     public static final BlockTagKey CORALS = tag("corals");

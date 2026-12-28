@@ -24,6 +24,7 @@ public class BlockEntityTypes {
     public static final BlockEntityType<CommandBlock> COMMAND_BLOCK = type("command_block", CommandBlock.class);
     public static final BlockEntityType<Comparator> COMPARATOR = type("comparator", Comparator.class);
     public static final BlockEntityType<Conduit> CONDUIT = type("conduit", Conduit.class);
+    public static final BlockEntityType<CopperGolemStatue> COPPER_GOLEM_STATUE = type("copper_golem_statue", CopperGolemStatue.class);
     public static final BlockEntityType<Crafter> CRAFTER = type("crafter", Crafter.class);
     public static final BlockEntityType<DaylightDetector> DAYLIGHT_DETECTOR = type("daylight_detector", DaylightDetector.class);
     public static final BlockEntityType<DecoratedPot> DECORATED_POT = type("decorated_pot", DecoratedPot.class);

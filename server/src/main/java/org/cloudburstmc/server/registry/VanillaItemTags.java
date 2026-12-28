@@ -1,6 +1,7 @@
 package org.cloudburstmc.server.registry;
 
 import lombok.experimental.UtilityClass;
+import org.cloudburstmc.api.block.BlockTypes;
 import org.cloudburstmc.api.item.ItemTag;
 import org.cloudburstmc.api.item.ItemTagKey;
 import org.cloudburstmc.api.item.ItemType;
@@ -20,7 +21,10 @@ public class VanillaItemTags {
     private static final Map<ItemTagKey, ItemTag> RESOLVED = new IdentityHashMap<>();
 
     static {
+        tag(AXES, WOODEN_AXE, STONE_AXE, COPPER_AXE, IRON_AXE, GOLDEN_AXE, DIAMOND_AXE, NETHERITE_AXE);
         tag(BEACON_PAYMENT_ITEMS, IRON_INGOT, GOLD_INGOT, EMERALD, DIAMOND, NETHERITE_INGOT);
+        tag(COPPER_GOLEM_STATUES, VanillaCopperBlocks.family(BlockTypes.COPPER_GOLEM_STATUE)
+                .stream().map(block -> ItemTypes.get(block.getId()).orElseThrow()).toArray(ItemType[]::new));
         tag(LOGS_THAT_BURN, VanillaCookingData.charcoalInputs().toArray(ItemType[]::new));
         tag(MAP_INVISIBILITY_EQUIPMENT, CARVED_PUMPKIN, CREEPER_HEAD, DRAGON_HEAD, PIGLIN_HEAD,
                 PLAYER_HEAD, SKELETON_SKULL, WITHER_SKELETON_SKULL, ZOMBIE_HEAD

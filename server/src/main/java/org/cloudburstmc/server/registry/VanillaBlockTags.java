@@ -21,6 +21,8 @@ class VanillaBlockTags {
 
     static {
         tag(CONSUMABLE_DOES_NOT_TELEPORT_TO);
+        tag(COPPER_GOLEM_STATUES, VanillaCopperBlocks.family(COPPER_GOLEM_STATUE).toArray(BlockType[]::new));
+        inherit(MINEABLE_WITH_PICKAXE, COPPER_GOLEM_STATUES);
         tag(CUSHION_USES_COLLISION_SHAPE, CAULDRON, HOPPER, COMPOSTER);
         tag(LANTERNS, LANTERN, SOUL_LANTERN);
         tag(LANTERNS, VanillaCopperBlocks.family(COPPER_LANTERN).toArray(BlockType[]::new));

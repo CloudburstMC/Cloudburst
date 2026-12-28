@@ -4,6 +4,7 @@ import lombok.experimental.UtilityClass;
 import org.cloudburstmc.api.block.BlockState;
 import org.cloudburstmc.api.block.BlockType;
 import org.cloudburstmc.api.blockentity.BlockEntitySnapshot;
+import org.cloudburstmc.api.blockentity.CopperGolemPose;
 import org.cloudburstmc.api.enchantment.Enchantment;
 import org.cloudburstmc.api.enchantment.EnchantmentType;
 import org.cloudburstmc.api.entity.EntitySnapshot;
@@ -91,6 +92,11 @@ public class ItemDataComponents {
      * Dye color applied to the item.
      */
     public static final ItemDataComponentType<DyeColor> COLOR = value("dye_color", DyeColor.class);
+
+    /**
+     * The pose restored when a copper golem statue is placed.
+     */
+    public static final ItemDataComponentType<CopperGolemPose> COPPER_GOLEM_POSE = value("copper_golem_pose", CopperGolemPose.class);
 
     /**
      * Custom lore lines.
