@@ -96,7 +96,8 @@ public final class IntRange {
             return this.min;
         } else if (this.gaussian) {
             double center = (this.min + this.max) * 0.5d;
-            return (int) (random.nextGaussian() * (this.max - center) + center);
+            int sample = (int) (random.nextGaussian() * (this.max - center) + center);
+            return Math.clamp(sample, this.min, this.max - 1);
         } else if (this.downwardBias) {
             return random.nextInt(this.min, random.nextInt(this.min, this.max) + 1);
         } else {
