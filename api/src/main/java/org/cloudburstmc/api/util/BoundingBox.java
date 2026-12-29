@@ -365,9 +365,10 @@ public final class BoundingBox {
         float pointB = fromB + scale * db;
         float pointC = fromC + scale * dc;
         float closestScale = current == null ? 1 : current.scale();
+        // Adding EPSILON to a world coordinate can round back to the same float.
         if (scale >= 0 && scale <= closestScale
-                && pointB > minB - EPSILON && pointB < maxB + EPSILON
-                && pointC > minC - EPSILON && pointC < maxC + EPSILON) {
+                && pointB - minB > -EPSILON && pointB - maxB < EPSILON
+                && pointC - minC > -EPSILON && pointC - maxC < EPSILON) {
             return new ClipResult(scale, face);
         }
         return current;

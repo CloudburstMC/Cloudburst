@@ -205,6 +205,26 @@ class LevelRayTracerTest {
         assertEquals(Direction.WEST, hit.face());
     }
 
+    @Test
+    void segmentEnteringThroughAnEdgeHitsAtWorldHeight() {
+        BoundingBox box = new BoundingBox(16, 64, 16, 17, 65, 17);
+        BoxIntersection hit = box.intersectSegment(Vector3f.from(15, 63, 16.5f), Vector3f.from(17, 65, 16.5f));
+
+        assertNotNull(hit);
+        assertEquals(Vector3f.from(16, 64, 16.5f), hit.position());
+    }
+
+    @Test
+    void segmentOnUpperBoundaryHitsButOneFloatAboveMisses() {
+        BoundingBox box = new BoundingBox(16, 64, 16, 17, 65, 17);
+        BoxIntersection hit = box.intersectSegment(Vector3f.from(15, 65, 16.5f), Vector3f.from(18, 65, 16.5f));
+
+        assertNotNull(hit);
+        assertEquals(Direction.WEST, hit.face());
+        float above = Math.nextUp(65f);
+        assertNull(box.intersectSegment(Vector3f.from(15, above, 16.5f), Vector3f.from(18, above, 16.5f)));
+    }
+
     private static RayTraceContext context(BlockShapeMode blocks, FluidCollisionMode fluids) {
         return new RayTraceContext(START, END, blocks, fluids, CollisionContext.empty());
     }
